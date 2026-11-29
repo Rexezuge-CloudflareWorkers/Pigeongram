@@ -1,5 +1,6 @@
-/* Inline keyboard buttons: equal-width cells per Telegram row, under the
-   message content and above reactions. */
+/* Inline keyboard buttons (and a rich post's button rows, which share the
+   renderer): equal-width cells per Telegram row, under the message content and
+   above reactions. */
 
 .message .buttons {
   display: flex;
@@ -79,4 +80,34 @@
 .message .button.success {
   background: #2f6b4a;
   border-color: #47996a;
+}
+
+/* A rich post's link-styled button: a text affordance, not a pill. The 44px
+   touch floor stays, so a row of text links is still tappable. */
+.message .button.link {
+  justify-content: flex-start;
+  border-color: transparent;
+  background: none;
+  color: var(--accent);
+  font-weight: 600;
+  text-align: left;
+}
+
+.message .button.link:not(:disabled):hover {
+  border-color: transparent;
+  text-decoration: underline;
+}
+
+/* Telegram's row alignment inside a rich post. An unaligned row keeps the
+   inline keyboard's equal-width cells; an aligned one hugs its content. */
+.message [data-rich-align] .buttons-row > * {
+  flex: 0 1 auto;
+}
+
+.message [data-rich-align='center'] .buttons-row {
+  justify-content: center;
+}
+
+.message [data-rich-align='right'] .buttons-row {
+  justify-content: flex-end;
 }

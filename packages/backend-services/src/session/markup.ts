@@ -82,9 +82,29 @@ function toReplyKeyboardButtonDto(button: tl.TypeKeyboardButton): MessageReplyKe
 
 function toMessageButtonDto(button: tl.TypeKeyboardInlineButton): MessageButtonDto | null {
   if (button._ !== 'keyboardInlineButton') return null;
-  const style = toMessageButtonStyle(button.style);
-  const base = { text: button.text, style };
-  const type = button.type;
+  return inlineButtonToDto(button.text, button.style, button.type);
+}
+
+/**
+The button body shared by an inline keyboard and a rich post's button row.
+
+Telegram's `pageButton` carries the same `TypeInlineButtonType` union as
+`keyboardInlineButton`, so one switch maps both; only the wrapper differs. The
+`style` is a `keyboardButtonStyle` under a keyboard and a `richButtonStyle`
+inside a rich post — the same background flags, plus the rich one's `link`
+presentation flag. `link` changes nothing about the press, only how the button
+is drawn, so it rides beside the kind rather than inside it.
+*/
+export function inlineButtonToDto(
+  text: string,
+  style: ButtonStyleFlags | undefined,
+  type: tl.TypeInlineButtonType,
+): MessageButtonDto | null {
+  const base = {
+    text,
+    style: toMessageButtonStyle(style),
+    ...(style?.link === true && { link: true }),
+  };
   switch (type._) {
     case 'inlineButtonTypeCallback': {
       return {
@@ -101,7 +121,7 @@ function toMessageButtonDto(button: tl.TypeKeyboardInlineButton): MessageButtonD
       return { ...base, kind: 'webview', url: type.url };
     }
     case 'inlineButtonTypeCopy': {
-      return { ...base, kind: 'copy', copyText: type.copyText.length > 0 ? type.copyText : button.text };
+      return { ...base, kind: 'copy', copyText: type.copyText.length > 0 ? type.copyText : text };
     }
     case 'inlineButtonTypeSwitchInline': {
       return { ...base, kind: 'switch_inline', query: type.query, samePeer: type.samePeer === true };
@@ -127,7 +147,18 @@ function toMessageButtonDto(button: tl.TypeKeyboardInlineButton): MessageButtonD
   }
 }
 
-function toMessageButtonStyle(style: tl.TypeKeyboardButtonStyle | undefined): MessageButtonStyle | null {
+/**
+The background flags both Telegram button styles carry (`keyboardButtonStyle`
+and `richButtonStyle`); the rich one adds `link`.
+*/
+interface ButtonStyleFlags {
+  bgPrimary?: boolean;
+  bgDanger?: boolean;
+  bgSuccess?: boolean;
+  link?: boolean;
+}
+
+function toMessageButtonStyle(style: ButtonStyleFlags | undefined): MessageButtonStyle | null {
   if (style?.bgDanger === true) return 'danger';
   if (style?.bgSuccess === true) return 'success';
   if (style?.bgPrimary === true) return 'primary';

@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { fileUrl } from '../api';
-import type { MessageDto, RichBlockDto, RichMessageDto, RichTextDto } from '../types';
+import type { MessageButtonDto, MessageDto, RichBlockDto, RichMessageDto, RichTextDto } from '../types';
+import { MessageButtons } from './MessageButtons';
 import { MessageText } from './MessageText';
 
 /**
@@ -9,10 +10,25 @@ text/entities by the engine, so each block reuses the ordinary message renderer
 and this component only owns layout.
 
 Bot-supplied `pageBlockEmbed.html` never reaches the page: only its URL is
-rendered, as a labelled link. Unknown constructors get the same labelled card
-as any other content the client cannot draw, with the constructor kept in a
-data attribute so a bridge response can be inspected without a debugger.
+rendered, as a labelled link. A button row is handed to the inline-keyboard
+renderer, so a rich post's buttons press exactly like a message's own keyboard.
+Unknown constructors get the same labelled card as any other content the client
+cannot draw, with the constructor kept in a data attribute so a bridge response
+can be inspected without a debugger.
 */
+
+interface RichMessageProps {
+  message: MessageDto;
+  rich: RichMessageDto;
+  /**
+  Whether a callback press on this message is in flight.
+  */
+  pressing?: boolean;
+  /**
+  Runs a button's press; absent in views that do not press (a preview).
+  */
+  onPressButton?: (message: MessageDto, button: MessageButtonDto) => void;
+}
 
 function RichTextValue({ value }: { value: RichTextDto }) {
   if (value.text.length === 0) return null;
@@ -23,7 +39,17 @@ function RichTextValue({ value }: { value: RichTextDto }) {
   );
 }
 
-function Block({ message, block }: { message: MessageDto; block: RichBlockDto }) {
+function Block({
+  message,
+  block,
+  pressing,
+  onPressButton,
+}: {
+  message: MessageDto;
+  block: RichBlockDto;
+  pressing?: boolean;
+  onPressButton?: (message: MessageDto, button: MessageButtonDto) => void;
+}) {
   const { t } = useTranslation();
   switch (block.kind) {
     case 'heading': {
@@ -58,7 +84,7 @@ function Block({ message, block }: { message: MessageDto; block: RichBlockDto })
             <MessageText text={block.title.text} entities={block.title.entities} />
           </summary>
           {block.blocks.map((child, index) => (
-            <Block key={index} message={message} block={child} />
+            <Block key={index} message={message} block={child} pressing={pressing} onPressButton={onPressButton} />
           ))}
         </details>
       );
@@ -130,9 +156,20 @@ function Block({ message, block }: { message: MessageDto; block: RichBlockDto })
         </div>
       );
     }
+    case 'buttons': {
+      // One row, handed to the inline keyboard's renderer: the press, the
+      // disabled reasons and the link routing are all shared with a message's
+      // own keyboard. Telegram's alignment only applies when it asked for one;
+      // an unaligned row keeps the keyboard's full-width cells.
+      return (
+        <div className="mx-3 my-1" data-rich-block="buttons" {...(block.align === null ? {} : { 'data-rich-align': block.align })}>
+          <MessageButtons message={message} markup={block.markup} pressing={pressing} onPress={onPressButton} />
+        </div>
+      );
+    }
     default: {
       return (
-        <div className="mx-3 my-1 text-sm text-on-surface-variant" data-rich-block="unsupported">
+        <div className="mx-3 my-1 text-sm text-on-surface-variant" data-rich-block="unsupported" data-rich-block-type={block.type}>
           {t('media.unsupportedTitle', "This Message Isn't Supported Yet")}
         </div>
       );
@@ -140,11 +177,11 @@ function Block({ message, block }: { message: MessageDto; block: RichBlockDto })
   }
 }
 
-export function RichMessage({ message, rich }: { message: MessageDto; rich: RichMessageDto }) {
+export function RichMessage({ message, rich, pressing, onPressButton }: RichMessageProps) {
   return (
     <div className="rich-message py-1" data-rich-message={rich.part ? 'part' : 'full'}>
       {rich.blocks.map((block, index) => (
-        <Block key={index} message={message} block={block} />
+        <Block key={index} message={message} block={block} pressing={pressing} onPressButton={onPressButton} />
       ))}
     </div>
   );

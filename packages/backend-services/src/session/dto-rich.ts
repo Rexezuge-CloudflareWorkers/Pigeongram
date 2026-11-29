@@ -1,8 +1,17 @@
 import type { Message, tl } from '@mtcute/core';
 import { MessageEntity } from '@mtcute/core';
 import { richTextToTextWithEntities } from '@mtcute/core/utils.js';
-import type { MessageEntityDto, RichBlockDto, RichListItemDto, RichMessageDto, RichTableCellDto, RichTextDto } from '../types';
+import type {
+  MessageButtonDto,
+  MessageEntityDto,
+  RichBlockDto,
+  RichListItemDto,
+  RichMessageDto,
+  RichTableCellDto,
+  RichTextDto,
+} from '../types';
 import { toMessageEntityDto } from './dto-entity';
+import { inlineButtonToDto } from './markup';
 
 /**
 Maps Telegram rich messages onto the bridge's DTO. A rich post carries its
@@ -70,7 +79,41 @@ function tableCell(cell: tl.TypePageTableCell): RichTableCellDto {
   return { text: richText(cell.text), header: cell.header === true };
 }
 
-function toBlock(block: tl.TypePageBlock): RichBlockDto {
+/**
+One rich button row, in the inline keyboard's shape.
+
+A row is one `pageBlockButtonRow`; its buttons keep Telegram's order, and an
+unknown or empty button is dropped rather than drawn as a dead cell. A row with
+nothing left is dropped entirely.
+*/
+function buttonRow(block: tl.RawPageBlockButtonRow): RichBlockDto | null {
+  const row: MessageButtonDto[] = [];
+  for (const button of block.buttons) {
+    if (button._ !== 'pageButton') continue;
+    const text = richText(button.text).text.trim();
+    if (text.length === 0) continue;
+    const dto = inlineButtonToDto(text, button.style, button.type);
+    if (dto !== null) row.push(dto);
+  }
+  if (row.length === 0) return null;
+  return { kind: 'buttons', markup: { rows: [row] }, align: rowAlign(block) };
+}
+
+function rowAlign(block: tl.RawPageBlockButtonRow): 'left' | 'center' | 'right' | null {
+  if (block.alignCenter === true) return 'center';
+  if (block.alignRight === true) return 'right';
+  if (block.alignLeft === true) return 'left';
+  return null;
+}
+
+/**
+Maps a block, or null when the block draws nothing of its own.
+
+`pageBlockAnchor` is a named jump target with no content, and a button row whose
+buttons were all dropped is empty: neither earns a card.
+*/
+function toBlock(wrapped: tl.TypePageBlock): RichBlockDto | null {
+  const block = unwrapCover(wrapped);
   const heading = HEADING_LEVELS[block._];
   if (heading !== undefined) return { kind: 'heading', level: heading, text: richText((block as { text?: tl.TypeRichText }).text) };
   switch (block._) {
@@ -91,7 +134,7 @@ function toBlock(block: tl.TypePageBlock): RichBlockDto {
       return { kind: 'divider' };
     }
     case 'pageBlockDetails': {
-      return { kind: 'details', open: block.open === true, title: richText(block.title), blocks: block.blocks.map(toBlock) };
+      return { kind: 'details', open: block.open === true, title: richText(block.title), blocks: toBlocks(block.blocks) };
     }
     case 'pageBlockBlockquote': {
       return { kind: 'quote', text: richText(block.text), caption: richText(block.caption), collapsed: block.collapsed === true };
@@ -111,6 +154,12 @@ function toBlock(block: tl.TypePageBlock): RichBlockDto {
     case 'pageBlockPhoto': {
       return { kind: 'photo', photoId: asId(block.photoId), caption: caption(block.caption), spoiler: block.spoiler === true };
     }
+    case 'pageBlockButtonRow': {
+      return buttonRow(block);
+    }
+    case 'pageBlockAnchor': {
+      return null;
+    }
     case 'pageBlockEmbed': {
       // `html` is bot-supplied markup and must never reach the page as HTML.
       return { kind: 'embed', url: typeof block.url === 'string' ? block.url : null, caption: caption(block.caption) };
@@ -119,6 +168,28 @@ function toBlock(block: tl.TypePageBlock): RichBlockDto {
       return { kind: 'unsupported', type: block._ };
     }
   }
+}
+
+function toBlocks(blocks: readonly tl.TypePageBlock[]): RichBlockDto[] {
+  const mapped: RichBlockDto[] = [];
+  for (const block of blocks) {
+    const dto = toBlock(block);
+    if (dto !== null) mapped.push(dto);
+  }
+  return mapped;
+}
+
+/**
+Strips a cover down to the block it wraps.
+
+Telegram's `pageBlockCover` is a wrapper: the post's hero image (or other block)
+is its only child. Unwrapping keeps that block's own layout and drops no
+content. A loop rather than a recursive `toBlock`, since covers can nest.
+*/
+function unwrapCover(block: tl.TypePageBlock): tl.TypePageBlock {
+  let current = block;
+  while (current._ === 'pageBlockCover') current = current.cover;
+  return current;
 }
 
 /**
@@ -148,6 +219,8 @@ function dtoBlockText(block: RichBlockDto): RichTextDto {
       return join(block.items.map((item) => item.text));
     }
     default: {
+      // A divider, a button row and an unknown block carry no prose, so a
+      // preview never shows them.
       return EMPTY_TEXT;
     }
   }
@@ -158,13 +231,13 @@ function dtoBlocksText(blocks: readonly RichBlockDto[]): RichTextDto {
 }
 
 function blocksText(blocks: readonly tl.TypePageBlock[]): RichTextDto {
-  return dtoBlocksText(blocks.map(toBlock));
+  return dtoBlocksText(toBlocks(blocks));
 }
 
 export function toRichMessage(message: Message): RichMessageDto | null {
   const rich = message.richMessage;
   if (rich == null) return null;
-  return { rtl: rich.isRtl ?? false, part: rich.isPart ?? false, blocks: rich.blocks.map(toBlock) };
+  return { rtl: rich.isRtl ?? false, part: rich.isPart ?? false, blocks: toBlocks(rich.blocks) };
 }
 
 /**

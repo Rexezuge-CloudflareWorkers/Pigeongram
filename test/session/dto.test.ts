@@ -1,6 +1,6 @@
 import { Chat, Dialog, getMarkedPeerId, Long, Message, PeersIndex, User } from '@mtcute/core';
 import type { tl } from '@mtcute/core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { toChatDto, toDialogDto, toDialogMessageDto, toMeDto, toMessageDto } from '../../packages/backend-services/src/session/dto';
 
 const rawUser = {
@@ -960,6 +960,70 @@ describe('toMessageDto', () => {
         publicDataHash: null,
       },
     });
+  });
+
+  it('maps a widget-shaped raw media that mtcute cannot name', () => {
+    // A constructor newer than mtcute's high-level switch still parses as a
+    // raw TL object with the widget fields. It must not become an empty bubble.
+    const widget = message({
+      message: '',
+      media: {
+        _: 'messageMediaWidgetProbe',
+        isCopy: true,
+        canQuery: true,
+        backgroundQuery: false,
+        width: 320,
+        height: 0,
+        payload: new Uint8Array([0x78, 0x9c, 1, 2, 3]),
+        publicData: new TextEncoder().encode('{"score":1}'),
+        chatData: 'turn',
+        widgetId: Long.fromNumber(42),
+      },
+    });
+    expect(widget.media).toBeNull();
+    expect(toMessageDto(widget).media).toMatchObject({
+      kind: 'widget',
+      width: 320,
+      height: 0,
+      widget: {
+        payload: 'eJwBAgM=',
+        isCopy: true,
+        canQuery: true,
+        canQueryInBackground: false,
+        widgetId: '42',
+        publicData: '{"score":1}',
+        chatData: 'turn',
+      },
+    });
+    expect(toDialogMessageDto(widget).media?.kind).toBe('widget');
+  });
+
+  it('names a raw media shape mtcute cannot map in Workers Logs', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      const raw = message({ message: '', media: { _: 'messageMediaProbe' } });
+      expect(toMessageDto(raw).media).toBeNull();
+      const line = warn.mock.calls.find(([value]) => String(value).includes('messageMediaProbe'));
+      expect(line).toBeDefined();
+      expect(JSON.parse(String(line?.[0]))).toMatchObject({
+        event: 'media.unmapped',
+        level: 'warn',
+        media: 'messageMediaProbe',
+        rich: false,
+      });
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it('ignores an explicitly null raw media when diagnosing an empty message', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      expect(toMessageDto(message({ message: '', media: null })).media).toBeNull();
+      expect(warn).not.toHaveBeenCalled();
+    } finally {
+      warn.mockRestore();
+    }
   });
 
   it('leaves a text-only message without a media DTO', () => {

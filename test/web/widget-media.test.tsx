@@ -189,6 +189,7 @@ describe('WidgetMedia', () => {
     const first = render(<WidgetMedia message={message(widgetMedia())} media={widgetMedia()} link="https://t.me/announce/7" />);
     expect(await screen.findByText("This Message Isn't Supported Yet")).toBeTruthy();
     expect(first.container.querySelector('[data-widget-message]')).toBeNull();
+    expect(first.container.querySelector<HTMLElement>('[data-unsupported-message]')?.dataset.unsupportedReason).toContain('inflate:');
     first.unmount();
 
     const second = render(<WidgetMedia message={message(widgetMedia())} media={widgetMedia()} />);
@@ -196,5 +197,6 @@ describe('WidgetMedia', () => {
     act(() => sandbox.dead?.('stopped'));
     expect(await screen.findByText("This Message Isn't Supported Yet")).toBeTruthy();
     expect(second.container.querySelector('[data-widget-message]')).toBeNull();
+    expect(second.container.querySelector<HTMLElement>('[data-unsupported-message]')?.dataset.unsupportedReason).toBe('dead:stopped');
   });
 });

@@ -146,6 +146,7 @@ describe('toChatDto', () => {
       canSendMessages: true,
       canDeleteMessages: false,
       canPinMessages: true,
+      canLeave: false,
       presence: null,
     });
     expect(toChatDto(new User(rawBot))).toEqual({
@@ -157,6 +158,7 @@ describe('toChatDto', () => {
       canSendMessages: true,
       canDeleteMessages: false,
       canPinMessages: true,
+      canLeave: false,
       presence: null,
     });
     expect(toChatDto(new Chat(rawGroup))).toEqual({
@@ -168,6 +170,7 @@ describe('toChatDto', () => {
       canSendMessages: true,
       canDeleteMessages: false,
       canPinMessages: true,
+      canLeave: true,
       presence: null,
     });
     expect(toChatDto(new Chat(rawChannel))).toEqual({
@@ -179,6 +182,7 @@ describe('toChatDto', () => {
       canSendMessages: false,
       canDeleteMessages: false,
       canPinMessages: false,
+      canLeave: true,
       presence: null,
     });
     expect(toChatDto(new Chat(rawSupergroup))).toEqual({
@@ -190,6 +194,7 @@ describe('toChatDto', () => {
       canSendMessages: true,
       canDeleteMessages: false,
       canPinMessages: false,
+      canLeave: true,
       presence: null,
     });
   });
@@ -237,6 +242,17 @@ describe('toChatDto', () => {
   it('keeps an incomplete (min) peer writable rather than guessing', () => {
     const min = { ...rawChannel, min: true } as unknown as tl.RawChannel;
     expect(toChatDto(new Chat(min)).canSendMessages).toBe(true);
+  });
+
+  it('offers a leave only for a joined chat the account did not create', () => {
+    expect(toChatDto(new Chat(rawChannel)).canLeave).toBe(true);
+    const creator = { ...rawChannel, creator: true } as unknown as tl.RawChannel;
+    expect(toChatDto(new Chat(creator)).canLeave).toBe(false);
+    const left = { ...rawChannel, left: true } as unknown as tl.RawChannel;
+    expect(toChatDto(new Chat(left)).canLeave).toBe(false);
+    const min = { ...rawChannel, min: true } as unknown as tl.RawChannel;
+    expect(toChatDto(new Chat(min)).canLeave).toBe(false);
+    expect(toChatDto(new User(rawUser)).canLeave).toBe(false);
   });
 
   it('lets the creator or a delete-messages admin delete in a channel', () => {
@@ -324,6 +340,7 @@ describe('toChatDto', () => {
       canSendMessages: true,
       canDeleteMessages: false,
       canPinMessages: true,
+      canLeave: false,
       presence: null,
     });
     expect(toChatDto(new Chat(rawGroupWithPhoto))).toEqual({
@@ -335,6 +352,7 @@ describe('toChatDto', () => {
       canSendMessages: true,
       canDeleteMessages: false,
       canPinMessages: true,
+      canLeave: true,
       presence: null,
     });
   });
@@ -1251,6 +1269,7 @@ describe('toDialogDto', () => {
         canSendMessages: true,
         canDeleteMessages: false,
         canPinMessages: true,
+        canLeave: false,
         presence: null,
       },
       lastMessage: null,

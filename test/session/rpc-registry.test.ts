@@ -41,6 +41,7 @@ const CONTRACT_METHODS: readonly RpcMethod[] = [
   'getBotCommands',
   'setArchived',
   'setPinned',
+  'leaveChat',
   'getProfile',
   'searchContacts',
   'getStickerLibrary',
@@ -108,13 +109,14 @@ describe('RPC method registry', () => {
     }
   });
 
-  it('keeps the watermark read, the archive move, both pin moves and the joins out of a batch', () => {
+  it('keeps the watermark read, the archive move, both pin moves and the membership writes out of a batch', () => {
     expect(BATCHABLE_METHODS).not.toContain('readHistory');
     expect(BATCHABLE_METHODS).not.toContain('setArchived');
     expect(BATCHABLE_METHODS).not.toContain('setPinned');
     expect(BATCHABLE_METHODS).not.toContain('setMessagePinned');
     expect(BATCHABLE_METHODS).not.toContain('joinChat');
     expect(BATCHABLE_METHODS).not.toContain('joinInvite');
+    expect(BATCHABLE_METHODS).not.toContain('leaveChat');
   });
 
   it('refuses a batch that carries a write', async () => {
@@ -126,6 +128,7 @@ describe('RPC method registry', () => {
       'setMessagePinned',
       'joinChat',
       'joinInvite',
+      'leaveChat',
       'requestCall',
       'batch',
     ]) {

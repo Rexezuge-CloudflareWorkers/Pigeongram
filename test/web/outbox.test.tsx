@@ -17,6 +17,7 @@ const bob: ChatDto = {
   canSendMessages: true,
   canDeleteMessages: true,
   canPinMessages: true,
+  canLeave: false,
   presence: null,
 };
 const carol: ChatDto = {
@@ -28,6 +29,7 @@ const carol: ChatDto = {
   canSendMessages: true,
   canDeleteMessages: true,
   canPinMessages: true,
+  canLeave: false,
   presence: null,
 };
 

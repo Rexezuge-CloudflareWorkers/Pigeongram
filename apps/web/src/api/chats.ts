@@ -7,6 +7,8 @@ import type {
   JoinChatResult,
   JoinInviteParams,
   JoinInviteResult,
+  LeaveChatParams,
+  LeaveChatResult,
   MeDto,
   PeerId,
   ResolveChatParams,
@@ -46,6 +48,12 @@ Pins a chat in its list, or unpins it. Telegram keeps a pinned block per
 peer folder, so the main list and the archive each have their own.
 */
 export const setPinned = (chatId: PeerId, pinned: boolean): Promise<SetPinnedResult> => rpc('setPinned', { chatId, pinned });
+
+/**
+Leaves a group or channel the account has joined. Telegram does not let a
+creator leave their own chat, so the refusal is reported rather than hidden.
+*/
+export const leaveChat = (params: LeaveChatParams): Promise<LeaveChatResult> => rpc('leaveChat', { ...params });
 
 /**
 The signed-in shell's first read: who the account is and the chat list.

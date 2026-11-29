@@ -253,7 +253,16 @@
     "commentCount_other": "{{count, number}} Kommentare",
     "empty": "Noch keine Nachrichten.",
     "emptyGreeting": "Noch keine Nachrichten — sag Hallo.",
-    "leaveAComment": "Kommentar schreiben"
+    "leaveAComment": "Kommentar schreiben",
+    "leaveChannelMenu": "Kanal verlassen",
+    "leaveGroupMenu": "Gruppe verlassen",
+    "leaveChannelConfirmTitle": "Diesen Kanal verlassen?",
+    "leaveGroupConfirmTitle": "Diese Gruppe verlassen?",
+    "leaveChannelConfirmBody": "Du wirst {{title}} nicht mehr sehen. Du kannst nur zurückkehren, wenn jemand dich wieder einlädt.",
+    "leaveGroupConfirmBody": "Du wirst {{title}} nicht mehr sehen. Du kannst nur zurückkehren, wenn jemand dich wieder einlädt.",
+    "leaveChannel": "Kanal verlassen",
+    "leaveGroup": "Gruppe verlassen",
+    "leaving": "Verlässt…"
   },
   "composer": {
     "attachFiles": "Dateien anhängen",
@@ -453,7 +462,9 @@
     "chatArchived": "Chat archiviert",
     "chatRestored": "Chat wiederhergestellt",
     "chatPinned": "Chat angeheftet",
-    "chatUnpinned": "Anheften des Chats aufgehoben"
+    "chatUnpinned": "Anheften des Chats aufgehoben",
+    "channelLeft": "Kanal verlassen",
+    "groupLeft": "Gruppe verlassen"
   },
   "messages": {
     "retry": "Erneut versuchen",

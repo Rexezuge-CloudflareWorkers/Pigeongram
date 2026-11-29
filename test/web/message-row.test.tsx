@@ -14,6 +14,7 @@ const chat: ChatDto = {
   canSendMessages: true,
   canDeleteMessages: true,
   canPinMessages: true,
+  canLeave: false,
   presence: null,
 };
 
@@ -287,7 +288,7 @@ describe('MessageRow pin affordance', () => {
   it('withholds Pin where the chat does not allow it, on an album or a service message', () => {
     const denied = renderRow([message({ text: 'No pin here' })], {
       onPin: vi.fn(),
-      chat: { ...chat, canPinMessages: false },
+      chat: { ...chat, canPinMessages: false, canLeave: false },
     });
     openMenu(denied.container.querySelector('[data-message-id="10"]') as HTMLElement);
     expect(screen.queryByRole('menuitem', { name: 'Pin' })).toBeNull();

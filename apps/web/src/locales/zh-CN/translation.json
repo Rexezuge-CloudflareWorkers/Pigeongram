@@ -253,7 +253,16 @@
     "commentCount_other": "{{count, number}} 条评论",
     "empty": "还没有消息。",
     "emptyGreeting": "还没有消息，打个招呼吧。",
-    "leaveAComment": "发表评论"
+    "leaveAComment": "发表评论",
+    "leaveChannelMenu": "退出频道",
+    "leaveGroupMenu": "退出群组",
+    "leaveChannelConfirmTitle": "退出此频道？",
+    "leaveGroupConfirmTitle": "退出此群组？",
+    "leaveChannelConfirmBody": "你将不再看到 {{title}}。只有有人再次邀请你时才能返回。",
+    "leaveGroupConfirmBody": "你将不再看到 {{title}}。只有有人再次邀请你时才能返回。",
+    "leaveChannel": "退出频道",
+    "leaveGroup": "退出群组",
+    "leaving": "退出中…"
   },
   "composer": {
     "attachFiles": "附加文件",
@@ -453,7 +462,9 @@
     "chatArchived": "已归档聊天",
     "chatRestored": "已恢复聊天",
     "chatPinned": "已置顶聊天",
-    "chatUnpinned": "已取消置顶聊天"
+    "chatUnpinned": "已取消置顶聊天",
+    "channelLeft": "已退出频道",
+    "groupLeft": "已退出群组"
   },
   "messages": {
     "retry": "重试",

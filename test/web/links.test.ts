@@ -26,6 +26,7 @@ function chat(id: number, username: string | null): ChatDto {
     canSendMessages: true,
     canDeleteMessages: true,
     canPinMessages: true,
+    canLeave: false,
     presence: null,
   };
 }
@@ -43,6 +44,7 @@ function peer(id: number, username: string | null, kind: ChatDto['kind'] = 'chan
     canSendMessages: true,
     canDeleteMessages: true,
     canPinMessages: true,
+    canLeave: false,
     presence: null,
   };
 }

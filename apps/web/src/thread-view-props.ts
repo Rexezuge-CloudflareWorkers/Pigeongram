@@ -50,6 +50,11 @@ export interface ThreadViewProps {
   */
   canArchive: boolean;
   /**
+  Whether the open chat is one the account can leave: a joined group or
+  channel it did not create.
+  */
+  canLeave: boolean;
+  /**
   Opens the search overlay scoped to the open chat.
   */
   onSearch: () => void;
@@ -145,6 +150,11 @@ export interface ThreadViewProps {
   */
   positions: ThreadPositionMemory;
   onBack: () => void;
+  /**
+  Leaves the open chat. The promise settles when the bridge has answered, so
+  the confirmation can wait for it.
+  */
+  onLeaveChat: () => Promise<void>;
   /**
   Moves the open chat into the archive, or back out of it. The promise
   settles when the move is done.

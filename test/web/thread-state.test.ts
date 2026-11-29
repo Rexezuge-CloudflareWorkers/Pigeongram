@@ -21,6 +21,7 @@ const CHAT: ChatDto = {
   canSendMessages: true,
   canDeleteMessages: true,
   canPinMessages: true,
+  canLeave: false,
   presence: null,
 };
 

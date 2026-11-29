@@ -198,6 +198,7 @@ const dialogs: DialogDto[] = [
       canSendMessages: true,
       canDeleteMessages: true,
       canPinMessages: true,
+      canLeave: false,
       presence: null,
     },
     lastMessage: {
@@ -281,6 +282,7 @@ const carol: ChatDto = {
   canSendMessages: true,
   canDeleteMessages: true,
   canPinMessages: true,
+  canLeave: false,
   presence: null,
 };
 
@@ -911,6 +913,7 @@ describe('App', () => {
         canSendMessages: false,
         canDeleteMessages: false,
         canPinMessages: true,
+        canLeave: false,
         presence: null,
       };
       const post = message({
@@ -1067,6 +1070,7 @@ describe('App', () => {
       canSendMessages: true,
       canDeleteMessages: true,
       canPinMessages: true,
+      canLeave: false,
       presence: null,
     };
     installSignedInFetch({
@@ -1095,6 +1099,7 @@ describe('App', () => {
       canSendMessages: true,
       canDeleteMessages: true,
       canPinMessages: true,
+      canLeave: false,
       presence: null,
     };
     installSignedInFetch({
@@ -1251,6 +1256,7 @@ describe('App', () => {
       canSendMessages: true,
       canDeleteMessages: true,
       canPinMessages: true,
+      canLeave: false,
       presence: null,
     };
     const forwarded = message({
@@ -1294,6 +1300,7 @@ describe('App', () => {
       canSendMessages: true,
       canDeleteMessages: true,
       canPinMessages: true,
+      canLeave: false,
       presence: null,
     };
     const incoming = message({
@@ -1986,6 +1993,7 @@ describe('App', () => {
         canSendMessages: false,
         canDeleteMessages: false,
         canPinMessages: true,
+        canLeave: false,
         presence: null,
       };
       const source = message({
@@ -2029,6 +2037,7 @@ describe('App', () => {
         canSendMessages: false,
         canDeleteMessages: false,
         canPinMessages: true,
+        canLeave: false,
         presence: null,
       };
       const source = message({
@@ -2073,6 +2082,7 @@ describe('App', () => {
         canSendMessages: false,
         canDeleteMessages: false,
         canPinMessages: true,
+        canLeave: false,
         presence: null,
       };
       const source = message({
@@ -2286,6 +2296,7 @@ describe('App', () => {
         canSendMessages: false,
         canDeleteMessages: false,
         canPinMessages: true,
+        canLeave: false,
         presence: null,
       };
       const photo: MessageMediaDto = {
@@ -3561,6 +3572,7 @@ describe('App', () => {
       canSendMessages: false,
       canDeleteMessages: false,
       canPinMessages: true,
+      canLeave: false,
       presence: null,
     };
 
@@ -3717,6 +3729,7 @@ describe('App', () => {
         canSendMessages: true,
         canDeleteMessages: true,
         canPinMessages: true,
+        canLeave: false,
         presence: null,
       };
       const groupPost = message({
@@ -4376,6 +4389,7 @@ describe('App', () => {
         canSendMessages,
         canDeleteMessages: canSendMessages,
         canPinMessages: true,
+        canLeave: false,
         presence: null,
       };
       return {
@@ -4424,6 +4438,7 @@ describe('App', () => {
         canSendMessages: false,
         canDeleteMessages: false,
         canPinMessages: true,
+        canLeave: false,
         presence: null,
       };
       installSignedInFetch({
@@ -4643,6 +4658,7 @@ describe('App', () => {
         canSendMessages: true,
         canDeleteMessages: true,
         canPinMessages: true,
+        canLeave: false,
         presence: null,
       },
       lastMessage: null,
@@ -4891,6 +4907,32 @@ describe('App', () => {
       expect(await within(sidebar()).findByText('Bob')).toBeDefined();
       expect(await screen.findByRole('alert')).toBeDefined();
       expect(screen.queryByText('Chat Archived')).toBeNull();
+    });
+
+    it('leaves the open channel and returns to the chat list', async () => {
+      const channelDialog: DialogDto = {
+        ...dialogs[0],
+        chat: { ...dialogs[0].chat, kind: 'channel', title: 'News', username: null, canSendMessages: false, canLeave: true },
+      };
+      const calls = installSignedInFetch({
+        dialogs: [channelDialog],
+        rpc: (call) => {
+          if (call.body?.method !== 'leaveChat') return;
+          return json({ chatId: (call.body?.params as { chatId: number }).chatId, left: true });
+        },
+      });
+
+      render(<App />);
+      fireEvent.click(await screen.findByText('News'));
+      expect(await screen.findByRole('button', { name: 'Menu For News' })).toBeDefined();
+
+      await moveChat('News', 'Leave Channel', 'Leave Channel');
+
+      await waitFor(() => expect(location.pathname).toBe('/'));
+      expect(within(sidebar()).queryByText('News')).toBeNull();
+      const leave = calls.find((call) => call.body?.method === 'leaveChat');
+      expect(leave?.body?.params).toEqual({ chatId: 2 });
+      expect(await screen.findByText('Channel Left')).toBeDefined();
     });
   });
 

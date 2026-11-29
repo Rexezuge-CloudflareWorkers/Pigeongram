@@ -27,6 +27,7 @@ function dialog(id: number): DialogDto {
       canSendMessages: true,
       canDeleteMessages: true,
       canPinMessages: true,
+      canLeave: false,
       presence: null,
     },
     lastMessage: null,

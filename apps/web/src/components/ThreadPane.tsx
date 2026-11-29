@@ -64,6 +64,15 @@ interface ThreadPaneProps {
   meaningful. A chat reached through search is transient.
   */
   canArchive: boolean;
+  /**
+  Whether the open chat is one the account can leave: a joined group or
+  channel it did not create. Telegram's refusal is the backstop.
+  */
+  canLeave: boolean;
+  /**
+  Leaves the open chat. The promise settles when the bridge has answered.
+  */
+  onLeaveChat: () => Promise<void>;
   onBack: () => void;
   /**
   Moves the open chat into the archive, or back out of it. The promise
@@ -104,6 +113,8 @@ export function ThreadPane({
   preview,
   onJoin,
   canArchive,
+  canLeave,
+  onLeaveChat,
   onBack,
   onSetArchived,
   calls,
@@ -164,6 +175,7 @@ export function ThreadPane({
         preview={preview === null ? null : { joining: preview.joining, requested: preview.requested }}
         onJoin={onJoin}
         canArchive={canArchive}
+        canLeave={canLeave}
         messages={threads.thread?.messages ?? []}
         loading={threads.loading}
         loadingOlder={threads.loadingOlder}
@@ -186,6 +198,7 @@ export function ThreadPane({
         atLatest={threads.thread === null || threadReachesLatest(threads.thread)}
         positions={threads.positions}
         onBack={onBack}
+        onLeaveChat={onLeaveChat}
         onSetArchived={onSetArchived}
         onSearch={onSearch}
         onCall={() => {

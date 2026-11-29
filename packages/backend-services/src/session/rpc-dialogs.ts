@@ -7,6 +7,7 @@ import { resolveDiscussion } from './comments';
 import { toDialogDto, toMeDto } from './dto';
 import { clampInt, optionalBoolean, optionalMessageId, requireBoolean, requirePeerId } from './params';
 import { joinInviteTarget, resolveInviteTarget } from './invites';
+import { leaveChatFromTelegram } from './leave-chat';
 import { searchContacts } from './contacts';
 import { setChatPinned } from './pin';
 import { readContactPresences } from './presence';
@@ -20,9 +21,11 @@ The chat-list half of the bridge: who the account is, which chats it has,
 the archive and pin moves, and the per-chat reads that are not message
 windows.
 
-Every method here is a read except `setArchived` and `setPinned`, the two
-writes the chat list itself can make. The album ledger is consulted wherever
-a count is served, so the badge and the list agree on what an album is worth.
+The writes here change the account's own place in a chat: `setArchived` and
+`setPinned` move a dialog within its lists, `joinChat`/`joinInvite` add a chat,
+and `leaveChat` removes one. They all stay out of a batch. The album ledger is
+consulted wherever a count is served, so the badge and the list agree on what
+an album is worth.
 */
 export const dialogsRpcMethods = {
   getMe: {
@@ -64,6 +67,17 @@ export const dialogsRpcMethods = {
       const pinned = requireBoolean(params.pinned, 'pinned');
       await setChatPinned(context.client, chatId, pinned);
       return { chatId, pinned };
+    },
+  },
+
+  leaveChat: {
+    // Leaving removes the chat from the account, so it is a write and stays
+    // out of a batch like the join methods.
+    readOnly: false,
+    run: async (context, params) => {
+      const chatId = requirePeerId(params.chatId);
+      await leaveChatFromTelegram(context.client, chatId);
+      return { chatId, left: true as const };
     },
   },
 

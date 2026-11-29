@@ -91,6 +91,7 @@ export type RpcMethod =
   | 'getBotCommands'
   | 'setArchived'
   | 'setPinned'
+  | 'leaveChat'
   | 'getProfile'
   | 'searchContacts'
   | 'getStickerLibrary'
@@ -121,7 +122,8 @@ Telegram's own ordering guarantees matter more than the round trip saved.
 mutates the account's read watermark. `setArchived` is excluded because it
 moves a chat between the chat list and the archive, `setPinned` because it
 changes the dialog's pinned block, and `setMessagePinned` because it changes
-which message a chat holds pinned.
+which message a chat holds pinned. `leaveChat` removes a chat from the
+account altogether.
 */
 export type BatchableRpcMethod =
   | 'getMe'
@@ -198,6 +200,13 @@ export interface SetArchivedParams {
 /**
 Pins a chat in its list, or unpins it.
 */
+/**
+Leaves a group or channel the account has joined.
+*/
+export interface LeaveChatParams {
+  chatId: PeerId;
+}
+
 export interface SetPinnedParams {
   chatId: PeerId;
   /**
@@ -308,6 +317,15 @@ export interface SetArchivedResult {
 /**
 The state a chat was left in: `true` when it is pinned in its list.
 */
+/**
+The chat the account left. The flag lets the engine's echo builder and the SPA
+tell this result apart from the other chat writes without matching prose.
+*/
+export interface LeaveChatResult {
+  chatId: PeerId;
+  left: true;
+}
+
 export interface SetPinnedResult {
   chatId: PeerId;
   pinned: boolean;

@@ -13,6 +13,7 @@ import { useShellOverlays } from '../useShellOverlays';
 import { useShellBoot } from '../useShellBoot';
 import { useSignedInNavigation } from '../useSignedInNavigation';
 import { useThread } from '../useThread';
+import { useLeaveChat } from '../useLeaveChat';
 import { ArchiveBar } from './ArchiveBar';
 import { ChatList } from './ChatList';
 import { MediaViewer } from './MediaViewer';
@@ -181,6 +182,15 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
     markAllRead,
   } = useSignedInNavigation({ dialogs, threads, comments, onArchiveContext: setArchiveContext, onError, onNotice: notify });
 
+  const leaving = useLeaveChat({
+    selectedId: selected?.id ?? null,
+    drop: dropDialog,
+    closeThread,
+    replaceTo: router.replaceTo,
+    notify,
+    onError,
+  });
+
   const selectedPreview = selected !== null && preview?.chatId === selected.id ? preview : null;
 
   // The search sheet and the new-message picker, and the actions that settle them.
@@ -213,13 +223,19 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
 
   const handleUpdate = useCallback(
     (update: UpdateEvent): void => {
+      // A membership loss removes the chat itself, so it owns the event: the
+      // row goes and an open thread retreats to the list in every tab.
+      if (update.type === 'left') {
+        leaving.applyLeft(update.chatId);
+        return;
+      }
       // The comments screen and the open thread listen to the same stream:
       // each folds in what belongs to it and lets everything else pass.
       applyCommentUpdate(update);
       applyThreadUpdate(update);
       applyUpdate(update, selectedRef.current);
     },
-    [applyCommentUpdate, applyThreadUpdate, applyUpdate],
+    [applyCommentUpdate, applyThreadUpdate, applyUpdate, leaving.applyLeft],
   );
 
   /**
@@ -300,6 +316,10 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
           preview={selectedPreview}
           onJoin={joinPreview}
           canArchive={selected !== null && findDialog(selected.id) !== undefined}
+          canLeave={selected?.canLeave ?? false}
+          onLeaveChat={async () => {
+            if (selected) await leaving.leave(selected.id, selected.kind);
+          }}
           onSetArchived={async (archived) => {
             if (!selected) return;
             await setArchived(selected.id, archived);

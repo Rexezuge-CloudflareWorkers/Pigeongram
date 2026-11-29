@@ -253,7 +253,16 @@
     "commentCount_other": "{{count, number}} reacties",
     "empty": "Nog geen berichten.",
     "emptyGreeting": "Nog geen berichten — zeg hallo.",
-    "leaveAComment": "Plaats een reactie"
+    "leaveAComment": "Plaats een reactie",
+    "leaveChannelMenu": "Kanaal verlaten",
+    "leaveGroupMenu": "Groep verlaten",
+    "leaveChannelConfirmTitle": "Dit kanaal verlaten?",
+    "leaveGroupConfirmTitle": "Deze groep verlaten?",
+    "leaveChannelConfirmBody": "Je ziet {{title}} niet meer. Je kunt alleen terugkeren als iemand je opnieuw uitnodigt.",
+    "leaveGroupConfirmBody": "Je ziet {{title}} niet meer. Je kunt alleen terugkeren als iemand je opnieuw uitnodigt.",
+    "leaveChannel": "Kanaal verlaten",
+    "leaveGroup": "Groep verlaten",
+    "leaving": "Vertrekken…"
   },
   "composer": {
     "attachFiles": "Bestanden toevoegen",
@@ -453,7 +462,9 @@
     "chatArchived": "Chat gearchiveerd",
     "chatRestored": "Chat hersteld",
     "chatPinned": "Chat vastgemaakt",
-    "chatUnpinned": "Chat losgemaakt"
+    "chatUnpinned": "Chat losgemaakt",
+    "channelLeft": "Kanaal verlaten",
+    "groupLeft": "Groep verlaten"
   },
   "messages": {
     "retry": "Opnieuw proberen",

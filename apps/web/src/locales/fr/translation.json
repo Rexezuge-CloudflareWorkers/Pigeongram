@@ -253,7 +253,16 @@
     "commentCount_other": "{{count, number}} commentaires",
     "empty": "Aucun message pour l'instant.",
     "emptyGreeting": "Aucun message pour l'instant. Dites bonjour.",
-    "leaveAComment": "Laisser un commentaire"
+    "leaveAComment": "Laisser un commentaire",
+    "leaveChannelMenu": "Quitter le canal",
+    "leaveGroupMenu": "Quitter le groupe",
+    "leaveChannelConfirmTitle": "Quitter ce canal ?",
+    "leaveGroupConfirmTitle": "Quitter ce groupe ?",
+    "leaveChannelConfirmBody": "Vous ne verrez plus {{title}}. Vous ne pourrez revenir que si quelqu'un vous invite à nouveau.",
+    "leaveGroupConfirmBody": "Vous ne verrez plus {{title}}. Vous ne pourrez revenir que si quelqu'un vous invite à nouveau.",
+    "leaveChannel": "Quitter le canal",
+    "leaveGroup": "Quitter le groupe",
+    "leaving": "Départ…"
   },
   "composer": {
     "attachFiles": "Joindre des fichiers",
@@ -453,7 +462,9 @@
     "chatArchived": "Discussion archivée",
     "chatRestored": "Discussion rétablie",
     "chatPinned": "Discussion épinglée",
-    "chatUnpinned": "Discussion désépinglée"
+    "chatUnpinned": "Discussion désépinglée",
+    "channelLeft": "Canal quitté",
+    "groupLeft": "Groupe quitté"
   },
   "messages": {
     "retry": "Réessayer",

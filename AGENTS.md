@@ -407,6 +407,14 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
   drops it at the top of the unpinned one, with the same rollback on a refused call as `setArchived`. The engine maps
   `updateDialogPinned` onto a `pinned` event and the SPA folds it into whichever list already holds the chat; the pin
   marker in the row stays a render of `DialogDto.pinned`, never a local-only flag.
+- **Leaving is a membership write, and the row leaves every tab.** `leaveChat` calls mtcute's high-level `leaveChat`
+  (`channels.leaveChannel` or `messages.deleteChatUser`) and stays off the batch whitelist. `ChatDto.canLeave` gates
+  the thread header's ⋮ menu: a joined group or channel the account did not create; a creator, a chat already left
+  and a `min` peer say no. The action asks in a `ConfirmDialog` and the row goes only after the bridge answers — a
+  leave cannot be rolled back the way an archive move can. Leaving the open chat closes its thread and routes back to
+  the list explicitly, because the 404 `unavailable` fold only drops the row. mtcute swallows the leave's own update,
+  so the engine echoes a `left` event; another tab drops the row and retreats from that chat too, while the tab that
+  asked folds the same change twice by id. `USER_NOT_PARTICIPANT` maps to `404` and `USER_CREATOR` to `403`.
 - **A sticker is named by an id the engine minted, and the picker is a popover.** The composer's emoji button opens
   `apps/web/src/components/StickerPicker.tsx` (stickers) and `EmojiPicker.tsx` (emoji) above the composer — a popover,
   not a `history.state` layer, so Back leaves the thread. The library (`getStickerLibrary`: recents, saved stickers and

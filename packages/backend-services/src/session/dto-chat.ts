@@ -20,7 +20,14 @@ export function toChatDto(peer: Peer): ChatDto {
     presence: presenceOfPeer(peer),
   };
   if (peer.type === 'user') {
-    return { ...base, kind: peer.isBot ? 'bot' : 'user', canSendMessages: true, canDeleteMessages: false, canPinMessages: true };
+    return {
+      ...base,
+      kind: peer.isBot ? 'bot' : 'user',
+      canSendMessages: true,
+      canDeleteMessages: false,
+      canPinMessages: true,
+      canLeave: false,
+    };
   }
   return {
     ...base,
@@ -28,6 +35,7 @@ export function toChatDto(peer: Peer): ChatDto {
     canSendMessages: canSendMessages(peer),
     canDeleteMessages: canDeleteMessages(peer),
     canPinMessages: canPinMessages(peer),
+    canLeave: canLeave(peer),
   };
 }
 
@@ -123,6 +131,18 @@ The avatar's version token, or null when there is no usable photo.
 entities without an access hash, so a missing token is the only safe answer
 there — an avatar must never break a dialog or message mapping.
 */
+/**
+Whether the account may leave a group or channel.
+
+Telegram does not let a creator leave their own chat — they must delete it —
+and there is nothing to leave when the account is not a member. A `min` peer
+carries neither flag reliably, so it is refused rather than guessed at; a
+chat the account holds as a dialog is always a full peer.
+*/
+function canLeave(chat: Chat): boolean {
+  return chat.isMember && !chat.isMin && !chat.isCreator;
+}
+
 export function photoVersion(peer: User | Chat): string | null {
   try {
     return peer.photo?.small.uniqueFileId ?? null;

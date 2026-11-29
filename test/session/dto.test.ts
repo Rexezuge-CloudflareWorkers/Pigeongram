@@ -1016,6 +1016,43 @@ describe('toMessageDto', () => {
     }
   });
 
+  it('names the shape of a rich message so its blocks can be mapped', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      const rich = message({
+        message: '',
+        media: null,
+        richMessage: {
+          _: 'richMessage',
+          rtl: false,
+          blocks: [
+            { _: 'pageBlockParagraph', text: { _: 'textWithEntities', text: 'hello', entities: [] } },
+            { _: 'pageBlockWidgetProbe', payload: new Uint8Array([1, 2]), width: 320, height: 200 },
+          ],
+          photos: [],
+          documents: [{ _: 'document', id: Long.fromNumber(9), mimeType: 'text/html' }],
+        },
+      });
+      expect(toMessageDto(rich).media).toBeNull();
+      const line = warn.mock.calls.find(([value]) => String(value).includes('richmedia.shape'));
+      expect(line).toBeDefined();
+      const fields = JSON.parse(String(line?.[0]));
+      expect(fields).toMatchObject({
+        event: 'richmedia.shape',
+        level: 'warn',
+        media: null,
+        textLength: 0,
+        blockCount: 2,
+        documentCount: 1,
+      });
+      expect(fields.blocks.map((block: { kind: string }) => block.kind)).toEqual(['pageBlockParagraph', 'pageBlockWidgetProbe']);
+      expect(fields.blocks[1].keys).toContain('payload');
+      expect(fields.documents[0].id).toBe('9');
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
   it('ignores an explicitly null raw media when diagnosing an empty message', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     try {

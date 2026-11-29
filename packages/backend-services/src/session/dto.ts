@@ -1,7 +1,7 @@
 import type { Dialog, Message, MessageEntity, MessageMedia, Peer, Poll, ReactionCount, User } from '@mtcute/core';
 import { encodeBase64 } from './base64';
 import { documentDimensions } from './dto-document';
-import { logUnmappedMedia, widgetFromRawMedia } from './dto-widget';
+import { logRichMedia, logUnmappedMedia, widgetFromRawMedia } from './dto-widget';
 import { serviceText } from './service-text';
 import { toMessageMarkupDto, toMessageReplyKeyboardDto } from './markup';
 import { photoVersion, toChatDto } from './dto-chat';
@@ -152,6 +152,7 @@ export function toMessageDto(message: Message): MessageDto {
   const sender = message.sender as Peer | null;
   const senderName = sender?.displayName ?? null;
   const media = message.media;
+  if (message.richMessage !== null) logRichMedia(message);
   if (media === null && message.text.length === 0) logUnmappedMedia(message);
   return {
     id: message.id,

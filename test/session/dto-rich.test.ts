@@ -164,4 +164,74 @@ describe('dto-rich', () => {
       expect(preview).toContain(text);
     }
   });
+
+  it('maps a rich button row onto the inline keyboard shape', () => {
+    const rich = toRichMessage(
+      message({
+        blocks: [
+          {
+            _: 'pageBlockButtonRow',
+            alignCenter: true,
+            buttons: [
+              { _: 'pageButton', text: plain('Open'), type: { _: 'inlineButtonTypeUrl', url: 'https://t.me/bob' } },
+              { _: 'pageButton', text: plain('Press'), type: { _: 'inlineButtonTypeCallback', data: new Uint8Array([1, 2, 3]) } },
+              { _: 'pageButton', text: plain('Copy'), type: { _: 'inlineButtonTypeCopy', copyText: '' } },
+              { _: 'pageButton', text: plain(' '.repeat(3)), type: { _: 'inlineButtonTypeUrl', url: 'https://example.com' } },
+              {
+                _: 'pageButton',
+                text: plain('More'),
+                type: { _: 'inlineButtonTypeDisabled' },
+                style: { _: 'richButtonStyle', link: true },
+              },
+            ],
+          },
+        ],
+      }),
+    );
+    expect(rich?.blocks).toEqual([
+      {
+        kind: 'buttons',
+        align: 'center',
+        markup: {
+          rows: [
+            [
+              { text: 'Open', style: null, kind: 'url', url: 'https://t.me/bob' },
+              { text: 'Press', style: null, kind: 'callback', data: 'AQID', requiresPassword: false },
+              { text: 'Copy', style: null, kind: 'copy', copyText: 'Copy' },
+              { text: 'More', style: null, link: true, kind: 'disabled' },
+            ],
+          ],
+        },
+      },
+    ]);
+  });
+
+  it('unwraps a cover and drops blocks that draw nothing', () => {
+    const rich = toRichMessage(
+      message({
+        blocks: [
+          { _: 'pageBlockCover', cover: { _: 'pageBlockPhoto', photoId: 5, caption: caption('Hero') } },
+          { _: 'pageBlockAnchor', name: 'intro' },
+          { _: 'pageBlockButtonRow', buttons: [] },
+          { _: 'pageBlockParagraph', text: plain('After') },
+        ],
+      }),
+    );
+    expect(rich?.blocks.map((block) => block.kind)).toEqual(['photo', 'paragraph']);
+  });
+
+  it('keeps button labels out of the chat-list preview', () => {
+    const preview = richPreviewText(
+      message({
+        blocks: [
+          { _: 'pageBlockParagraph', text: plain('Body') },
+          {
+            _: 'pageBlockButtonRow',
+            buttons: [{ _: 'pageButton', text: plain('Open'), type: { _: 'inlineButtonTypeUrl', url: 'https://example.com' } }],
+          },
+        ],
+      }),
+    );
+    expect(preview).toBe('Body');
+  });
 });

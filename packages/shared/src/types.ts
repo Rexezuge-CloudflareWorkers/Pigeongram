@@ -271,16 +271,21 @@ Telegram's requested emphasis for an inline-keyboard button.
 export type MessageButtonStyle = 'primary' | 'danger' | 'success';
 
 /**
-One button of a message's inline keyboard.
+One button of a message's inline keyboard, or of a rich post's button row.
 
 The `kind` says what a press does. Callback buttons carry their opaque payload
 as base64 (JSON has no byte string); URL, web view and copy buttons carry what
 they open or place on the clipboard. The remaining kinds are carried so the UI
 can show them as disabled instead of silently dropping them.
+
+`link` is Telegram's link-styled rich button (`richButtonStyle.link`): the press
+is unchanged, only the presentation — text rather than a filled pill. Only a
+rich post can set it, so an absent flag means an ordinary button.
 */
 export type MessageButtonDto = {
   text: string;
   style: MessageButtonStyle | null;
+  link?: boolean;
 } & (
   | {
       kind: 'callback';

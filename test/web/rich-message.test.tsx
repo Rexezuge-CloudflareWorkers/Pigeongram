@@ -1,5 +1,5 @@
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RichMessage } from '../../apps/web/src/components/RichMessage';
 import type { MessageDto, RichBlockDto, RichMessageDto } from '../../apps/web/src/types';
 
@@ -87,6 +87,53 @@ describe('RichMessage', () => {
     const { container } = render(<RichMessage message={message} rich={rich([{ kind: 'unsupported', type: 'pageBlockTomorrow' }])} />);
     const card = container.querySelector<HTMLElement>('[data-rich-block="unsupported"]');
     expect(card?.dataset.richBlock).toBe('unsupported');
+    expect(card?.dataset.richBlockType).toBe('pageBlockTomorrow');
     expect(screen.getByText("This Message Isn't Supported Yet")).toBeTruthy();
+  });
+
+  it('renders a button row through the inline keyboard and presses it', () => {
+    const onPress = vi.fn();
+    const { container } = render(
+      <RichMessage
+        message={message}
+        rich={rich([
+          {
+            kind: 'buttons',
+            align: 'center',
+            markup: {
+              rows: [
+                [
+                  { kind: 'url', url: 'https://t.me/bob', text: 'Open', style: null },
+                  { kind: 'callback', data: 'AQID', requiresPassword: false, text: 'Press', style: null, link: true },
+                ],
+              ],
+            },
+          },
+        ])}
+        onPressButton={onPress}
+      />,
+    );
+
+    const wrapper = container.querySelector<HTMLElement>('[data-rich-block="buttons"]');
+    expect(wrapper?.dataset.richAlign).toBe('center');
+    expect(screen.getByRole('link', { name: 'Open' }).getAttribute('href')).toBe('https://t.me/bob');
+
+    const press = screen.getByRole('button', { name: 'Press' });
+    expect(press.className).toContain('link');
+    fireEvent.click(press);
+    expect(onPress).toHaveBeenCalledWith(message, expect.objectContaining({ kind: 'callback', data: 'AQID' }));
+  });
+
+  it('disables a rich button while a press is in flight and without a handler', () => {
+    const block: RichBlockDto = {
+      kind: 'buttons',
+      align: null,
+      markup: { rows: [[{ kind: 'callback', data: 'AQID', requiresPassword: false, text: 'Press', style: null }]] },
+    };
+    const { rerender } = render(<RichMessage message={message} rich={rich([block])} pressing />);
+    expect(screen.getByRole('button', { name: 'Press' }).hasAttribute('disabled')).toBe(true);
+
+    rerender(<RichMessage message={message} rich={rich([block])} />);
+    expect(screen.getByRole('button', { name: 'Press' }).hasAttribute('disabled')).toBe(true);
   });
 });

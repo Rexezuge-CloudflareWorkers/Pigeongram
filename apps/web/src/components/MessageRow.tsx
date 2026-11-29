@@ -335,7 +335,7 @@ export function MessageRow({
           ) : message.poll ? (
             <MessagePoll message={message} poll={message.poll} onVote={onVote} voting={voting} />
           ) : message.rich ? (
-            <RichMessage message={message} rich={message.rich} />
+            <RichMessage message={message} rich={message.rich} pressing={pressingButton} onPressButton={onPressButton} />
           ) : unsupported || emptyBody ? (
             <MessageUnsupported link={link} />
           ) : message.media ? (

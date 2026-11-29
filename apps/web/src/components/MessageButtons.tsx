@@ -15,6 +15,9 @@ link router, so a `t.me` chat opens in the thread while ordinary links keep
 their new-tab behavior. Web-view buttons are Mini Apps: a Telegram-hosted link
 is handed to the installed app (a browser tab cannot inject the signed
 `initData` a Mini App needs), and anything else opens as a normal link.
+
+A rich post's `link`-styled button keeps its press and loses the pill; the flag
+is presentation only, so every kind above behaves the same either way.
 */
 
 interface MessageButtonsProps {
@@ -63,7 +66,7 @@ function MessageButton({
 }) {
   const { t } = useTranslation();
   const handleLink = useTelegramLinkHandler();
-  const className = `button${button.style === null ? '' : ` ${button.style}`}`;
+  const className = `button${button.style === null ? '' : ` ${button.style}`}${button.link === true ? ' link' : ''}`;
   // The bot chose this URL. An unsafe scheme becomes an inert label rather
   // than a live anchor; the button's text is still shown to the reader.
   const href = button.kind === 'url' || button.kind === 'webview' ? safeHref(button.url) : null;

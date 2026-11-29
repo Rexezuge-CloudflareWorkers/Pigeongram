@@ -4,6 +4,27 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+catalogs:
+  default:
+    '@rexezuge/errors':
+      specifier: 1.9.4
+      version: 1.9.4
+    '@rexezuge/http':
+      specifier: 1.9.4
+      version: 1.9.4
+    '@rexezuge/runtime':
+      specifier: 1.9.4
+      version: 1.9.4
+    '@rexezuge/shared':
+      specifier: 1.9.4
+      version: 1.9.4
+    '@rexezuge/tooling':
+      specifier: 1.9.4
+      version: 1.9.4
+    '@rexezuge/web':
+      specifier: 1.9.4
+      version: 1.9.4
+
 overrides:
   '@telegram/widget-sandbox-quickjs': github:TelegramMessenger/widget-sandbox#v0.6.5&path:packages/quickjs-wasm
   '@telegram/widget-sandbox>parse5': 8.0.1
@@ -13,7 +34,7 @@ importers:
   .:
     devDependencies:
       '@rexezuge/tooling':
-        specifier: 1.9.4
+        specifier: 'catalog:'
         version: 1.9.4(eslint-config-prettier@10.1.8(eslint@10.15.0(jiti@2.7.0)))(eslint-plugin-prettier@5.5.7(eslint-config-prettier@10.1.8(eslint@10.15.0(jiti@2.7.0)))(eslint@10.15.0(jiti@2.7.0))(prettier@3.10.1))(eslint-plugin-regexp@3.3.3(eslint@10.15.0(jiti@2.7.0)))(eslint-plugin-sonarjs@4.2.2(eslint@10.15.0(jiti@2.7.0)))(eslint-plugin-unicorn@78.0.0(eslint@10.15.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.15.0(jiti@2.7.0))(globals@17.14.0)(jsonc-parser@3.3.1)(prettier@3.10.1)(typescript-eslint@8.74.0(eslint@10.15.0(jiti@2.7.0))(typescript@6.0.3))(typescript@6.0.3)(vitest@5.1.1)
       '@types/node':
         specifier: 26.6.7
@@ -88,7 +109,7 @@ importers:
         specifier: workspace:*
         version: link:../../packages/backend-services
       '@rexezuge/http':
-        specifier: 1.9.4
+        specifier: 'catalog:'
         version: 1.9.4
       hono:
         specifier: ^4.13.22
@@ -107,13 +128,13 @@ importers:
         specifier: workspace:*
         version: link:../../packages/shared
       '@rexezuge/errors':
-        specifier: 1.9.4
+        specifier: 'catalog:'
         version: 1.9.4
       '@rexezuge/shared':
-        specifier: 1.9.4
+        specifier: 'catalog:'
         version: 1.9.4
       '@rexezuge/web':
-        specifier: 1.9.4
+        specifier: 'catalog:'
         version: 1.9.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@telegram/widget-sandbox':
         specifier: github:TelegramMessenger/widget-sandbox#v0.6.5&path:packages/core
@@ -183,7 +204,7 @@ importers:
   packages/backend-runtime:
     dependencies:
       '@rexezuge/runtime':
-        specifier: 1.9.4
+        specifier: 'catalog:'
         version: 1.9.4
     devDependencies:
       typescript:
@@ -205,13 +226,13 @@ importers:
         specifier: workspace:*
         version: link:../shared
       '@rexezuge/errors':
-        specifier: 1.9.4
+        specifier: 'catalog:'
         version: 1.9.4
       '@rexezuge/http':
-        specifier: 1.9.4
+        specifier: 'catalog:'
         version: 1.9.4
       '@rexezuge/shared':
-        specifier: 1.9.4
+        specifier: 'catalog:'
         version: 1.9.4
     devDependencies:
       typescript:
@@ -230,10 +251,10 @@ importers:
         specifier: 0.32.8
         version: 0.32.8
       '@rexezuge/errors':
-        specifier: 1.9.4
+        specifier: 'catalog:'
         version: 1.9.4
       '@rexezuge/runtime':
-        specifier: 1.9.4
+        specifier: 'catalog:'
         version: 1.9.4
     devDependencies:
       typescript:
@@ -258,16 +279,16 @@ importers:
         specifier: workspace:*
         version: link:../apps/web
       '@rexezuge/errors':
-        specifier: 1.9.4
+        specifier: 'catalog:'
         version: 1.9.4
       '@rexezuge/http':
-        specifier: 1.9.4
+        specifier: 'catalog:'
         version: 1.9.4
       '@rexezuge/shared':
-        specifier: 1.9.4
+        specifier: 'catalog:'
         version: 1.9.4
       '@rexezuge/web':
-        specifier: 1.9.4
+        specifier: 'catalog:'
         version: 1.9.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       i18next:
         specifier: ^27.1.1
@@ -3294,9 +3315,6 @@ packages:
     resolution: {integrity: sha512-AC/7JofJvZGrrneWNaEnJeOLUx+JlGt7tNa0wZiRPT4MY1wmfKjt2+6O2p2uz2+skll8OZZmJMNqeke7kKbNgQ==}
     hasBin: true
 
-  jose@6.2.15:
-    resolution: {integrity: sha512-qdF6ewcZARtef63fJ9AKKZPgxw+t7USH6HLXYcD4CrdmSvDp79rpJSPFEKc90QBeGS63u1KQtN2MZQHC0yDIzA==}
-
   jose@6.2.18:
     resolution: {integrity: sha512-doV4thUwgkrycJH4yLeqwTGIIZphHl+pk7CPReuMIhYhncmgzdko85MaCG4YQFTxqMFr1/oEH32tZuKKovcDEg==}
 
@@ -5863,7 +5881,7 @@ snapshots:
       '@rexezuge/shared': 1.9.4
       chanfana: 3.4.2
       hono: 4.13.22
-      jose: 6.2.15
+      jose: 6.2.18
 
   '@rexezuge/runtime@1.9.4': {}
 
@@ -7463,8 +7481,6 @@ snapshots:
       picocolors: 1.1.1
 
   jiti@2.7.0: {}
-
-  jose@6.2.15: {}
 
   jose@6.2.18: {}
 

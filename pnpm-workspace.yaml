@@ -32,3 +32,11 @@ overrides:
   # needs the newer parser-stream API from 8.1.
   '@telegram/widget-sandbox>parse5': 8.0.1
 blockExoticSubdeps: false
+
+catalog:
+  '@rexezuge/errors': 1.9.4
+  '@rexezuge/http': 1.9.4
+  '@rexezuge/runtime': 1.9.4
+  '@rexezuge/shared': 1.9.4
+  '@rexezuge/tooling': 1.9.4
+  '@rexezuge/web': 1.9.4

@@ -12,7 +12,7 @@
   "dependencies": {
     "@pigeongram/backend-runtime": "workspace:*",
     "@pigeongram/backend-services": "workspace:*",
-    "@rexezuge/http": "1.9.4",
+    "@rexezuge/http": "catalog:",
     "hono": "^4.13.22"
   },
   "devDependencies": {

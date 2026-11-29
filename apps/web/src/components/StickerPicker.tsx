@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { fetchStickerLibrary, fetchStickerSet, stickerUrl } from '../api';
-import { isCacheAvailable, readStickerLibrary, writeStickerLibrary } from '../cache';
+import { isCacheAvailable, readPack, readStickerLibrary, writePack, writeStickerLibrary } from '../cache';
 import type { StickerDto, StickerLibraryDto, StickerSetDto } from '../types';
 import { EmojiPicker } from './EmojiPicker';
 import { Icon } from './Icon';
@@ -115,8 +115,16 @@ export function StickerPicker({ stickersEnabled, onClose, onPickEmoji, onSendSti
     const ticket = (packTicket.current += 1);
     setLoadingSet(true);
     setError(null);
+    if (isCacheAvailable()) {
+      void readPack(set)
+        .then((stored) => {
+          if (stored !== null && ticket === packTicket.current) setOpenSet(stored);
+        })
+        .catch(() => {});
+    }
     fetchStickerSet({ id: set.id, accessHash: set.accessHash })
       .then((result) => {
+        if (isCacheAvailable()) void writePack(result).catch(() => {});
         if (ticket === packTicket.current) setOpenSet(result);
       })
       .catch((failure: unknown) => {

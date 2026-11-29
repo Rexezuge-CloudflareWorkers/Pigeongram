@@ -1,16 +1,37 @@
 import 'fake-indexeddb/auto';
 import { act, renderHook } from '@testing-library/react';
+import { createElement } from 'react';
+import type { ReactNode } from 'react';
+import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  dropComments,
+  dropDeletedMessages,
+  dropPinned,
+  dropScheduled,
+  getCacheStats,
   purgeAll,
+  purgeKind,
   pruneToLimit,
+  readComments,
+  readContacts,
   readDialogs,
+  readPage,
+  readPinned,
+  readScheduled,
   readProfile,
   readStickerLibrary,
   readThread,
+  readPack,
   resetCache,
   useCacheUsage,
+  writeComments,
+  writeContacts,
   writeDialogs,
+  writePack,
+  writePage,
+  writePinned,
+  writeScheduled,
   writeProfile,
   writeStickerLibrary,
   writeThread,
@@ -27,15 +48,20 @@ import {
   MAX_THREAD_MESSAGES,
   sanitizeThread,
 } from '../../apps/web/src/cache/policy';
+import { DEFAULT_PREFERENCES, normalizePreferences, ttlMs } from '../../apps/web/src/cache/preferences';
 import {
   CACHE_SIZE_OPTIONS,
   cacheLimitBytes,
   formatCacheSize,
   getCacheSize,
+  setCacheKind,
+  setCacheOwner,
+  setCachePreference,
   setCacheSize,
   subscribeCacheSize,
   useCacheSize,
 } from '../../apps/web/src/cache/settings';
+import { CACHE_CONFIG_MESSAGE, CACHE_PURGE_MESSAGE, cacheOwner, postCacheConfig, postCachePurge } from '../../apps/web/src/cache/sw-bridge';
 import { useDialogCache } from '../../apps/web/src/useDialogCache';
 import type { ChatThread } from '../../apps/web/src/thread-state';
 import type { ChatDto, DialogDto, MeDto, MessageDto, ProfileDto, StickerLibraryDto } from '../../apps/web/src/types';
@@ -297,7 +323,19 @@ describe('cache failures', () => {
     const bad = { key: 'bad', value: { nope: () => {} }, size: 1, savedAt: 1, accessedAt: 1 };
     expect(await cachePut('profiles', bad as never)).toBe(false);
     expect(await cacheGet('missing' as never, 'k')).toBeNull();
+    expect(await cacheDelete('missing' as never, 'k')).toBe(false);
     await expect(cacheClear(['missing'] as never)).resolves.toBeUndefined();
+  });
+
+  it('takes the no-cache path when IndexedDB is absent', async () => {
+    await resetCacheDb();
+    vi.stubGlobal('indexedDB', undefined);
+    expect(await openCacheDb()).toBeNull();
+    expect(await cacheGet('profiles', 'k')).toBeNull();
+    expect(await cacheAll('profiles')).toEqual([]);
+    expect(await cachePut('profiles', { key: 'k', value: profile(), size: 1, savedAt: 1, accessedAt: 1 })).toBe(false);
+    expect(await cacheDelete('profiles', 'k')).toBe(false);
+    await cacheClear();
   });
 });
 
@@ -367,5 +405,192 @@ describe('cache settings', () => {
     vi.resetModules();
     const fallback = await import('../../apps/web/src/cache/settings');
     expect(fallback.getCacheSize()).toBe(100);
+  });
+
+  it('persists the whole preference object and keeps the legacy size key', () => {
+    setCachePreference('ttl', 30);
+    setCacheKind('media', false);
+    const stored = JSON.parse(localStorage.getItem('pigeongram-cache-preferences') ?? '{}') as {
+      ttl?: number;
+      size?: number;
+      kinds?: { media?: boolean };
+    };
+    expect(stored.ttl).toBe(30);
+    expect(stored.size).toBe(100);
+    expect(stored.kinds?.media).toBe(false);
+    expect(localStorage.getItem('pigeongram-cache-size')).toBe('100');
+    setCachePreference('ttl', 7);
+    setCacheKind('media', true);
+  });
+});
+
+describe('cache usage hook', () => {
+  it('has a server snapshot for a render without a store', () => {
+    const Reader = (): ReactNode => {
+      const bytes = useCacheUsage();
+      return createElement('span', null, bytes);
+    };
+    expect(renderToString(createElement(Reader))).toContain('0');
+  });
+});
+
+describe('expanded cache projections', () => {
+  it('round-trips older pages, comments, pins, scheduled messages, packs and contacts', async () => {
+    await writePage({ chatId: 2, anchorId: 10, messages: [message(8), message(9)], hasMoreOlder: true });
+    expect((await readPage(2, 10))?.messages.map((entry) => entry.id)).toEqual([8, 9]);
+
+    await writeComments({
+      chatId: 2,
+      postId: 9,
+      comments: [message(11)],
+      count: 1,
+      nextOffset: null,
+      discussionChatId: null,
+      discussionMessageId: null,
+      commands: [],
+    });
+    expect((await readComments(2, 9))?.comments.map((entry) => entry.id)).toEqual([11]);
+
+    await writePinned({ chatId: 2, messages: [message(12)], nextOffsetId: 13 });
+    expect((await readPinned(2))?.nextOffsetId).toBe(13);
+
+    await writeScheduled(2, [message(14)]);
+    expect((await readScheduled(2))?.map((entry) => entry.id)).toEqual([14]);
+
+    const set = {
+      id: '42',
+      accessHash: '7',
+      shortName: 'pigeons',
+      title: 'Pigeons',
+      kind: 'sticker' as const,
+      count: 1,
+      installed: true,
+      thumb: null,
+      stickers: [],
+    };
+    await writePack(set);
+    expect((await readPack(set))?.title).toBe('Pigeons');
+
+    await writeContacts([CHAT]);
+    expect((await readContacts())?.map((chat) => chat.id)).toEqual([2]);
+  });
+
+  it('drops one projection at a time', async () => {
+    await dropComments(2, 9);
+    await dropPinned(2);
+    await dropScheduled(2);
+    expect(await getCacheStats()).toEqual(
+      expect.objectContaining({ entries: expect.objectContaining({ comments: { count: 0, bytes: 0 } }) }),
+    );
+  });
+
+  it('drops a projection whose kind is switched off and restores it later', async () => {
+    await writeProfile(profile());
+    expect(await readProfile(2)).toEqual(profile());
+    setCacheKind('profiles', false);
+    expect(await readProfile(2)).toBeNull();
+    await purgeKind('profiles');
+    await writeProfile(profile());
+    setCacheKind('profiles', true);
+    expect(await readProfile(2)).toBeNull();
+    await writeProfile(profile());
+    expect(await readProfile(2)).toEqual(profile());
+  });
+
+  it('expires an entry past the chosen freshness window', async () => {
+    await writeProfile(profile());
+    await cachePut('profiles', {
+      key: '2',
+      value: profile(),
+      size: 2,
+      savedAt: Date.now() - 8 * 24 * 60 * 60 * 1000,
+      accessedAt: Date.now(),
+    });
+    expect(await readProfile(2)).toBeNull();
+    expect(await cacheGet('profiles', '2')).toBeNull();
+  });
+
+  it('drops stale projections when the schema changes', async () => {
+    await writeProfile(profile());
+    await cachePut('meta', { key: 'meta', value: { totalBytes: 1, schema: 1 }, size: 0, savedAt: 1, accessedAt: 1 });
+    const stats = await getCacheStats();
+    expect(stats.used).toBe(0);
+    expect(await readProfile(2)).toBeNull();
+  });
+
+  it('reports per-kind counts and clears one kind on request', async () => {
+    await writeProfile(profile());
+    await writePinned({ chatId: 2, messages: [message(3)], nextOffsetId: null });
+    const stats = await getCacheStats();
+    expect(stats.entries.profiles.count).toBe(1);
+    expect(stats.entries.pinned.count).toBe(1);
+    expect(stats.limit).toBe(100 * 1024 * 1024);
+    await purgeKind('pinned');
+    expect((await getCacheStats()).entries.pinned.count).toBe(0);
+    expect(await readProfile(2)).toEqual(profile());
+  });
+
+  it('prunes deleted ids from the stored window and its older pages', async () => {
+    await writeThread(thread());
+    await writePage({ chatId: 2, anchorId: 1, messages: [message(1)], hasMoreOlder: false });
+    await dropDeletedMessages(2, [2]);
+    expect((await readThread(2))?.messages.map((entry) => entry.id)).toEqual([1, 3]);
+    await dropDeletedMessages(2, [1, 2, 3]);
+    expect(await readThread(2)).toBeNull();
+    expect(await readPage(2, 1)).toBeNull();
+  });
+
+  it('tolerates an empty deletion and a page that is not a window', async () => {
+    await writeThread(thread());
+    await cachePut('pages', { key: '2:99', value: { nope: true }, size: 1, savedAt: 1, accessedAt: 1 });
+    await dropDeletedMessages(2, []);
+    expect((await readThread(2))?.messages).toHaveLength(3);
+    await dropDeletedMessages(2, [5]);
+    expect((await readThread(2))?.messages).toHaveLength(3);
+    expect(await cacheGet('pages', '2:99')).not.toBeNull();
+
+    await resetCache();
+    await writePage({ chatId: 2, anchorId: 4, messages: [message(1), message(2)], hasMoreOlder: false });
+    await dropDeletedMessages(2, [2]);
+    expect((await readPage(2, 4))?.messages.map((entry) => entry.id)).toEqual([1]);
+  });
+});
+
+describe('cache preference normalization', () => {
+  it('keeps each valid field and falls back on the rest', () => {
+    expect(normalizePreferences(null)).toEqual(DEFAULT_PREFERENCES);
+    const result = normalizePreferences({
+      size: 25,
+      ttl: 999,
+      messages: 50,
+      kinds: { media: false, dialogs: 'not a boolean' },
+    });
+    expect(result.size).toBe(25);
+    expect(result.ttl).toBe(DEFAULT_PREFERENCES.ttl);
+    expect(result.messages).toBe(50);
+    expect(result.kinds.media).toBe(false);
+    expect(result.kinds.dialogs).toBe(true);
+    expect(ttlMs(1)).toBe(24 * 60 * 60 * 1000);
+  });
+
+  it('falls back when the stored preference document is malformed', async () => {
+    localStorage.setItem('pigeongram-cache-preferences', '{not json');
+    vi.resetModules();
+    const fresh = await import('../../apps/web/src/cache/settings');
+    expect(fresh.getCacheSize()).toBe(100);
+    localStorage.removeItem('pigeongram-cache-preferences');
+  });
+
+  it('hands the identity and the choices to the active worker', () => {
+    const postMessage = vi.fn();
+    vi.stubGlobal('navigator', { serviceWorker: { controller: { postMessage } } });
+    postCacheConfig({ ...DEFAULT_PREFERENCES }, '7');
+    expect(cacheOwner()).toBe('7');
+    expect(postMessage).toHaveBeenCalledWith(expect.objectContaining({ type: CACHE_CONFIG_MESSAGE, ownerId: '7' }));
+    postCachePurge();
+    expect(postMessage).toHaveBeenCalledWith({ type: CACHE_PURGE_MESSAGE });
+    setCacheOwner('9');
+    setCacheOwner(null);
+    expect(postMessage).toHaveBeenCalledWith(expect.objectContaining({ ownerId: null }));
   });
 });

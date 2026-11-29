@@ -1,0 +1,141 @@
+import type { ChatThread } from '../thread-state';
+import type { BotCommandDto, ChatDto, MessageDto, PeerId, StickerSetDto } from '../types';
+import { cacheAll, cacheGet } from './db';
+import { isCommentsSnapshot, isMessageList, isMessageWindow, isPinnedSnapshot, isStickerSet } from './policy';
+import { forget, read, write } from './store';
+import { threadMessageLimit } from './settings';
+
+/**
+The projections beyond the original chat list, window, profile and sticker
+library: older pages, post comments, pinned lists, the scheduled queue, full
+sticker packs and the address book. All of them are paints. Every read goes
+through the same TTL, kind switch and size cap as the original four.
+*/
+
+export interface MessageWindow {
+  chatId: PeerId;
+  /**
+  The loaded message the page was fetched from; its store key.
+  */
+  anchorId: number;
+  messages: MessageDto[];
+  hasMoreOlder: boolean;
+}
+
+export interface CommentsSnapshot {
+  chatId: PeerId;
+  postId: number;
+  comments: MessageDto[];
+  count: number;
+  nextOffset: { id: number; date: number } | null;
+  discussionChatId: PeerId | null;
+  discussionMessageId: number | null;
+  commands: BotCommandDto[];
+}
+
+export interface PinnedSnapshot {
+  chatId: PeerId;
+  messages: MessageDto[];
+  nextOffsetId: number | null;
+}
+
+function pageKey(chatId: PeerId, oldestId: number): string {
+  return `${chatId}:${oldestId}`;
+}
+
+function commentsKey(chatId: PeerId, postId: number): string {
+  return `${chatId}:${postId}`;
+}
+
+function packKey(set: Pick<StickerSetDto, 'id' | 'accessHash'>): string {
+  return `${set.id}:${set.accessHash}`;
+}
+
+function trim<T extends MessageDto>(messages: readonly T[]): T[] {
+  return messages.slice(-threadMessageLimit());
+}
+
+export const readPage = (chatId: PeerId, oldestId: number): Promise<MessageWindow | null> =>
+  read<MessageWindow>('pages', pageKey(chatId, oldestId), isMessageWindow);
+
+export async function writePage(window: MessageWindow): Promise<void> {
+  await write('pages', pageKey(window.chatId, window.anchorId), { ...window, messages: trim(window.messages) }, isMessageWindow);
+}
+
+export const readComments = (chatId: PeerId, postId: number): Promise<CommentsSnapshot | null> =>
+  read<CommentsSnapshot>('comments', commentsKey(chatId, postId), isCommentsSnapshot);
+
+export async function writeComments(snapshot: CommentsSnapshot): Promise<void> {
+  await write(
+    'comments',
+    commentsKey(snapshot.chatId, snapshot.postId),
+    { ...snapshot, comments: trim(snapshot.comments) },
+    isCommentsSnapshot,
+  );
+}
+
+export const readPinned = (chatId: PeerId): Promise<PinnedSnapshot | null> =>
+  read<PinnedSnapshot>('pinned', String(chatId), isPinnedSnapshot);
+
+export const writePinned = (snapshot: PinnedSnapshot): Promise<void> =>
+  write('pinned', String(snapshot.chatId), { ...snapshot, messages: trim(snapshot.messages) }, isPinnedSnapshot);
+
+export const readScheduled = (chatId: PeerId): Promise<MessageDto[] | null> =>
+  read<MessageDto[]>('scheduled', String(chatId), isMessageList);
+
+export const writeScheduled = (chatId: PeerId, messages: readonly MessageDto[]): Promise<void> =>
+  write('scheduled', String(chatId), trim(messages), isMessageList);
+
+export const readPack = (set: Pick<StickerSetDto, 'id' | 'accessHash'>): Promise<StickerSetDto | null> =>
+  read<StickerSetDto>('packs', packKey(set), isStickerSet);
+
+export const writePack = (set: StickerSetDto): Promise<void> => write('packs', packKey(set), set, isStickerSet);
+
+export const readContacts = (): Promise<ChatDto[] | null> => read<ChatDto[]>('contacts', 'contacts', isMessageList);
+
+export const writeContacts = (contacts: readonly ChatDto[]): Promise<void> => write('contacts', 'contacts', contacts, isMessageList);
+
+/**
+Deletions, pins and the scheduled queue invalidate the affected projection
+rather than trying to rewrite it from ids alone. The bridge read on the next
+open is still the truth; these helpers only stop a stale paint.
+*/
+export async function dropComments(chatId: PeerId, postId: number): Promise<void> {
+  await forget('comments', commentsKey(chatId, postId));
+}
+
+export async function dropPinned(chatId: PeerId): Promise<void> {
+  await forget('pinned', String(chatId));
+}
+
+export async function dropScheduled(chatId: PeerId): Promise<void> {
+  await forget('scheduled', String(chatId));
+}
+
+/**
+Removes deleted ids from the stored newest window and every stored older
+page of one chat. An empty window is dropped: there is nothing left to
+paint, and the next open reads the bridge.
+*/
+export async function dropDeletedMessages(chatId: PeerId, messageIds: readonly number[]): Promise<void> {
+  if (messageIds.length === 0) return;
+  const removed = new Set(messageIds);
+  const thread = await cacheGet<ChatThread>('threads', String(chatId));
+  if (thread !== null && Array.isArray(thread.value.messages)) {
+    const messages = thread.value.messages.filter((message) => !removed.has(message.id));
+    if (messages.length === 0) await forget('threads', String(chatId));
+    else await write('threads', String(chatId), { ...thread.value, messages }, isThreadShape);
+  }
+  for (const record of await cacheAll('pages')) {
+    if (!record.key.startsWith(`${chatId}:`)) continue;
+    const window = record.value as MessageWindow;
+    if (!Array.isArray(window.messages)) continue;
+    const messages = window.messages.filter((message) => !removed.has(message.id));
+    if (messages.length === 0) await forget('pages', record.key);
+    else await write('pages', record.key, { ...window, messages }, isMessageWindow);
+  }
+}
+
+function isThreadShape(value: unknown): boolean {
+  return typeof value === 'object' && value !== null && Array.isArray((value as { messages?: unknown }).messages);
+}

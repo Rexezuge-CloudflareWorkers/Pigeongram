@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { deleteScheduledMessages, fetchScheduledMessages, sendMessage, sendScheduled } from './api';
+import { dropScheduled, isCacheAvailable, readScheduled, writeScheduled } from './cache';
 import { failureText } from './failure';
 import { randomMessageId } from './outbox';
 import { applyScheduledEvent, mergeScheduledMessages } from './scheduled-state';
@@ -90,6 +91,8 @@ export function useScheduledMessages({
   const busyRef = useRef(false);
 
   const fold = useCallback((chat: PeerId, update: UpdateEvent): void => {
+    // A queued write makes the stored queue stale; the next open re-reads it.
+    if (isCacheAvailable()) void dropScheduled(chat).catch(() => {});
     setView((current) => {
       // A write can land while the overlay is closed. Keep its queue beside the
       // thread so opening the list later starts from what the socket already
@@ -127,14 +130,27 @@ export function useScheduledMessages({
       error: null,
       busyIds: new Set(),
     }));
+    if (isCacheAvailable()) {
+      void readScheduled(chatId)
+        .then((stored) => {
+          if (stored === null || sequence !== ticket.current) return;
+          setView((current) =>
+            current !== null && current.chatId === chatId
+              ? { ...current, messages: mergeScheduledMessages(stored, current.messages) }
+              : current,
+          );
+        })
+        .catch(() => {});
+    }
     void fetchScheduledMessages(chatId)
       .then((result) => {
         if (sequence !== ticket.current) return;
-        setView((current) =>
-          current !== null && current.chatId === chatId
-            ? { ...current, messages: mergeScheduledMessages(current.messages, result.messages), loading: false }
-            : current,
-        );
+        setView((current) => {
+          if (current === null || current.chatId !== chatId) return current;
+          const messages = mergeScheduledMessages(current.messages, result.messages);
+          if (isCacheAvailable()) void writeScheduled(chatId, messages).catch(() => {});
+          return { ...current, messages, loading: false };
+        });
       })
       .catch((failure: unknown) => {
         if (sequence !== ticket.current) return;

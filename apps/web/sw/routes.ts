@@ -3,7 +3,8 @@ The service worker's routing rules, as pure functions.
 
 They live apart from the worker itself so the node test project can assert
 them. These rules are what keep the Cloudflare Access gate intact: a
-regression here is a security regression, not a cosmetic one.
+regression here is a security regression, not a cosmetic one. The only
+cached account responses are the three media byte routes, named below.
 */
 
 /**
@@ -35,4 +36,17 @@ the app's own path and not the account plane.
 */
 export function isPassthroughPath(pathname: string): boolean {
   return PASSTHROUGH_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+}
+
+/**
+The one exception: account media bytes, and only those three GET routes.
+Everything else under `/user` stays network-only — the account API, the
+login redirect, the updates socket, the uploads and the push subscription.
+A download link is an attachment, not a reusable render, so it stays a
+network request too.
+*/
+const MEDIA_PATHS = new Set(['/user/file', '/user/avatar', '/user/sticker']);
+
+export function isCacheableMediaUrl(url: URL): boolean {
+  return MEDIA_PATHS.has(url.pathname) && url.searchParams.get('download') !== '1';
 }

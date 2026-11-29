@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { fetchPinnedMessages } from './api';
+import { isCacheAvailable, readPinned, writePinned } from './cache';
 import { failureText } from './failure';
 import type { MessageDto, PeerId } from './types';
 
@@ -94,9 +95,24 @@ export function usePinnedMessages({ chatId, revision, enabled }: UsePinnedMessag
       error: null,
       nextOffsetId: null,
     });
+    if (isCacheAvailable()) {
+      void readPinned(chatId)
+        .then((stored) => {
+          if (stored === null || sequence !== ticket.current) return;
+          setView((current) =>
+            current !== null && current.chatId === chatId
+              ? { ...current, messages: stored.messages, nextOffsetId: stored.nextOffsetId }
+              : current,
+          );
+        })
+        .catch(() => {});
+    }
     void fetchPinnedMessages(chatId, { limit: PINNED_PAGE_LIMIT })
       .then((result) => {
         if (sequence !== ticket.current) return;
+        if (isCacheAvailable()) {
+          void writePinned({ chatId, messages: result.messages, nextOffsetId: result.nextOffsetId ?? null }).catch(() => {});
+        }
         setView((current) =>
           current !== null && current.chatId === chatId
             ? {
@@ -130,6 +146,9 @@ export function usePinnedMessages({ chatId, revision, enabled }: UsePinnedMessag
     void fetchPinnedMessages(chatId, { limit: PINNED_PAGE_LIMIT })
       .then((result) => {
         if (sequence !== ticket.current) return;
+        if (isCacheAvailable()) {
+          void writePinned({ chatId, messages: result.messages, nextOffsetId: result.nextOffsetId ?? null }).catch(() => {});
+        }
         setView((current) =>
           current !== null && current.chatId === chatId && current.open
             ? { ...current, messages: result.messages, nextOffsetId: result.nextOffsetId ?? null }
@@ -168,9 +187,13 @@ export function usePinnedMessages({ chatId, revision, enabled }: UsePinnedMessag
         setView((current) => {
           if (current === null || current.chatId !== chatId) return current;
           const seen = new Set(current.messages.map((message) => message.id));
+          const merged = [...current.messages, ...result.messages.filter((message) => !seen.has(message.id))];
+          if (isCacheAvailable()) {
+            void writePinned({ chatId, messages: merged, nextOffsetId: result.nextOffsetId ?? null }).catch(() => {});
+          }
           return {
             ...current,
-            messages: [...current.messages, ...result.messages.filter((message) => !seen.has(message.id))],
+            messages: merged,
             nextOffsetId: result.nextOffsetId ?? null,
             loadingOlder: false,
           };

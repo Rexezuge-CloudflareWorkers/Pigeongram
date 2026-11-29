@@ -93,7 +93,8 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
   an optimistic row), with `components/ScheduleSendButton.tsx` and `components/ScheduledMessagesDialog.tsx` as its
   overlays, `thread-window.ts` the opening-window read (the newest messages, a window around a linked post, or the unread
   watermark with its read context) and the forward-paging rule, `thread-cache.ts` the memory LRU for reopens,
-  `cache/` the IndexedDB projections (`db.ts`, `policy.ts`, `settings.ts`, `index.ts`) painted before a bridge read,
+  `cache/` the IndexedDB projections (`db.ts`, `policy.ts`, `preferences.ts`, `settings.ts`, `store.ts`, `content.ts`,
+  `media.ts`, `hooks.ts`, `sw-bridge.ts`, `index.ts`) painted before a bridge read,
   `thread-state.ts` the loaded-range cursors and the
   live/sent/edit folds, `useThreadPaging.ts` the older/newer reads, `thread-paging.ts` the scroll-driven paging at
   either edge and the prepend anchor, `reading.ts` the unread-position logic they share, `components/` the
@@ -238,20 +239,26 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
   list (and, for comments, the matching chat) behind the URL entry so browser back stays in the app; every entry carries
   `{ app: 'telegram-web-client', depth, layer?: 'viewer' }` in `history.state`, and the viewer is a same-URL layer so back
   closes it before leaving the thread.
-- **The browser cache is a paint, never an answer.** `apps/web/src/cache/` persists dialogs, thread windows, profiles and
-  the sticker library in IndexedDB so a reload paints the sidebar and a reopen paints a chat before the bridge reads. The
-  engine remains the truth: boot revalidates, `cachedOpen()` refuses an unread or gapped window, and every write is
-  best-effort. Hydration waits for Access and for the cached `me.id` to match, there is no offline read mode, and
-  logout purges the cache without touching the engine's push subscriptions. The reader's size cap lives in Settings →
-  Storage (`/settings/storage`); the browser's own HTTP cache already handles media. `docs/CACHE.md` is the runbook.
-- **The service worker never caches the account plane.** The worker is registered at the root (`/sw.js`, scope `/`), so
-  it sees every request the page makes, and it answers the API plane from the network only: `/user/*` carries the
-  account's data and the Cloudflare Access session, and a cached response would put one account's chats where the next
-  reader could reach them. The rule lives in `apps/web/sw/routes.ts` as a pure function and is asserted by
-  `test/pwa/routes.test.ts`. The navigation case matters most: `/user/login` is where Access runs its login flow, so a
-  navigation to it must reach the edge — answering it with the precached shell would swallow the redirect and the
-  sign-in would never happen. Every other navigation falls back to the precached `index.html`, which is the document
-  Pages serves for a pathname route anyway.
+- **The browser cache is a paint, never an answer.** `apps/web/src/cache/` persists dialogs, thread windows, older
+  pages, comments, pinned and scheduled windows, profiles, the sticker library and full packs, contacts and media bytes
+  in IndexedDB so a reload paints the sidebar and a reopen paints a chat before the bridge reads. The engine remains the
+  truth: boot revalidates, `cachedOpen()` refuses an unread or gapped window, and every write is best-effort. Hydration
+  waits for Access and for the cached `me.id` to match, there is no offline read mode, and logout purges the cache
+  without touching the engine's push subscriptions. Settings → Storage (`/settings/storage`) holds a size cap, a
+  freshness window, a messages-per-chat limit, one switch per cached kind and usage stats; all of them are device
+  preferences in `localStorage` and none reach the engine. `docs/CACHE.md` is the runbook.
+- **The service worker never caches the account API — with one narrow exception.** The worker is registered at the root
+  (`/sw.js`, scope `/`), so it sees every request the page makes. `/user/*` carries the account's data and the Cloudflare
+  Access session, and a cached account response would put one account's chats where the next reader could reach them.
+  The one exception is the GETs to `/user/file`, `/user/avatar` and `/user/sticker`: the worker stores those bytes in
+  the same IndexedDB under the reader's cap, freshness window and Access identity, and serves ranges from the stored
+  Blob. Downloads, uploads, `/user/login`, `/user/state`, `/user/rpc`, `/user/updates`, the push routes and `/api/*`
+  stay network-only. The rule lives in `apps/web/sw/routes.ts` as a pure function and is asserted by
+  `test/pwa/routes.test.ts`; the media handler is `apps/web/sw/media.ts` and `test/pwa/media.test.ts` pins its range
+  responses. The navigation case matters most: `/user/login` is where Access runs its login flow, so a navigation to it
+  must reach the edge — answering it with the precached shell would swallow the redirect and the sign-in would never
+  happen. Every other navigation falls back to the precached `index.html`, which is the document Pages serves for a
+  pathname route anyway.
 - **Browser push fills the gap when no tab is attached.** Web Push is optional and per deployment: the VAPID private key
   is a worker secret (`VAPID_PRIVATE_KEY`) and its public point is the build-time `VITE_VAPID_PUBLIC_KEY`; neither is in
   the wrangler template, and changing one invalidates every subscription. The Settings toggle subscribes through the

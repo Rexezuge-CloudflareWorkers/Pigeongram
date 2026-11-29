@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { searchContacts } from './api';
+import { isCacheAvailable, readContacts, writeContacts } from './cache';
 import { failureText } from './failure';
 import type { ChatDto } from './types';
 
@@ -77,9 +78,18 @@ export function useNewChat(): UseNewChatResult {
 
   useEffect(() => {
     const ticket = ++contactsSequence.current;
+    if (isCacheAvailable()) {
+      void readContacts()
+        .then((stored) => {
+          if (stored === null || ticket !== contactsSequence.current) return;
+          setContacts({ contacts: stored, error: null });
+        })
+        .catch(() => {});
+    }
     void searchContacts()
       .then((result) => {
         if (ticket !== contactsSequence.current) return;
+        if (isCacheAvailable()) void writeContacts(result.people).catch(() => {});
         setContacts({ contacts: result.people, error: null });
       })
       .catch((failure: unknown) => {

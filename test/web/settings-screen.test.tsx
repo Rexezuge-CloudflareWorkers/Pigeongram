@@ -1,6 +1,8 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SettingsScreen } from '../../apps/web/src/components/SettingsScreen';
+import { DEFAULT_PREFERENCES } from '../../apps/web/src/cache/preferences';
+import { setCachePreferences } from '../../apps/web/src/cache/settings';
 import { DataSaverProvider } from '../../apps/web/src/data-saver';
 import type { DataSaverControls, DataSaverSettings } from '../../apps/web/src/data-saver';
 
@@ -26,6 +28,7 @@ Puts the narrow layout (the default when `matchMedia` is absent) back.
 */
 beforeEach(() => {
   Reflect.deleteProperty(globalThis, 'matchMedia');
+  setCachePreferences(DEFAULT_PREFERENCES);
 });
 
 function stubWide(): void {
@@ -106,6 +109,39 @@ describe('SettingsScreen', () => {
 
     fireEvent.change(select, { target: { value: '100' } });
     expect(select.value).toBe('100');
+  });
+
+  it('exposes freshness, the per-chat message limit and the content switches', () => {
+    renderSettings({ section: 'storage' });
+
+    expect(screen.getByRole('combobox', { name: 'Maximum cache age' })).toBeDefined();
+    expect(screen.getByRole('combobox', { name: 'Messages per chat' })).toBeDefined();
+    expect(screen.getByRole('switch', { name: 'Chat List' })).toBeDefined();
+    expect(screen.getByRole('switch', { name: 'Older Messages' })).toBeDefined();
+    expect(screen.getByRole('switch', { name: 'Media' })).toBeDefined();
+    expect(screen.getByText(/Items Cached/)).toBeDefined();
+  });
+
+  it('changes freshness and the message limit', () => {
+    renderSettings({ section: 'storage' });
+    const freshness = screen.getByRole('combobox', { name: 'Maximum cache age' }) as unknown as HTMLSelectElement;
+    const messages = screen.getByRole('combobox', { name: 'Messages per chat' }) as unknown as HTMLSelectElement;
+
+    fireEvent.change(freshness, { target: { value: '30' } });
+    expect(freshness.value).toBe('30');
+    fireEvent.change(messages, { target: { value: '500' } });
+    expect(messages.value).toBe('500');
+  });
+
+  it('turns a cached content kind off and back on', () => {
+    renderSettings({ section: 'storage' });
+    const media = screen.getByRole('switch', { name: 'Media' });
+
+    expect(media.getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(media);
+    expect(media.getAttribute('aria-checked')).toBe('false');
+    fireEvent.click(media);
+    expect(media.getAttribute('aria-checked')).toBe('true');
   });
 
   it('announces a cleared cache', async () => {

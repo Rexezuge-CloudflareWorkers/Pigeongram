@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 import type { Dispatch, RefObject, SetStateAction } from 'react';
 import { failureText } from './failure';
 import { fetchHistory } from './api';
+import { isCacheAvailable, readPage, writePage } from './cache';
 import { mergeMessages } from './state';
 import { threadReachesLatest } from './thread-state';
 import type { ChatThread } from './thread-state';
@@ -51,16 +52,47 @@ export function useThreadPaging({ threadRef, setThread, setError }: UseThreadPag
     loadingOlderRef.current = true;
     setLoadingOlder(true);
     setError(null);
+    const oldestId = oldest.id;
     try {
+      if (isCacheAvailable()) {
+        // Paint the page from the last read before the bridge answers. The
+        // same contiguity guard as the live fold keeps a jump or a racing
+        // page from leaving a hole in the window.
+        try {
+          const cached = await readPage(chat.id, oldestId);
+          if (cached !== null) {
+            setThread((current) =>
+              current && current.chat.id === chat.id && current.messages[0]?.id === oldestId
+                ? {
+                    ...current,
+                    messages: mergeMessages(current.messages, cached.messages),
+                    hasMoreOlder: cached.hasMoreOlder,
+                  }
+                : current,
+            );
+          }
+        } catch {
+          // A cache miss is never an error: the bridge read below is the answer.
+        }
+      }
       const result = await fetchHistory(chat.id, {
         limit: PAGE_LIMIT,
         offsetId: oldest.id,
         // The bridge speaks unix seconds; the DTO carries milliseconds.
         offsetDate: Math.floor(oldest.date / 1000),
       });
+      if (isCacheAvailable()) {
+        void writePage({
+          chatId: chat.id,
+          anchorId: oldestId,
+          messages: result.messages,
+          hasMoreOlder: result.messages.length >= PAGE_LIMIT,
+        }).catch(() => {
+          // Persistence is best effort; the painted window is already truth.
+        });
+      }
       // A jump may have replaced the whole window meanwhile; its page starts
       // elsewhere, so prepending this one would leave a hole in between.
-      const oldestId = oldest.id;
       setThread((current) =>
         current && current.chat.id === chat.id && current.messages[0]?.id === oldestId
           ? {

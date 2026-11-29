@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import type { Dispatch, RefObject, SetStateAction } from 'react';
 import { fetchPinnedMessages, setMessagePinned } from './api';
+import { dropPinned, isCacheAvailable } from './cache';
 import { useDataSaver } from './data-saver';
 import { applyThreadMessagePinned, applyThreadPinnedMessage } from './thread-state';
 import type { ChatThread } from './thread-state';
@@ -87,7 +88,12 @@ export function useThreadPinned({ setThread, threadRef, onError }: UseThreadPinn
       setThread((current) => applyThreadMessagePinned(current, update.chatId, update.messageIds, update.pinned));
       setRevision((current) => current + 1);
       const chatId = update.chatId ?? open?.chat.id ?? null;
-      if (chatId !== null) refresh(chatId);
+      if (chatId === null) {
+        return;
+      }
+
+      if (isCacheAvailable()) void dropPinned(chatId).catch(() => {});
+      refresh(chatId);
     },
     [refresh, setThread, threadRef],
   );
@@ -98,6 +104,7 @@ export function useThreadPinned({ setThread, threadRef, onError }: UseThreadPinn
         .then((result) => {
           setThread((current) => applyThreadMessagePinned(current, result.chatId, [result.messageId], result.pinned));
           setRevision((current) => current + 1);
+          if (isCacheAvailable()) void dropPinned(result.chatId).catch(() => {});
           refresh(result.chatId);
         })
         .catch(onError);

@@ -1,5 +1,7 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { fetchComments, readHistory } from './api';
+import { dropComments, isCacheAvailable, readComments, writeComments } from './cache';
+import type { CommentsSnapshot } from './cache';
 import { failureText } from './failure';
 import { useLatestLayout } from './useLatest';
 import type { CommentsController, PostKey, PrefetchedComments } from './comments-controller';
@@ -95,7 +97,39 @@ export function useComments({ onCommentSent, onError, onNotice }: UseCommentsOpt
   only make the window newer, and rewinding it would re-fetch pages the view
   already holds.
   */
+  /**
+  Paints a stored comment window without sending a read receipt. A cached
+  paint is not the reader being in the discussion group.
+  */
+  const paintComments = useCallback((post: PostKey, snapshot: CommentsSnapshot): void => {
+    setThread((current) =>
+      updateCommentsThread(current, post, (open) => ({
+        ...open,
+        comments: mergeMessages(open.comments, snapshot.comments),
+        count: snapshot.count,
+        discussionChatId: snapshot.discussionChatId,
+        discussionMessageId: snapshot.discussionMessageId,
+        botCommands: snapshot.commands ?? [],
+        nextOffset: open.nextOffset ?? snapshot.nextOffset,
+      })),
+    );
+  }, []);
+
   const applyComments = useCallback((post: PostKey, result: GetCommentsResult): void => {
+    if (isCacheAvailable()) {
+      void writeComments({
+        chatId: post.chatId,
+        postId: post.messageId,
+        comments: result.comments,
+        count: result.count,
+        nextOffset: commentsCursor(result),
+        discussionChatId: result.discussionChatId,
+        discussionMessageId: result.discussionMessageId,
+        commands: result.commands ?? [],
+      }).catch(() => {
+        // A failed write costs the faster paint, not the screen.
+      });
+    }
     setKeyboardSeed((current) => result.comments.reduce<MessageDto | null>((seed, message) => foldKeyboardSeed(seed, message), current));
     setThread((current) =>
       updateCommentsThread(current, post, (open) => ({
@@ -154,6 +188,14 @@ export function useComments({ onCommentSent, onError, onNotice }: UseCommentsOpt
       try {
         const post = { chatId: chat.id, messageId: message.id };
         if (prefetched === undefined) {
+          if (isCacheAvailable()) {
+            try {
+              const stored = await readComments(post.chatId, post.messageId);
+              if (stored !== null) paintComments(post, stored);
+            } catch {
+              // A cache miss leaves the empty window and the bridge read stands.
+            }
+          }
           await refresh(post);
         } else if (prefetched.ok) {
           applyComments(post, prefetched.result);
@@ -166,7 +208,7 @@ export function useComments({ onCommentSent, onError, onNotice }: UseCommentsOpt
         setLoading(false);
       }
     },
-    [applyComments, refresh],
+    [applyComments, paintComments, refresh],
   );
 
   const close = useCallback((): void => {
@@ -190,6 +232,18 @@ export function useComments({ onCommentSent, onError, onNotice }: UseCommentsOpt
         offsetId: oldest.id,
         offsetDate: oldest.date,
       });
+      if (isCacheAvailable()) {
+        void writeComments({
+          chatId: post.chatId,
+          postId: post.messageId,
+          comments: mergeMessages(open.comments, result.comments),
+          count: result.count,
+          nextOffset: commentsCursor(result),
+          discussionChatId: open.discussionChatId,
+          discussionMessageId: open.discussionMessageId,
+          commands: [...open.botCommands],
+        }).catch(() => {});
+      }
       setThread((current) =>
         updateCommentsThread(current, post, (open) => ({
           ...open,
@@ -209,9 +263,15 @@ export function useComments({ onCommentSent, onError, onNotice }: UseCommentsOpt
   /**
   Removes comments from the open window ahead of Telegram's answer.
   */
-  const removeMessages = useCallback((chatId: PeerId, messageIds: readonly number[]): void => {
-    setThread((current) => applyCommentDeleted(current, chatId, messageIds));
-  }, []);
+  const removeMessages = useCallback(
+    (chatId: PeerId, messageIds: readonly number[]): void => {
+      if (messageIds.length === 0) return;
+      const open = threadRef.current;
+      if (open !== null && isCacheAvailable()) void dropComments(open.chat.id, open.post.id).catch(() => {});
+      setThread((current) => applyCommentDeleted(current, chatId, messageIds));
+    },
+    [threadRef],
+  );
 
   /**
   Puts comments a refused delete took out back into the open window.

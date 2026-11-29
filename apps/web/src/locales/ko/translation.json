@@ -120,7 +120,9 @@
     "seedMint": "민트",
     "seedRose": "로즈",
     "widget": "위젯",
-    "cacheSize": "최대 캐시 크기"
+    "cacheSize": "최대 캐시 크기",
+    "cacheFreshness": "Maximum cache age",
+    "cacheMessages": "Messages per chat"
   },
   "landing": {
     "title": "Cloudflare Workers에서 만나는 Telegram",
@@ -417,7 +419,30 @@
     "cacheOff": "꺼짐",
     "cacheUsage": "{{used}} / {{limit}} 사용 중",
     "clearCache": "캐시 지우기",
-    "cacheCleared": "캐시를 지웠습니다"
+    "cacheCleared": "캐시를 지웠습니다",
+    "cacheFreshness": "Cache Freshness",
+    "cacheFreshnessHint": "How Long A Cached Entry Stays Fresh",
+    "cacheFreshness1": "1 Day",
+    "cacheFreshness7": "7 Days",
+    "cacheFreshness30": "30 Days",
+    "cacheFreshness90": "90 Days",
+    "cacheMessages": "Messages Per Chat",
+    "cacheMessagesHint": "How Many Messages Of Each Chat Are Kept",
+    "cacheContent": "Cached Content",
+    "cacheContentHint": "Choose What The Browser May Keep",
+    "cacheKindDialogs": "Chat List",
+    "cacheKindThreads": "Message Windows",
+    "cacheKindPages": "Older Messages",
+    "cacheKindComments": "Comments",
+    "cacheKindPinned": "Pinned Messages",
+    "cacheKindScheduled": "Scheduled Messages",
+    "cacheKindProfiles": "Profiles",
+    "cacheKindStickers": "Stickers",
+    "cacheKindPacks": "Sticker Packs",
+    "cacheKindContacts": "Contacts",
+    "cacheKindMedia": "Media",
+    "cacheItems": "{{count}} Items Cached",
+    "cacheBrowserLimit": "Browser Limit: {{quota}}"
   },
   "account": {
     "archivedChats": "보관된 채팅",

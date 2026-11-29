@@ -90,8 +90,9 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
   send/attach/react and forward with a writable-destination picker; the comments controller's write half is
   `useCommentsSend.ts` and its live fold `useCommentsUpdates.ts` — `outbox.ts`/`useOutbox.ts` the optimistic send
   layer, `useScheduledMessages.ts`/`scheduled-state.ts` the scheduled queue beside the thread (an on-demand read, not
-  an optimistic row), with `components/ScheduleSendButton.tsx` and `components/ScheduledMessagesDialog.tsx` as its
-  overlays, `thread-window.ts` the opening-window read (the newest messages, a window around a linked post, or the unread
+  an optimistic row), with `components/ScheduleSendDialog.tsx` and `components/ScheduledMessagesDialog.tsx` as its
+  overlays — the first reached from the send button's long-press/right-click menu in `components/SendButton.tsx` —
+  `thread-window.ts` the opening-window read (the newest messages, a window around a linked post, or the unread
   watermark with its read context) and the forward-paging rule, `thread-cache.ts` the memory LRU for reopens,
   `cache/` the IndexedDB projections (`db.ts`, `policy.ts`, `preferences.ts`, `settings.ts`, `store.ts`, `content.ts`,
   `media.ts`, `hooks.ts`, `sw-bridge.ts`, `index.ts`) painted before a bridge read,

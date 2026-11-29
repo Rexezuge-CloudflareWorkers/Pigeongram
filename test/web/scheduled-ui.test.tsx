@@ -1,8 +1,12 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
-import { ScheduleSendButton } from '../../apps/web/src/components/ScheduleSendButton';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import type { ComponentProps } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ScheduleSendDialog } from '../../apps/web/src/components/ScheduleSendDialog';
+import { SendButton } from '../../apps/web/src/components/SendButton';
 import { ScheduledMessagesDialog } from '../../apps/web/src/components/ScheduledMessagesDialog';
 import type { MessageDto } from '../../apps/web/src/types';
+
+afterEach(cleanup);
 
 function message(): MessageDto {
   return {
@@ -32,34 +36,184 @@ function message(): MessageDto {
   };
 }
 
-describe('ScheduleSendButton', () => {
-  it('sends the trimmed draft with a chosen future time', () => {
-    const onSchedule = vi.fn();
-    render(<ScheduleSendButton draft="  hello  " onSchedule={onSchedule} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Schedule message' }));
+describe('ScheduleSendDialog', () => {
+  it('hands the chosen future time back', () => {
+    const onConfirm = vi.fn();
+    render(<ScheduleSendDialog onClose={() => {}} onConfirm={onConfirm} returnFocus={() => {}} />);
     const dialog = screen.getByRole('dialog');
     fireEvent.change(within(dialog).getByLabelText('Send At'), { target: { value: '2099-01-01T10:00' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Send Later' }));
-    expect(onSchedule).toHaveBeenCalledWith('hello', expect.any(Number));
-    expect(onSchedule.mock.calls[0][1]).toBeGreaterThan(Date.now());
-  });
-
-  it('withholds the button for an empty draft', () => {
-    render(<ScheduleSendButton draft="   " onSchedule={() => {}} />);
-    expect(screen.queryByRole('button', { name: 'Schedule message' })).toBeNull();
+    expect(onConfirm).toHaveBeenCalledWith(expect.any(Number));
+    expect(onConfirm.mock.calls[0][0]).toBeGreaterThan(Date.now());
   });
 
   it('refuses a past time and closes without sending', () => {
-    const onSchedule = vi.fn();
-    render(<ScheduleSendButton draft="hello" onSchedule={onSchedule} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Schedule message' }));
+    const onConfirm = vi.fn();
+    const onClose = vi.fn();
+    render(<ScheduleSendDialog onClose={onClose} onConfirm={onConfirm} returnFocus={() => {}} />);
     const dialog = screen.getByRole('dialog');
     fireEvent.change(within(dialog).getByLabelText('Send At'), { target: { value: '2000-01-01T10:00' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Send Later' }));
     expect(screen.getByText('Choose A Future Time.')).toBeDefined();
-    expect(onSchedule).not.toHaveBeenCalled();
+    expect(onConfirm).not.toHaveBeenCalled();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(onClose).toHaveBeenCalled();
+  });
+});
+
+describe('SendButton scheduling option', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  function renderButton(overrides: Partial<ComponentProps<typeof SendButton>> = {}) {
+    const onScheduleDate = vi.fn();
+    const onStartRecording = vi.fn();
+    render(
+      <SendButton
+        canRecord={false}
+        editing={false}
+        disabled={false}
+        scheduleEnabled
+        onStartRecording={onStartRecording}
+        onScheduleDate={onScheduleDate}
+        {...overrides}
+      />,
+    );
+    return { onScheduleDate, onStartRecording };
+  }
+
+  function pressAndHold(button: HTMLElement, ms = 500): void {
+    fireEvent.pointerDown(button, { pointerType: 'touch', pointerId: 1, clientX: 10, clientY: 10 });
+    act(() => {
+      vi.advanceTimersByTime(ms);
+    });
+  }
+
+  it('opens the menu on a hold and sends the time chosen in the dialog', () => {
+    const { onScheduleDate } = renderButton();
+    pressAndHold(screen.getByRole('button', { name: 'Send' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Schedule Message' }));
+    const dialog = screen.getByRole('dialog');
+    fireEvent.change(within(dialog).getByLabelText('Send At'), { target: { value: '2099-01-01T10:00' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Send Later' }));
+    expect(onScheduleDate).toHaveBeenCalledWith(expect.any(Number));
+    expect(onScheduleDate.mock.calls[0][0]).toBeGreaterThan(Date.now());
+  });
+
+  it('swallows the click that follows a hold so the draft is not sent', () => {
+    const onSubmit = vi.fn();
+    render(
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          onSubmit();
+        }}
+      >
+        <SendButton
+          canRecord={false}
+          editing={false}
+          disabled={false}
+          scheduleEnabled
+          onStartRecording={() => {}}
+          onScheduleDate={() => {}}
+        />
+      </form>,
+    );
+    const button = screen.getByRole('button', { name: 'Send' });
+    pressAndHold(button);
+    fireEvent.pointerUp(button, { pointerType: 'touch', pointerId: 1 });
+    fireEvent.click(button);
+    expect(screen.getByRole('menu')).toBeDefined();
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('does not swallow a later send after the menu is dismissed', () => {
+    const onSubmit = vi.fn();
+    render(
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          onSubmit();
+        }}
+      >
+        <SendButton
+          canRecord={false}
+          editing={false}
+          disabled={false}
+          scheduleEnabled
+          onStartRecording={() => {}}
+          onScheduleDate={() => {}}
+        />
+      </form>,
+    );
+    const button = screen.getByRole('button', { name: 'Send' });
+    pressAndHold(button);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Schedule Message' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }));
+
     expect(screen.queryByRole('dialog')).toBeNull();
+    expect(button.hasAttribute('disabled')).toBe(false);
+    fireEvent.click(button);
+    expect(onSubmit).toHaveBeenCalled();
+  });
+
+  it('sends normally on a short press', () => {
+    const onSubmit = vi.fn();
+    render(
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          onSubmit();
+        }}
+      >
+        <SendButton
+          canRecord={false}
+          editing={false}
+          disabled={false}
+          scheduleEnabled
+          onStartRecording={() => {}}
+          onScheduleDate={() => {}}
+        />
+      </form>,
+    );
+    const button = screen.getByRole('button', { name: 'Send' });
+    pressAndHold(button, 100);
+    fireEvent.pointerUp(button, { pointerType: 'touch', pointerId: 1 });
+    fireEvent.click(button);
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(onSubmit).toHaveBeenCalled();
+  });
+
+  it('cancels the hold when the finger moves', () => {
+    renderButton();
+    const button = screen.getByRole('button', { name: 'Send' });
+    fireEvent.pointerDown(button, { pointerType: 'touch', pointerId: 1, clientX: 10, clientY: 10 });
+    fireEvent.pointerMove(button, { pointerType: 'touch', pointerId: 1, clientX: 40, clientY: 10 });
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
+    expect(screen.queryByRole('menu')).toBeNull();
+  });
+
+  it('opens the menu with a right-click', () => {
+    renderButton();
+    fireEvent.contextMenu(screen.getByRole('button', { name: 'Send' }));
+    expect(screen.getByRole('menuitem', { name: 'Schedule Message' })).toBeDefined();
+  });
+
+  it('offers no menu when scheduling is unavailable', () => {
+    const { onStartRecording } = renderButton({ scheduleEnabled: false, canRecord: true });
+    const button = screen.getByRole('button', { name: 'Record Voice Message' });
+    pressAndHold(button);
+    fireEvent.contextMenu(button);
+    expect(screen.queryByRole('menu')).toBeNull();
+    fireEvent.click(button);
+    expect(onStartRecording).toHaveBeenCalled();
   });
 });
 

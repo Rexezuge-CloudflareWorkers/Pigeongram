@@ -1,6 +1,7 @@
 import type { Dialog, Message, MessageEntity, MessageMedia, Peer, Poll, ReactionCount, User } from '@mtcute/core';
 import { encodeBase64 } from './base64';
 import { documentDimensions } from './dto-document';
+import { logUnmappedMedia, widgetFromRawMedia } from './dto-widget';
 import { serviceText } from './service-text';
 import { toMessageMarkupDto, toMessageReplyKeyboardDto } from './markup';
 import { photoVersion, toChatDto } from './dto-chat';
@@ -151,6 +152,7 @@ export function toMessageDto(message: Message): MessageDto {
   const sender = message.sender as Peer | null;
   const senderName = sender?.displayName ?? null;
   const media = message.media;
+  if (media === null && message.text.length === 0) logUnmappedMedia(message);
   return {
     id: message.id,
     chatId: message.chat.id,
@@ -169,7 +171,7 @@ export function toMessageDto(message: Message): MessageDto {
     entities: message.entities.map(toMessageEntityDto),
     reactions: toMessageReactionDtos(message.reactions?.reactions ?? []),
     service: message.isService,
-    media: toMessageMediaDto(media, { qualities: true }) ?? unsupportedMediaDto(message),
+    media: toMessageMediaDto(media, { qualities: true }) ?? unsupportedMediaDto(message) ?? widgetFromRawMedia(message),
     webPage: toMessageWebPageDto(media),
     poll: media?.type === 'poll' ? toPollDto(media) : null,
     markup: toMessageMarkupDto(message),
@@ -370,7 +372,7 @@ export function toDialogMessageDto(message: Message): DialogMessageDto {
     text: message.text,
     // The `media` getter is typed non-null but answers `null` for a text-only
     // message and for a payload it could not read.
-    media: toMessageMediaDto(media) ?? unsupportedMediaDto(message),
+    media: toMessageMediaDto(media) ?? unsupportedMediaDto(message) ?? widgetFromRawMedia(message),
     poll: media?.type === 'poll' ? toPollDto(media) : null,
     outgoing: message.isOutgoing,
     service: message.isService,

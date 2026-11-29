@@ -105,12 +105,12 @@ export function WidgetMedia({ message, media, link = null }: { message: MessageD
   // Keyed by payload so a new message resets itself without a synchronous
   // setState in the effect body: while a payload is inflating there is no
   // document yet, and a failure is tied to the payload that failed.
-  const [inflated, setInflated] = useState<{ payload: string; html: string | null; failed: boolean } | null>(null);
+  const [inflated, setInflated] = useState<{ payload: string; html: string | null; failure: string | null } | null>(null);
   const [pendingLink, setPendingLink] = useState<string | null>(null);
   const [height, setHeight] = useState(() => (widget === undefined ? DEFAULT_HEIGHT : initialHeight(message, widget)));
   const current = inflated?.payload === widget?.payload ? inflated : null;
   const html = current?.html ?? null;
-  const failed = current?.failed ?? false;
+  const failure = current?.failure ?? null;
 
   useEffect(() => {
     if (widget === undefined) return;
@@ -118,10 +118,10 @@ export function WidgetMedia({ message, media, link = null }: { message: MessageD
     let alive = true;
     inflateWidgetPayload(payload)
       .then((document) => {
-        if (alive) setInflated({ payload, html: document, failed: false });
+        if (alive) setInflated({ payload, html: document, failure: null });
       })
-      .catch(() => {
-        if (alive) setInflated({ payload, html: null, failed: true });
+      .catch((error: unknown) => {
+        if (alive) setInflated({ payload, html: null, failure: `inflate:${String(error)}` });
       });
     return () => {
       alive = false;
@@ -129,7 +129,7 @@ export function WidgetMedia({ message, media, link = null }: { message: MessageD
   }, [widget?.payload]);
 
   useEffect(() => {
-    if (html === null || failed || widget === undefined) return;
+    if (html === null || failure !== null || widget === undefined) return;
     let alive = true;
     let teardown: (() => void) | null = null;
     const key = cacheKey(message);
@@ -168,8 +168,8 @@ export function WidgetMedia({ message, media, link = null }: { message: MessageD
             }
             // `ready` and `haptic` need no work here.
           },
-          onDead: () => {
-            if (alive) setInflated({ payload: widget.payload, html: null, failed: true });
+          onDead: (reason: string) => {
+            if (alive) setInflated({ payload: widget.payload, html: null, failure: `dead:${reason}` });
           },
         });
         hostRef.current = host;
@@ -179,8 +179,8 @@ export function WidgetMedia({ message, media, link = null }: { message: MessageD
           hostRef.current = null;
         };
       })
-      .catch(() => {
-        if (alive) setInflated({ payload: widget.payload, html: null, failed: true });
+      .catch((error: unknown) => {
+        if (alive) setInflated({ payload: widget.payload, html: null, failure: `load:${String(error)}` });
       });
     return () => {
       alive = false;
@@ -191,7 +191,7 @@ export function WidgetMedia({ message, media, link = null }: { message: MessageD
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     html,
-    failed,
+    failure,
     message.chatId,
     message.id,
     widget?.isCopy,
@@ -225,7 +225,9 @@ export function WidgetMedia({ message, media, link = null }: { message: MessageD
     return () => observer.disconnect();
   }, [html]);
 
-  if (widget === undefined || failed) return <MessageUnsupported link={link} />;
+  if (widget === undefined || failure !== null) {
+    return <MessageUnsupported link={link} reason={failure ?? 'missing-widget'} />;
+  }
 
   return (
     <>

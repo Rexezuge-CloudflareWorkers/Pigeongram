@@ -12,12 +12,13 @@ otherwise be a hole in the thread. Naming the gap and offering the post in
 Telegram keeps the message readable as a placeholder — `docs/TELEGRAM_WIDGETS.md`
 records why (Telegram Widgets, layer 233) and what a real implementation needs.
 */
-export function MessageUnsupported({ link }: { link: string | null }) {
+export function MessageUnsupported({ link, reason = null }: { link: string | null; reason?: string | null }) {
   const { t } = useTranslation();
   return (
     <div
       className="unsupported-media flex items-start gap-3 rounded-xl border border-dashed border-outline-variant bg-surface-container p-3"
       data-unsupported-message
+      data-unsupported-reason={reason}
     >
       <span className="mt-0.5 shrink-0 text-on-surface-variant" aria-hidden="true">
         <Icon name="info" size={20} />

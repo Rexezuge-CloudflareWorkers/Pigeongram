@@ -17,6 +17,14 @@ the content.
   is still the fallback for a payload newer than the advertised layer (or one the SPA cannot inflate), and for a message
   with no media, text, poll or preview at all.
 
+## Diagnosing a placeholder card
+
+A card can come from the engine (`media.kind === 'unsupported'`) or from the SPA (a widget media whose payload or host failed). The SPA's card now carries `data-unsupported-reason` (`inflate:*`, `load:*`, `dead:*`, `missing-widget`), so the branch is visible in DevTools without a debugger.
+
+When the bridge itself answers `media: null` with a blank `text`, neither engine mapping fired. mtcute's `Message.media` getter returns `null` for `messageMediaEmpty` and for any constructor its high-level switch does not name; only `messageMediaUnsupported` has a raw fallback in the engine. For those cases `packages/backend-services/src/session/dto.ts` logs one structured `media.unmapped` line per distinct raw shape (`media`, `rich`, `rawKeys`, `mediaKeys`, `messageId`), bounded at 20 shapes per worker. Deploy the worker, open one widget post, and query Workers Logs for `event="media.unmapped"` — that names the constructor and its fields.
+
+The engine also maps a widget-shaped raw object structurally when both high-level mappings miss (a zlib `payload` plus `width`/`height`, with state fields as text or bytes), so a constructor newer than mtcute's switch still renders.
+
 ## How it works now
 
 1. **Bridge** (`packages/backend-services/src/session/dto.ts`): `case 'widget'` maps mtcute's `Widget` into

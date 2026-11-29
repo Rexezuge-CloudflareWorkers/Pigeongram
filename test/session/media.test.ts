@@ -372,6 +372,21 @@ describe('streamMessageMedia', () => {
     expect(getMessages).toHaveBeenCalledTimes(1);
   });
 
+  it('streams a rich-message photo by id without using the message media cache', async () => {
+    const photo = { ...PHOTO, id: Long.fromNumber(77) };
+    const richMessage = { photos: { values: () => [photo] } };
+    const { client } = fakeClient(null);
+    vi.spyOn(client, 'getMessages').mockResolvedValue([{ media: null, richMessage }] as never);
+    const cache = new MediaTargetCache();
+
+    const download = await streamMessageMedia(client, 1, 2, { photoId: '77' }, MEDIA_WINDOW_BYTES, cache);
+    expect(await body(download)).toEqual(bytesAt(0, SIZE));
+    expect(cache.get(1, 2)).toBeNull();
+    await expect(streamMessageMedia(client, 1, 2, { photoId: '88' }, MEDIA_WINDOW_BYTES, cache)).rejects.toMatchObject({
+      status: 404,
+    });
+  });
+
   it('forgets a cached message when the download fails', async () => {
     const { client } = fakeClient(VIDEO);
     const getMessages = vi.spyOn(client, 'getMessages');

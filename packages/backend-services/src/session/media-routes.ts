@@ -21,10 +21,12 @@ export async function fileResponse(driver: TelegramDriver, request: Request, url
   const range = parseRange(request.headers.get('range'));
   const quality = parseQuality(url.searchParams.get('quality'));
   const isDownload = url.searchParams.get('download') === '1';
+  const photoId = parsePhotoId(url.searchParams.get('photoId'));
   const options = {
     ...(url.searchParams.get('thumb') === '1' && { thumb: true }),
     ...(range && { range }),
     ...(quality !== null && { quality }),
+    ...(photoId !== null && { photoId }),
   };
   let media: MediaDownload;
   try {
@@ -304,6 +306,12 @@ async function discardStream(stream: ReadableStream<Uint8Array>): Promise<void> 
 
 function parseNumber(value: string | null): number {
   return value === null ? NaN : Number(value);
+}
+
+function parsePhotoId(value: string | null): string | null {
+  if (value === null) return null;
+  if (!/^\d+$/.test(value)) throw new EngineError('photoId query parameter is invalid', 400);
+  return value;
 }
 
 function requireMessageId(value: string | null): number {

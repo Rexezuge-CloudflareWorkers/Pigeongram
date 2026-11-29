@@ -1,7 +1,9 @@
-import type { Dialog, Message, MessageEntity, MessageMedia, Peer, Poll, ReactionCount, User } from '@mtcute/core';
+import type { Dialog, Message, MessageMedia, Peer, Poll, ReactionCount, User } from '@mtcute/core';
 import { encodeBase64 } from './base64';
 import { documentDimensions } from './dto-document';
-import { logRichMedia, logUnmappedMedia, widgetFromRawMedia } from './dto-widget';
+import { toMessageEntityDto } from './dto-entity';
+import { richPreviewText, toRichMessage } from './dto-rich';
+import { widgetFromRawMedia } from './dto-widget';
 import { serviceText } from './service-text';
 import { toMessageMarkupDto, toMessageReplyKeyboardDto } from './markup';
 import { photoVersion, toChatDto } from './dto-chat';
@@ -13,7 +15,6 @@ import type {
   MeDto,
   MessageCommentsDto,
   MessageDto,
-  MessageEntityDto,
   MessageForwardDto,
   MessageMediaDto,
   MessagePollDto,
@@ -36,19 +37,6 @@ export function toMeDto(user: User): MeDto {
     phone: user.raw.phone ?? null,
     photo: photoVersion(user),
   };
-}
-
-function toMessageEntityDto(entity: MessageEntity): MessageEntityDto {
-  const params = entity.params;
-  const dto: MessageEntityDto = {
-    offset: entity.offset,
-    length: entity.length,
-    kind: entity.kind,
-  };
-  if (params.kind === 'text_link') dto.url = params.url;
-  if (params.kind === 'pre' && params.language !== undefined) dto.language = params.language;
-  if (params.kind === 'text_mention') dto.userId = params.userId;
-  return dto;
 }
 
 /**
@@ -152,8 +140,6 @@ export function toMessageDto(message: Message): MessageDto {
   const sender = message.sender as Peer | null;
   const senderName = sender?.displayName ?? null;
   const media = message.media;
-  if (message.richMessage !== null) logRichMedia(message);
-  if (media === null && message.text.length === 0) logUnmappedMedia(message);
   return {
     id: message.id,
     chatId: message.chat.id,
@@ -170,6 +156,7 @@ export function toMessageDto(message: Message): MessageDto {
     editDate: message.hideEditMark ? null : (message.editDate?.getTime() ?? null),
     text: message.isService ? serviceText(message, senderName) : message.text,
     entities: message.entities.map(toMessageEntityDto),
+    rich: toRichMessage(message),
     reactions: toMessageReactionDtos(message.reactions?.reactions ?? []),
     service: message.isService,
     media: toMessageMediaDto(media, { qualities: true }) ?? unsupportedMediaDto(message) ?? widgetFromRawMedia(message),
@@ -370,7 +357,9 @@ export function toDialogMessageDto(message: Message): DialogMessageDto {
   return {
     id: message.id,
     date: message.date.getTime(),
-    text: message.text,
+    // A rich message has no `text`; flatten its blocks so the sidebar previews
+    // the post instead of showing an empty row.
+    text: message.text.length > 0 ? message.text : richPreviewText(message),
     // The `media` getter is typed non-null but answers `null` for a text-only
     // message and for a payload it could not read.
     media: toMessageMediaDto(media) ?? unsupportedMediaDto(message) ?? widgetFromRawMedia(message),

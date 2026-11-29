@@ -1,5 +1,6 @@
 export * from './errors';
 export * from './types';
+export * from './rich-types';
 export * from './rpc-types';
 export * from './chat-link-types';
 export * from './contact-types';

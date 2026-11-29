@@ -129,6 +129,16 @@ describe('fileResponse', () => {
     await expect(fileResponse(driver, request, url)).rejects.toMatchObject({ status: 400 });
   });
 
+  it('passes a rich-message photo id to the stream and rejects a malformed one', async () => {
+    const { driver, streamMessageMedia } = stubDriver(download({ mime: 'image/jpeg' }));
+    const { request, url } = target('/user/file?chatId=1&messageId=2&photoId=77');
+    await fileResponse(driver, request, url);
+    expect(streamMessageMedia).toHaveBeenCalledWith(1, 2, { photoId: '77' });
+
+    const bad = target('/user/file?chatId=1&messageId=2&photoId=abc');
+    await expect(fileResponse(driver, bad.request, bad.url)).rejects.toMatchObject({ status: 400 });
+  });
+
   it('answers a poster request from the thumbnail', async () => {
     const { driver, streamMessageMedia } = stubDriver(download({ mime: 'image/jpeg', length: null }));
     const { request, url } = target('/user/file?chatId=1&messageId=2&thumb=1');

@@ -1,6 +1,6 @@
 import { Chat, Dialog, getMarkedPeerId, Long, Message, PeersIndex, User } from '@mtcute/core';
 import type { tl } from '@mtcute/core';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { toChatDto, toDialogDto, toDialogMessageDto, toMeDto, toMessageDto } from '../../packages/backend-services/src/session/dto';
 
 const rawUser = {
@@ -380,6 +380,7 @@ describe('toMessageDto', () => {
       editDate: null,
       text: 'hello',
       entities: [],
+      rich: null,
       reactions: [],
       service: false,
       media: null,
@@ -998,69 +999,100 @@ describe('toMessageDto', () => {
     expect(toDialogMessageDto(widget).media?.kind).toBe('widget');
   });
 
-  it('names a raw media shape mtcute cannot map in Workers Logs', () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    try {
-      const raw = message({ message: '', media: { _: 'messageMediaProbe' } });
-      expect(toMessageDto(raw).media).toBeNull();
-      const line = warn.mock.calls.find(([value]) => String(value).includes('messageMediaProbe'));
-      expect(line).toBeDefined();
-      expect(JSON.parse(String(line?.[0]))).toMatchObject({
-        event: 'media.unmapped',
-        level: 'warn',
-        media: 'messageMediaProbe',
-        rich: false,
-      });
-    } finally {
-      warn.mockRestore();
-    }
+  it('maps a rich message into typed blocks and keeps its inline entities', () => {
+    const rich = message({
+      message: '',
+      media: null,
+      richMessage: {
+        _: 'richMessage',
+        rtl: false,
+        part: false,
+        photos: [
+          {
+            _: 'photo',
+            id: Long.fromNumber(77),
+            accessHash: Long.fromNumber(1),
+            fileReference: new Uint8Array([1]),
+            date: 1_700_000_000,
+            dcId: 1,
+            sizes: [],
+          },
+        ],
+        documents: [],
+        blocks: [
+          { _: 'pageBlockHeading4', text: { _: 'textPlain', text: 'Release Notes' } },
+          {
+            _: 'pageBlockParagraph',
+            text: {
+              _: 'textConcat',
+              texts: [
+                { _: 'textPlain', text: 'See ' },
+                { _: 'textUrl', text: { _: 'textPlain', text: 'docs' }, url: 'https://example.com' },
+              ],
+            },
+          },
+          {
+            _: 'pageBlockDetails',
+            open: true,
+            title: { _: 'textPlain', text: 'More' },
+            blocks: [{ _: 'pageBlockParagraph', text: { _: 'textPlain', text: 'Hidden' } }],
+          },
+          {
+            _: 'pageBlockPhoto',
+            photoId: Long.fromNumber(77),
+            spoiler: false,
+            caption: {
+              _: 'pageCaption',
+              text: { _: 'textPlain', text: 'Cover' },
+              credit: { _: 'textEmpty' },
+            },
+          },
+          { _: 'pageBlockTomorrow' },
+        ],
+      },
+    });
+    const dto = toMessageDto(rich);
+    expect(dto.text).toBe('');
+    expect(dto.media).toBeNull();
+    expect(dto.rich?.rtl).toBe(false);
+    expect(dto.rich?.part).toBe(false);
+    const blocks = dto.rich?.blocks as unknown as Array<Record<string, unknown>>;
+    expect(blocks[0]).toMatchObject({ kind: 'heading', level: 4, text: { text: 'Release Notes' } });
+    expect(blocks[1]).toMatchObject({ kind: 'paragraph', text: { text: 'See docs' } });
+    expect(blocks[1].text).toMatchObject({
+      entities: [{ offset: 4, length: 4, kind: 'text_link', url: 'https://example.com' }],
+    });
+    expect(blocks[2]).toMatchObject({
+      kind: 'details',
+      open: true,
+      title: { text: 'More' },
+      blocks: [{ kind: 'paragraph', text: { text: 'Hidden' } }],
+    });
+    expect(blocks[3]).toMatchObject({ kind: 'photo', photoId: '77', caption: { text: 'Cover' }, spoiler: false });
+    expect(blocks[4]).toMatchObject({ kind: 'unsupported', type: 'pageBlockTomorrow' });
   });
 
-  it('names the shape of a rich message so its blocks can be mapped', () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    try {
-      const rich = message({
-        message: '',
-        media: null,
-        richMessage: {
-          _: 'richMessage',
-          rtl: false,
-          blocks: [
-            { _: 'pageBlockParagraph', text: { _: 'textWithEntities', text: 'hello', entities: [] } },
-            { _: 'pageBlockWidgetProbe', payload: new Uint8Array([1, 2]), width: 320, height: 200 },
-          ],
-          photos: [],
-          documents: [{ _: 'document', id: Long.fromNumber(9), mimeType: 'text/html' }],
-        },
-      });
-      expect(toMessageDto(rich).media).toBeNull();
-      const line = warn.mock.calls.find(([value]) => String(value).includes('richmedia.shape'));
-      expect(line).toBeDefined();
-      const fields = JSON.parse(String(line?.[0]));
-      expect(fields).toMatchObject({
-        event: 'richmedia.shape',
-        level: 'warn',
-        media: null,
-        textLength: 0,
-        blockCount: 2,
-        documentCount: 1,
-      });
-      expect(fields.blocks.map((block: { kind: string }) => block.kind)).toEqual(['pageBlockParagraph', 'pageBlockWidgetProbe']);
-      expect(fields.blocks[1].keys).toContain('payload');
-      expect(fields.documents[0].id).toBe('9');
-    } finally {
-      warn.mockRestore();
-    }
+  it('uses flattened rich text as the chat-list preview', () => {
+    const rich = message({
+      message: '',
+      media: null,
+      richMessage: {
+        _: 'richMessage',
+        rtl: false,
+        part: false,
+        photos: [],
+        documents: [],
+        blocks: [
+          { _: 'pageBlockHeading4', text: { _: 'textPlain', text: 'Release Notes' } },
+          { _: 'pageBlockParagraph', text: { _: 'textPlain', text: 'Second line' } },
+        ],
+      },
+    });
+    expect(toDialogMessageDto(rich).text).toBe('Release Notes\nSecond line');
   });
 
-  it('ignores an explicitly null raw media when diagnosing an empty message', () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    try {
-      expect(toMessageDto(message({ message: '', media: null })).media).toBeNull();
-      expect(warn).not.toHaveBeenCalled();
-    } finally {
-      warn.mockRestore();
-    }
+  it('leaves an ordinary empty message without a rich DTO', () => {
+    expect(toMessageDto(message({ message: '', media: null })).rich).toBeNull();
   });
 
   it('leaves a text-only message without a media DTO', () => {

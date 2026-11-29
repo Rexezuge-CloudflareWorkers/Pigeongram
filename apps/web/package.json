@@ -14,9 +14,9 @@
   "dependencies": {
     "@pigeongram/shared": "workspace:*",
     "@telegram/widget-sandbox": "github:TelegramMessenger/widget-sandbox#v0.6.5&path:packages/core",
-    "@rexezuge/errors": "1.9.4",
-    "@rexezuge/shared": "1.9.4",
-    "@rexezuge/web": "1.9.4",
+    "@rexezuge/errors": "catalog:",
+    "@rexezuge/shared": "catalog:",
+    "@rexezuge/web": "catalog:",
     "i18next": "^27.1.1",
     "lottie-web": "^5.13.0",
     "opus-recorder": "8.0.5",

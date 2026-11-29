@@ -16,7 +16,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@rexezuge/runtime": "1.9.4"
+    "@rexezuge/runtime": "catalog:"
   },
   "devDependencies": {
     "typescript": "6.0.3"

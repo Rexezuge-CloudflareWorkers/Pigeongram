@@ -23,6 +23,8 @@ A card can come from the engine (`media.kind === 'unsupported'`) or from the SPA
 
 When the bridge itself answers `media: null` with a blank `text`, neither engine mapping fired. mtcute's `Message.media` getter returns `null` for `messageMediaEmpty` and for any constructor its high-level switch does not name; only `messageMediaUnsupported` has a raw fallback in the engine. For those cases `packages/backend-services/src/session/dto.ts` logs one structured `media.unmapped` line per distinct raw shape (`media`, `rich`, `rawKeys`, `mediaKeys`, `messageId`), bounded at 20 shapes per worker. Deploy the worker, open one widget post, and query Workers Logs for `event="media.unmapped"` — that names the constructor and its fields.
 
+If that line has `rich: true` and no `media`, the post is a **rich message**, not `messageMediaWidget`: mtcute says `text`, `media` and `richMessage` are mutually exclusive, and the engine currently reads only the first two. `logRichMedia` then emits one bounded `event="richmedia.shape"` line per distinct shape, carrying `richKeys`, `blockCount`, the first eight block constructors and their keys, and the document constructors and ids. Query that line next — it says whether a widget payload is inside the rich blocks and which constructor to map.
+
 The engine also maps a widget-shaped raw object structurally when both high-level mappings miss (a zlib `payload` plus `width`/`height`, with state fields as text or bytes), so a constructor newer than mtcute's switch still renders.
 
 ## How it works now

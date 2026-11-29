@@ -253,7 +253,16 @@
     "commentCount_other": "{{count, number}} 則留言",
     "empty": "還沒有訊息。",
     "emptyGreeting": "還沒有訊息，打個招呼吧。",
-    "leaveAComment": "發表留言"
+    "leaveAComment": "發表留言",
+    "leaveChannelMenu": "退出頻道",
+    "leaveGroupMenu": "退出群組",
+    "leaveChannelConfirmTitle": "退出此頻道？",
+    "leaveGroupConfirmTitle": "退出此群組？",
+    "leaveChannelConfirmBody": "你將不再看到 {{title}}。只有有人再次邀請你時才能返回。",
+    "leaveGroupConfirmBody": "你將不再看到 {{title}}。只有有人再次邀請你時才能返回。",
+    "leaveChannel": "退出頻道",
+    "leaveGroup": "退出群組",
+    "leaving": "退出中…"
   },
   "composer": {
     "attachFiles": "附加檔案",
@@ -453,7 +462,9 @@
     "chatArchived": "已封存聊天",
     "chatRestored": "已還原聊天",
     "chatPinned": "已釘選聊天",
-    "chatUnpinned": "已取消釘選聊天"
+    "chatUnpinned": "已取消釘選聊天",
+    "channelLeft": "已退出頻道",
+    "groupLeft": "已退出群組"
   },
   "messages": {
     "retry": "重試",

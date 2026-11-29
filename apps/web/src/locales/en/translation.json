@@ -253,7 +253,16 @@
     "commentCount_other": "{{count, number}} Comments",
     "empty": "No Messages Yet.",
     "emptyGreeting": "No Messages Yet — Say Hello.",
-    "leaveAComment": "Leave A Comment"
+    "leaveAComment": "Leave A Comment",
+    "leaveChannelMenu": "Leave Channel",
+    "leaveGroupMenu": "Leave Group",
+    "leaveChannelConfirmTitle": "Leave This Channel?",
+    "leaveGroupConfirmTitle": "Leave This Group?",
+    "leaveChannelConfirmBody": "You Will No Longer See {{title}}. You Can Only Return If Someone Invites You Back.",
+    "leaveGroupConfirmBody": "You Will No Longer See {{title}}. You Can Only Return If Someone Invites You Back.",
+    "leaveChannel": "Leave Channel",
+    "leaveGroup": "Leave Group",
+    "leaving": "Leaving…"
   },
   "composer": {
     "attachFiles": "Attach Files",
@@ -453,7 +462,9 @@
     "chatArchived": "Chat Archived",
     "chatRestored": "Chat Restored",
     "chatPinned": "Chat Pinned",
-    "chatUnpinned": "Chat Unpinned"
+    "chatUnpinned": "Chat Unpinned",
+    "channelLeft": "Channel Left",
+    "groupLeft": "Group Left"
   },
   "messages": {
     "retry": "Retry",

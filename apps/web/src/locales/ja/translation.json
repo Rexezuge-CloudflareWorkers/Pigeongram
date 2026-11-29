@@ -253,7 +253,16 @@
     "commentCount_other": "{{count, number}} 件のコメント",
     "empty": "まだメッセージはありません。",
     "emptyGreeting": "まだメッセージはありません。挨拶してみましょう。",
-    "leaveAComment": "コメントする"
+    "leaveAComment": "コメントする",
+    "leaveChannelMenu": "チャンネルを退出",
+    "leaveGroupMenu": "グループを退出",
+    "leaveChannelConfirmTitle": "このチャンネルを退出しますか？",
+    "leaveGroupConfirmTitle": "このグループを退出しますか？",
+    "leaveChannelConfirmBody": "{{title}} は表示されなくなります。再度招待された場合のみ戻れます。",
+    "leaveGroupConfirmBody": "{{title}} は表示されなくなります。再度招待された場合のみ戻れます。",
+    "leaveChannel": "チャンネルを退出",
+    "leaveGroup": "グループを退出",
+    "leaving": "退出中…"
   },
   "composer": {
     "attachFiles": "ファイルを添付",
@@ -453,7 +462,9 @@
     "chatArchived": "チャットをアーカイブしました",
     "chatRestored": "チャットを復元しました",
     "chatPinned": "チャットをピン留めしました",
-    "chatUnpinned": "チャットのピン留めを解除しました"
+    "chatUnpinned": "チャットのピン留めを解除しました",
+    "channelLeft": "チャンネルを退出しました",
+    "groupLeft": "グループを退出しました"
   },
   "messages": {
     "retry": "再試行",

@@ -22,7 +22,16 @@ left, kicked out, deleted, or addressed with an access hash the session may
 not use. The peer heal has already run by the time one of these reaches the
 boundary, so the chat is not coming back within the request.
 */
-const CHAT_UNREACHABLE = new Set(['CHANNEL_INVALID', 'PEER_ID_INVALID', 'USER_ID_INVALID', 'CHANNEL_PRIVATE', 'CHAT_ID_INVALID']);
+const CHAT_UNREACHABLE = new Set([
+  'CHANNEL_INVALID',
+  'PEER_ID_INVALID',
+  'USER_ID_INVALID',
+  'CHANNEL_PRIVATE',
+  'CHAT_ID_INVALID',
+  // A leave that finds the account already gone from the chat is the same
+  // state as a chat that cannot be opened: the SPA drops the row.
+  'USER_NOT_PARTICIPANT',
+]);
 
 /**
 A message that no longer exists in the chat it was asked about (deleted,
@@ -36,7 +45,7 @@ the per-media `CHAT_SEND_*_FORBIDDEN` answers, a group's admin gate, a
 channel's mute, and the blocklists.
 */
 const WRITE_REFUSED_PATTERN =
-  /^(?:CHAT_SEND_[A-Z_]*FORBIDDEN|CHAT_WRITE_FORBIDDEN|CHAT_ADMIN_REQUIRED|CHAT_RESTRICTED|USER_IS_BLOCKED|YOU_BLOCKED_USER)$/;
+  /^(?:CHAT_SEND_[A-Z_]*FORBIDDEN|CHAT_WRITE_FORBIDDEN|CHAT_ADMIN_REQUIRED|CHAT_RESTRICTED|USER_IS_BLOCKED|YOU_BLOCKED_USER|USER_CREATOR)$/;
 
 /**
 The seconds a `FLOOD_WAIT_%d` names, when mtcute carried them.

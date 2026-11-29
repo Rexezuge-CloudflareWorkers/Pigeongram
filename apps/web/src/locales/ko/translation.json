@@ -253,7 +253,16 @@
     "commentCount_other": "{{count, number}}개의 댓글",
     "empty": "아직 메시지가 없습니다.",
     "emptyGreeting": "아직 메시지가 없습니다. 인사해 보세요.",
-    "leaveAComment": "댓글 남기기"
+    "leaveAComment": "댓글 남기기",
+    "leaveChannelMenu": "채널 나가기",
+    "leaveGroupMenu": "그룹 나가기",
+    "leaveChannelConfirmTitle": "이 채널을 나가시겠어요?",
+    "leaveGroupConfirmTitle": "이 그룹을 나가시겠어요?",
+    "leaveChannelConfirmBody": "{{title}}을(를) 더 이상 볼 수 없습니다. 누군가 다시 초대해야만 돌아올 수 있습니다.",
+    "leaveGroupConfirmBody": "{{title}}을(를) 더 이상 볼 수 없습니다. 누군가 다시 초대해야만 돌아올 수 있습니다.",
+    "leaveChannel": "채널 나가기",
+    "leaveGroup": "그룹 나가기",
+    "leaving": "나가는 중…"
   },
   "composer": {
     "attachFiles": "파일 첨부",
@@ -453,7 +462,9 @@
     "chatArchived": "채팅을 보관함에 넣었습니다",
     "chatRestored": "채팅을 복원했습니다",
     "chatPinned": "채팅을 고정했습니다",
-    "chatUnpinned": "채팅 고정을 해제했습니다"
+    "chatUnpinned": "채팅 고정을 해제했습니다",
+    "channelLeft": "채널을 나갔습니다",
+    "groupLeft": "그룹을 나갔습니다"
   },
   "messages": {
     "retry": "다시 시도",

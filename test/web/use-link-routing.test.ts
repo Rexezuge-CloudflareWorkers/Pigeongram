@@ -35,6 +35,7 @@ function chat(id: number, username: string | null = null): ChatDto {
     canSendMessages: true,
     canDeleteMessages: true,
     canPinMessages: true,
+    canLeave: false,
     presence: null,
   };
 }

@@ -6,11 +6,11 @@ import { formatPresence } from '../format';
 import type { ChatDto, PresenceDto } from '../types';
 import { useProfile } from '../useProfile';
 import { Avatar } from './Avatar';
-import { ConfirmDialog } from './ConfirmDialog';
 import { Icon } from './Icon';
 import { IconButton } from './IconButton';
 import { Presence } from './Presence';
 import { ProfilePopup } from './ProfilePopup';
+import { ArchiveConfirmDialog, LeaveConfirmDialog } from './ThreadHeaderDialogs';
 import { AnchoredMenu, useAnchoredMenu } from './useAnchoredMenu';
 
 /**
@@ -43,6 +43,15 @@ interface ThreadHeaderProps {
   */
   canArchive: boolean;
   /**
+  Whether this is a group or channel the account has joined and can leave.
+  Telegram does not let a creator leave, so that case is withheld.
+  */
+  canLeave: boolean;
+  /**
+  Leaves this chat. The promise settles when the bridge has answered.
+  */
+  onLeaveChat: () => Promise<void>;
+  /**
   Opens the search overlay scoped to this chat.
   */
   onSearch: () => void;
@@ -74,6 +83,8 @@ export function ThreadHeader({
   onBack,
   onSetArchived,
   canArchive,
+  canLeave,
+  onLeaveChat,
   onSearch,
   onCall,
   callActive,
@@ -86,6 +97,8 @@ export function ThreadHeader({
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
   const [archiveConfirmOpen, setArchiveConfirmOpen] = useState(false);
   const [archiving, setArchiving] = useState(false);
+  const [leaveConfirmOpen, setLeaveConfirmOpen] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
   const menuId = useId();
@@ -157,6 +170,25 @@ export function ThreadHeader({
       setArchiving(false);
     }
   }, [archived, onSetArchived]);
+
+  /**
+  Leaving takes the chat away for good, so the menu asks first. The promise
+  resolves after the bridge answers; a refusal keeps the chat where it is.
+  */
+  const requestLeave = (): void => {
+    setMenuOpen(false);
+    setLeaveConfirmOpen(true);
+  };
+
+  const confirmLeave = useCallback(async (): Promise<void> => {
+    setLeaving(true);
+    try {
+      await onLeaveChat();
+      setLeaveConfirmOpen(false);
+    } finally {
+      setLeaving(false);
+    }
+  }, [onLeaveChat]);
 
   return (
     <>
@@ -275,21 +307,38 @@ export function ThreadHeader({
               <span>{t('thread.openInTelegram', 'Open In Telegram')}</span>
             </button>
           ) : null}
-          {canArchive ? (
+          {canArchive || canLeave ? (
             <>
               <div className="my-1 h-px bg-line" role="separator" />
-              {/* The archive is Telegram's own place for the chats that are
-                  put away; the item offers the move in the direction the
-                  chat is not in, and the move asks first. */}
-              <button
-                type="button"
-                role="menuitem"
-                className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left font-medium transition-colors hover:bg-panel focus-visible:bg-panel focus-visible:outline-none"
-                onClick={requestArchive}
-              >
-                <Icon name={archived ? 'unarchive' : 'archive'} className="text-muted" />
-                <span>{archived ? t('thread.unarchiveChat', 'Unarchive Chat') : t('thread.archiveChatMenu', 'Archive Chat')}</span>
-              </button>
+              {canArchive ? (
+                <>
+                  {/* The archive is Telegram's own place for the chats that are
+                      put away; the item offers the move in the direction the
+                      chat is not in, and the move asks first. */}
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left font-medium transition-colors hover:bg-panel focus-visible:bg-panel focus-visible:outline-none"
+                    onClick={requestArchive}
+                  >
+                    <Icon name={archived ? 'unarchive' : 'archive'} className="text-muted" />
+                    <span>{archived ? t('thread.unarchiveChat', 'Unarchive Chat') : t('thread.archiveChatMenu', 'Archive Chat')}</span>
+                  </button>
+                </>
+              ) : null}
+              {canLeave ? (
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left font-medium text-danger transition-colors hover:bg-panel focus-visible:bg-panel focus-visible:outline-none"
+                  onClick={requestLeave}
+                >
+                  <Icon name="logout" className="text-danger" />
+                  <span>
+                    {chat.kind === 'channel' ? t('thread.leaveChannelMenu', 'Leave Channel') : t('thread.leaveGroupMenu', 'Leave Group')}
+                  </span>
+                </button>
+              ) : null}
             </>
           ) : null}
         </AnchoredMenu>
@@ -308,31 +357,24 @@ export function ThreadHeader({
         ) : null}
       </Presence>
 
-      <Presence visible={archiveConfirmOpen}>
-        {archiveConfirmOpen ? (
-          <ConfirmDialog
-            title={
-              archived ? t('thread.unarchiveConfirmTitle', 'Bring The Chat Back?') : t('thread.archiveConfirmTitle', 'Archive This Chat?')
-            }
-            message={
-              archived
-                ? t('thread.unarchiveConfirmBody', '{{title}} Comes Back To The Chat List.', { title: chat.title })
-                : t(
-                    'thread.archiveConfirmBody',
-                    '{{title}} Leaves The Chat List And Goes To The Archive. You Can Bring It Back At Any Time.',
-                    { title: chat.title },
-                  )
-            }
-            confirmLabel={archived ? t('thread.unarchive', 'Unarchive') : t('thread.archive', 'Archive')}
-            tone={archived ? 'accent' : 'danger'}
-            busy={archiving}
-            busyLabel={archived ? t('thread.unarchiving', 'Unarchiving…') : t('thread.archiving', 'Archiving…')}
-            onConfirm={() => void confirmArchive()}
-            onCancel={() => setArchiveConfirmOpen(false)}
-            returnFocus={() => triggerRef.current?.focus()}
-          />
-        ) : null}
-      </Presence>
+      <ArchiveConfirmDialog
+        open={archiveConfirmOpen}
+        archived={archived}
+        title={chat.title}
+        busy={archiving}
+        onConfirm={() => void confirmArchive()}
+        onCancel={() => setArchiveConfirmOpen(false)}
+        returnFocus={() => triggerRef.current?.focus()}
+      />
+      <LeaveConfirmDialog
+        open={leaveConfirmOpen}
+        kind={chat.kind}
+        title={chat.title}
+        busy={leaving}
+        onConfirm={() => void confirmLeave()}
+        onCancel={() => setLeaveConfirmOpen(false)}
+        returnFocus={() => triggerRef.current?.focus()}
+      />
     </>
   );
 }

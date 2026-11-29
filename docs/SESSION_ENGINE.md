@@ -118,9 +118,11 @@ write budget. A misconfigured deployment answers `503` with the engine's configu
 
 Telegram's own refusals are mapped rather than masked (`session/rpc-errors.ts`, applied at the HTTP boundary and to
 each call of a `batch`): a peer Telegram no longer offers (`CHANNEL_INVALID`, `PEER_ID_INVALID`, `CHANNEL_PRIVATE`,
-`CHAT_ID_INVALID`, `USER_ID_INVALID`) and a message that left the chat (`MESSAGE_ID_INVALID`, `MSG_ID_INVALID`) are
-`404 not_found`; a write the account may not make (`CHAT_WRITE_FORBIDDEN`, `CHAT_ADMIN_REQUIRED`, `CHAT_RESTRICTED`,
-`CHAT_SEND_*_FORBIDDEN`, `USER_IS_BLOCKED`) is `403 access`; `REACTIONS_TOO_MANY` and `MESSAGE_NOT_MODIFIED` are
+`CHAT_ID_INVALID`, `USER_ID_INVALID`, `USER_NOT_PARTICIPANT`) and a message that left the chat
+(`MESSAGE_ID_INVALID`, `MSG_ID_INVALID`) are `404 not_found`; a write the account may not make
+(`CHAT_WRITE_FORBIDDEN`, `CHAT_ADMIN_REQUIRED`, `CHAT_RESTRICTED`, `CHAT_SEND_*_FORBIDDEN`, `USER_IS_BLOCKED`,
+`USER_CREATOR` — a creator must delete their own chat rather than leave it) is `403 access`; `REACTIONS_TOO_MANY` and
+`MESSAGE_NOT_MODIFIED` are
 `409 conflict`; `FLOOD_WAIT_%d` is `429 rate_limited` with the seconds in its message. Every other Telegram refusal
 keeps Telegram's own code text in a `400 validation`, so the reader sees what happened instead of a masked 500. The
 boundary logs these at **warn** as `request.refused`; only a failure it could not attribute stays an `error` and a 500.
@@ -246,6 +248,7 @@ an oversized total is rejected before the DO is touched; `UPLOAD_MAX_BYTES` caps
 | `getBotCommands`          | `{chatId, messageId?}`                                                            | `{commands: BotCommandDto[]}`                                                                                                                |
 | `setArchived`             | `{chatId, archived: boolean}`                                                     | `{chatId, archived}`                                                                                                                         |
 | `setPinned`               | `{chatId, pinned: boolean}`                                                       | `{chatId, pinned}`                                                                                                                           |
+| `leaveChat`               | `{chatId}`                                                                        | `{chatId, left: true}` (echoes a `left` update for the other tabs of the account)                                                            |
 | `setMessagePinned`        | `{chatId, messageId, pinned: boolean}`                                            | `{chatId, messageId, pinned}` (the engine also echoes a `message_pinned` update)                                                             |
 | `getProfile`              | `{chatId}`                                                                        | `{profile: ProfileDto}`                                                                                                                      |
 | `searchContacts`          | `{query?, limit?: 1..50}`                                                         | `{people: ChatDto[], chats: ChatDto[]}` (a blank query reads the account's contacts)                                                         |
@@ -278,6 +281,15 @@ clients make. The peer is resolved server-side, and the method is a write: it is
 the archive each pin independently; the engine resolves the peer server-side and calls `messages.toggleDialogPin` with
 the requested `pinned` flag, which makes a retried call a set rather than a toggle. It is a write like `setArchived`, and
 the SPA folds the `pinned` update into whichever list already holds the chat.
+
+`leaveChat` calls mtcute's high-level `leaveChat(chatId)` with a marked id — `channels.leaveChannel` for a channel or
+supergroup, `messages.deleteChatUser` for a basic group — and answers `{chatId, left: true}`. It is a write and stays off
+the batch whitelist. `ChatDto.canLeave` gates the affordance: a group or channel the account joined and did not create;
+a creator, a chat the account left and a `min` peer all say no, because Telegram makes a creator delete their own chat
+instead and a `min` peer's flags cannot be trusted. Telegram's `USER_CREATOR` refusal maps to a 403 and
+`USER_NOT_PARTICIPANT` to a 404, so a stale row is dropped rather than retried. mtcute feeds the leave's own update
+through `handleClientUpdate`, so the engine broadcasts a `left` event itself: another tab of the account drops the row
+and retreats from the chat at once, while the tab that asked folds the same change locally.
 
 `getPinnedMessages` reads a page of a chat's pinned messages through Telegram's pinned search
 (`messages.search` with `inputMessagesFilterPinned`), newest first. The page's cursor is the oldest message it
@@ -321,8 +333,8 @@ cursor opaque and sends it back verbatim for "load more".
 write is a 400, because a batch runs its calls concurrently and a write would have no defined completion order.
 `readHistory` is excluded for the same reason it stays a single call: it moves the account's read watermark,
 `setArchived` because it moves a chat between the chat list and the archive, `setPinned` because it changes the dialog's
-pinned block, `setMessagePinned` because it changes which message a chat holds pinned, and `joinChat`/`joinInvite`
-because they change the account's membership. Each call reports its own outcome, so
+pinned block, `setMessagePinned` because it changes which message a chat holds pinned, and `joinChat`/`joinInvite`/
+`leaveChat` because they change the account's membership. Each call reports its own outcome, so
 one broken read (a post without a comments section) never takes the reads beside it down with it.
 
 `chatId` is always a **marked** peer id: users positive, basic groups `-id`, channels/supergroups `-100…`.
@@ -625,12 +637,15 @@ Client → server: `{"type":"hello"}` (attach; engine goes live), `{"type":"ping
 call).
 Server → client: `{"type":"ready"}`, `{"type":"pong"}`, `{"type":"error","message":…,"code":…}` (the sentence is
 shown in the app as-is; `code` is the engine's coarse code, present when the failure carried one), and
-`{"type":"update","update":{"type":"new_message"|"edit_message"|"deleted"|"message_pinned"|"reactions"|"views"|"poll"|"read"|"user_status"|"call"|"call_signaling", …}}`.
+`{"type":"update","update":{"type":"new_message"|"edit_message"|"deleted"|"message_pinned"|"left"|"reactions"|"views"|"poll"|"read"|"user_status"|"call"|"call_signaling", …}}`.
 The `deleted` update carries `{chatId, messageIds}`. A channel's deletion (`updateDeleteChannelMessages`) names its
 chat exactly. The account-level `updateDeleteMessages` carries no peer — every private chat and basic group shares
 the account's pts — so the engine sends `chatId: null` and the SPA folds it by matching the ids against the open
 window; a chat's ids are its own, which makes a match proof. The engine also emits this event after its own
 `deleteMessages` RPC, because mtcute swallows the delete's own update.
+The `left` update carries `{chatId}` and is the engine's echo of its own `leaveChat` RPC: the row leaves every tab
+of the account, and a thread that had the chat open returns to the list. A repeated fold is free because the drop is
+keyed by id.
 The `edit_message` update carries the full `MessageDto` (`editDate` set), and the engine emits it after its own
 `editMessage` RPC for the same reason: the chat list's preview and every other tab follow the edit. Telegram also
 sends an edit update when a message's first reaction arrives; that one carries `edit_hide`, so the bridge reports

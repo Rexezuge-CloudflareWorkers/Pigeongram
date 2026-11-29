@@ -43,6 +43,11 @@ describe('rpcErrorToEngineError', () => {
     }
   });
 
+  it('maps a membership loss to not found and a creator leave to access', () => {
+    expect(rpcErrorToEngineError(rpcError('USER_NOT_PARTICIPANT'))?.status).toBe(404);
+    expect(rpcErrorToEngineError(rpcError('USER_CREATOR'))?.status).toBe(403);
+  });
+
   it('maps a message that left the chat to not found', () => {
     expect(rpcErrorToEngineError(rpcError('MESSAGE_ID_INVALID'))?.type).toBe('not_found');
     expect(rpcErrorToEngineError(rpcError('MSG_ID_INVALID'))?.type).toBe('not_found');

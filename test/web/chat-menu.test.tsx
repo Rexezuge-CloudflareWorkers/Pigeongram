@@ -22,6 +22,7 @@ function dialog(unread: number, overrides: Partial<DialogDto> = {}): DialogDto {
       canSendMessages: true,
       canDeleteMessages: true,
       canPinMessages: true,
+      canLeave: false,
       presence: null,
     },
     lastMessage: null,

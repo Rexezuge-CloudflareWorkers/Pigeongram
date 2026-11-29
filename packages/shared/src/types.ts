@@ -88,6 +88,13 @@ export interface ChatDto {
   */
   canPinMessages: boolean;
   /**
+  Whether the account may leave this chat: a group or a channel the account
+  has joined, and not one it created — Telegram makes a creator delete their
+  own chat instead. A min peer is refused too, because its membership and
+  creator flags cannot be trusted.
+  */
+  canLeave: boolean;
+  /**
   The peer's presence, or null when it has none (a bot, a group, a channel)
   or when Telegram did not tell us.
   */
@@ -912,6 +919,15 @@ export type UpdateEvent =
       The chat's new state: `true` when it was pinned, `false` when unpinned.
       */
       pinned: boolean;
+    }
+  | {
+      type: 'left';
+      /**
+      Marked id of the chat the account left. The engine echoes this because
+      mtcute swallows the leave's own update, so another tab of the account
+      would otherwise keep the chat until its next list read.
+      */
+      chatId: PeerId;
     }
   | {
       type: 'message_pinned';

@@ -18,6 +18,7 @@ const chat: ChatDto = {
   canSendMessages: true,
   canDeleteMessages: true,
   canPinMessages: true,
+  canLeave: false,
   presence: { status: 'online', lastSeenAt: null },
 };
 
@@ -61,6 +62,8 @@ function renderHeader(
   options: {
     archived?: boolean;
     canArchive?: boolean;
+    canLeave?: boolean;
+    onLeaveChat?: () => Promise<void>;
     onSetArchived?: (archived: boolean) => Promise<void>;
     onSearch?: () => void;
     onCall?: () => void;
@@ -76,6 +79,8 @@ function renderHeader(
       onBack={() => {}}
       onSetArchived={options.onSetArchived ?? (async () => {})}
       canArchive={options.canArchive ?? true}
+      canLeave={options.canLeave ?? peer.canLeave}
+      onLeaveChat={options.onLeaveChat ?? (async () => {})}
       onSearch={options.onSearch ?? (() => {})}
       onCall={options.onCall ?? (() => {})}
       callActive={options.callActive ?? false}
@@ -84,9 +89,9 @@ function renderHeader(
   );
 }
 
-function openMenu(): HTMLElement {
-  fireEvent.click(screen.getByRole('button', { name: `Menu For ${chat.title}` }));
-  return screen.getByRole('menu', { name: `Menu For ${chat.title}` });
+function openMenu(title: string = chat.title): HTMLElement {
+  fireEvent.click(screen.getByRole('button', { name: `Menu For ${title}` }));
+  return screen.getByRole('menu', { name: `Menu For ${title}` });
 }
 
 describe('ThreadHeader', () => {
@@ -193,6 +198,8 @@ describe('ThreadHeader', () => {
         onBack={() => {}}
         onSetArchived={async () => {}}
         canArchive
+        canLeave={false}
+        onLeaveChat={async () => {}}
         onSearch={() => {}}
         onCall={() => {}}
         callActive={false}
@@ -214,6 +221,8 @@ describe('ThreadHeader', () => {
         onBack={() => {}}
         onSetArchived={async () => {}}
         canArchive
+        canLeave={false}
+        onLeaveChat={async () => {}}
         onSearch={() => {}}
         onCall={() => {}}
         callActive={false}
@@ -296,6 +305,48 @@ describe('ThreadHeader', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Unarchive' }));
 
     await waitFor(() => expect(onSetArchived).toHaveBeenCalledWith(false));
+  });
+
+  it('asks before leaving a channel and only leaves on confirmation', async () => {
+    installProfileFetch();
+    const onLeaveChat = vi.fn(async () => {});
+    const channel: ChatDto = { ...chat, id: 3, kind: 'channel', title: 'News', username: null, canLeave: true };
+    renderHeader(channel, { onLeaveChat });
+
+    const menu = openMenu('News');
+    fireEvent.click(within(menu).getByRole('menuitem', { name: 'Leave Channel' }));
+
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText('Leave This Channel?')).toBeDefined();
+    expect(within(dialog).getByText('You Will No Longer See News. You Can Only Return If Someone Invites You Back.')).toBeDefined();
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(onLeaveChat).not.toHaveBeenCalled();
+
+    const again = openMenu('News');
+    fireEvent.click(within(again).getByRole('menuitem', { name: 'Leave Channel' }));
+    const confirmed = await screen.findByRole('dialog');
+    fireEvent.click(within(confirmed).getByRole('button', { name: 'Leave Channel' }));
+    await waitFor(() => expect(onLeaveChat).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  it('offers Leave Group for a supergroup and withholds leave where it is not allowed', () => {
+    installProfileFetch();
+    const supergroup: ChatDto = { ...chat, id: 3, kind: 'supergroup', title: 'Team', username: null, canLeave: true };
+    renderHeader(supergroup);
+    expect(within(openMenu('Team')).getByRole('menuitem', { name: 'Leave Group' })).toBeDefined();
+    cleanup();
+
+    installProfileFetch();
+    renderHeader({ ...supergroup, canLeave: false });
+    expect(within(openMenu('Team')).queryByRole('menuitem', { name: 'Leave Group' })).toBeNull();
+    cleanup();
+
+    installProfileFetch();
+    renderHeader(chat);
+    expect(within(openMenu()).queryByRole('menuitem', { name: /^Leave/ })).toBeNull();
   });
 
   it('opens the chat search from the header', () => {

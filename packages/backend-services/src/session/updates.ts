@@ -213,6 +213,21 @@ message the call returned, and the tab that asked folds it a second time. Both
 folds are keyed by id, so the repetition is free, and the chat list's preview
 is repaired by the same event a second device sees.
 */
+/**
+The `left` event a successful `leaveChat` RPC implies.
+
+mtcute feeds the leave's own update back through `handleClientUpdate`, so no
+raw update reaches the engine's listener. The echo is what lets another tab
+drop the chat at once; the tab that asked folds it a second time, and a
+repeated drop by id is free.
+*/
+export function leftEvent(result: unknown): UpdateEvent | null {
+  if (typeof result !== 'object' || result === null) return null;
+  const { chatId, left } = result as { chatId?: unknown; left?: unknown };
+  if (typeof chatId !== 'number' || left !== true) return null;
+  return { type: 'left', chatId };
+}
+
 export function editedEvent(result: unknown): UpdateEvent | null {
   if (typeof result !== 'object' || result === null) return null;
   const { message } = result as { message?: unknown };
@@ -297,6 +312,7 @@ export function echoEvent(method: string, result: unknown): UpdateEvent | null {
   if (method === 'sendMessage') return scheduledNewEvent(result);
   if (method === 'editMessage') return scheduledEditEvent(result) ?? editedEvent(result);
   if (method === 'setMessagePinned') return messagePinnedEvent(result);
+  if (method === 'leaveChat') return leftEvent(result);
   if (method === 'deleteScheduledMessages' || method === 'sendScheduled') return scheduledDeletedEvent(result);
   return null;
 }

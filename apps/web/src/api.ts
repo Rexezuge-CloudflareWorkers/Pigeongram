@@ -17,6 +17,7 @@ export {
   fetchProfile,
   joinChat,
   joinInvite,
+  leaveChat,
   resolveChat,
   resolveInvite,
   searchContacts,

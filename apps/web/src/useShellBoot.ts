@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { fetchBootstrap } from './api';
+import { setCacheOwner } from './cache/settings';
 import type { Route } from './routes';
 import type { DialogDto, MeDto, PeerId } from './types';
 
@@ -47,7 +48,12 @@ export function useShellBoot({
     if (booted.current) return;
     booted.current = true;
     void (async () => {
-      if (initialMe) setMe(initialMe);
+      if (initialMe) {
+        setMe(initialMe);
+        // The media cache in the worker is scoped to this identity. A second
+        // Access user clears it before anything can paint from the first one.
+        setCacheOwner(String(initialMe.id));
+      }
       const target = currentRoute();
       const bootstrap = (async (): Promise<void> => {
         // The cached list paints before the network read. It is applied only
@@ -59,7 +65,9 @@ export function useShellBoot({
           // starts beside initial deep-link resolution so the thread does not
           // wait for the sidebar to become usable.
           const boot = await fetchBootstrap();
-          setMe(boot.me ?? initialMe ?? null);
+          const owner = boot.me ?? initialMe ?? null;
+          setMe(owner);
+          if (owner?.id !== undefined && owner.id !== null) setCacheOwner(String(owner.id));
           applyDialogs(boot.dialogs);
         } catch {
           // The combined read failed; the chat list on its own may still work,

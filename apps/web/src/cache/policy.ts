@@ -9,8 +9,9 @@ first when the reader's size budget is reached.
 */
 
 /**
-A reopened thread paints a window, not a whole archive. Keeping the newest
-rows is enough for the refresh that follows an open and bounds one entry.
+The default window. A reopened thread paints a window, not a whole archive;
+the reader's preference may raise or lower it, but this is the baseline the
+tests pin.
 */
 export const MAX_THREAD_MESSAGES = 200;
 
@@ -23,7 +24,8 @@ export interface CacheEntryInfo {
 
 /**
 Approximate UTF-8 bytes. Exactness is not needed: this drives an LRU cap,
-and the browser's own quota is the hard limit.
+and the browser's own quota is the hard limit. Media records carry their
+real byte count explicitly, because a Blob JSON-serialises to `{}`.
 */
 export function approxSize(value: unknown): number {
   try {
@@ -38,10 +40,10 @@ Drops the fields that belong to a live open, not to the stored window. An
 entrance animation must not replay on a reopen and a linked-post focus is
 a navigation, not a fact about the chat.
 */
-export function sanitizeThread(thread: ChatThread): ChatThread {
+export function sanitizeThread(thread: ChatThread, limit = MAX_THREAD_MESSAGES): ChatThread {
   return {
     ...thread,
-    messages: thread.messages.slice(-MAX_THREAD_MESSAGES),
+    messages: thread.messages.slice(-limit),
     newMessageIds: new Set<number>(),
     focusMessageId: null,
   };
@@ -66,16 +68,73 @@ export function isStickerLibrary(value: unknown): boolean {
   return typeof value === 'object' && value !== null && Array.isArray((value as { sets?: unknown }).sets);
 }
 
+export function isStickerSet(value: unknown): boolean {
+  return typeof value === 'object' && value !== null && Array.isArray((value as { stickers?: unknown }).stickers);
+}
+
+function isMessage(value: unknown): boolean {
+  return typeof value === 'object' && value !== null && typeof (value as { id?: unknown }).id === 'number';
+}
+
+export function isMessageList(value: unknown): boolean {
+  return Array.isArray(value) && value.every(isMessage);
+}
+
+export function isMessageWindow(value: unknown): boolean {
+  if (typeof value !== 'object' || value === null) return false;
+  const window = value as { chatId?: unknown; anchorId?: unknown; messages?: unknown; hasMoreOlder?: unknown };
+  return (
+    typeof window.chatId === 'number' &&
+    typeof window.anchorId === 'number' &&
+    Array.isArray(window.messages) &&
+    window.messages.every(isMessage)
+  );
+}
+
+export function isCommentsSnapshot(value: unknown): boolean {
+  if (typeof value !== 'object' || value === null) return false;
+  const snapshot = value as { chatId?: unknown; postId?: unknown; comments?: unknown; count?: unknown };
+  return (
+    typeof snapshot.chatId === 'number' &&
+    typeof snapshot.postId === 'number' &&
+    Array.isArray(snapshot.comments) &&
+    snapshot.comments.every(isMessage)
+  );
+}
+
+export function isPinnedSnapshot(value: unknown): boolean {
+  if (typeof value !== 'object' || value === null) return false;
+  const snapshot = value as { chatId?: unknown; messages?: unknown };
+  return typeof snapshot.chatId === 'number' && Array.isArray(snapshot.messages) && snapshot.messages.every(isMessage);
+}
+
 /**
-What falls out first: the content a reader can ask Telegram for again
-cheaply, before the chat list that makes the whole shell paint.
+A projection older than the reader's chosen freshness window is dropped at
+read time. The bridge still decides what the reader sees; this only stops a
+stale paint from outliving its welcome.
+*/
+export function isExpired(record: Pick<CacheRecord, 'savedAt'>, ttl: number, now = Date.now()): boolean {
+  return now - record.savedAt >= ttl;
+}
+
+/**
+What falls out first: a pack or a contact list Telegram can hand back
+cheaply, before the chat list that makes the whole shell paint. Media sits
+just below the message windows — large, but expensive to fetch again.
 */
 const EVICTION_PRIORITY: Record<CacheStoreName, number> = {
-  stickers: 0,
-  profiles: 1,
-  threads: 2,
-  dialogs: 3,
-  meta: 4,
+  packs: 0,
+  contacts: 1,
+  scheduled: 2,
+  pinned: 3,
+  comments: 4,
+  pages: 5,
+  stickers: 6,
+  profiles: 7,
+  media: 8,
+  threads: 9,
+  dialogs: 10,
+  meta: 11,
 };
 
 export function evictionOrder(entries: readonly CacheEntryInfo[]): CacheEntryInfo[] {

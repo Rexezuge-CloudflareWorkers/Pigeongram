@@ -1,7 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { logout } from '../api';
-import { purgeAll } from '../cache';
 import { useCallHost } from '../calls/host';
 import { TelegramLinkProvider } from '../telegram-links';
 import type { MeDto, MessageDto, PeerId, UpdateEvent } from '../types';
@@ -25,6 +24,7 @@ import { Toasts } from './Toasts';
 import type { SignedInShellProps } from './signed-in-shell-types';
 import { useDropNotice } from './useDropNotice';
 import { useExitAnimation } from './useExitAnimation';
+import { useShellCache } from './useShellCache';
 import { useTheme } from './useTheme';
 import { useDynamicColor } from './useDynamicColor';
 
@@ -43,6 +43,7 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
   const { notice, notify, clearNotice } = useDropNotice();
   const { theme, setTheme } = useTheme();
   const { seed, setSeed, contrast, setContrast } = useDynamicColor();
+  const { pruneDeleted, purge } = useShellCache();
   /**
   Whether the sidebar is browsing the archive. The route owns the archive
   screen (`/archived`), and a chat opened from it keeps the context: the list
@@ -234,8 +235,9 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
       applyCommentUpdate(update);
       applyThreadUpdate(update);
       applyUpdate(update, selectedRef.current);
+      pruneDeleted(update);
     },
-    [applyCommentUpdate, applyThreadUpdate, applyUpdate, leaving.applyLeft],
+    [applyCommentUpdate, applyThreadUpdate, applyUpdate, leaving.applyLeft, pruneDeleted],
   );
 
   /**
@@ -261,13 +263,12 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
     resetRouter();
     setArchiveContext(false);
     clearDialogs();
-    // The local projections are account data too. Sign-out drops them; the
-    // engine's push subscription is deliberately not part of this cache.
-    void purgeAll();
+    purge();
     setMe(null);
     onSignedOut();
   }, [
     clearCommentsPending,
+    purge,
     clearThreadPending,
     closeComments,
     closeThread,

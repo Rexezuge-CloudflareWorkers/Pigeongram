@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 import type { MutableRefObject } from 'react';
 import { ServiceError } from '@rexezuge/errors';
 import { installStickerSet, resolveChat } from './api';
+import { isCacheAvailable, writePack } from './cache';
 import { t } from './i18n';
 import { findLinkedChat, handOffTarget, launchTelegramApp, linkTarget, parseTelegramLink } from './links';
 import type { TelegramChatTarget } from './links';
@@ -195,7 +196,10 @@ export function useLinkRouting({
       if (link.stickerSet !== null) {
         const shortName = link.stickerSet;
         void installStickerSet(shortName)
-          .then((set) => onNotice(t('stickers.packInstalled', 'Sticker Pack Installed: {{title}}', { title: set.title })))
+          .then((set) => {
+            if (isCacheAvailable()) void writePack(set).catch(() => {});
+            onNotice(t('stickers.packInstalled', 'Sticker Pack Installed: {{title}}', { title: set.title }));
+          })
           .catch(onError);
         return true;
       }

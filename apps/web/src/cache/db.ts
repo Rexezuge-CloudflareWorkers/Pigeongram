@@ -7,9 +7,25 @@ IndexedDB disabled, a denied quota or a corrupt record answers `null` rather
 than failing the screen that asked for a faster paint.
 */
 
-export type CacheStoreName = 'meta' | 'dialogs' | 'threads' | 'profiles' | 'stickers';
+export type CacheStoreName =
+  'meta' | 'dialogs' | 'threads' | 'pages' | 'comments' | 'pinned' | 'scheduled' | 'profiles' | 'stickers' | 'packs' | 'contacts' | 'media';
 
-const CACHE_STORES: readonly CacheStoreName[] = ['meta', 'dialogs', 'threads', 'profiles', 'stickers'];
+export type DataStore = Exclude<CacheStoreName, 'meta'>;
+
+const CACHE_STORES: readonly CacheStoreName[] = [
+  'meta',
+  'dialogs',
+  'threads',
+  'pages',
+  'comments',
+  'pinned',
+  'scheduled',
+  'profiles',
+  'stickers',
+  'packs',
+  'contacts',
+  'media',
+];
 
 export interface CacheRecord<T = unknown> {
   key: string;
@@ -27,8 +43,19 @@ export interface CacheMeta {
   schema: number;
 }
 
+/**
+Records in the `meta` store that are not the byte total.
+*/
+export const META_KEY = 'meta';
+export const PREFERENCES_KEY = 'preferences';
+export const OWNER_KEY = 'owner';
+
 const DB_NAME = 'pigeongram-cache';
-const DB_VERSION = 1;
+/**
+Bumped when a store is added or the record shape changes. A mismatch drops
+the projections rather than trying to interpret an old one.
+*/
+const DB_VERSION = 2;
 
 let connection: Promise<IDBDatabase | null> | null = null;
 

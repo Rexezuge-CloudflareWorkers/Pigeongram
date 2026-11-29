@@ -10,7 +10,8 @@ browser ──▶ service worker (apps/web/sw/sw.ts, built by vite-plugin-pwa)
               │  precache: the build's own files (hashed assets, shell, icons, manifest)
               │  navigations: network first, the precached shell as the offline fallback
               │  push: shows a notification; a click opens /chat/:id
-              └─▶ never caches /user/* or /api/*
+              │  media bytes: /user/file, /user/avatar, /user/sticker into IndexedDB
+              └─▶ never caches the account API or /api/*
 ```
 
 The worker is registered at the origin's root (`/sw.js`, scope `/`), so it sees every request the page makes. That is
@@ -23,15 +24,20 @@ why its rules are written down rather than left to the framework's defaults.
 | The build's own files (hashed assets, the shell, the icons, the manifest) | from the precache, offline included                                      |
 | The app's projections (dialogs, threads, profiles, stickers)              | from IndexedDB, painted before the bridge read; see [CACHE.md](CACHE.md) |
 | A navigation (`/`, `/chat/12`, `/archived`, `/settings/storage`)          | from the network; the precached shell when the network is gone           |
-| `/user/*` (the account API, the media, the Access entry point)            | from the network, always; never cached                                   |
+| `/user/file`, `/user/avatar`, `/user/sticker` (GET only)                  | from IndexedDB under the reader's cache cap; see [CACHE.md](CACHE.md)    |
+| The rest of `/user/*` (the account API and the Access entry point)        | from the network, always; never cached                                   |
 | `/api/*` (the public health plane)                                        | from the network, always; never cached                                   |
 | A Web Push message                                                        | shown as a notification; never cached, never fetched by the SW           |
 
-**The account plane is never cached.** The engine's data is read live through Cloudflare Access, and a cached
-`/user/*` response would put one account's chats in a cache the next reader could reach. Workbox precaches the
-build's files and adds no runtime-caching route, so the worker's cache holds only the app's own code. The structured cache
-is separate: it lives in IndexedDB, is written by the page, and is read only after Access has admitted the reader. Media
-bytes are cached by the browser's own HTTP cache (`private, max-age=86400` + `ETag`), never by the worker.
+**The account API is never cached.** Structured data is read live through Cloudflare Access, and a cached account
+response would put one account's chats where the next reader could reach them. Workbox precaches the build's files and
+adds no runtime-caching route. The structured projections live in IndexedDB, are written by the page, and are read only
+after Access has admitted the reader.
+
+The one exception is the three **media byte routes**. The worker intercepts their GETs and stores the bytes in the same
+IndexedDB, under the reader's cap, freshness window and Access identity. `/user/login`, `/user/state`, `/user/rpc`,
+`/user/updates`, the uploads, the push routes and every download link stay network-only. The edge also forces
+`Cache-Control: no-store` on `/user/*`, so the browser's own HTTP cache is not the answer here; the worker is.
 
 ## The Access rules
 
@@ -39,6 +45,9 @@ bytes are cached by the browser's own HTTP cache (`private, max-age=86400` + `ET
 
 - `isPassthroughPath('/user/…')` and `isPassthroughPath('/api/…')` are true. The prefixes are matched on a path
   boundary, so `/usersettings` is the app's own path.
+- `isCacheableMediaUrl(url)` is true for exactly the three media GET paths and false for `download=1`, the account API,
+  the login entry point and `/api/*`. The media handler lives in `apps/web/sw/media.ts`; the page hands it the
+  preferences and the account id over `postMessage`, and a changed identity clears the stored bytes.
 - A navigation to `/user/login` therefore reaches the network and never the shell. This is the rule that matters most:
   `/user/login` is where Cloudflare Access runs its login flow, and answering it with the cached document would
   swallow the redirect — the reader would sit on a landing page with no sign-in.

@@ -120,7 +120,9 @@
     "seedMint": "Menta",
     "seedRose": "Rosa",
     "widget": "Widget",
-    "cacheSize": "Tamaño máximo de la caché"
+    "cacheSize": "Tamaño máximo de la caché",
+    "cacheFreshness": "Maximum cache age",
+    "cacheMessages": "Messages per chat"
   },
   "landing": {
     "title": "Tu Telegram, en Cloudflare Workers",
@@ -417,7 +419,30 @@
     "cacheOff": "Desactivado",
     "cacheUsage": "Usando {{used}} de {{limit}}",
     "clearCache": "Borrar caché",
-    "cacheCleared": "Caché borrada"
+    "cacheCleared": "Caché borrada",
+    "cacheFreshness": "Cache Freshness",
+    "cacheFreshnessHint": "How Long A Cached Entry Stays Fresh",
+    "cacheFreshness1": "1 Day",
+    "cacheFreshness7": "7 Days",
+    "cacheFreshness30": "30 Days",
+    "cacheFreshness90": "90 Days",
+    "cacheMessages": "Messages Per Chat",
+    "cacheMessagesHint": "How Many Messages Of Each Chat Are Kept",
+    "cacheContent": "Cached Content",
+    "cacheContentHint": "Choose What The Browser May Keep",
+    "cacheKindDialogs": "Chat List",
+    "cacheKindThreads": "Message Windows",
+    "cacheKindPages": "Older Messages",
+    "cacheKindComments": "Comments",
+    "cacheKindPinned": "Pinned Messages",
+    "cacheKindScheduled": "Scheduled Messages",
+    "cacheKindProfiles": "Profiles",
+    "cacheKindStickers": "Stickers",
+    "cacheKindPacks": "Sticker Packs",
+    "cacheKindContacts": "Contacts",
+    "cacheKindMedia": "Media",
+    "cacheItems": "{{count}} Items Cached",
+    "cacheBrowserLimit": "Browser Limit: {{quota}}"
   },
   "account": {
     "archivedChats": "Chats archivados",

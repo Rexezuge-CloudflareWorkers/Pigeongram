@@ -120,7 +120,9 @@
     "seedMint": "薄荷綠",
     "seedRose": "玫瑰色",
     "widget": "小工具",
-    "cacheSize": "最大快取大小"
+    "cacheSize": "最大快取大小",
+    "cacheFreshness": "Maximum cache age",
+    "cacheMessages": "Messages per chat"
   },
   "landing": {
     "title": "你的 Telegram，運行於 Cloudflare Workers",
@@ -417,7 +419,30 @@
     "cacheOff": "關閉",
     "cacheUsage": "已使用 {{used}} / {{limit}}",
     "clearCache": "清除快取",
-    "cacheCleared": "快取已清除"
+    "cacheCleared": "快取已清除",
+    "cacheFreshness": "Cache Freshness",
+    "cacheFreshnessHint": "How Long A Cached Entry Stays Fresh",
+    "cacheFreshness1": "1 Day",
+    "cacheFreshness7": "7 Days",
+    "cacheFreshness30": "30 Days",
+    "cacheFreshness90": "90 Days",
+    "cacheMessages": "Messages Per Chat",
+    "cacheMessagesHint": "How Many Messages Of Each Chat Are Kept",
+    "cacheContent": "Cached Content",
+    "cacheContentHint": "Choose What The Browser May Keep",
+    "cacheKindDialogs": "Chat List",
+    "cacheKindThreads": "Message Windows",
+    "cacheKindPages": "Older Messages",
+    "cacheKindComments": "Comments",
+    "cacheKindPinned": "Pinned Messages",
+    "cacheKindScheduled": "Scheduled Messages",
+    "cacheKindProfiles": "Profiles",
+    "cacheKindStickers": "Stickers",
+    "cacheKindPacks": "Sticker Packs",
+    "cacheKindContacts": "Contacts",
+    "cacheKindMedia": "Media",
+    "cacheItems": "{{count}} Items Cached",
+    "cacheBrowserLimit": "Browser Limit: {{quota}}"
   },
   "account": {
     "archivedChats": "封存的聊天室",

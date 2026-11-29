@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { BotCommandDto } from '../types';
 import { CommandMenu } from './CommandMenu';
@@ -6,7 +5,7 @@ import { Icon } from './Icon';
 
 /**
 The composer's left-hand actions: the slash-command menu, the sticker and emoji
-picker, the attach button and the schedule button.
+picker and the attach button. Scheduling lives in the send button's menu.
 
 Split from `Composer.tsx` so that file keeps the draft, the keyboard handling
 and the send button — the parts whose state is shared — while these buttons are
@@ -38,10 +37,6 @@ interface ComposerActionsProps {
   pickerOpen: boolean;
   onTogglePicker: () => void;
   onAttach: () => void;
-  /**
-  The schedule affordance, when the caller can schedule and is not editing.
-  */
-  schedule?: ReactNode;
 }
 
 export function ComposerActions({
@@ -52,7 +47,6 @@ export function ComposerActions({
   pickerOpen,
   onTogglePicker,
   onAttach,
-  schedule,
 }: ComposerActionsProps) {
   const { t } = useTranslation();
   return (
@@ -98,7 +92,6 @@ export function ComposerActions({
           <Icon name="attach" size={18} />
         </button>
       ) : null}
-      {schedule}
       {commands.showMenu ? (
         <CommandMenu
           id={commands.listId}

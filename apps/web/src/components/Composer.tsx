@@ -14,7 +14,7 @@ import { Icon } from './Icon';
 import { Presence } from './Presence';
 import { ComposerEdit, ComposerReply } from './ReplyQuote';
 import { ReplyKeyboard } from './ReplyKeyboard';
-import { ScheduleSendButton } from './ScheduleSendButton';
+import { SendButton } from './SendButton';
 import { StickerPicker } from './StickerPicker';
 import { UploadDialog } from './UploadDialog';
 import { VoiceRecordingStrip } from './VoiceRecordingStrip';
@@ -239,11 +239,6 @@ export function Composer({
               pickerOpen={picker.open}
               onTogglePicker={picker.toggle}
               onAttach={() => fileRef.current?.click()}
-              schedule={
-                editTarget === null && onSchedule ? (
-                  <ScheduleSendButton draft={draft} onSchedule={(text, at) => sendText(text, at)} />
-                ) : null
-              }
             />
             <textarea
               ref={textareaRef}
@@ -331,37 +326,17 @@ export function Composer({
                 <Icon name={replyKeyboardCollapsed ? 'keyboard-arrow-up' : 'expand-more'} size={18} />
               </button>
             ) : null}
-            <button
-              type={canRecord ? 'button' : 'submit'}
-              aria-label={
-                canRecord
-                  ? t('composer.recordVoice', 'Record Voice Message')
-                  : editTarget === null
-                    ? t('common.send', 'Send')
-                    : t('common.save', 'Save')
-              }
-              title={
-                canRecord
-                  ? t('composer.recordVoice', 'Record Voice Message')
-                  : editTarget === null
-                    ? t('common.send', 'Send')
-                    : t('common.save', 'Save')
-              }
-              data-icon-only
-              className={`send-morph${canRecord ? ' is-mic' : ''}`}
+            <SendButton
+              canRecord={canRecord}
+              editing={editTarget !== null}
               disabled={editTarget !== null && emptyDraft}
-              onClick={
-                canRecord
-                  ? () => {
-                      setRecordingError(null);
-                      voice.start();
-                    }
-                  : undefined
-              }
-            >
-              <Icon name={editTarget === null ? 'send' : 'check'} size={18} className="is-send" />
-              <Icon name="mic" size={18} className="is-mic" />
-            </button>
+              scheduleEnabled={editTarget === null && onSchedule !== undefined && !emptyDraft}
+              onStartRecording={() => {
+                setRecordingError(null);
+                voice.start();
+              }}
+              onScheduleDate={(at) => sendText(draft, at)}
+            />
           </>
         ) : (
           <VoiceRecordingStrip state={voice.state} seconds={voice.seconds} onCancel={voice.cancel} onStop={voice.stop} />

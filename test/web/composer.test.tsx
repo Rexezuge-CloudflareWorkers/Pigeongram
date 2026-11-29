@@ -244,6 +244,34 @@ describe('Composer edit mode', () => {
   });
 });
 
+describe('Composer scheduling', () => {
+  it('queues the trimmed draft through the send button menu without sending it', () => {
+    const onSend = vi.fn(async () => {});
+    const onSchedule = vi.fn(async () => {});
+    render(
+      <Composer
+        placeholder="Message"
+        replyTarget={null}
+        onCancelReply={() => {}}
+        onSend={onSend}
+        onSchedule={onSchedule}
+        onAttach={async () => {}}
+      />,
+    );
+
+    fireEvent.change(textarea(), { target: { value: '  later  ' } });
+    fireEvent.contextMenu(screen.getByRole('button', { name: 'Send' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Schedule Message' }));
+    const dialog = screen.getByRole('dialog');
+    fireEvent.change(within(dialog).getByLabelText('Send At'), { target: { value: '2099-01-01T10:00' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Send Later' }));
+
+    expect(onSchedule).toHaveBeenCalledWith('later', expect.any(Number), undefined);
+    expect(onSend).not.toHaveBeenCalled();
+    expect(textarea().value).toBe('');
+  });
+});
+
 describe('Composer voice messages', () => {
   function renderVoice(): { onAttach: ReturnType<typeof vi.fn> } {
     const onAttach = vi.fn(async () => {});

@@ -9,8 +9,10 @@ bridge without a manual mirror.
 */
 
 import type { CallDto } from './call-types';
+import type { RichMessageDto } from './rich-types';
 
 export type { CallDto, CallConnectionDto, CallProtocolDto, CallState } from './call-types';
+export type { RichMessageDto } from './rich-types';
 
 /**
 Marked Telegram peer id: users are positive, chats negative, channels `-100…`.
@@ -520,6 +522,12 @@ export interface MessageDto {
   Rich-text spans of `text` (empty when the message has none).
   */
   entities: MessageEntityDto[];
+  /**
+  Telegram rich-message content, when the post carried `richMessage` instead
+  of text or media. Optional so older bridges and fixtures stay valid; the
+  engine always names it explicitly.
+  */
+  rich?: RichMessageDto | null;
   /**
   Reaction aggregates, most relevant first (empty when the message has none).
   */

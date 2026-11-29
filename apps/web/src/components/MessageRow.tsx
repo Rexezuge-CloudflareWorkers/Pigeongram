@@ -13,6 +13,7 @@ import { MessageButtons } from './MessageButtons';
 import { MessageMenu } from './MessageMenu';
 import { MessagePoll } from './Poll';
 import { MessageReactions } from './MessageReactions';
+import { RichMessage } from './RichMessage';
 import { MessageReplyQuote } from './ReplyQuote';
 import { MessageText } from './MessageText';
 import { MessageUnsupported } from './UnsupportedMedia';
@@ -21,15 +22,11 @@ import { MessageWebPage } from './WebPagePreview';
 
 /**
 One message bubble: forward header, sender, reply quote, media, rich text,
-reaction chips, the view count and timestamp, and — for a channel post with a
-thread — the comments button in its footer. Shared by the thread and the
-comments view; the optional handlers decide which affordances a given view
-offers (the comments view's post header, for example, is not a reply target).
+reactions, view count, timestamp and, for a channel post, the comments button.
+Shared by the thread and the comments view; the handlers decide the affordances.
 
-A bubble can also be an album: Telegram delivers grouped media as separate
-messages, and the thread renders them together. The first message anchors the
-bubble — sender, reply header, reactions and timestamp — matching Telegram,
-which stores album reactions on the first message and treats it as the main one.
+An album groups several messages into one bubble; its first message anchors
+the sender, reply header, reactions and timestamp, as Telegram does.
 
 The bubble's actions live in a context menu (right-click, or a long press on
 touch); a double-click stays as the quick reply path. A horizontal swipe to
@@ -243,9 +240,8 @@ export function MessageRow({
   // context (caption, reply, forward, sender, reactions, buttons, web page) or
   // needs the avatar gutter keeps the bubble. Polls and albums stay bubbled.
   const hasCaption = !album && message.text.length > 0;
-  // A payload the engine could not read (a media type newer than its MTProto
-  // layer, e.g. a Telegram Widget) has no bytes and no caption: the card in
-  // its place keeps the message visible instead of leaving a hole.
+  // A payload the engine could not read has no bytes or caption; the labelled
+  // card keeps the message visible. A rich post has content of its own.
   const unsupported = message.media?.kind === 'unsupported';
   // A message with nothing at all to draw is the same hole without a media
   // DTO: name it the same way rather than rendering an empty bubble.
@@ -256,6 +252,7 @@ export function MessageRow({
     message.media === null &&
     message.webPage === null &&
     message.text.length === 0 &&
+    (message.rich ?? null) === null &&
     (buttonMessage?.markup ?? null) === null;
   const hasExtras =
     message.forward !== null ||
@@ -337,6 +334,8 @@ export function MessageRow({
             <MessageAlbum messages={group} onOpenMedia={(target) => onOpenMedia(target.id)} />
           ) : message.poll ? (
             <MessagePoll message={message} poll={message.poll} onVote={onVote} voting={voting} />
+          ) : message.rich ? (
+            <RichMessage message={message} rich={message.rich} />
           ) : unsupported || emptyBody ? (
             <MessageUnsupported link={link} />
           ) : message.media ? (

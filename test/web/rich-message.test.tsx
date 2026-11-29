@@ -1,0 +1,92 @@
+import { cleanup, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
+import { RichMessage } from '../../apps/web/src/components/RichMessage';
+import type { MessageDto, RichBlockDto, RichMessageDto } from '../../apps/web/src/types';
+
+/**
+Rich posts arrive as typed blocks; the SPA only owns layout. These cases pin
+the block markup, the rich photo URL, and the rule that bot-supplied embed HTML
+never becomes live page content.
+*/
+
+const message: MessageDto = {
+  id: 10,
+  chatId: -100,
+  groupedId: null,
+  senderId: 1,
+  senderName: 'Bot',
+  senderPhoto: null,
+  outgoing: false,
+  date: 1_700_000_000_000,
+  pinned: false,
+  editDate: null,
+  text: '',
+  entities: [],
+  rich: null,
+  reactions: [],
+  service: false,
+  media: null,
+  webPage: null,
+  poll: null,
+  markup: null,
+  replyKeyboard: null,
+  reply: null,
+  forward: null,
+  views: null,
+  comments: null,
+};
+
+function rich(blocks: RichBlockDto[]): RichMessageDto {
+  return { rtl: false, part: false, blocks };
+}
+
+afterEach(cleanup);
+
+describe('RichMessage', () => {
+  it('renders headings, paragraphs and nested details', () => {
+    const { container } = render(
+      <RichMessage
+        message={message}
+        rich={rich([
+          { kind: 'heading', level: 4, text: { text: 'Release Notes', entities: [] } },
+          { kind: 'paragraph', text: { text: 'Second line', entities: [] } },
+          {
+            kind: 'details',
+            open: true,
+            title: { text: 'More', entities: [] },
+            blocks: [{ kind: 'paragraph', text: { text: 'Hidden text', entities: [] } }],
+          },
+        ])}
+      />,
+    );
+    expect(container.querySelector('h4')?.textContent).toBe('Release Notes');
+    expect(container.querySelector('[data-rich-block="paragraph"]')?.textContent).toBe('Second line');
+    expect(container.querySelector('details')?.hasAttribute('open')).toBe(true);
+    expect(screen.getByText('Hidden text')).toBeTruthy();
+  });
+
+  it('loads a rich photo by its id and renders embeds as links only', () => {
+    const { container } = render(
+      <RichMessage
+        message={message}
+        rich={rich([
+          { kind: 'photo', photoId: '77', caption: { text: 'Cover', entities: [] }, spoiler: false },
+          { kind: 'embed', url: 'https://example.com', caption: { text: '', entities: [] } },
+        ])}
+      />,
+    );
+    const image = container.querySelector<HTMLImageElement>(':scope [data-rich-block="photo"] img');
+    expect(image?.getAttribute('src')).toContain('photoId=77');
+    expect(image?.getAttribute('alt')).toBe('Cover');
+    const link = container.querySelector<HTMLAnchorElement>(':scope [data-rich-block="embed"] a');
+    expect(link?.getAttribute('href')).toBe('https://example.com');
+    expect(container.querySelector('script')).toBeNull();
+  });
+
+  it('labels a block whose constructor the bridge does not know', () => {
+    const { container } = render(<RichMessage message={message} rich={rich([{ kind: 'unsupported', type: 'pageBlockTomorrow' }])} />);
+    const card = container.querySelector<HTMLElement>('[data-rich-block="unsupported"]');
+    expect(card?.dataset.richBlock).toBe('unsupported');
+    expect(screen.getByText("This Message Isn't Supported Yet")).toBeTruthy();
+  });
+});

@@ -59,6 +59,12 @@ export interface MessageMediaOptions {
   non-video media and thumbnails.
   */
   quality?: number | 'max';
+  /**
+  Decimal id of a photo inside a rich message's `photos` list. Rich messages
+  have no `message.media`, so the file route needs this to find the photo a
+  `pageBlockPhoto` names. Ignored for ordinary media.
+  */
+  photoId?: string;
 }
 
 /**
@@ -87,10 +93,13 @@ export async function streamMessageMedia(
   mediaWindowBytes = MEDIA_WINDOW_BYTES,
   cache?: MediaTargetCache,
 ): Promise<MediaDownload> {
-  const cached = cache?.get(chatId, messageId) ?? null;
-  const file = cached ?? (await resolveMessageMedia(client, chatId, messageId));
-  if (!cached) cache?.set(chatId, messageId, file);
-  const store = cache;
+  // A rich photo is not the message's single media: several blocks may name
+  // different photos, so the (chat, message) cache key cannot hold them.
+  const cacheable = options.photoId === undefined;
+  const cached = cacheable ? (cache?.get(chatId, messageId) ?? null) : null;
+  const file = cached ?? (await resolveMessageMedia(client, chatId, messageId, options));
+  if (!cached && cacheable) cache?.set(chatId, messageId, file);
+  const store = cacheable ? cache : undefined;
   const onSourceError = store ? (): void => store.delete(chatId, messageId) : undefined;
   return streamResolvedMedia(client, file, options, mediaWindowBytes, onSourceError);
 }
@@ -99,9 +108,22 @@ export async function streamMessageMedia(
 Reads the message behind a media request. One Telegram round trip, and the
 only one a cached range request pays.
 */
-async function resolveMessageMedia(client: TelegramClient, chatId: number, messageId: number): Promise<DownloadableMedia> {
+async function resolveMessageMedia(
+  client: TelegramClient,
+  chatId: number,
+  messageId: number,
+  options: MessageMediaOptions,
+): Promise<DownloadableMedia> {
   const [message] = await client.getMessages(chatId, [messageId]);
   if (!message) throw new EngineError('Message not found', 404);
+  if (options.photoId !== undefined) {
+    const rich = message.richMessage;
+    if (rich === null) throw new EngineError('Message has no rich media', 400);
+    for (const photo of rich.photos.values()) {
+      if (photo.id.toString() === options.photoId) return photo;
+    }
+    throw new EngineError('Rich message photo not found', 404);
+  }
   const file = downloadableMedia(message.media);
   if (!file) {
     throw new EngineError('Message has no downloadable media', 400);

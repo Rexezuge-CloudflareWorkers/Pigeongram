@@ -23,6 +23,8 @@
     "generate:vapid": "tsx scripts/generate-vapid-keys.ts"
   },
   "devDependencies": {
+    "@rexezuge/cli": "catalog:",
+    "@rexezuge/testing": "catalog:",
     "@rexezuge/tooling": "catalog:",
     "@types/node": "26.6.7",
     "@vitejs/plugin-react": "^6.3.0",

@@ -331,7 +331,14 @@
     "messageCount_few": "{{count, number}} Messages",
     "messageCount_many": "{{count, number}} Messages",
     "messageCount_other": "{{count, number}} Messages",
-    "done": "Forwarded To {{title}}"
+    "done": "Forwarded To {{title}}",
+    "confirmTitle": "Forward {{count, number}} Messages",
+    "confirmTitle_one": "Forward Message",
+    "confirmTitle_few": "Forward {{count, number}} Messages",
+    "confirmTitle_many": "Forward {{count, number}} Messages",
+    "confirmTitle_other": "Forward {{count, number}} Messages",
+    "confirmOne": "This Message Will Be Forwarded To {{title}}.",
+    "confirmMany": "These {{count, number}} Messages Will Be Forwarded To {{title}}."
   },
   "newChat": {
     "title": "New Message",

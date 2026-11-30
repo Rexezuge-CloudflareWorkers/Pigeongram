@@ -331,7 +331,14 @@
     "messageCount_few": "{{count, number}} messages",
     "messageCount_many": "{{count, number}} messages",
     "messageCount_other": "{{count, number}} messages",
-    "done": "Transféré à {{title}}"
+    "done": "Transféré à {{title}}",
+    "confirmTitle": "Transférer {{count, number}} messages",
+    "confirmTitle_one": "Transférer le message",
+    "confirmTitle_few": "Transférer {{count, number}} messages",
+    "confirmTitle_many": "Transférer {{count, number}} messages",
+    "confirmTitle_other": "Transférer {{count, number}} messages",
+    "confirmOne": "Ce message sera transféré à {{title}}.",
+    "confirmMany": "Ces {{count, number}} messages seront transférés à {{title}}."
   },
   "newChat": {
     "title": "Nouveau message",

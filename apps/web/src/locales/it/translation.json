@@ -331,7 +331,14 @@
     "messageCount_few": "{{count, number}} messaggi",
     "messageCount_many": "{{count, number}} messaggi",
     "messageCount_other": "{{count, number}} messaggi",
-    "done": "Inoltrato a {{title}}"
+    "done": "Inoltrato a {{title}}",
+    "confirmTitle": "Inoltra {{count, number}} messaggi",
+    "confirmTitle_one": "Inoltra messaggio",
+    "confirmTitle_few": "Inoltra {{count, number}} messaggi",
+    "confirmTitle_many": "Inoltra {{count, number}} messaggi",
+    "confirmTitle_other": "Inoltra {{count, number}} messaggi",
+    "confirmOne": "Questo messaggio verrà inoltrato a {{title}}.",
+    "confirmMany": "Questi {{count, number}} messaggi verranno inoltrati a {{title}}."
   },
   "newChat": {
     "title": "Nuovo messaggio",

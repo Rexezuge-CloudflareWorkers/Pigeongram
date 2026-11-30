@@ -331,7 +331,14 @@
     "messageCount_few": "{{count, number}} 件のメッセージ",
     "messageCount_many": "{{count, number}} 件のメッセージ",
     "messageCount_other": "{{count, number}} 件のメッセージ",
-    "done": "{{title}} に転送しました"
+    "done": "{{title}} に転送しました",
+    "confirmTitle": "{{count, number}} 件のメッセージを転送",
+    "confirmTitle_one": "メッセージを転送",
+    "confirmTitle_few": "{{count, number}} 件のメッセージを転送",
+    "confirmTitle_many": "{{count, number}} 件のメッセージを転送",
+    "confirmTitle_other": "{{count, number}} 件のメッセージを転送",
+    "confirmOne": "このメッセージは {{title}} に転送されます。",
+    "confirmMany": "これらの {{count, number}} 件のメッセージは {{title}} に転送されます。"
   },
   "newChat": {
     "title": "新しいメッセージ",

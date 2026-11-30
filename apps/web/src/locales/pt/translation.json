@@ -331,7 +331,14 @@
     "messageCount_few": "{{count, number}} mensagens",
     "messageCount_many": "{{count, number}} mensagens",
     "messageCount_other": "{{count, number}} mensagens",
-    "done": "Encaminhado para {{title}}"
+    "done": "Encaminhado para {{title}}",
+    "confirmTitle": "Reencaminhar {{count, number}} mensagens",
+    "confirmTitle_one": "Reencaminhar mensagem",
+    "confirmTitle_few": "Reencaminhar {{count, number}} mensagens",
+    "confirmTitle_many": "Reencaminhar {{count, number}} mensagens",
+    "confirmTitle_other": "Reencaminhar {{count, number}} mensagens",
+    "confirmOne": "Esta mensagem será reencaminhada para {{title}}.",
+    "confirmMany": "Estas {{count, number}} mensagens serão reencaminhadas para {{title}}."
   },
   "newChat": {
     "title": "Nova mensagem",

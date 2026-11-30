@@ -331,7 +331,14 @@
     "messageCount_few": "{{count, number}} 条消息",
     "messageCount_many": "{{count, number}} 条消息",
     "messageCount_other": "{{count, number}} 条消息",
-    "done": "已转发至 {{title}}"
+    "done": "已转发至 {{title}}",
+    "confirmTitle": "转发 {{count, number}} 条消息",
+    "confirmTitle_one": "转发消息",
+    "confirmTitle_few": "转发 {{count, number}} 条消息",
+    "confirmTitle_many": "转发 {{count, number}} 条消息",
+    "confirmTitle_other": "转发 {{count, number}} 条消息",
+    "confirmOne": "这条消息将被转发至 {{title}}。",
+    "confirmMany": "这 {{count, number}} 条消息将被转发至 {{title}}。"
   },
   "newChat": {
     "title": "新消息",

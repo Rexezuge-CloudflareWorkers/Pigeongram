@@ -331,7 +331,14 @@
     "messageCount_few": "{{count, number}} berichten",
     "messageCount_many": "{{count, number}} berichten",
     "messageCount_other": "{{count, number}} berichten",
-    "done": "Doorgestuurd naar {{title}}"
+    "done": "Doorgestuurd naar {{title}}",
+    "confirmTitle": "{{count, number}} berichten doorsturen",
+    "confirmTitle_one": "Bericht doorsturen",
+    "confirmTitle_few": "{{count, number}} berichten doorsturen",
+    "confirmTitle_many": "{{count, number}} berichten doorsturen",
+    "confirmTitle_other": "{{count, number}} berichten doorsturen",
+    "confirmOne": "Dit bericht wordt doorgestuurd naar {{title}}.",
+    "confirmMany": "Deze {{count, number}} berichten worden doorgestuurd naar {{title}}."
   },
   "newChat": {
     "title": "Nieuw bericht",

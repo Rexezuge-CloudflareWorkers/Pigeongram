@@ -331,7 +331,14 @@
     "messageCount_few": "{{count, number}} wiadomości",
     "messageCount_many": "{{count, number}} wiadomości",
     "messageCount_other": "{{count, number}} wiadomości",
-    "done": "Przesłano do {{title}}"
+    "done": "Przesłano do {{title}}",
+    "confirmTitle": "Prześlij dalej {{count, number}} wiadomości",
+    "confirmTitle_one": "Prześlij dalej wiadomość",
+    "confirmTitle_few": "Prześlij dalej {{count, number}} wiadomości",
+    "confirmTitle_many": "Prześlij dalej {{count, number}} wiadomości",
+    "confirmTitle_other": "Prześlij dalej {{count, number}} wiadomości",
+    "confirmOne": "Ta wiadomość zostanie przesłana dalej do {{title}}.",
+    "confirmMany": "Te {{count, number}} wiadomości zostaną przesłane dalej do {{title}}."
   },
   "newChat": {
     "title": "Nowa wiadomość",

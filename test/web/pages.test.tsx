@@ -2548,6 +2548,14 @@ describe('App', () => {
 
       fireEvent.click(within(picker).getByRole('button', { name: /Carol/ }));
 
+      // Picking a chat only asks. A forward leaves the account, so nothing
+      // crosses the bridge until the confirmation is accepted.
+      const confirmation = await screen.findByRole('dialog', { name: 'Forward Message' });
+      expect(within(confirmation).getByText('This Message Will Be Forwarded To Carol.')).toBeDefined();
+      expect(bridgeCall(calls, 'forwardMessages')).toBeUndefined();
+
+      fireEvent.click(within(confirmation).getByRole('button', { name: 'Forward' }));
+
       await waitFor(() => {
         expect(calls.filter((call) => call.body?.method === 'forwardMessages').map((call) => call.body)).toEqual([
           { method: 'forwardMessages', params: { chatId: 2, messageIds: [10], toChatId: 3 } },
@@ -2598,6 +2606,10 @@ describe('App', () => {
       expect(within(picker).getByText('2 Messages')).toBeDefined();
       fireEvent.click(within(picker).getByRole('button', { name: /Carol/ }));
 
+      const confirmation = await screen.findByRole('dialog', { name: 'Forward 2 Messages' });
+      expect(within(confirmation).getByText('These 2 Messages Will Be Forwarded To Carol.')).toBeDefined();
+      fireEvent.click(within(confirmation).getByRole('button', { name: 'Forward' }));
+
       await waitFor(() => {
         expect(calls.filter((call) => call.body?.method === 'forwardMessages').map((call) => call.body?.params)).toEqual([
           { chatId: 2, messageIds: [20, 21], toChatId: 3 },
@@ -2622,10 +2634,71 @@ describe('App', () => {
       clickMenuItem('Forward');
       const picker = await screen.findByRole('dialog', { name: 'Forward message' });
       fireEvent.click(within(picker).getByRole('button', { name: /Carol/ }));
+      const confirmation = await screen.findByRole('dialog', { name: 'Forward Message' });
+      fireEvent.click(within(confirmation).getByRole('button', { name: 'Forward' }));
 
+      // A refusal steps the confirmation aside and lands on the list, which is
+      // the surface that offers another destination or a retry.
       await waitFor(() => {
         expect(within(picker).getByRole('alert').textContent).toBe('CHAT_WRITE_FORBIDDEN');
       });
+      expect(screen.queryByRole('dialog', { name: 'Forward Message' })).toBeNull();
+      expect(screen.getByRole('dialog', { name: 'Forward message' })).toBeDefined();
+
+      fireEvent.keyDown(document, { key: 'Escape' });
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog', { name: 'Forward message' })).toBeNull();
+      });
+    });
+
+    it('returns to the picker when the confirmation is cancelled', async () => {
+      const calls = installSignedInFetch({
+        dialogs: [dialogs[0], carolDialog],
+        rpc: (call) => {
+          if (call.body?.method !== 'forwardMessages') return;
+          return json({ messages: [] });
+        },
+      });
+
+      render(<App />);
+      fireEvent.click(await screen.findByText('Bob'));
+      expect(await screen.findByText('oldest')).toBeDefined();
+
+      openMessageMenu(10);
+      clickMenuItem('Forward');
+      const picker = await screen.findByRole('dialog', { name: 'Forward message' });
+      fireEvent.click(within(picker).getByRole('button', { name: /Carol/ }));
+
+      const confirmation = await screen.findByRole('dialog', { name: 'Forward Message' });
+      fireEvent.click(within(confirmation).getByRole('button', { name: 'Cancel' }));
+
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog', { name: 'Forward Message' })).toBeNull();
+      });
+      // The list is back, with the same destination still on offer.
+      const reopened = screen.getByRole('dialog', { name: 'Forward message' });
+      expect(within(reopened).getByRole('button', { name: /Carol/ })).toBeDefined();
+      expect(bridgeCall(calls, 'forwardMessages')).toBeUndefined();
+    });
+
+    it('cancels only the confirmation on Escape, leaving the picker open', async () => {
+      installSignedInFetch({ dialogs: [dialogs[0], carolDialog] });
+
+      render(<App />);
+      fireEvent.click(await screen.findByText('Bob'));
+      expect(await screen.findByText('oldest')).toBeDefined();
+
+      openMessageMenu(10);
+      clickMenuItem('Forward');
+      const picker = await screen.findByRole('dialog', { name: 'Forward message' });
+      fireEvent.click(within(picker).getByRole('button', { name: /Carol/ }));
+      expect(await screen.findByRole('dialog', { name: 'Forward Message' })).toBeDefined();
+
+      fireEvent.keyDown(document, { key: 'Escape' });
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog', { name: 'Forward Message' })).toBeNull();
+      });
+      // One press took the confirmation only: the destination list survives.
       expect(screen.getByRole('dialog', { name: 'Forward message' })).toBeDefined();
 
       fireEvent.keyDown(document, { key: 'Escape' });

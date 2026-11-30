@@ -331,7 +331,14 @@
     "messageCount_few": "{{count, number}} Nachrichten",
     "messageCount_many": "{{count, number}} Nachrichten",
     "messageCount_other": "{{count, number}} Nachrichten",
-    "done": "Weitergeleitet an {{title}}"
+    "done": "Weitergeleitet an {{title}}",
+    "confirmTitle": "{{count, number}} Nachrichten weiterleiten",
+    "confirmTitle_one": "Nachricht weiterleiten",
+    "confirmTitle_few": "{{count, number}} Nachrichten weiterleiten",
+    "confirmTitle_many": "{{count, number}} Nachrichten weiterleiten",
+    "confirmTitle_other": "{{count, number}} Nachrichten weiterleiten",
+    "confirmOne": "Diese Nachricht wird an {{title}} weitergeleitet.",
+    "confirmMany": "Diese {{count, number}} Nachrichten werden an {{title}} weitergeleitet."
   },
   "newChat": {
     "title": "Neue Nachricht",

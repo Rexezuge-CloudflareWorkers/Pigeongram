@@ -26,7 +26,8 @@ interface ConfirmDialogProps {
   cancelLabel?: string;
   /**
   The tone of the confirm action: `danger` for the action that undoes something
-  the reader would have to undo by hand, `accent` for the one that restores it.
+  the reader would have to undo by hand, `accent` for a non-destructive one that
+  only proceeds (such as `Forward`), which keeps the primary fill.
   */
   tone?: 'danger' | 'accent';
   busy?: boolean;

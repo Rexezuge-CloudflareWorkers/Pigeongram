@@ -331,7 +331,14 @@
     "messageCount_few": "{{count, number}} 則訊息",
     "messageCount_many": "{{count, number}} 則訊息",
     "messageCount_other": "{{count, number}} 則訊息",
-    "done": "已轉寄至 {{title}}"
+    "done": "已轉寄至 {{title}}",
+    "confirmTitle": "轉寄 {{count, number}} 則訊息",
+    "confirmTitle_one": "轉寄訊息",
+    "confirmTitle_few": "轉寄 {{count, number}} 則訊息",
+    "confirmTitle_many": "轉寄 {{count, number}} 則訊息",
+    "confirmTitle_other": "轉寄 {{count, number}} 則訊息",
+    "confirmOne": "這則訊息將被轉寄至 {{title}}。",
+    "confirmMany": "這 {{count, number}} 則訊息將被轉寄至 {{title}}。"
   },
   "newChat": {
     "title": "新訊息",

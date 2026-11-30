@@ -331,7 +331,14 @@
     "messageCount_few": "{{count, number}}개의 메시지",
     "messageCount_many": "{{count, number}}개의 메시지",
     "messageCount_other": "{{count, number}}개의 메시지",
-    "done": "{{title}}에 전달했습니다"
+    "done": "{{title}}에 전달했습니다",
+    "confirmTitle": "메시지 {{count, number}}개 전달",
+    "confirmTitle_one": "메시지 전달",
+    "confirmTitle_few": "메시지 {{count, number}}개 전달",
+    "confirmTitle_many": "메시지 {{count, number}}개 전달",
+    "confirmTitle_other": "메시지 {{count, number}}개 전달",
+    "confirmOne": "이 메시지가 {{title}}(으)로 전달됩니다.",
+    "confirmMany": "이 {{count, number}}개의 메시지가 {{title}}(으)로 전달됩니다."
   },
   "newChat": {
     "title": "새 메시지",

@@ -1,3 +1,5 @@
+import { createLogRedactor } from '@rexezuge/shared';
+
 /**
 One structured log line per event.
 
@@ -6,11 +8,20 @@ queryable by event name and its values. Tests can assert the same fields by
 parsing the line, without matching a prose message. Failures always go to
 the console method that matches their level, so the platform's own level
 filters keep working.
-*/
 
+**Strict redaction.** This engine relays one person's Telegram traffic, so a log
+line may carry no message text, no peer content and no credential. Every field
+goes through the kit's strict allowlist (`createLogRedactor({ mode: 'strict' })`):
+a primitive is logged (a string still through the key and pattern rules), an
+`Error` is reduced to `[ClassName]` (its message and stack can quote the
+payload), and every other object, array or map becomes `[redacted object]`.
+Call sites therefore pass flat, primitive fields.
+*/
 type LogLevel = 'info' | 'warn' | 'error';
 
 type LogFields = Record<string, unknown>;
+
+const redactor = createLogRedactor({ mode: 'strict' });
 
 /**
 The bridge's logger. `event` names what happened (`wake.skipped`,
@@ -28,6 +39,15 @@ export const log = {
   },
 };
 
+/*
+The one place the engine writes to the console directly. The kit's `createLogger`
+prefixes its line (`[INFO] [repo] …`), so the fields would stop being a JSON
+document that Workers Logs indexes; `encode` has already reduced every field
+through the strict redactor, so nothing unredacted reaches the console.
+TODO(sdk): a JSON sink for `createLogger` (one `{ level, event, …fields }` line,
+redacted) would let this module drop the console.
+*/
+/* eslint-disable no-restricted-globals -- structured JSON line for Workers Logs; fields are strict-redacted in `encode` */
 function write(level: LogLevel, event: string, fields: LogFields): void {
   const line = encode(level, event, fields);
   switch (level) {
@@ -44,6 +64,7 @@ function write(level: LogLevel, event: string, fields: LogFields): void {
     }
   }
 }
+/* eslint-enable no-restricted-globals */
 
 function encode(level: LogLevel, event: string, fields: LogFields): string {
   const record: Record<string, unknown> = {};
@@ -63,13 +84,5 @@ function encode(level: LogLevel, event: string, fields: LogFields): string {
 }
 
 function logValue(value: unknown): unknown {
-  if (value instanceof Error) {
-    return {
-      name: value.name,
-      message: value.message,
-      ...(value.stack !== undefined && { stack: value.stack }),
-    };
-  }
-  if (typeof value === 'bigint') return value.toString();
-  return value;
+  return redactor.redactArgs([value])[0];
 }

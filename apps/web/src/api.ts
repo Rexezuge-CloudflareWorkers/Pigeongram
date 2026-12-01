@@ -1,6 +1,6 @@
 import { ServiceError } from '@rexezuge/errors';
 import { HttpStatusError } from '@rexezuge/web/api';
-import { request } from './api/request';
+import { contractApi } from './api/request';
 import type { EngineStateDto } from './types';
 
 /**
@@ -95,7 +95,7 @@ stand in for, and still distinguish them from a bridge error.
 export async function getState(): Promise<EngineStateDto> {
   let state: EngineStateDto | undefined;
   try {
-    state = await request<EngineStateDto | undefined>('/user/state', { cache: 'no-store' });
+    state = await contractApi.getState({});
   } catch (failure) {
     if (failure instanceof HttpStatusError && failure.status === 200) {
       throw new TypeError('The /user/state response is not an engine snapshot');
@@ -111,29 +111,17 @@ export async function getState(): Promise<EngineStateDto> {
   return state;
 }
 
-export const startQr = (): Promise<EngineStateDto> => request<EngineStateDto>('/user/login/qr', { method: 'POST' });
+export const startQr = (): Promise<EngineStateDto> => contractApi.startQrLogin({});
 
-export const startPhoneLogin = (phone: string): Promise<EngineStateDto> =>
-  request<EngineStateDto>('/user/login/phone', {
-    method: 'POST',
-    body: { phone },
-  });
+export const startPhoneLogin = (phone: string): Promise<EngineStateDto> => contractApi.startPhoneLogin({ body: { phone } });
 
-export const submitLoginCode = (code: string): Promise<EngineStateDto> =>
-  request<EngineStateDto>('/user/login/code', {
-    method: 'POST',
-    body: { code },
-  });
+export const submitLoginCode = (code: string): Promise<EngineStateDto> => contractApi.submitLoginCode({ body: { code } });
 
-export const cancelLogin = (): Promise<EngineStateDto> => request<EngineStateDto>('/user/login/cancel', { method: 'POST' });
+export const cancelLogin = (): Promise<EngineStateDto> => contractApi.cancelLogin({});
 
-export const submitPassword = (password: string): Promise<EngineStateDto> =>
-  request<EngineStateDto>('/user/login/password', {
-    method: 'POST',
-    body: { password },
-  });
+export const submitPassword = (password: string): Promise<EngineStateDto> => contractApi.submitLoginPassword({ body: { password } });
 
-export const logout = (): Promise<{ ok: true }> => request('/user/logout', { method: 'POST' });
+export const logout = (): Promise<{ ok: true }> => contractApi.logout({});
 
 export function updatesSocketUrl(): string {
   const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';

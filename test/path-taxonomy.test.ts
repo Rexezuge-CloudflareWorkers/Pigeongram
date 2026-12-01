@@ -11,7 +11,8 @@ vi.mock('../packages/provider-clients/src/mtproto/crypto', () => ({
   },
 }));
 import { ENGINE_PATHS, MEDIA_PATHS } from '../packages/backend-runtime/src/constants';
-import { allRoutes } from '../apps/api/src/endpoints/routeTable';
+import { pushContract, sessionContract } from '../packages/contracts/src';
+import { EDGE_ROUTE_PATHS } from '../apps/api/src/endpoints/rawRoutes';
 import { SessionEngine } from '../packages/backend-services/src/session/engine';
 import { createNodeTransactionalStorage, openNodeDatabase } from './session/node-sql';
 
@@ -27,10 +28,16 @@ describe('bridge path taxonomy', () => {
   });
 
   it('keeps every concrete edge route in the engine surface', () => {
-    const edgeOnly = new Set(['/user/login', '/api/health']);
-    for (const route of allRoutes) {
-      if (edgeOnly.has(route.path) || route.path.includes('*')) continue;
-      expect(ENGINE_PATHS.has(route.path), `${route.path} is forwarded to the engine`).toBe(true);
+    // `/user/login` is the Access redirect, answered at the edge and never forwarded.
+    const edgeOnly = new Set<string>(['/user/login']);
+    const paths = [
+      ...EDGE_ROUTE_PATHS,
+      ...Object.values(sessionContract).map((e) => e.path),
+      ...Object.values(pushContract).map((e) => e.path),
+    ];
+    for (const path of paths) {
+      if (edgeOnly.has(path)) continue;
+      expect(ENGINE_PATHS.has(path), `${path} is forwarded to the engine`).toBe(true);
     }
   });
 

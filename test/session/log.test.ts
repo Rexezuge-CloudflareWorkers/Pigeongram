@@ -36,15 +36,47 @@ describe('log', () => {
     expect(line(error)).toEqual({ level: 'error', event: 'request.failed', status: 500 });
   });
 
-  it('keeps an error’s name and message as fields', () => {
+  it('keeps only an error’s class name: its message and stack can quote the payload', () => {
     const error = capture('error');
-    log.error('login.failed', { error: new TypeError('no DC') });
+    const failure = new TypeError('cannot send "my private message text" to +15551234567');
+    log.error('login.failed', { error: failure });
 
-    expect(line(error)).toMatchObject({
-      level: 'error',
-      event: 'login.failed',
-      error: { name: 'TypeError', message: 'no DC' },
+    expect(line(error)).toEqual({ level: 'error', event: 'login.failed', error: '[TypeError]' });
+    expect(JSON.stringify(line(error))).not.toContain('private message');
+  });
+
+  it('logs a primitive, and replaces every object, array and map with a marker', () => {
+    const info = capture('log');
+    log.info('probe', {
+      count: 3,
+      ok: true,
+      none: null,
+      message: { text: 'private message text' },
+      peers: [1, 2],
+      table: new Map([['text', 'private']]),
     });
+
+    expect(line(info)).toEqual({
+      level: 'info',
+      event: 'probe',
+      count: 3,
+      ok: true,
+      none: null,
+      message: '[redacted object]',
+      peers: '[redacted object]',
+      table: '[redacted object]',
+    });
+  });
+
+  it('redacts a credential inside a string field', () => {
+    const warn = capture('warn');
+    log.warn('access.token_rejected', {
+      detail: 'sent Bearer abc.def.ghi with token=hunter2',
+      jwt: 'eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJ4In0.c2lnbmF0dXJl',
+    });
+
+    const text = JSON.stringify(line(warn));
+    for (const secret of ['abc.def.ghi', 'hunter2', 'c2lnbmF0dXJl']) expect(text).not.toContain(secret);
   });
 
   it('serializes a bigint field instead of throwing', () => {
@@ -60,7 +92,7 @@ describe('log', () => {
     circular.self = circular;
     log.warn('peer.refreshing', { circular });
 
-    expect(line(warn)).toEqual({ level: 'warn', event: 'peer.refreshing', fields: '[unserializable]' });
+    expect(line(warn)).toEqual({ level: 'warn', event: 'peer.refreshing', circular: '[redacted object]' });
   });
 
   it('lets no field shadow the envelope', () => {

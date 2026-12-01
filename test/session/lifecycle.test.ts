@@ -251,7 +251,7 @@ describe('SessionLifecycle wake cadence', () => {
     expect(line).toMatchObject({
       level: 'error',
       event: 'alarm.arm_failed',
-      error: { name: 'Error', message: 'storage write quota exceeded' },
+      error: '[Error]',
     });
   });
 });

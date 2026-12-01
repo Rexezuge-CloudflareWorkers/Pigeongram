@@ -1,5 +1,5 @@
 import { ServiceError } from '@rexezuge/errors';
-import { toErrorResponse } from '@rexezuge/http';
+import { errorResponseFromUnknown } from '@rexezuge/http';
 import { EngineError, isStorageWriteQuotaError, STORAGE_WRITE_QUOTA_MESSAGE } from './errors';
 import { log } from './log';
 import { rpcErrorText, rpcErrorToEngineError } from './rpc-errors';
@@ -73,7 +73,7 @@ here for the log line that accompanies an unexpected failure.
 */
 export function errorResponse(error: unknown, correlationId?: string): Response {
   const serviceError = mapToServiceError(error, correlationId);
-  return toErrorResponse(serviceError, (body, status, headers) => Response.json(body, { status, headers }));
+  return errorResponseFromUnknown(serviceError, (body, status, headers) => Response.json(body, { status, headers }));
 }
 
 /**

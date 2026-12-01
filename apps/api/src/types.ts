@@ -1,19 +1,9 @@
-import type { Context, Handler } from 'hono';
+import type { FamilyContext } from '@rexezuge/http/hono';
 
 /**
-The worker's Hono surface.
-
-`Bindings` is the deployment's `Env`; `Variables` carries what the
-correlation middleware resolved for this request. Naming it once keeps the
-route table, the middleware and the worker class from drifting into three
-slightly different generics.
+The worker's Hono context: the kit's `FamilyContext` over this deployment's
+`Env`, so `c.env` carries the bindings and `c.get('requestId')` /
+`c.get('logger')` are typed. Naming it once keeps the endpoints and the app
+options from drifting into slightly different generics.
 */
-export interface ApiEnv {
-  Bindings: Env;
-  Variables: {
-    correlationId: string;
-  };
-}
-
-export type ApiContext = Context<ApiEnv>;
-export type ApiHandler = Handler<ApiEnv>;
+export type ApiContext = FamilyContext<Env>;

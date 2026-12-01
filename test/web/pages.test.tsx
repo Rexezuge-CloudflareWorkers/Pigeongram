@@ -158,6 +158,8 @@ class FakeXhr {
     this.url = url;
   }
 
+  setRequestHeader(): void {}
+
   addEventListener(type: string, listener: (event: unknown) => void): void {
     this.listeners.set(type, [...(this.listeners.get(type) ?? []), listener]);
   }

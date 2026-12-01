@@ -1,45 +1,55 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SignJWT, exportJWK, generateKeyPair } from 'jose';
-import type { JWK } from 'jose';
-import { resetRateLimitForTests } from '@rexezuge/http';
+import { SignJWT, generateKeyPair } from 'jose';
+import { resetRateLimitForTests } from '@rexezuge/http/testing';
+import { accessJwks, forgeAccessJwt } from '@rexezuge/testing';
 import worker from '@pigeongram/api';
 
 const context = {} as ExecutionContext;
 
 const audience = 'access-application-aud';
+const ORIGIN = 'https://example.com';
 
 let teamDomain: string;
 let certsUrl: string;
-let signingKey: CryptoKey;
-let publicJwk: JWK;
 let jwksFetches = 0;
 let teamCounter = 0;
 
 /**
-A token shaped like the one Cloudflare Access forwards to the origin.
+A token shaped like the one Cloudflare Access forwards to the origin, signed by
+the kit's test key (`forgeAccessJwt`).
 */
-async function accessToken(
-  options: { issuer?: string; audience?: string; expiresAt?: number; emailVerified?: boolean } = {},
+function accessToken(
+  options: { issuer?: string; audience?: string; expiresInSeconds?: number; emailVerified?: boolean } = {},
 ): Promise<string> {
-  const issuedAt = Math.floor(Date.now() / 1000);
-  return new SignJWT({
+  return forgeAccessJwt({
     email: 'owner@example.com',
-    ...(options.emailVerified !== undefined && { email_verified: options.emailVerified }),
-  })
-    .setProtectedHeader({ alg: 'RS256', kid: 'test-key' })
-    .setIssuer(options.issuer ?? teamDomain)
-    .setAudience(options.audience ?? audience)
-    .setIssuedAt(issuedAt)
-    .setExpirationTime(options.expiresAt ?? issuedAt + 300)
-    .sign(signingKey);
+    aud: options.audience ?? audience,
+    teamDomain: options.issuer ?? teamDomain,
+    emailVerified: options.emailVerified,
+    expiresInSeconds: options.expiresInSeconds,
+  });
 }
 
-function configured(): Partial<CloudflareEnv> {
-  return { TEAM_DOMAIN: teamDomain, POLICY_AUD: audience };
+/**
+A deployment with Access configured and the production environment, which is what
+the template pins. Individual tests override one variable.
+*/
+function configured(extra: Partial<CloudflareEnv> = {}): Partial<CloudflareEnv> {
+  return { ENVIRONMENT: 'production', TEAM_DOMAIN: teamDomain, POLICY_AUD: audience, ...extra };
 }
 
 async function call(path: string, env: Partial<CloudflareEnv> = {}, init?: RequestInit): Promise<Response> {
-  return worker.fetch(new Request(`https://example.com${path}`, init), env as CloudflareEnv, context);
+  return worker.fetch(new Request(`${ORIGIN}${path}`, init), env as CloudflareEnv, context);
+}
+
+/**
+An authenticated, same-origin request: what the SPA sends.
+*/
+async function signedIn(path: string, env: Partial<CloudflareEnv>, init: RequestInit = {}): Promise<Response> {
+  const headers = new Headers(init.headers);
+  headers.set('cf-access-jwt-assertion', await accessToken());
+  if (init.method === 'POST' && !headers.has('origin')) headers.set('origin', ORIGIN);
+  return call(path, env, { ...init, headers });
 }
 
 /**
@@ -47,22 +57,18 @@ Calls the Access entry point with a valid assertion and returns its redirect
 target.
 */
 async function loginRedirect(next: string | null): Promise<string | null> {
-  const token = await accessToken();
   const query = next === null ? '' : `?next=${encodeURIComponent(next)}`;
-  const response = await call(`/user/login${query}`, configured(), {
-    headers: { 'cf-access-jwt-assertion': token },
-  });
+  const response = await signedIn(`/user/login${query}`, configured());
   expect(response.status).toBe(302);
   return response.headers.get('location');
 }
 
+function exceptionType(body: unknown): string | undefined {
+  return (body as { Exception?: { Type?: string } }).Exception?.Type;
+}
+
 beforeAll(async () => {
-  const pair = await generateKeyPair('RS256');
-  signingKey = pair.privateKey;
-  publicJwk = await exportJWK(pair.publicKey);
-  publicJwk.kid = 'test-key';
-  publicJwk.alg = 'RS256';
-  publicJwk.use = 'sig';
+  await accessJwks();
 });
 
 beforeEach(() => {
@@ -79,69 +85,72 @@ beforeEach(() => {
       const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
       if (url !== certsUrl) throw new Error(`Unexpected fetch: ${url}`);
       jwksFetches += 1;
-      return Response.json({ keys: [publicJwk] }, { headers: { 'cache-control': 'max-age=60' } });
+      return Response.json(await accessJwks(), { headers: { 'cache-control': 'max-age=60' } });
     }),
   );
 });
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe('worker entry', () => {
-  it('serves /api/health without Access', async () => {
+  it('serves /api/health without Access and lets it be cached', async () => {
     const response = await call('/api/health');
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual({ status: 'ok', service: 'telegram-web-client' });
+    expect(response.headers.get('cache-control')).not.toBe('no-store');
   });
 
   it('does not keep the old /health alias', async () => {
     const response = await call('/health');
     expect(response.status).toBe(404);
-    await expect(response.json()).resolves.toMatchObject({ Exception: { Type: 'not_found' } });
+    expect(exceptionType(await response.json())).toBe('NotFound');
   });
 
   it('does not expose account routes on the public /api plane', async () => {
     const response = await call('/api/state', configured());
     expect(response.status).toBe(404);
+    expect(exceptionType(await response.json())).toBe('NotFound');
   });
 
-  it('answers every response with the canonical error envelope', async () => {
-    const response = await call('/api/state', configured());
-    await expect(response.json()).resolves.toEqual({
-      Exception: { Type: 'not_found', Message: 'Not found' },
-    });
+  it('serves no API documentation', async () => {
+    for (const path of ['/docs', '/openapi.json']) expect((await call(path, configured())).status).toBe(404);
   });
 
-  it('sets the baseline security headers', async () => {
+  it('sets the kit’s security headers, same-origin CORP and no CORS', async () => {
     const response = await call('/api/health');
     expect(response.headers.get('x-content-type-options')).toBe('nosniff');
     expect(response.headers.get('x-frame-options')).toBe('DENY');
+    expect(response.headers.get('cross-origin-resource-policy')).toBe('same-origin');
+    expect(response.headers.get('access-control-allow-origin')).toBeNull();
   });
 
-  it('keeps account responses out of shared caches', async () => {
-    const response = await call('/user/state', configured());
-    expect(response.headers.get('cache-control')).toBe('no-store');
+  it('keeps every account response out of shared caches, including a rejection', async () => {
+    expect((await call('/user/state', configured())).headers.get('cache-control')).toBe('no-store');
+    const rejected = await call('/user/rpc', configured(), { method: 'POST', body: '{}', headers: { 'content-type': 'text/plain' } });
+    expect(rejected.status).toBe(415);
+    expect(rejected.headers.get('cache-control')).toBe('no-store');
   });
 
-  it('mints and echoes the correlation id', async () => {
+  it('mints the request id itself and never reads it from the caller', async () => {
     const generated = await call('/api/health');
-    expect(generated.headers.get('x-correlation-id')).toBeTruthy();
+    expect(generated.headers.get('x-request-id')).toBeTruthy();
 
-    const inbound = await call('/api/health', {}, { headers: { 'x-correlation-id': 'correlation-123' } });
-    expect(inbound.headers.get('x-correlation-id')).toBe('correlation-123');
+    const inbound = await call('/api/health', {}, { headers: { 'x-request-id': 'caller-chosen', 'x-correlation-id': 'caller-chosen' } });
+    expect(inbound.headers.get('x-request-id')).not.toBe('caller-chosen');
   });
 
   it('401s /user/* without an Access assertion when configured', async () => {
     const response = await call('/user/state', configured());
     expect(response.status).toBe(401);
-    await expect(response.json()).resolves.toMatchObject({ Exception: { Type: 'access', Message: expect.any(String) as string } });
+    expect(exceptionType(await response.json())).toBe('Unauthorized');
   });
 
   it('gates the Access entry point like the rest of /user/*', async () => {
     const response = await call('/user/login', configured());
     expect(response.status).toBe(401);
-    await expect(response.json()).resolves.toMatchObject({ Exception: { Type: 'access' } });
   });
 
   it('sends the Access entry point back into the SPA', async () => {
@@ -160,16 +169,25 @@ describe('worker entry', () => {
   });
 
   it('503s /user/* when Access is not configured', async () => {
-    const response = await call('/user/state');
+    const response = await call('/user/state', { ENVIRONMENT: 'production' });
     expect(response.status).toBe(503);
     await expect(response.json()).resolves.toMatchObject({
       Exception: { Type: 'access_config', Message: expect.any(String) as string },
     });
   });
 
+  it('503s on a malformed Access configuration rather than running unauthenticated', async () => {
+    for (const env of [
+      { TEAM_DOMAIN: 'http://team.example.com', POLICY_AUD: audience },
+      { TEAM_DOMAIN: 'https://team.example.com/path', POLICY_AUD: audience },
+      { TEAM_DOMAIN: 'https://team.example.com', POLICY_AUD: 'one,two' },
+    ]) {
+      expect((await call('/user/state', { ENVIRONMENT: 'production', ...env })).status).toBe(503);
+    }
+  });
+
   it('lets a valid Access assertion through to the engine', async () => {
-    const token = await accessToken();
-    const response = await call('/user/state', configured(), { headers: { 'cf-access-jwt-assertion': token } });
+    const response = await signedIn('/user/state', configured());
     // The test env has no SESSION_ENGINE binding; reaching this 503 means the
     // request passed the Access gate.
     expect(response.status).toBe(503);
@@ -178,26 +196,13 @@ describe('worker entry', () => {
     });
   });
 
-  it('rejects an expired Access assertion', async () => {
-    const token = await accessToken({ expiresAt: Math.floor(Date.now() / 1000) - 10 });
-    const response = await call('/user/state', configured(), { headers: { 'cf-access-jwt-assertion': token } });
-    expect(response.status).toBe(401);
-  });
-
-  it('rejects an assertion for an unverified address', async () => {
-    const token = await accessToken({ emailVerified: false });
-    const response = await call('/user/state', configured(), { headers: { 'cf-access-jwt-assertion': token } });
-    expect(response.status).toBe(401);
-  });
-
-  it('rejects an assertion issued for another Access application', async () => {
-    const token = await accessToken({ audience: 'some-other-aud' });
-    const response = await call('/user/state', configured(), { headers: { 'cf-access-jwt-assertion': token } });
-    expect(response.status).toBe(401);
-  });
-
-  it('rejects an assertion from another team domain', async () => {
-    const token = await accessToken({ issuer: 'https://other-team.cloudflareaccess.com' });
+  it.each([
+    ['an expired assertion', { expiresInSeconds: -10 }],
+    ['an assertion for an unverified address', { emailVerified: false }],
+    ['an assertion issued for another Access application', { audience: 'some-other-aud' }],
+    ['an assertion from another team domain', { issuer: 'https://other-team.cloudflareaccess.com' }],
+  ])('rejects %s', async (_name, options) => {
+    const token = await accessToken(options);
     const response = await call('/user/state', configured(), { headers: { 'cf-access-jwt-assertion': token } });
     expect(response.status).toBe(401);
   });
@@ -206,7 +211,7 @@ describe('worker entry', () => {
     const other = await generateKeyPair('RS256');
     const issuedAt = Math.floor(Date.now() / 1000);
     const token = await new SignJWT({})
-      .setProtectedHeader({ alg: 'RS256', kid: 'test-key' })
+      .setProtectedHeader({ alg: 'RS256', kid: 'rexezuge-test-key' })
       .setIssuer(teamDomain)
       .setAudience(audience)
       .setIssuedAt(issuedAt)
@@ -217,131 +222,244 @@ describe('worker entry', () => {
   });
 
   it('caches the team JWKS across requests', async () => {
-    const first = await accessToken();
-    const second = await accessToken();
-    await call('/user/state', configured(), { headers: { 'cf-access-jwt-assertion': first } });
-    await call('/user/state', configured(), { headers: { 'cf-access-jwt-assertion': second } });
+    await signedIn('/user/state', configured());
+    await signedIn('/user/state', configured());
     expect(jwksFetches).toBe(1);
   });
 
-  it('rejects a cross-origin state-changing request', async () => {
-    const token = await accessToken();
-    const response = await call('/user/state', configured(), {
-      method: 'POST',
-      headers: { 'cf-access-jwt-assertion': token, origin: 'https://evil.example' },
-    });
-    expect(response.status).toBe(403);
-    await expect(response.json()).resolves.toMatchObject({ Exception: { Type: 'access', Message: 'Origin not allowed' } });
+  it('does not accept the retired query token on the socket route', async () => {
+    const response = await call('/user/updates?token=secret', configured());
+    expect(response.status).toBe(401);
   });
+});
 
-  it('lets a same-origin state-changing request through', async () => {
-    const token = await accessToken();
-    const response = await call('/user/state', configured(), {
-      method: 'POST',
-      headers: { 'cf-access-jwt-assertion': token, origin: 'https://example.com' },
-    });
-    expect(response.status).toBe(503);
-  });
+describe('the development bypass', () => {
+  const bypass = { ACCESS_DEV_BYPASS: 'true', ACCESS_DEV_EMAIL: 'dev@example.com' };
 
-  it('throttles the account plane beyond the configured budget', async () => {
-    const token = await accessToken();
-    const env = { ...configured(), RATE_LIMIT_PER_MINUTE: '1' };
-    const init = {
-      headers: { 'cf-access-jwt-assertion': token, 'cf-connecting-ip': '203.0.113.9' },
-    } satisfies RequestInit;
-
-    const first = await call('/user/state', env, init);
-    expect(first.status).toBe(503);
-
-    const second = await call('/user/state', env, init);
-    expect(second.status).toBe(429);
-    expect(second.headers.get('retry-after')).toBeTruthy();
-    await expect(second.json()).resolves.toMatchObject({ Exception: { Type: 'RateLimited' } });
-  });
-
-  it('does not throttle media on the account plane budget', async () => {
-    const token = await accessToken();
-    const env = { ...configured(), RATE_LIMIT_PER_MINUTE: '1' };
-    const init = {
-      headers: { 'cf-access-jwt-assertion': token, 'cf-connecting-ip': '203.0.113.10' },
-    } satisfies RequestInit;
-
-    expect((await call('/user/state', env, init)).status).toBe(503);
-    expect((await call('/user/state', env, init)).status).toBe(429);
-
-    // The media routes draw on their own bucket: a spent account budget must
-    // not turn an avatar or a thumbnail into a 429.
-    for (const path of [
-      '/user/file?chatId=1&messageId=1&thumb=1',
-      '/user/avatar?chatId=1&size=small&v=1',
-      '/user/sticker?documentId=1&thumb=1',
-    ]) {
-      expect((await call(path, env, init)).status).toBe(503);
-    }
-  });
-
-  it('does not spend the account budget on media requests', async () => {
-    const token = await accessToken();
-    const env = { ...configured(), RATE_LIMIT_PER_MINUTE: '1' };
-    const init = {
-      headers: { 'cf-access-jwt-assertion': token, 'cf-connecting-ip': '203.0.113.11' },
-    } satisfies RequestInit;
-
-    for (const path of [
-      '/user/file?chatId=1&messageId=1',
-      '/user/avatar?chatId=1&size=small&v=1',
-      '/user/file?chatId=1&messageId=2&thumb=1',
-    ]) {
-      expect((await call(path, env, init)).status).toBe(503);
-    }
-
-    expect((await call('/user/state', env, init)).status).toBe(503);
-    expect((await call('/user/state', env, init)).status).toBe(429);
-  });
-
-  it('throttles the media plane beyond the configured media budget', async () => {
-    const token = await accessToken();
-    const env = { ...configured(), MEDIA_RATE_LIMIT_PER_MINUTE: '1' };
-    const init = {
-      headers: { 'cf-access-jwt-assertion': token, 'cf-connecting-ip': '203.0.113.12' },
-    } satisfies RequestInit;
-
-    expect((await call('/user/avatar?chatId=1&size=small&v=1', env, init)).status).toBe(503);
-
-    const throttled = await call('/user/file?chatId=1&messageId=1&thumb=1', env, init);
-    expect(throttled.status).toBe(429);
-    expect(throttled.headers.get('retry-after')).toBeTruthy();
-    await expect(throttled.json()).resolves.toMatchObject({ Exception: { Type: 'RateLimited' } });
-  });
-
-  it('honors the local-development bypass outside production', async () => {
-    const response = await call('/user/state', { ACCESS_DEV_BYPASS: 'true', ACCESS_DEV_EMAIL: 'dev@example.com' });
+  it('is honoured in a local environment', async () => {
+    const response = await call('/user/state', { ...bypass, ENVIRONMENT: 'development' });
     expect(response.status).toBe(503);
     await expect(response.json()).resolves.toMatchObject({
       Exception: { Type: 'unavailable', Message: expect.stringContaining('Session Engine Unreachable') as string },
     });
   });
 
-  it('fails closed when the bypass has no dev identity', async () => {
-    const response = await call('/user/state', { ACCESS_DEV_BYPASS: 'true' });
+  it('fails closed when it has no dev identity', async () => {
+    const response = await call('/user/state', { ACCESS_DEV_BYPASS: 'true', ENVIRONMENT: 'development' });
     expect(response.status).toBe(401);
-    await expect(response.json()).resolves.toMatchObject({ Exception: { Type: 'access' } });
   });
 
-  it('refuses the development bypass in production', async () => {
-    const response = await call('/user/state', {
-      ACCESS_DEV_BYPASS: 'true',
-      ACCESS_DEV_EMAIL: 'dev@example.com',
-      ENVIRONMENT: 'production',
+  it.each([['production'], ['staging'], ['prodcution'], [undefined]])(
+    'is refused outside an allow-listed environment (%s)',
+    async (environment) => {
+      const response = await call('/user/state', { ...bypass, ...(environment === undefined ? {} : { ENVIRONMENT: environment }) });
+      expect(response.status).toBe(503);
+      expect(exceptionType(await response.json())).toBe('access_config');
+    },
+  );
+
+  it('is refused even when a valid assertion is presented', async () => {
+    const response = await signedIn('/user/state', configured(bypass));
+    expect(response.status).toBe(503);
+  });
+});
+
+describe('request hardening', () => {
+  it('rejects a cross-origin state-changing request', async () => {
+    const response = await signedIn('/user/rpc', configured(), {
+      method: 'POST',
+      body: '{}',
+      headers: { 'content-type': 'application/json', origin: 'https://evil.example' },
+    });
+    expect(response.status).toBe(403);
+    expect(exceptionType(await response.json())).toBe('Forbidden');
+  });
+
+  it('rejects a mutation that carries neither Origin nor Referer', async () => {
+    const token = await accessToken();
+    const response = await call('/user/rpc', configured(), {
+      method: 'POST',
+      body: '{}',
+      headers: { 'cf-access-jwt-assertion': token, 'content-type': 'application/json' },
+    });
+    expect(response.status).toBe(403);
+  });
+
+  it('rejects a mutation the browser declares cross-site, whatever its Origin says', async () => {
+    const response = await signedIn('/user/rpc', configured(), {
+      method: 'POST',
+      body: '{}',
+      headers: { 'content-type': 'application/json', origin: ORIGIN, 'sec-fetch-site': 'cross-site' },
+    });
+    expect(response.status).toBe(403);
+  });
+
+  it('does not trust the Host header for the origin allow-list', async () => {
+    const response = await signedIn('/user/rpc', configured(), {
+      method: 'POST',
+      body: '{}',
+      headers: { 'content-type': 'application/json', origin: 'https://spoofed.example', host: 'spoofed.example' },
+    });
+    expect(response.status).toBe(403);
+  });
+
+  it('lets a same-origin state-changing request through', async () => {
+    const response = await signedIn('/user/rpc', configured(), {
+      method: 'POST',
+      body: '{}',
+      headers: { 'content-type': 'application/json', 'sec-fetch-site': 'same-origin' },
     });
     expect(response.status).toBe(503);
-    await expect(response.json()).resolves.toMatchObject({ Exception: { Type: 'access_config' } });
   });
 
-  it('does not accept the retired query token on the socket route', async () => {
-    const response = await call('/user/updates?token=secret', configured());
-    expect(response.status).toBe(401);
-    await expect(response.json()).resolves.toMatchObject({ Exception: { Type: 'access' } });
+  it('trusts the configured Pages and extra origins, and only those', async () => {
+    const env = configured({ PAGES_ORIGIN: 'http://localhost:5173', ALLOWED_ORIGINS: 'https://preview.example' });
+    for (const origin of ['http://localhost:5173', 'https://preview.example']) {
+      const response = await signedIn('/user/rpc', env, {
+        method: 'POST',
+        body: '{}',
+        headers: { 'content-type': 'application/json', origin },
+      });
+      expect(response.status, origin).toBe(503);
+    }
+    const other = await signedIn('/user/rpc', env, {
+      method: 'POST',
+      body: '{}',
+      headers: { 'content-type': 'application/json', origin: 'https://other.example' },
+    });
+    expect(other.status).toBe(403);
+  });
+
+  describe('the update socket', () => {
+    const upgrade = {
+      upgrade: 'websocket',
+      connection: 'Upgrade',
+      'sec-websocket-key': 'dGhlIHNhbXBsZSBub25jZQ==',
+      'sec-websocket-version': '13',
+    };
+
+    it('rejects an upgrade from another origin', async () => {
+      const response = await signedIn('/user/updates', configured(), { headers: { ...upgrade, origin: 'https://evil.example' } });
+      expect(response.status).toBe(403);
+    });
+
+    it('rejects an upgrade with no Origin or Referer', async () => {
+      const response = await signedIn('/user/updates', configured(), { headers: upgrade });
+      expect(response.status).toBe(403);
+    });
+
+    it('lets a same-origin upgrade through', async () => {
+      const response = await signedIn('/user/updates', configured(), { headers: { ...upgrade, origin: ORIGIN } });
+      expect(response.status).toBe(503);
+    });
+  });
+
+  it('answers a verb the bridge does not use with 405 and Allow', async () => {
+    for (const method of ['PUT', 'DELETE', 'PATCH']) {
+      const response = await signedIn('/user/rpc', configured(), { method, body: '{}' });
+      expect(response.status, method).toBe(405);
+      expect(response.headers.get('allow')).toBe('GET, HEAD, POST');
+    }
+  });
+
+  it('requires JSON on a mutation', async () => {
+    const response = await signedIn('/user/rpc', configured(), {
+      method: 'POST',
+      body: 'method=getMe',
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    });
+    expect(response.status).toBe(415);
+  });
+
+  it('refuses a JSON body over the engine’s own bound before the engine is woken', async () => {
+    const response = await signedIn('/user/rpc', configured(), {
+      method: 'POST',
+      body: '{}',
+      headers: { 'content-type': 'application/json', 'content-length': String(256 * 1024 + 1) },
+    });
+    expect(response.status).toBe(413);
+  });
+});
+
+describe('request logging', () => {
+  it('never writes a credential, a cookie or a body to the log', async () => {
+    const lines: string[] = [];
+    for (const method of ['log', 'info', 'warn', 'error', 'debug'] as const) {
+      vi.spyOn(console, method).mockImplementation((...args: unknown[]) => {
+        lines.push(args.map(String).join(' '));
+      });
+    }
+    await call('/user/rpc?token=query-secret', configured(), {
+      method: 'POST',
+      body: JSON.stringify({ method: 'sendMessage', params: { text: 'private message content' } }),
+      headers: {
+        'content-type': 'application/json',
+        origin: 'https://evil.example',
+        authorization: 'Bearer bearer-secret',
+        cookie: 'CF_Authorization=cookie-secret',
+        'cf-access-jwt-assertion': 'eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJ4In0.signature-secret',
+      },
+    });
+    await signedIn('/user/state', configured());
+
+    const output = lines.join('\n');
+    expect(output.length).toBeGreaterThan(0);
+    for (const secret of ['bearer-secret', 'cookie-secret', 'signature-secret', 'query-secret', 'private message content']) {
+      expect(output).not.toContain(secret);
+    }
+  });
+});
+
+describe('rate limits', () => {
+  const MEDIA = ['/user/file?chatId=1&messageId=1&thumb=1', '/user/avatar?chatId=1&size=small&v=1', '/user/sticker?documentId=1&thumb=1'];
+
+  it('throttles the account plane beyond the configured budget', async () => {
+    const env = configured({ RATE_LIMIT_PER_MINUTE: '1' });
+
+    expect((await signedIn('/user/state', env)).status).toBe(503);
+
+    const second = await signedIn('/user/state', env);
+    expect(second.status).toBe(429);
+    expect(second.headers.get('retry-after')).toBeTruthy();
+    expect(exceptionType(await second.json())).toBe('RateLimited');
+  });
+
+  it('does not throttle media on the account plane budget', async () => {
+    const env = configured({ RATE_LIMIT_PER_MINUTE: '1' });
+
+    expect((await signedIn('/user/state', env)).status).toBe(503);
+    expect((await signedIn('/user/state', env)).status).toBe(429);
+
+    // The media routes draw on their own bucket: a spent account budget must
+    // not turn an avatar or a thumbnail into a 429.
+    for (const path of MEDIA) expect((await signedIn(path, env)).status, path).toBe(503);
+  });
+
+  it('does not spend the account budget on media requests', async () => {
+    const env = configured({ RATE_LIMIT_PER_MINUTE: '1' });
+
+    for (const path of MEDIA) expect((await signedIn(path, env)).status, path).toBe(503);
+
+    expect((await signedIn('/user/state', env)).status).toBe(503);
+    expect((await signedIn('/user/state', env)).status).toBe(429);
+  });
+
+  it('throttles the media plane beyond the configured media budget', async () => {
+    const env = configured({ MEDIA_RATE_LIMIT_PER_MINUTE: '1' });
+
+    expect((await signedIn(MEDIA[1]!, env)).status).toBe(503);
+
+    const throttled = await signedIn(MEDIA[0]!, env);
+    expect(throttled.status).toBe(429);
+    expect(throttled.headers.get('retry-after')).toBeTruthy();
+    expect(exceptionType(await throttled.json())).toBe('RateLimited');
+  });
+
+  it('does not charge an unauthenticated caller to the account', async () => {
+    const env = configured({ RATE_LIMIT_PER_MINUTE: '1' });
+    expect((await call('/user/state', env)).status).toBe(401);
+    expect((await call('/user/state', env)).status).toBe(401);
+    expect((await signedIn('/user/state', env)).status).toBe(503);
   });
 });
 
@@ -356,9 +474,23 @@ function engineBinding(fetchImpl: (request: Request) => Promise<Response>): Dura
   } as unknown as DurableObjectNamespace;
 }
 
+/**
+An engine that records every request it is sent and answers `{ ok: true }`.
+*/
+function recordingEngine(seen: Request[], answer: () => Response = () => Response.json({ ok: true })): Partial<CloudflareEnv> {
+  return {
+    SESSION_ENGINE: engineBinding(async (request) => {
+      seen.push(request);
+      return answer();
+    }),
+  };
+}
+
 function manifest(items: readonly Record<string, unknown>[]): string {
   return Buffer.from(JSON.stringify(items), 'utf8').toString('base64url');
 }
+
+const OCTET = { 'content-type': 'application/octet-stream' };
 
 describe('upload pre-flight', () => {
   it.each([
@@ -366,31 +498,23 @@ describe('upload pre-flight', () => {
     ['whose content-length disagrees with the declared size', '/user/upload?chatId=2&kind=document&size=3', '4', 400],
     ['above the configured cap before forwarding it', '/user/upload?chatId=2&kind=document&size=104857601', '104857601', 413],
   ])('rejects an upload %s', async (_name, path, contentLength, status) => {
-    const token = await accessToken();
-    const response = await call(path, configured(), {
+    const response = await signedIn(path, configured(), {
       method: 'POST',
-      headers: { 'cf-access-jwt-assertion': token, origin: 'https://example.com', 'content-length': contentLength },
+      headers: { ...OCTET, 'content-length': contentLength },
       body: 'abc',
     });
 
     expect(response.status).toBe(status);
-    await expect(response.json()).resolves.toMatchObject({ Exception: { Type: 'validation' } });
+    if (status === 400) expect(exceptionType(await response.json())).toBe('validation');
   });
 
   it('forwards a valid single upload to the engine', async () => {
-    const token = await accessToken();
     const seen: Request[] = [];
-    const env = {
-      ...configured(),
-      SESSION_ENGINE: engineBinding(async (request) => {
-        seen.push(request);
-        return Response.json({ uploaded: true });
-      }),
-    };
+    const env = { ...configured(), ...recordingEngine(seen, () => Response.json({ uploaded: true })) };
 
-    const response = await call('/user/upload?chatId=2&kind=document&size=3', env, {
+    const response = await signedIn('/user/upload?chatId=2&kind=document&size=3', env, {
       method: 'POST',
-      headers: { 'cf-access-jwt-assertion': token, origin: 'https://example.com', 'content-length': '3' },
+      headers: { ...OCTET, 'content-length': '3' },
       body: 'abc',
     });
 
@@ -399,36 +523,61 @@ describe('upload pre-flight', () => {
     expect(seen[0]?.method).toBe('POST');
   });
 
-  it('rejects an album without a manifest', async () => {
-    const token = await accessToken();
-    const response = await call('/user/upload-group?chatId=2', configured(), {
+  it('applies the upload ceiling from UPLOAD_MAX_BYTES to the upload routes only', async () => {
+    const env = configured({ UPLOAD_MAX_BYTES: '2' });
+    const upload = await signedIn('/user/upload?chatId=2&kind=document&size=3', env, {
       method: 'POST',
-      headers: { 'cf-access-jwt-assertion': token, origin: 'https://example.com', 'content-length': '2' },
+      headers: { ...OCTET, 'content-length': '3' },
+      body: 'abc',
+    });
+    expect(upload.status).toBe(413);
+  });
+
+  it('takes exactly application/octet-stream on an upload, and nothing else', async () => {
+    const seen: Request[] = [];
+    const env = { ...configured(), ...recordingEngine(seen) };
+    for (const type of ['application/json', 'image/png', 'text/plain', 'multipart/form-data; boundary=x']) {
+      const response = await signedIn('/user/upload?chatId=2&kind=document&size=3', env, {
+        method: 'POST',
+        headers: { 'content-type': type, 'content-length': '3' },
+        body: 'abc',
+      });
+      expect(response.status, type).toBe(415);
+    }
+    expect(seen).toHaveLength(0);
+  });
+
+  it('keeps the JSON-only rule on every other path', async () => {
+    const response = await signedIn('/user/rpc', configured(), {
+      method: 'POST',
+      headers: OCTET,
+      body: '{}',
+    });
+    expect(response.status).toBe(415);
+  });
+
+  it('rejects an album without a manifest', async () => {
+    const response = await signedIn('/user/upload-group?chatId=2', configured(), {
+      method: 'POST',
+      headers: { ...OCTET, 'content-length': '2' },
       body: 'ab',
     });
 
     expect(response.status).toBe(400);
-    await expect(response.json()).resolves.toMatchObject({ Exception: { Type: 'validation' } });
+    expect(exceptionType(await response.json())).toBe('validation');
   });
 
   it('forwards a valid album upload to the engine', async () => {
-    const token = await accessToken();
     const seen: Request[] = [];
-    const env = {
-      ...configured(),
-      SESSION_ENGINE: engineBinding(async (request) => {
-        seen.push(request);
-        return Response.json({ uploaded: true });
-      }),
-    };
+    const env = { ...configured(), ...recordingEngine(seen, () => Response.json({ uploaded: true })) };
     const encoded = manifest([
       { kind: 'document', size: 1 },
       { kind: 'document', size: 1 },
     ]);
 
-    const response = await call(`/user/upload-group?chatId=2&manifest=${encoded}`, env, {
+    const response = await signedIn(`/user/upload-group?chatId=2&manifest=${encoded}`, env, {
       method: 'POST',
-      headers: { 'cf-access-jwt-assertion': token, origin: 'https://example.com', 'content-length': '2' },
+      headers: { ...OCTET, 'content-length': '2' },
       body: 'ab',
     });
 
@@ -438,29 +587,29 @@ describe('upload pre-flight', () => {
 });
 
 describe('engine forwarding', () => {
-  it('stamps the correlation id on the request and the response', async () => {
-    const token = await accessToken();
+  it('stamps the edge’s request id on the engine request and keeps the response decorated', async () => {
     const seen: Request[] = [];
-    const env = {
-      ...configured(),
-      SESSION_ENGINE: engineBinding(async (request) => {
-        seen.push(request);
-        return Response.json({ ok: true });
-      }),
-    };
-
-    const response = await call('/user/state', env, {
-      headers: { 'cf-access-jwt-assertion': token, origin: 'https://example.com', 'x-correlation-id': 'correlation-123' },
-    });
+    const response = await signedIn(
+      '/user/rpc',
+      { ...configured(), ...recordingEngine(seen) },
+      {
+        method: 'POST',
+        body: JSON.stringify({ method: 'getMe' }),
+        headers: { 'content-type': 'application/json', 'x-correlation-id': 'caller-chosen' },
+      },
+    );
 
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual({ ok: true });
-    expect(seen[0]?.headers.get('x-correlation-id')).toBe('correlation-123');
-    expect(response.headers.get('x-correlation-id')).toBe('correlation-123');
+    const requestId = response.headers.get('x-request-id');
+    expect(requestId).toBeTruthy();
+    expect(seen[0]?.headers.get('x-correlation-id')).toBe(requestId);
+    // A Durable Object subrequest response has immutable headers; the kit's headers still land on the rebuilt one.
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    expect(response.headers.get('x-content-type-options')).toBe('nosniff');
   });
 
   it('forwards a socket upgrade with its headers intact', async () => {
-    const token = await accessToken();
     let upgrade: string | null = null;
     const env = {
       ...configured(),
@@ -470,10 +619,9 @@ describe('engine forwarding', () => {
       }),
     };
 
-    const response = await call('/user/updates', env, {
+    const response = await signedIn('/user/updates', env, {
       headers: {
-        'cf-access-jwt-assertion': token,
-        origin: 'https://example.com',
+        origin: ORIGIN,
         upgrade: 'websocket',
         connection: 'Upgrade',
         'sec-websocket-key': 'dGhlIHNhbXBsZSBub25jZQ==',
@@ -486,19 +634,101 @@ describe('engine forwarding', () => {
   });
 
   it('answers 503 when the engine itself fails', async () => {
-    const token = await accessToken();
     const env = {
       ...configured(),
       SESSION_ENGINE: engineBinding(async () => {
-        throw new Error('engine down');
+        throw new Error('engine down with a private detail');
       }),
     };
 
-    const response = await call('/user/state', env, { headers: { 'cf-access-jwt-assertion': token } });
+    const response = await signedIn('/user/state', env);
 
     expect(response.status).toBe(503);
-    await expect(response.json()).resolves.toMatchObject({
-      Exception: { Type: 'unavailable', Message: expect.stringContaining('Session Engine Unreachable') as string },
+    const body = JSON.stringify(await response.json());
+    expect(body).toContain('Session Engine Unreachable');
+    expect(body).not.toContain('private detail');
+  });
+
+  it('lets the engine answer an unknown path 404 and a wrong verb 405', async () => {
+    const engine = engineBinding(async (request) => {
+      const known = new URL(request.url).pathname === '/user/wake';
+      return known ? new Response('{}', { status: 405 }) : new Response('{}', { status: 404 });
     });
+    const env = { ...configured(), SESSION_ENGINE: engine };
+    expect((await signedIn('/user/wake', env)).status).toBe(405);
+    expect((await signedIn('/user/nothing', env)).status).toBe(404);
+  });
+});
+
+describe('contract routes', () => {
+  async function post(path: string, body: unknown, env: Partial<CloudflareEnv>): Promise<Response> {
+    return signedIn(path, env, { method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json' } });
+  }
+
+  it('reads the engine snapshot through the contract', async () => {
+    const seen: Request[] = [];
+    const response = await signedIn('/user/state', {
+      ...configured(),
+      ...recordingEngine(seen, () => Response.json({ phase: 'unauthorized', authorized: false, me: null })),
+    });
+    expect(response.status).toBe(200);
+    expect(seen[0]?.method).toBe('GET');
+  });
+
+  it('refuses a malformed login body at the edge, without waking the engine', async () => {
+    const seen: Request[] = [];
+    const env = { ...configured(), ...recordingEngine(seen) };
+    for (const [path, body] of [
+      ['/user/login/phone', {}],
+      ['/user/login/phone', { phone: 42 }],
+      ['/user/login/code', { code: '' }],
+      ['/user/login/password', { password: 'x'.repeat(257) }],
+      ['/user/push/subscribe', { endpoint: 'https://push.example/x' }],
+      ['/user/push/unsubscribe', {}],
+    ] as const) {
+      const response = await post(path, body, env);
+      expect(response.status, path).toBe(400);
+    }
+    expect(seen).toHaveLength(0);
+  });
+
+  it('forwards the validated body to the engine as JSON', async () => {
+    const seen: Request[] = [];
+    const env = { ...configured(), ...recordingEngine(seen) };
+
+    expect((await post('/user/login/phone', { phone: '+15551234567' }, env)).status).toBe(200);
+    expect(seen[0]?.headers.get('content-type')).toBe('application/json');
+    await expect(seen[0]?.json()).resolves.toEqual({ phone: '+15551234567' });
+
+    const subscription = { endpoint: 'https://push.example/x', keys: { p256dh: 'a', auth: 'b' }, expirationTime: null };
+    expect((await post('/user/push/subscribe', subscription, env)).status).toBe(200);
+    await expect(seen[1]?.json()).resolves.toEqual(subscription);
+  });
+
+  it('forwards the body-less login steps untouched (a browser sends `Content-Length: 0`)', async () => {
+    const seen: Request[] = [];
+    const env = { ...configured(), ...recordingEngine(seen) };
+    for (const path of ['/user/login/qr', '/user/login/cancel', '/user/logout']) {
+      const response = await signedIn(path, env, { method: 'POST', headers: { 'content-length': '0' } });
+      expect(response.status, path).toBe(200);
+    }
+    expect(seen.map((request) => new URL(request.url).pathname)).toEqual(['/user/login/qr', '/user/login/cancel', '/user/logout']);
+  });
+
+  it('treats a body-less POST with no framing header as a body of unknown type and refuses it', async () => {
+    const seen: Request[] = [];
+    const response = await signedIn('/user/logout', { ...configured(), ...recordingEngine(seen) }, { method: 'POST' });
+    expect(response.status).toBe(415);
+    expect(seen).toHaveLength(0);
+  });
+
+  it('answers a wrong verb on a contract path through the engine, which says 405', async () => {
+    const engine = engineBinding(async () => new Response('{}', { status: 405 }));
+    const response = await signedIn(
+      '/user/state',
+      { ...configured(), SESSION_ENGINE: engine },
+      { method: 'POST', body: '{}', headers: { 'content-type': 'application/json' } },
+    );
+    expect(response.status).toBe(405);
   });
 });

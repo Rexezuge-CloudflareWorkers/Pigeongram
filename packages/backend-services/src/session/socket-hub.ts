@@ -1,6 +1,7 @@
 import type { ClientSocketMessage, ServerSocketMessage } from '../types';
 import { decodeBase64 } from './base64';
-import { isOriginAllowed, originRejection } from './origin';
+import { errorResponse } from './http';
+import { checkBridgeOrigin } from './origin';
 import type { OriginEnv } from './origin';
 import { MAX_SIGNALING_BYTES } from './call-params';
 import { log } from './log';
@@ -61,9 +62,8 @@ export class UpdatesSocketHub {
     // The engine already checked this request with the deployment's configured
     // origins; the hub repeats it with the same environment so a direct call
     // to the DO cannot skip the configured allowlist either.
-    if (request !== undefined && !isOriginAllowed(request, env)) {
-      return originRejection();
-    }
+    const rejection = request === undefined ? null : checkBridgeOrigin(request, env);
+    if (rejection !== null) return errorResponse(rejection);
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair) as [WebSocket, WebSocket];
     this.state.acceptWebSocket(server);

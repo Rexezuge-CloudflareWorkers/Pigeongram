@@ -242,11 +242,13 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
 - **The browser cache is a paint, never an answer.** `apps/web/src/cache/` persists dialogs, thread windows, older
   pages, comments, pinned and scheduled windows, profiles, the sticker library and full packs, contacts and media bytes
   in IndexedDB so a reload paints the sidebar and a reopen paints a chat before the bridge reads. The engine remains the
-  truth: boot revalidates, `cachedOpen()` refuses an unread or gapped window, and every write is best-effort. Hydration
-  waits for Access and for the cached `me.id` to match, there is no offline read mode, and logout purges the cache
-  without touching the engine's push subscriptions. Settings → Storage (`/settings/storage`) holds a size cap, a
-  freshness window, a messages-per-chat limit, one switch per cached kind and usage stats; all of them are device
-  preferences in `localStorage` and none reach the engine. `docs/CACHE.md` is the runbook.
+  truth: boot revalidates, `cachedOpen()` refuses an unread or gapped window, and every write is best-effort. The router
+  boots as soon as the screen is decidable rather than after the boot read: a cached sidebar is paintable a round trip
+  early, and `navigateTo` is a no-op until `boot()` seeds the stack, so a row click would otherwise do nothing until the
+  read landed. Hydration waits for Access and for the cached `me.id` to match, there is no offline read mode, and logout
+  purges the cache without touching the engine's push subscriptions. Settings → Storage (`/settings/storage`) holds a
+  size cap, a freshness window, a messages-per-chat limit, one switch per cached kind and usage stats; all of them are
+  device preferences in `localStorage` and none reach the engine. `docs/CACHE.md` is the runbook.
 - **The service worker never caches the account API — with one narrow exception.** The worker is registered at the root
   (`/sw.js`, scope `/`), so it sees every request the page makes. `/user/*` carries the account's data and the Cloudflare
   Access session, and a cached account response would put one account's chats where the next reader could reach them.

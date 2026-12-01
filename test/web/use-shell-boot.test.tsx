@@ -63,4 +63,44 @@ describe('useShellBoot', () => {
 
     await vi.waitFor(() => expect(opts.replaceTo).toHaveBeenCalledWith({ view: 'list' }));
   });
+
+  it('boots the chat list before the boot read lands', async () => {
+    // The cached sidebar is already paintable, and its rows have to navigate
+    // while the bridge read is still in flight.
+    fetchBootstrap.mockReturnValue(new Promise(() => {}));
+    const opts = options({ currentRoute: vi.fn((): Route => ({ view: 'list' })) });
+    renderHook(() => useShellBoot(opts));
+
+    await vi.waitFor(() => expect(opts.bootRouter).toHaveBeenCalledOnce());
+    expect(opts.applyDialogs).not.toHaveBeenCalled();
+  });
+
+  it('boots a deep link as soon as the cached list names its chat', async () => {
+    fetchBootstrap.mockReturnValue(new Promise(() => {}));
+    const opts = options();
+    renderHook(() => useShellBoot(opts));
+
+    await vi.waitFor(() => expect(opts.bootRouter).toHaveBeenCalledOnce());
+    // The snapshot's dialogs resolved the chat, so no bridge call was needed
+    // to open it.
+    expect(opts.prepareInitialRoute).toHaveBeenCalledWith(CHAT_ROUTE);
+  });
+
+  it('reads the archive before booting a deep link the batch list misses', async () => {
+    const order: string[] = [];
+    fetchBootstrap.mockResolvedValue({ me: ME, dialogs: [DIALOG] });
+    let archived = false;
+    const opts = options({
+      loadArchive: vi.fn(async () => {
+        archived = true;
+        order.push('archive');
+      }),
+      canOpen: vi.fn(() => archived),
+      bootRouter: vi.fn(() => order.push('boot')),
+    });
+    renderHook(() => useShellBoot(opts));
+
+    await vi.waitFor(() => expect(opts.bootRouter).toHaveBeenCalledOnce());
+    expect(order).toEqual(['archive', 'boot']);
+  });
 });

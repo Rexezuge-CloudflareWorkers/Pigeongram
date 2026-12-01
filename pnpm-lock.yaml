@@ -258,6 +258,9 @@ importers:
       '@rexezuge/http':
         specifier: 'catalog:'
         version: 1.23.0(chanfana@3.4.0)(hono@4.13.22)(zod@4.6.7)
+      '@rexezuge/runtime':
+        specifier: 'catalog:'
+        version: 1.23.0
       '@rexezuge/shared':
         specifier: 'catalog:'
         version: 1.23.0

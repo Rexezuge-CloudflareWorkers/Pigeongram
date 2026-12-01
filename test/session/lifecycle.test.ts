@@ -250,8 +250,8 @@ describe('SessionLifecycle wake cadence', () => {
     const line = JSON.parse(logged.mock.calls[0]?.[0] as string) as Record<string, unknown>;
     expect(line).toMatchObject({
       level: 'error',
-      event: 'alarm.arm_failed',
-      error: '[Error]',
+      message: 'alarm.arm_failed',
+      fields: { args: ['error=[Error]'] },
     });
   });
 });

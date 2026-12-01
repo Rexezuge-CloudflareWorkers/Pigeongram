@@ -74,6 +74,19 @@ export function isSameDay(a: number, b: number): boolean {
 }
 
 /**
+A media duration, matching the short clock Telegram's players show: `0:04`,
+`4:05`, `1:02:03`. Voice, audio and video all read the same clock, so the
+players share one formatting rule.
+*/
+export function formatDuration(seconds: number): string {
+  const total = Math.max(0, Math.round(seconds));
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const remainder = String(total % 60).padStart(2, '0');
+  return hours > 0 ? `${hours}:${String(minutes).padStart(2, '0')}:${remainder}` : `${minutes}:${remainder}`;
+}
+
+/**
 What a presence reads as: `online`, `last seen today at 14:32`, or one of
 the coarse states Telegram reports when it hides the exact time. Null when
 the peer has no presence at all — a bot, a group, a channel, or a person who

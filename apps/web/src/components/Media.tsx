@@ -2,9 +2,10 @@ import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
 import { fileUrl } from '../api';
 import { useDataSaver } from '../data-saver';
-import { mediaPreview } from '../format';
+import { formatDuration, mediaPreview } from '../format';
 import { isVisualAlbum } from '../groups';
 import type { MessageDto, MessageMediaDto } from '../types';
+import { AudioPlayer } from './AudioPlayer';
 import { DocumentLink } from './DocumentLink';
 import { Icon } from './Icon';
 import { MediaPlaceholder } from './MediaPlaceholder';
@@ -134,7 +135,7 @@ export function MessageMedia({
           <span className="play" aria-hidden="true">
             <Icon name="play" size={22} />
           </span>
-          {media.duration === null ? null : <span className="duration">{durationLabel(media.duration)}</span>}
+          {media.duration === null ? null : <span className="duration">{formatDuration(media.duration)}</span>}
         </button>
       );
     }
@@ -188,7 +189,7 @@ export function MessageMedia({
     }
     case 'audio':
     case 'voice': {
-      return <audio className="audio" src={src} controls preload="metadata" onError={onError} />;
+      return <AudioPlayer src={src} media={media} message={message} />;
     }
     case 'sticker': {
       return <StickerMedia message={message} media={media} />;
@@ -353,16 +354,4 @@ function AlbumCell({ message, onOpen }: { message: MessageDto; onOpen: () => voi
       ) : null}
     </button>
   );
-}
-
-/**
-Video duration on the poster tile, matching the short clock Telegram shows:
-`0:12`, `4:05`, `1:02:03`.
-*/
-function durationLabel(seconds: number): string {
-  const total = Math.max(0, Math.round(seconds));
-  const hours = Math.floor(total / 3600);
-  const minutes = Math.floor((total % 3600) / 60);
-  const remainder = String(total % 60).padStart(2, '0');
-  return hours > 0 ? `${hours}:${String(minutes).padStart(2, '0')}:${remainder}` : `${minutes}:${remainder}`;
 }

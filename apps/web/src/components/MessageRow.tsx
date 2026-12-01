@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { albumCaption, isVisualAlbum } from '../groups';
+import { isBareMediaMessage } from '../message-layout';
 import { isDownloadable } from '../media-download';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
@@ -249,7 +250,7 @@ export function MessageRow({
     !message.service &&
     !album &&
     message.poll === null &&
-    message.media === null &&
+    message.media == null &&
     message.webPage === null &&
     message.text.length === 0 &&
     (message.rich ?? null) === null &&
@@ -262,7 +263,7 @@ export function MessageRow({
     message.reactions.length > 0 ||
     (buttonMessage?.markup ?? null) !== null ||
     message.webPage !== null;
-  const bare = !album && message.media !== null && !unsupported && message.poll === null && !message.service && !hasCaption && !hasExtras;
+  const bare = isBareMediaMessage(message, { album, unsupported, hasCaption, hasExtras });
 
   const meta = <MessageMeta message={message} showStatus={showStatus} read={read} />;
 

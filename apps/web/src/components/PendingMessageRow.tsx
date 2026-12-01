@@ -5,6 +5,7 @@ import { formatBytes, formatTime } from '../format';
 import type { PendingMessage } from '../outbox';
 import { pendingAsMessage } from '../outbox';
 import type { MessageMediaDto } from '../types';
+import { AudioPlayer } from './AudioPlayer';
 import { Icon } from './Icon';
 import { MessageReplyQuote } from './ReplyQuote';
 import { MessageText } from './MessageText';
@@ -90,11 +91,12 @@ function PendingMedia({ entry, media, t }: { entry: PendingMessage; media: Messa
       </span>
     );
   }
-  const onError = (): void => setFailed(true);
   if (media.kind === 'voice') {
     // The local blob plays while it uploads, exactly as the settled message
-    // will: a voice note the reader cannot hear is not a voice note.
-    return <audio className="audio" src={source} controls preload="metadata" onError={onError} />;
+    // will: a voice note the reader cannot hear is not a voice note. There is
+    // no settled message to download from yet, so a failed player saves the
+    // blob itself.
+    return <AudioPlayer src={source} media={media} message={null} />;
   }
   if (media.kind === 'document' || media.kind === 'audio') {
     return (
@@ -105,6 +107,7 @@ function PendingMedia({ entry, media, t }: { entry: PendingMessage; media: Messa
       </span>
     );
   }
+  const onError = (): void => setFailed(true);
   if (media.kind === 'photo') {
     return <img className="photo" src={source} alt={media.fileName ?? t('a11y.photoAlt', 'Photo')} onError={onError} />;
   }

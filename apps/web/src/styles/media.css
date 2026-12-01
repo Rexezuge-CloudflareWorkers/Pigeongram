@@ -147,8 +147,85 @@
   outline-offset: 2px;
 }
 
-.message .audio {
-  width: min(320px, 100%);
+/* An audio or voice message's player. It owns a definite width and height:
+   the native control bar's percentage width is cyclic inside a shrink-to-fit
+   bubble, and some engines collapsed it to nothing, leaving the row with only
+   its timestamp. The hidden element still streams and decodes the bytes. */
+.message .audio-player {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 320px;
+  max-width: 100%;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.18);
+}
+
+.message .audio-toggle {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #08121c;
+  cursor: pointer;
+}
+
+.message .audio-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.message .audio-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.message .audio-label {
+  overflow: hidden;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.message .audio-progress {
+  display: block;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 18%);
+}
+
+.message .audio-progress-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+}
+
+.message .audio-time {
+  flex: none;
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.message .audio-player .audio {
+  display: none;
+}
+
+.message .audio-failed .doc-size {
+  margin-left: auto;
 }
 
 .message .sticker {

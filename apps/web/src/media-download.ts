@@ -39,7 +39,7 @@ message (not a file the engine can stream), and an `unsupported` payload has
 no bytes to ask Telegram for.
 */
 export function isDownloadable(message: MessageDto): boolean {
-  return message.media !== null && message.media.kind !== 'unsupported' && message.media.kind !== 'widget';
+  return message.media != null && message.media.kind !== 'unsupported' && message.media.kind !== 'widget';
 }
 
 /**

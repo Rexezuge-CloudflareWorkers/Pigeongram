@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { gzipSync } from 'node:zlib';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MessageAlbum, MessageMedia } from '../../apps/web/src/components/Media';
@@ -16,6 +16,7 @@ vi.mock('lottie-web/build/player/lottie_light', () => ({
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
   lottie.loadAnimation.mockClear();
 });
 
@@ -426,5 +427,64 @@ describe('thumbnail loading', () => {
     expect(container.querySelector(':scope .video-tile .media-thumb-skeleton')).not.toBeNull();
     fireEvent.load(container.querySelector(':scope .video-tile img')!);
     expect(container.querySelector(':scope .video-tile .media-thumb-skeleton')).toBeNull();
+  });
+});
+
+describe('audio and voice players', () => {
+  const voice: MessageMediaDto = { ...sticker, kind: 'voice', fileName: null, mime: 'audio/ogg', size: 2048, duration: 7 };
+
+  function renderVoice(): HTMLElement {
+    const { container } = render(<MessageMedia message={message(voice)} media={voice} onOpen={() => {}} />);
+    return container;
+  }
+
+  it('toggles playback through the custom control', () => {
+    const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue();
+    const pause = vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
+    const container = renderVoice();
+    const button = container.querySelector('.audio-toggle') as HTMLButtonElement;
+    const audio = container.querySelector('audio.audio') as HTMLAudioElement;
+
+    fireEvent.click(button);
+    expect(play).toHaveBeenCalledTimes(1);
+
+    // The element reports its own state; the icon follows it.
+    fireEvent.play(audio);
+    expect((container.querySelector(':scope .audio-toggle svg') as SVGElement).dataset.icon).toBe('pause');
+
+    fireEvent.click(button);
+    expect(pause).toHaveBeenCalledTimes(1);
+    fireEvent.pause(audio);
+    expect((container.querySelector(':scope .audio-toggle svg') as SVGElement).dataset.icon).toBe('play');
+
+    play.mockRestore();
+    pause.mockRestore();
+  });
+
+  it('follows metadata and playback position', () => {
+    const container = renderVoice();
+    const audio = container.querySelector('audio.audio') as HTMLAudioElement;
+
+    Object.defineProperty(audio, 'duration', { configurable: true, value: 12 });
+    fireEvent.loadedMetadata(audio);
+    expect(screen.getByText('0:12')).not.toBeNull();
+
+    Object.defineProperty(audio, 'currentTime', { configurable: true, writable: true, value: 5 });
+    fireEvent.timeUpdate(audio);
+    expect(screen.getByText('0:05')).not.toBeNull();
+
+    fireEvent.ended(audio);
+    expect(screen.getByText('0:12')).not.toBeNull();
+  });
+
+  it('keeps a labelled download row when playback is refused', async () => {
+    const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockRejectedValue(new Error('NotAllowed'));
+    const container = renderVoice();
+
+    fireEvent.click(container.querySelector('.audio-toggle')!);
+
+    await waitFor(() => expect(container.querySelector(':scope a.document')).not.toBeNull());
+    expect(container.querySelector(':scope a.document .doc-name')?.textContent).toBe('Voice Message');
+    play.mockRestore();
   });
 });

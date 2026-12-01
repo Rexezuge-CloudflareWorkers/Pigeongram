@@ -95,12 +95,21 @@ describe('MessageRow bare media rendering', () => {
     ['video', { kind: 'video', mime: 'video/mp4', fileName: 'clip.mp4', duration: 3 }],
     ['animation', { kind: 'animation', mime: 'video/mp4', fileName: 'loop.mp4', duration: 2 }],
     ['document', { kind: 'document', mime: 'application/pdf', fileName: 'notes.pdf', width: null, height: null }],
-    ['audio', { kind: 'audio', mime: 'audio/mpeg', fileName: 'song.mp3', width: null, height: null, duration: 120 }],
-    ['voice', { kind: 'voice', mime: 'audio/ogg', fileName: null, width: null, height: null, duration: 4 }],
     ['sticker', { kind: 'sticker', mime: 'image/webp', fileName: 'sticker.webp' }],
   ] as const)('renders a plain single %s message as bare', (_label, override) => {
     const { container } = renderRow([message({ media: media(override) })]);
     expect(container.querySelector('[data-message-id="10"]')?.classList.contains('bare')).toBe(true);
+  });
+
+  it('renders the unsupported card, not an empty row, when a message has no media', () => {
+    const { container } = renderRow([message({ media: null })]);
+    expect(container.querySelector('[data-unsupported-message]')).not.toBeNull();
+    expect(container.querySelector('[data-message-id="10"]')?.classList.contains('bare')).toBe(false);
+  });
+
+  it('treats an absent media field as missing instead of rendering only the meta', () => {
+    const { container } = renderRow([{ ...message(), media: undefined } as unknown as MessageDto]);
+    expect(container.querySelector('[data-unsupported-message]')).not.toBeNull();
   });
 
   it('keeps the bubble when a single media message has a caption', () => {
@@ -198,6 +207,38 @@ describe('MessageRow bare media rendering', () => {
     expect(onReply).toHaveBeenCalledTimes(1);
     fireEvent.contextMenu(row, { clientX: 10, clientY: 10 });
     expect(screen.getByRole('menu', { name: 'Message actions' })).not.toBeNull();
+  });
+});
+
+describe('MessageRow audio and voice players', () => {
+  it.each([
+    ['audio', { kind: 'audio', mime: 'audio/mpeg', fileName: 'song.mp3', duration: 125 }, '2:05'],
+    ['voice', { kind: 'voice', mime: 'audio/ogg', fileName: null, duration: 7 }, '0:07'],
+  ] as const)('renders a settled %s message as a player with its duration', (_label, override, clock) => {
+    const { container } = renderRow([message({ media: media(override) })]);
+    const row = container.querySelector('[data-message-id="10"]');
+    // The player is the message: it keeps the bubble instead of collapsing
+    // into a bare row that showed only the timestamp.
+    expect(row?.classList.contains('bare')).toBe(false);
+    expect(container.querySelector('[data-audio-player]')).not.toBeNull();
+    expect(container.querySelector('audio.audio')?.getAttribute('src')).toBe('/user/file?chatId=2&messageId=10');
+    expect(screen.getByText(clock)).not.toBeNull();
+  });
+
+  it('labels the toggle as a play control for assistive technology', () => {
+    const { container } = renderRow([message({ media: media({ kind: 'voice', mime: 'audio/ogg', duration: 7 }) })]);
+    const button = container.querySelector('.audio-toggle') as HTMLButtonElement;
+    expect(button.getAttribute('aria-label')).toBe('Play Voice Message');
+    expect(button.getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('falls back to a labelled download row when the audio cannot play', () => {
+    const { container } = renderRow([message({ media: media({ kind: 'voice', mime: 'audio/ogg', duration: 7 }) })]);
+    fireEvent.error(container.querySelector('audio.audio')!);
+    const link = container.querySelector('a.document') as HTMLAnchorElement;
+    expect(link.getAttribute('href')).toBe('/user/file?chatId=2&messageId=10&quality=max&download=1');
+    expect(link.querySelector('.doc-name')?.textContent).toBe('Voice Message');
+    expect(link.querySelector('.doc-size')?.textContent).toBe('0:07');
   });
 });
 

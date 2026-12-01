@@ -80,6 +80,17 @@ describe('fileResponse', () => {
     expect(response.headers.get('content-disposition')).toBe('inline');
   });
 
+  it('serves a voice note inline so the player can stream it', async () => {
+    const { driver } = stubDriver(download({ mime: 'audio/ogg' }));
+    const { request, url } = target('/user/file?chatId=1&messageId=2');
+
+    const response = await fileResponse(driver, request, url);
+
+    expect(response.headers.get('content-type')).toBe('audio/ogg');
+    expect(response.headers.get('content-disposition')).toBe('inline');
+    expect(response.headers.get('accept-ranges')).toBe('bytes');
+  });
+
   it('forwards a bounded range and its 206 metadata', async () => {
     const media = download({ status: 206, length: 100, contentRange: 'bytes 100-199/1000' });
     const { driver, streamMessageMedia } = stubDriver(media);

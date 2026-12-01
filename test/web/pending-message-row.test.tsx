@@ -196,12 +196,15 @@ describe('PendingMessageRow', () => {
 
     const player = container.querySelector('audio.audio') as HTMLAudioElement;
     expect(player.getAttribute('src')).toBe('blob:voice');
-    expect(player.hasAttribute('controls')).toBe(true);
+    expect(container.querySelector('[data-audio-player]')).not.toBeNull();
+    expect(container.querySelector('.audio-toggle')).not.toBeNull();
     // A voice note keeps its bubble: the player is the message.
     expect(container.querySelector('.message.pending')?.className).not.toContain('bare');
 
     fireEvent.error(player);
-    expect(container.querySelector('.pending-file')).not.toBeNull();
+    const link = container.querySelector('a.document') as HTMLAnchorElement;
+    expect(link.getAttribute('href')).toBe('blob:voice');
+    expect(link.getAttribute('download')).toBe('voice-message.ogg');
   });
 
   it('uses a fallback name and no size when the file has neither', () => {

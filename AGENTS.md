@@ -28,9 +28,9 @@ honours the `packageManager` pin). Every command below also works as `volta run 
 | `pnpm run typecheck`              | `pnpm -r typecheck` (all workspace packages + test) + `typecheck:scripts` + `typecheck:functions` + `typecheck:web-build` |
 | `pnpm run lint`                   | `eslint --fix --quiet .` under `--max-old-space-size=6144`                                                                |
 | `pnpm run format:check`           | `prettier --check .` (read-only; the CI formatting gate)                                                                  |
-| `pnpm run check:god-files`        | 300-line warn / 400-line hard gate (`--fail-on-hard`), tests and `scripts/` exempt                                        |
+| `pnpm run check:god-files`        | `rexezuge god-files`: 300-line warn / 400-line hard gate, tests and `scripts/` exempt, the allowlist ratcheted            |
 | `pnpm run check:dead-code`        | `knip`: unused files, dependencies and exports (`knip.json` records the entries and the copied-script exemption)          |
-| `pnpm run validate:locales`       | bundle parity, placeholders, and two-way code↔catalogue key coverage (`scripts/validate-locales.ts`)                      |
+| `pnpm run validate:locales`       | bundle parity, placeholders, and two-way code↔catalogue key coverage (`rexezuge locales validate`)                        |
 | `pnpm run test` / `test:coverage` | Vitest, both projects (worker under `node`, SPA under jsdom)                                                              |
 | `pnpm run checks:fast`            | typecheck + lint + format:check + god-files + dead-code + locales                                                         |
 | `pnpm run checks`                 | `checks:fast` + `test:coverage`                                                                                           |
@@ -47,14 +47,15 @@ cp .dev.vars.example .dev.vars
 Add `TELEGRAM_API_ID` and `TELEGRAM_API_HASH` to `.dev.vars`, then start the worker and SPA in separate terminals:
 
 ```bash
-pnpm exec tsx scripts/prepare-wrangler-config.ts
+pnpm exec rexezuge prepare-wrangler
 pnpm exec wrangler dev
 pnpm --filter @pigeongram/web dev
 ```
 
 The worker runs on port 8787 and the SPA on port 5173. The SPA proxies `/api` and `/user` to the local worker.
 Local development uses the example's `ACCESS_DEV_BYPASS` value with `ACCESS_DEV_EMAIL` as the identity it
-authenticates as; the bypass is honored only outside production and must never be configured on a deployment.
+authenticates as; the bypass is honored only while `ENVIRONMENT` is `development`, `dev`, `local` or `test` (the example
+sets `development`) and must never be configured on a deployment.
 `PAGES_ORIGIN` (`http://localhost:5173`) is what lets the Vite-proxied SPA pass the worker's origin check, because
 the forwarded request's own URL origin is the worker's port, not the browser's.
 
@@ -62,9 +63,10 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
 
 ### Layout
 
-- `apps/api/` — the API worker. `src/index.ts` is the entry; `src/workers/ApiWorker.ts` owns the Hono app, `src/endpoints/`
-  the route table and handlers (`/api/health` public, `/user/*` behind the Access gate, then the DO proxy), and
-  `src/middleware/` the correlation, origin and Access checks. `apps/api/wrangler.template.jsonc` declares the DO
+- `apps/api/` — the API worker. `src/index.ts` is the entry; `src/workers/ApiWorker.ts` builds the kit's `createApiApp` (see
+  _SDK conventions_), `src/endpoints/` holds the contract registrations (`contractRoutes.ts`), the raw routes (the Access
+  redirect, the uploads, the engine forwarder) and the forwarder itself, and `src/app/` the Access auth, the rate-limit
+  rules and the socket origin hook. `packages/contracts/` is `@pigeongram/contracts`, shared with the SPA. `apps/api/wrangler.template.jsonc` declares the DO
   binding (`SESSION_ENGINE`), the `v1` SQLite migration, `workers_dev: false` and `WAKE_INTERVAL_SECONDS`; the
   deployment-specific `TEAM_DOMAIN`/`POLICY_AUD` come from `WRANGLER_VARS_PATCH_JSON` and are declared in
   `packages/backend-runtime/src/env.d.ts`. The worker re-exports `SessionEngine` so wrangler discovers the class.
@@ -156,13 +158,10 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
 - `test/` — a **workspace package**, deliberately: an unhooked out-of-workspace `test/` cannot resolve workspace
   dependencies under pnpm's strict layout. If a bare import fails, add the dependency to `test/package.json` — never loosen
   the workspace.
-- `scripts/` — copies of `@rexezuge/tooling`'s entrypoints (`check-god-files.ts`, `prepare-wrangler-config.ts`) plus their
-  import closure (`lib/`, `wrangler-config/`). They are copies on purpose (the kit documents repository-local copies as the
-  intended use) and carry two local adaptations, both marked with an "Adapted from the kit" comment:
-  1. `wrangler-config/types.ts` — the template default is `apps/api/wrangler.template.jsonc`.
-  2. `prepare-wrangler-config.ts` — `provisionWranglerResources({})`, because this worker has no KV cache binding and must
-     not have the family default (`CACHE`) added to its config.
-     On a `@rexezuge/tooling` bump, diff and re-sync these files.
+- `scripts/` — this repository's own entrypoints: `generate-vapid-keys.ts`, `god-files.allowlist.json` (the kit's
+  `rexezuge god-files` reads it), and `lib/` (`cli-args.ts`, `entrypoint.ts`, `github-actions.ts`), which only the Android
+  scripts use. The wrangler materializer, the god-file check and the locale validator are the `rexezuge` CLI now
+  (`prepare-wrangler`, `god-files`, `locales validate`); the old vendored copies are gone.
 - `scripts/android/` — this repository's own, **not** a kit copy: one entrypoint per Android Build workflow step, with
   each step's rules exported for `test/android/`. Leave this directory out of the tooling re-sync; `docs/ANDROID.md`
   names the entrypoints.
@@ -348,8 +347,8 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
 - **The worker is not publicly routable.** `workers_dev: false` and no route: the only caller is the Pages Functions
   (`API_WORKER` service binding). The API surface is split by prefix: `/api/*` is public and carries only
   `GET /api/health`; everything account-scoped lives under `/user/*`, where every request verifies the Cloudflare
-  Access assertion (`Cf-Access-Jwt-Assertion`) in `apps/api/src/middleware/MiddlewareHandlers.ts`, via the kit's
-  `authenticateAccess` — RS256 signature against `${TEAM_DOMAIN}/cdn-cgi/access/certs`, issuer, `POLICY_AUD`, and
+  Access assertion (`Cf-Access-Jwt-Assertion`) in `apps/api/src/app/access.ts`, via the kit's
+  `accessAuth` — RS256 signature against `${TEAM_DOMAIN}/cdn-cgi/access/certs`, issuer, `POLICY_AUD`, and
   expiry — before forwarding to the DO. The Access
   application's policy is the allowlist; the worker deliberately does not check the email. `/api/health` is public and
   carries no account data. When `TEAM_DOMAIN`/`POLICY_AUD` are absent or malformed, `/user/*` answers
@@ -359,8 +358,8 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
   intro. `GET /user/login` redirects to a validated same-origin `next` path (default `/`), so Access's return trip
   lands back in the SPA instead of on the engine. The Access app must be a **self-hosted** app on the Pages hostname,
   not a Worker-destination app: the latter
-  rejects WebSocket upgrades. `ACCESS_DEV_BYPASS` skips verification only while `ENVIRONMENT !== "production"` and
-  belongs in `.dev.vars` only; `ACCESS_DEV_EMAIL` is the identity it authenticates as, so a bypass with no address
+  rejects WebSocket upgrades. `ACCESS_DEV_BYPASS` skips verification only while `ENVIRONMENT` is one of `development`, `dev`, `local`, `test` (an
+  allow-list; any other value, or none, answers `503 access_config`) and belongs in `.dev.vars` only; `ACCESS_DEV_EMAIL` is the identity it authenticates as, so a bypass with no address
   fails closed rather than opening the account plane. Do not add an `/api/*` catch-all that forwards to the DO: the public plane must never
   reach the account API.
 - **Storage is mtcute's storage over the DO's SQLite, but only mtcute's session state is durable.** `session/mtproto/sqlite.ts`
@@ -568,11 +567,10 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
   shape); everything else in `test/` runs under `node` as the backend half. `test/pwa/**` is the third kind: the
   service worker, the manifest and the icons are SPA code without a DOM, so their tests run under `node` too.
 - **The CI workflow's `name:` is `Continuous Integration`** — CD's `workflow_run` trigger matches by workflow _name_, not
-  filename. Job names (`Typecheck`, `Lint`, `Format`, `God Files`, `Dead Code`, `Locales`, `Unit Tests`, `Worker Bundle`,
-  `Build Web App`) are the required-check names; keep them stable. `Worker Bundle` always reports (so it is safe as a required check) but only
-  installs and runs `wrangler deploy --dry-run` when the change set touches `apps/api/`, `packages/`, the wrangler
-  config materializer (`scripts/prepare-wrangler-config.ts`, `scripts/lib/`, `scripts/wrangler-config/`), or the
-  workspace/dependency manifests (`package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `.npmrc`).
+  filename. CI is a caller of the SDK's `worker-ci.yml`; its job names are the reusable workflow's (Format, Lint,
+  Typecheck, Test, God Files, Locales, Build Web, Doctor) plus two `extra-gates` jobs: `pnpm run check:dead-code` and the
+  worker bundle (`rexezuge prepare-wrangler` then `wrangler deploy --dry-run`, which runs on every change now: the
+  reusable workflow has no path filter). Re-check the required-check names in branch protection after the first run.
 - **`pnpm run lint` uses `--fix`.** Run it locally and commit its fixes; CI's `--quiet` discards warnings, which is why the
   separate `format:check` job exists.
 - **The god-file allowlist holds exactly one contract module.** `scripts/god-files.allowlist.json` exempts
@@ -593,14 +591,14 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
 
 ## Workflows
 
-| Workflow                       | Trigger                                    | What it does                                                                                                                                                                                                                         |
-| ------------------------------ | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `continuous-integration.yml`   | PR, push to `main`, upstream-sync dispatch | One job per gate — Typecheck, Lint, Format, God Files, Dead Code, Unit Tests (+coverage artifact), Worker Bundle (dry-run, path-filtered), Build Web App — with Dependabot auto-merge and upstream-sync deployment dispatch as tails |
-| `continuous-deployment.yml`    | CI success on `main`, manual dispatch      | `deploy-worker` (materialize config → dry-run gate → deploy) and `deploy-pages` (build → ensure project → deploy) in parallel                                                                                                        |
-| `android-build.yml`            | manual dispatch                            | Per-deployment WebView shell: verifies the live origin, renders the Gradle project, builds the signed APK/AAB, uploads artifacts only                                                                                                |
-| `backup-main.yml`              | push to `main`, monthly                    | Mirrors the repo to Azure DevOps / GitLab — opt-in by secrets; skips green when unset                                                                                                                                                |
-| `scheduled-version-update.yml` | 1st and 15th                               | Stamps `.github/.version` with the current unix timestamp                                                                                                                                                                            |
-| `upstream-sync.yml`            | weekly, manual                             | Dormant here (`if: github.event.repository.fork`); a fork of this repo points it at this repo                                                                                                                                        |
+| Workflow                       | Trigger                                      | What it does                                                                                                                                                                                        |
+| ------------------------------ | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `continuous-integration.yml`   | PR, push to `main`, `upstream-sync` dispatch | Caller of the SDK `worker-ci.yml`: one job per gate, plus `extra-gates` for dead code and the worker bundle dry run, Dependabot auto-merge and the upstream-sync deployment dispatch as tails       |
+| `continuous-deployment.yml`    | CI success on `main`, manual dispatch        | `worker-secrets` (the Telegram and VAPID `wrangler secret put`s), then a caller of the SDK `worker-cd.yml` for the worker; `deploy-pages` stays repo-owned (the SPA build reads `VITE_*` variables) |
+| `android-build.yml`            | manual dispatch                              | Per-deployment WebView shell: verifies the live origin, renders the Gradle project, builds the signed APK/AAB, uploads artifacts only                                                               |
+| `backup-main.yml`              | push to `main`, monthly                      | Caller of the SDK `backup-main.yml`: mirrors the repo to Azure DevOps / GitLab, opt-in by secrets                                                                                                   |
+| `scheduled-version-update.yml` | 1st and 15th                                 | Caller of the SDK `version-update.yml`: stamps `.github/.version`                                                                                                                                   |
+| `upstream-sync.yml`            | weekly, manual                               | Caller of the SDK `upstream-sync.yml`; a fork of this repo points it at this repo                                                                                                                   |
 
 Secrets/variables and the branch-protection checklist live in `docs/DEPLOYMENT.md` (required settings) and are mirrored
 in the workflow files themselves.
@@ -626,6 +624,20 @@ the WebRTC peer connection) are all implemented. A call **between two instances 
 the payload inside the encrypted signalling envelope is this client's own format (Telegram's native clients speak
 tgcalls' message format, which is not publicly specified), and the byte order of the key fingerprint is ambiguous in
 Telegram's documentation. Both need a real account to settle.
+
+## SDK conventions
+
+This repo follows the family SDK: [design charter](https://github.com/Rexezuge-CloudflareWorkers/SDK/blob/main/docs/design-charter.md) and [conventions](https://github.com/Rexezuge-CloudflareWorkers/SDK/blob/main/docs/conventions.md). `.rexezuge.jsonc` is the manifest (features, layers, coverage floor); `pnpm exec rexezuge doctor` checks the repo against it. CI and the worker half of CD are thin callers of the SDK's reusable workflows; the Telegram/VAPID secret step, the Pages deploy (it needs `VITE_*` variables) and the Android build are repo-owned, which is why `doctor` reports `workflows.callers` for `android-build.yml` (an SDK gap, see below). `// TODO(sdk): …` marks a workaround for an SDK gap.
+
+The worker is the kit's `createApiApp` (`apps/api/src/workers/ApiWorker.ts`), and its choices are security decisions worth knowing before changing them:
+
+- **No guard is switched off or excluded anywhere.** Methods are `GET`/`HEAD`/`POST`; JSON bodies are capped at the engine's own 256 KiB; every `/user/*` mutation is origin-checked (the update-socket upgrade too, by `app/socketOrigin.ts`, because the kit's guard is mutations-only); JSON is required for a mutation.
+- **The one content-type rule** is `allowByPath` on `/user/upload` and `/user/upload-group`: exactly `application/octet-stream` (the SPA sets it explicitly; JSON is refused there) and a body ceiling of `UPLOAD_MAX_BYTES` on those two paths alone.
+- **Strict log redaction.** The kit logger runs in `mode: 'strict'`; `session/log.ts` and mtcute's platform lines go through the same strict redactor, so a log line holds primitives only (an `Error` is its class name). Call sites pass flat primitive fields. The one console write left is `session/log.ts` (one JSON line for Workers Logs), with a written `eslint-disable` and a `TODO(sdk)` for a JSON sink.
+- **CORP stays `same-origin`, CSP is the kit's strict default, there is no CORS and no `/docs`.** The worker returns no HTML.
+- **The bypass is an allow-list** (`development`, `dev`, `local`, `test`), never `!== 'production'`.
+- **Contracts.** The session and login plane, the push pair and `/api/health` are `@pigeongram/contracts` (`registerContract` on the worker, `createContractClient` in `apps/web/src/api/request.ts`); the rest are in `docs/agents/contracts-todo.md`.
+- **No application-level encryption exists to converge.** The Telegram session lives in the Durable Object's SQLite, protected by the platform; there is no `EncryptedDAO` use. Adding at-rest encryption would be a new feature, not an adoption.
 
 ## Keeping AGENTS.md current
 

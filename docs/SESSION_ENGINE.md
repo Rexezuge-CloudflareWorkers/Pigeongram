@@ -754,7 +754,7 @@ incompleteness.
 
 ```bash
 cp .dev.vars.example .dev.vars        # fill in api_id/api_hash
-pnpm exec tsx scripts/prepare-wrangler-config.ts
+pnpm exec rexezuge prepare-wrangler
 pnpm exec wrangler dev                # worker on :8787
 pnpm --filter @pigeongram/web dev   # SPA on :5173, /api and /user proxied
 ```
@@ -856,7 +856,7 @@ with Telegram's own clients.**
 ## Deploy and gate
 
 ```bash
-pnpm exec tsx scripts/prepare-wrangler-config.ts
+pnpm exec rexezuge prepare-wrangler
 pnpm exec wrangler deploy
 ```
 

@@ -34,18 +34,18 @@ function accessToken(
 A deployment with Access configured and the production environment, which is what
 the template pins. Individual tests override one variable.
 */
-function configured(extra: Partial<CloudflareEnv> = {}): Partial<CloudflareEnv> {
+function configured(extra: Record<string, unknown> = {}): Record<string, unknown> {
   return { ENVIRONMENT: 'production', TEAM_DOMAIN: teamDomain, POLICY_AUD: audience, ...extra };
 }
 
-async function call(path: string, env: Partial<CloudflareEnv> = {}, init?: RequestInit): Promise<Response> {
-  return worker.fetch(new Request(`${ORIGIN}${path}`, init), env as CloudflareEnv, context);
+async function call(path: string, env: Record<string, unknown> = {}, init?: RequestInit): Promise<Response> {
+  return worker.fetch(new Request(`${ORIGIN}${path}`, init), env as unknown as CloudflareEnv, context);
 }
 
 /**
 An authenticated, same-origin request: what the SPA sends.
 */
-async function signedIn(path: string, env: Partial<CloudflareEnv>, init: RequestInit = {}): Promise<Response> {
+async function signedIn(path: string, env: Record<string, unknown>, init: RequestInit = {}): Promise<Response> {
   const headers = new Headers(init.headers);
   headers.set('cf-access-jwt-assertion', await accessToken());
   if (init.method === 'POST' && !headers.has('origin')) headers.set('origin', ORIGIN);
@@ -477,7 +477,7 @@ function engineBinding(fetchImpl: (request: Request) => Promise<Response>): Dura
 /**
 An engine that records every request it is sent and answers `{ ok: true }`.
 */
-function recordingEngine(seen: Request[], answer: () => Response = () => Response.json({ ok: true })): Partial<CloudflareEnv> {
+function recordingEngine(seen: Request[], answer: () => Response = () => Response.json({ ok: true })): Record<string, unknown> {
   return {
     SESSION_ENGINE: engineBinding(async (request) => {
       seen.push(request);
@@ -661,7 +661,7 @@ describe('engine forwarding', () => {
 });
 
 describe('contract routes', () => {
-  async function post(path: string, body: unknown, env: Partial<CloudflareEnv>): Promise<Response> {
+  async function post(path: string, body: unknown, env: Record<string, unknown>): Promise<Response> {
     return signedIn(path, env, { method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json' } });
   }
 

@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { App } from '@pigeongram/web';
+import { App } from '../../apps/web/src/App';
 import type {
   ChatDto,
   DialogDto,

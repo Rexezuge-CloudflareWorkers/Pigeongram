@@ -451,7 +451,8 @@
     "cacheKindContacts": "Contacts",
     "cacheKindMedia": "Media",
     "cacheItems": "{{count}} Items Cached",
-    "cacheBrowserLimit": "Browser Limit: {{quota}}"
+    "cacheBrowserLimit": "Browser Limit: {{quota}}",
+    "cacheSizeMegabytes": "{{count}} MB"
   },
   "account": {
     "archivedChats": "Archived Chats",
@@ -572,7 +573,24 @@
     "chatListRead": "The Chat List Could Not Be Read",
     "chatHistoryRead": "The Chat History Could Not Be Read",
     "commentsRead": "The Comments Could Not Be Read",
-    "botPopupBlocked": "The Bot Asked To Open A Link; Allow Pop-Ups For This Site."
+    "botPopupBlocked": "The Bot Asked To Open A Link; Allow Pop-Ups For This Site.",
+    "callKeyWidth": "The Call Key Must Be 256 Bytes Wide",
+    "callNegativeValue": "Negative Value",
+    "callValueDoesNotFit": "Value Does Not Fit",
+    "callModulusNotPositive": "Modulus Must Be Positive",
+    "callPrimeWidth": "The Diffie-Hellman Prime Is Not 2048 Bits Wide",
+    "callPrimeNotPrime": "The Diffie-Hellman Prime Is Not Prime",
+    "callGeneratorOutOfRange": "The Diffie-Hellman Generator Is Out Of Range",
+    "callGeneratorSubgroup": "The Diffie-Hellman Generator Does Not Generate A Large Subgroup",
+    "callGeneratorNotResidue": "The Diffie-Hellman Generator Is Not A Quadratic Residue",
+    "callPeerValueOutOfRange": "The Peer's Diffie-Hellman Value Is Out Of Range",
+    "callPeerValueWrongSubgroup": "The Peer's Diffie-Hellman Value Is In The Wrong Subgroup",
+    "callCommitmentMismatch": "The Peer's Key Exchange Value Does Not Match Its Commitment",
+    "callFingerprintMismatch": "The Key Fingerprint Does Not Match",
+    "callPrimeNotIntact": "The Diffie-Hellman Prime Did Not Arrive Intact",
+    "callCalleeValueNotIntact": "The Callee's Key Exchange Value Did Not Arrive Intact",
+    "callMissingCallerValue": "The Call Did Not Carry The Caller's Key Exchange Value",
+    "callCallerValueNotIntact": "The Caller's Key Exchange Value Did Not Arrive Intact"
   },
   "format": {
     "now": "Now",
@@ -597,7 +615,17 @@
       "widget": "Widget"
     },
     "minutes": "{{count}}m",
-    "hours": "{{count}}h"
+    "hours": "{{count}}h",
+    "bytes": {
+      "byte": "B",
+      "kilobyte": "KB",
+      "megabyte": "MB",
+      "gigabyte": "GB",
+      "terabyte": "TB"
+    },
+    "compactThousand": "{{value}}K",
+    "compactMillion": "{{value}}M",
+    "compactBillion": "{{value}}B"
   },
   "widget": {
     "openLinkTitle": "Open This Link?",

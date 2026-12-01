@@ -451,7 +451,8 @@
     "cacheKindContacts": "Contacts",
     "cacheKindMedia": "Media",
     "cacheItems": "{{count}} Items Cached",
-    "cacheBrowserLimit": "Browser Limit: {{quota}}"
+    "cacheBrowserLimit": "Browser Limit: {{quota}}",
+    "cacheSizeMegabytes": "{{count}} MB"
   },
   "account": {
     "archivedChats": "Chat archiviate",
@@ -572,7 +573,24 @@
     "chatListRead": "Non è stato possibile leggere la lista delle chat",
     "chatHistoryRead": "Non è stato possibile leggere la cronologia della chat",
     "commentsRead": "Non è stato possibile leggere i commenti",
-    "botPopupBlocked": "Il bot ha chiesto di aprire un link; consenti i popup per questo sito."
+    "botPopupBlocked": "Il bot ha chiesto di aprire un link; consenti i popup per questo sito.",
+    "callKeyWidth": "La chiave della chiamata deve essere larga 256 byte",
+    "callNegativeValue": "Valore negativo",
+    "callValueDoesNotFit": "Il valore non si adatta",
+    "callModulusNotPositive": "Il modulo deve essere positivo",
+    "callPrimeWidth": "Il primo Diffie-Hellman non è largo 2048 bit",
+    "callPrimeNotPrime": "Il primo Diffie-Hellman non è un numero primo",
+    "callGeneratorOutOfRange": "Il generatore Diffie-Hellman è fuori intervallo",
+    "callGeneratorSubgroup": "Il generatore Diffie-Hellman non genera un sottogruppo grande",
+    "callGeneratorNotResidue": "Il generatore Diffie-Hellman non è un residuo quadratico",
+    "callPeerValueOutOfRange": "Il valore Diffie-Hellman dell'altro utente è fuori intervallo",
+    "callPeerValueWrongSubgroup": "Il valore Diffie-Hellman dell'altro utente è nel sottogruppo sbagliato",
+    "callCommitmentMismatch": "Il valore di scambio chiavi dell'altro utente non corrisponde al suo impegno",
+    "callFingerprintMismatch": "L'impronta della chiave non corrisponde",
+    "callPrimeNotIntact": "Il primo Diffie-Hellman non è arrivato integro",
+    "callCalleeValueNotIntact": "Il valore di scambio chiavi del chiamato non è arrivato integro",
+    "callMissingCallerValue": "La chiamata non conteneva il valore di scambio chiavi del chiamante",
+    "callCallerValueNotIntact": "Il valore di scambio chiavi del chiamante non è arrivato integro"
   },
   "format": {
     "now": "Adesso",
@@ -597,7 +615,17 @@
       "widget": "Widget"
     },
     "minutes": "{{count}} min",
-    "hours": "{{count}}h"
+    "hours": "{{count}}h",
+    "bytes": {
+      "byte": "B",
+      "kilobyte": "KB",
+      "megabyte": "MB",
+      "gigabyte": "GB",
+      "terabyte": "TB"
+    },
+    "compactThousand": "{{value}}K",
+    "compactMillion": "{{value}}M",
+    "compactBillion": "{{value}}B"
   },
   "widget": {
     "openLinkTitle": "Aprire questo link?",

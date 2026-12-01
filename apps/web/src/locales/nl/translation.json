@@ -451,7 +451,8 @@
     "cacheKindContacts": "Contacts",
     "cacheKindMedia": "Media",
     "cacheItems": "{{count}} Items Cached",
-    "cacheBrowserLimit": "Browser Limit: {{quota}}"
+    "cacheBrowserLimit": "Browser Limit: {{quota}}",
+    "cacheSizeMegabytes": "{{count}} MB"
   },
   "account": {
     "archivedChats": "Gearchiveerde chats",
@@ -572,7 +573,24 @@
     "chatListRead": "De chatlijst kon niet worden gelezen",
     "chatHistoryRead": "De chatgeschiedenis kon niet worden gelezen",
     "commentsRead": "De reacties konden niet worden gelezen",
-    "botPopupBlocked": "De bot wilde een link openen; sta pop-ups toe voor deze site."
+    "botPopupBlocked": "De bot wilde een link openen; sta pop-ups toe voor deze site.",
+    "callKeyWidth": "De callsleutel moet 256 bytes breed zijn",
+    "callNegativeValue": "Negatieve waarde",
+    "callValueDoesNotFit": "Waarde past niet",
+    "callModulusNotPositive": "De modulus moet positief zijn",
+    "callPrimeWidth": "Het Diffie-Hellman-primgetal is niet 2048 bits breed",
+    "callPrimeNotPrime": "Het Diffie-Hellman-primgetal is geen priemgetal",
+    "callGeneratorOutOfRange": "De Diffie-Hellman-generator valt buiten het bereik",
+    "callGeneratorSubgroup": "De Diffie-Hellman-generator vormt geen grote subgroep",
+    "callGeneratorNotResidue": "De Diffie-Hellman-generator is geen kwadraatrest",
+    "callPeerValueOutOfRange": "De Diffie-Hellman-waarde van de andere deelnemer valt buiten het bereik",
+    "callPeerValueWrongSubgroup": "De Diffie-Hellman-waarde van de andere deelnemer zit in de verkeerde subgroep",
+    "callCommitmentMismatch": "De sleuteluitwisselingswaarde van de andere deelnemer komt niet overeen met zijn toezegging",
+    "callFingerprintMismatch": "De vingerafdruk van de sleutel komt niet overeen",
+    "callPrimeNotIntact": "Het Diffie-Hellman-primgetal is niet intact aangekomen",
+    "callCalleeValueNotIntact": "De sleuteluitwisselingswaarde van de opgeroepene is niet intact aangekomen",
+    "callMissingCallerValue": "Het gesprek bevatte geen sleuteluitwisselingswaarde van de beller",
+    "callCallerValueNotIntact": "De sleuteluitwisselingswaarde van de beller is niet intact aangekomen"
   },
   "format": {
     "now": "Nu",
@@ -597,7 +615,17 @@
       "widget": "Widget"
     },
     "minutes": "{{count}} min",
-    "hours": "{{count}} uur"
+    "hours": "{{count}} uur",
+    "bytes": {
+      "byte": "B",
+      "kilobyte": "KB",
+      "megabyte": "MB",
+      "gigabyte": "GB",
+      "terabyte": "TB"
+    },
+    "compactThousand": "{{value}}K",
+    "compactMillion": "{{value}}M",
+    "compactBillion": "{{value}}B"
   },
   "widget": {
     "openLinkTitle": "Deze link openen?",

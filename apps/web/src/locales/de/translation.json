@@ -451,7 +451,8 @@
     "cacheKindContacts": "Contacts",
     "cacheKindMedia": "Media",
     "cacheItems": "{{count}} Items Cached",
-    "cacheBrowserLimit": "Browser Limit: {{quota}}"
+    "cacheBrowserLimit": "Browser Limit: {{quota}}",
+    "cacheSizeMegabytes": "{{count}} MB"
   },
   "account": {
     "archivedChats": "Archivierte Chats",
@@ -572,7 +573,24 @@
     "chatListRead": "Die Chatliste konnte nicht gelesen werden",
     "chatHistoryRead": "Der Chatverlauf konnte nicht gelesen werden",
     "commentsRead": "Die Kommentare konnten nicht gelesen werden",
-    "botPopupBlocked": "Der Bot wollte einen Link öffnen; erlaube Pop-ups für diese Website."
+    "botPopupBlocked": "Der Bot wollte einen Link öffnen; erlaube Pop-ups für diese Website.",
+    "callKeyWidth": "Der Anrufschlüssel muss 256 Bytes breit sein",
+    "callNegativeValue": "Negativer Wert",
+    "callValueDoesNotFit": "Wert passt nicht",
+    "callModulusNotPositive": "Der Modulus muss positiv sein",
+    "callPrimeWidth": "Die Diffie-Hellman-Primzahl ist nicht 2048 Bit breit",
+    "callPrimeNotPrime": "Die Diffie-Hellman-Primzahl ist keine Primzahl",
+    "callGeneratorOutOfRange": "Der Diffie-Hellman-Generator liegt außerhalb des gültigen Bereichs",
+    "callGeneratorSubgroup": "Der Diffie-Hellman-Generator erzeugt keine große Untergruppe",
+    "callGeneratorNotResidue": "Der Diffie-Hellman-Generator ist kein quadratischer Rest",
+    "callPeerValueOutOfRange": "Der Diffie-Hellman-Wert des Teilnehmers liegt außerhalb des Bereichs",
+    "callPeerValueWrongSubgroup": "Der Diffie-Hellman-Wert des Teilnehmers liegt in der falschen Untergruppe",
+    "callCommitmentMismatch": "Der Schlüsselaustauschwert des Teilnehmers stimmt nicht mit seiner Zusage überein",
+    "callFingerprintMismatch": "Der Schlüssel-Fingerabdruck stimmt nicht überein",
+    "callPrimeNotIntact": "Die Diffie-Hellman-Primzahl ist nicht vollständig übertragen worden",
+    "callCalleeValueNotIntact": "Der Schlüsselaustauschwert des Angerufenen ist nicht vollständig übertragen worden",
+    "callMissingCallerValue": "Der Anruf enthielt keinen Schlüsselaustauschwert des Anrufers",
+    "callCallerValueNotIntact": "Der Schlüsselaustauschwert des Anrufers ist nicht vollständig übertragen worden"
   },
   "format": {
     "now": "Jetzt",
@@ -597,7 +615,17 @@
       "widget": "Widget"
     },
     "minutes": "{{count}} Min.",
-    "hours": "{{count}} Std."
+    "hours": "{{count}} Std.",
+    "bytes": {
+      "byte": "B",
+      "kilobyte": "KB",
+      "megabyte": "MB",
+      "gigabyte": "GB",
+      "terabyte": "TB"
+    },
+    "compactThousand": "{{value}}K",
+    "compactMillion": "{{value}}M",
+    "compactBillion": "{{value}}B"
   },
   "widget": {
     "openLinkTitle": "Diesen Link öffnen?",

@@ -122,7 +122,7 @@ export function StorageSection({ onNotice }: StorageSectionProps) {
           >
             {CACHE_SIZE_OPTIONS.map((option) => (
               <option key={option} value={option}>
-                {option === 0 ? t('settings.cacheOff', 'Off') : `${option} MB`}
+                {option === 0 ? t('settings.cacheOff', 'Off') : t('settings.cacheSizeMegabytes', '{{count}} MB', { count: option })}
               </option>
             ))}
           </Select>

@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { t } from '../i18n';
 import { cachePut, PREFERENCES_KEY, OWNER_KEY } from './db';
 import { CACHE_SIZE_OPTIONS, DEFAULT_PREFERENCES, normalizePreferences, ttlMs as preferenceTtlMs } from './preferences';
 import type { CacheKind, CachePreferences, CacheSizeOption } from './preferences';
@@ -147,11 +148,12 @@ export function useCacheSize(): CacheSizeOption {
 
 /**
 Formats a cache size for the usage row. The raw values are dynamic, so they
-keep their own casing; the wrapper words are authored copy at the call site.
+keep their own casing; the units are catalogue copy so a language can spell
+them out.
 */
 export function formatCacheSize(bytes: number): string {
-  if (bytes < BYTES_PER_MB) return `${Math.max(0, Math.round(bytes / 1024))} KB`;
-  return `${(bytes / BYTES_PER_MB).toFixed(1)} MB`;
+  if (bytes < BYTES_PER_MB) return `${Math.max(0, Math.round(bytes / 1024))} ${t('format.bytes.kilobyte', 'KB')}`;
+  return `${(bytes / BYTES_PER_MB).toFixed(1)} ${t('format.bytes.megabyte', 'MB')}`;
 }
 
 export {

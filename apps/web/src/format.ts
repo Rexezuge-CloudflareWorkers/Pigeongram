@@ -184,18 +184,42 @@ function mediaLabel(kind: MessageMediaDto['kind']): string {
 
 /**
 Human-readable byte size, e.g. `824 KB`; empty for unknown sizes.
+
+The unit is catalogue copy rather than a literal: a translator may spell it out
+(`КБ`) or leave the SI symbol. Keys are spelled out per unit because the kit's
+call-site check reads literal translation keys.
 */
 export function formatBytes(bytes: number | null): string {
   if (bytes === null || !Number.isFinite(bytes) || bytes <= 0) return '';
-  if (bytes < 1024) return `${decimal(bytes, 0)} B`;
-  const units = ['KB', 'MB', 'GB', 'TB'];
+  if (bytes < 1024) return `${decimal(bytes, 0)} ${t('format.bytes.byte', 'B')}`;
   let value = bytes / 1024;
   let unit = 0;
-  while (value >= 1024 && unit < units.length - 1) {
+  while (value >= 1024 && unit < 3) {
     value /= 1024;
     unit += 1;
   }
-  return `${decimal(value, value < 10 ? 1 : 0, value < 10 ? 1 : 0)} ${units[unit]}`;
+  return `${decimal(value, value < 10 ? 1 : 0, value < 10 ? 1 : 0)} ${byteUnit(unit)}`;
+}
+
+/**
+The unit for an exponent of 1024. Literal keys per unit, for the same reason as
+`mediaLabel`.
+*/
+function byteUnit(unit: number): string {
+  switch (unit) {
+    case 0: {
+      return t('format.bytes.kilobyte', 'KB');
+    }
+    case 1: {
+      return t('format.bytes.megabyte', 'MB');
+    }
+    case 2: {
+      return t('format.bytes.gigabyte', 'GB');
+    }
+    default: {
+      return t('format.bytes.terabyte', 'TB');
+    }
+  }
 }
 
 /**
@@ -205,9 +229,9 @@ the chosen language (`1,2K` in German, `1.2K` in English).
 */
 export function formatCount(count: number): string {
   if (count < 1000) return decimal(count, 0);
-  if (count < 999_500) return `${compact(count / 1000)}K`;
-  if (count < 999_500_000) return `${compact(count / 1_000_000)}M`;
-  return `${compact(count / 1_000_000_000)}B`;
+  if (count < 999_500) return t('format.compactThousand', '{{value}}K', { value: compact(count / 1000) });
+  if (count < 999_500_000) return t('format.compactMillion', '{{value}}M', { value: compact(count / 1_000_000) });
+  return t('format.compactBillion', '{{value}}B', { value: compact(count / 1_000_000_000) });
 }
 
 /**

@@ -451,7 +451,8 @@
     "cacheKindContacts": "Contacts",
     "cacheKindMedia": "Media",
     "cacheItems": "{{count}} Items Cached",
-    "cacheBrowserLimit": "Browser Limit: {{quota}}"
+    "cacheBrowserLimit": "Browser Limit: {{quota}}",
+    "cacheSizeMegabytes": "{{count}} MB"
   },
   "account": {
     "archivedChats": "Zarchiwizowane czaty",
@@ -572,7 +573,24 @@
     "chatListRead": "Nie udało się odczytać listy czatów",
     "chatHistoryRead": "Nie udało się odczytać historii czatu",
     "commentsRead": "Nie udało się odczytać komentarzy",
-    "botPopupBlocked": "Bot poprosił o otwarcie linku; zezwól na wyskakujące okna dla tej witryny."
+    "botPopupBlocked": "Bot poprosił o otwarcie linku; zezwól na wyskakujące okna dla tej witryny.",
+    "callKeyWidth": "Klucz rozmowy musi mieć 256 bajtów szerokości",
+    "callNegativeValue": "Wartość ujemna",
+    "callValueDoesNotFit": "Wartość się nie mieści",
+    "callModulusNotPositive": "Moduł musi być dodatni",
+    "callPrimeWidth": "Liczba pierwsza Diffie-Hellmana nie ma 2048 bitów szerokości",
+    "callPrimeNotPrime": "Liczba pierwsza Diffie-Hellmana nie jest liczbą pierwszą",
+    "callGeneratorOutOfRange": "Generator Diffie-Hellmana jest poza zakresem",
+    "callGeneratorSubgroup": "Generator Diffie-Hellmana nie generuje dużej podgrupy",
+    "callGeneratorNotResidue": "Generator Diffie-Hellmana nie jest resztą kwadratową",
+    "callPeerValueOutOfRange": "Wartość Diffie-Hellmana drugiego uczestnika jest poza zakresem",
+    "callPeerValueWrongSubgroup": "Wartość Diffie-Hellmana drugiego uczestnika jest w niewłaściwej podgrupie",
+    "callCommitmentMismatch": "Wartość wymiany kluczy drugiego uczestnika nie zgadza się z jego zobowiązaniem",
+    "callFingerprintMismatch": "Odcisk klucza nie zgadza się",
+    "callPrimeNotIntact": "Liczba pierwsza Diffie-Hellmana nie dotarła w nienaruszonym stanie",
+    "callCalleeValueNotIntact": "Wartość wymiany kluczy osoby odbierającej nie dotarła w nienaruszonym stanie",
+    "callMissingCallerValue": "Rozmowa nie zawierała wartości wymiany kluczy dzwoniącego",
+    "callCallerValueNotIntact": "Wartość wymiany kluczy dzwoniącego nie dotarła w nienaruszonym stanie"
   },
   "format": {
     "now": "Teraz",
@@ -597,7 +615,17 @@
       "widget": "Widget"
     },
     "minutes": "{{count}} min",
-    "hours": "{{count}} godz."
+    "hours": "{{count}} godz.",
+    "bytes": {
+      "byte": "B",
+      "kilobyte": "KB",
+      "megabyte": "MB",
+      "gigabyte": "GB",
+      "terabyte": "TB"
+    },
+    "compactThousand": "{{value}}K",
+    "compactMillion": "{{value}}M",
+    "compactBillion": "{{value}}B"
   },
   "widget": {
     "openLinkTitle": "Otworzyć ten link?",

@@ -451,7 +451,8 @@
     "cacheKindContacts": "Contacts",
     "cacheKindMedia": "Media",
     "cacheItems": "{{count}} Items Cached",
-    "cacheBrowserLimit": "Browser Limit: {{quota}}"
+    "cacheBrowserLimit": "Browser Limit: {{quota}}",
+    "cacheSizeMegabytes": "{{count}} MB"
   },
   "account": {
     "archivedChats": "封存的聊天室",
@@ -572,7 +573,24 @@
     "chatListRead": "無法讀取聊天清單",
     "chatHistoryRead": "無法讀取聊天記錄",
     "commentsRead": "無法讀取留言",
-    "botPopupBlocked": "機器人要求開啟連結；請允許此網站的快顯視窗。"
+    "botPopupBlocked": "機器人要求開啟連結；請允許此網站的快顯視窗。",
+    "callKeyWidth": "通訊金鑰必須為 256 位元組寬",
+    "callNegativeValue": "負值",
+    "callValueDoesNotFit": "數值無法容納",
+    "callModulusNotPositive": "模數必須為正數",
+    "callPrimeWidth": "Diffie-Hellman 質數不是 2048 位元寬",
+    "callPrimeNotPrime": "Diffie-Hellman 數不是質數",
+    "callGeneratorOutOfRange": "Diffie-Hellman 產生器超出範圍",
+    "callGeneratorSubgroup": "Diffie-Hellman 產生器未產生足夠大的子群",
+    "callGeneratorNotResidue": "Diffie-Hellman 產生器不是二次剩餘",
+    "callPeerValueOutOfRange": "對方的 Diffie-Hellman 值超出範圍",
+    "callPeerValueWrongSubgroup": "對方的 Diffie-Hellman 值位於錯誤的子群",
+    "callCommitmentMismatch": "對方的金鑰交換值與其承諾不符",
+    "callFingerprintMismatch": "金鑰指紋不符",
+    "callPrimeNotIntact": "Diffie-Hellman 質數未完整送達",
+    "callCalleeValueNotIntact": "受話方的金鑰交換值未完整送達",
+    "callMissingCallerValue": "通話未包含發話方的金鑰交換值",
+    "callCallerValueNotIntact": "發話方的金鑰交換值未完整送達"
   },
   "format": {
     "now": "現在",
@@ -597,7 +615,17 @@
       "widget": "小工具"
     },
     "minutes": "{{count}}分鐘",
-    "hours": "{{count}}小時"
+    "hours": "{{count}}小時",
+    "bytes": {
+      "byte": "B",
+      "kilobyte": "KB",
+      "megabyte": "MB",
+      "gigabyte": "GB",
+      "terabyte": "TB"
+    },
+    "compactThousand": "{{value}}K",
+    "compactMillion": "{{value}}M",
+    "compactBillion": "{{value}}B"
   },
   "widget": {
     "openLinkTitle": "開啟此連結？",

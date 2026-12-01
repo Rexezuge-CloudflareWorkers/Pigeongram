@@ -451,7 +451,8 @@
     "cacheKindContacts": "Contacts",
     "cacheKindMedia": "Media",
     "cacheItems": "{{count}} Items Cached",
-    "cacheBrowserLimit": "Browser Limit: {{quota}}"
+    "cacheBrowserLimit": "Browser Limit: {{quota}}",
+    "cacheSizeMegabytes": "{{count}} MB"
   },
   "account": {
     "archivedChats": "보관된 채팅",
@@ -572,7 +573,24 @@
     "chatListRead": "채팅 목록을 읽을 수 없습니다",
     "chatHistoryRead": "채팅 기록을 읽을 수 없습니다",
     "commentsRead": "댓글을 읽을 수 없습니다",
-    "botPopupBlocked": "봇이 링크를 열도록 요청했습니다. 이 사이트에 팝업을 허용해 주세요."
+    "botPopupBlocked": "봇이 링크를 열도록 요청했습니다. 이 사이트에 팝업을 허용해 주세요.",
+    "callKeyWidth": "통화 키는 256바이트여야 합니다",
+    "callNegativeValue": "음수 값",
+    "callValueDoesNotFit": "값이 맞지 않습니다",
+    "callModulusNotPositive": "법은 양수여야 합니다",
+    "callPrimeWidth": "Diffie-Hellman 소수가 2048비트가 아닙니다",
+    "callPrimeNotPrime": "Diffie-Hellman 소수가 소수가 아닙니다",
+    "callGeneratorOutOfRange": "Diffie-Hellman 생성기가 범위를 벗어났습니다",
+    "callGeneratorSubgroup": "Diffie-Hellman 생성기가 큰 부분군을 만들지 않습니다",
+    "callGeneratorNotResidue": "Diffie-Hellman 생성기가 제곱 잔여가 아닙니다",
+    "callPeerValueOutOfRange": "상대방의 Diffie-Hellman 값이 범위를 벗어났습니다",
+    "callPeerValueWrongSubgroup": "상대방의 Diffie-Hellman 값이 잘못된 부분군에 있습니다",
+    "callCommitmentMismatch": "상대방의 키 교환 값이 약속과 일치하지 않습니다",
+    "callFingerprintMismatch": "키 지문이 일치하지 않습니다",
+    "callPrimeNotIntact": "Diffie-Hellman 소수가 온전히 전달되지 않았습니다",
+    "callCalleeValueNotIntact": "수신자의 키 교환 값이 온전히 전달되지 않았습니다",
+    "callMissingCallerValue": "통화에 발신자의 키 교환 값이 포함되지 않았습니다",
+    "callCallerValueNotIntact": "발신자의 키 교환 값이 온전히 전달되지 않았습니다"
   },
   "format": {
     "now": "지금",
@@ -597,7 +615,17 @@
       "widget": "위젯"
     },
     "minutes": "{{count}}분",
-    "hours": "{{count}}시간"
+    "hours": "{{count}}시간",
+    "bytes": {
+      "byte": "B",
+      "kilobyte": "KB",
+      "megabyte": "MB",
+      "gigabyte": "GB",
+      "terabyte": "TB"
+    },
+    "compactThousand": "{{value}}K",
+    "compactMillion": "{{value}}M",
+    "compactBillion": "{{value}}B"
   },
   "widget": {
     "openLinkTitle": "이 링크를 열까요?",

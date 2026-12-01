@@ -451,7 +451,8 @@
     "cacheKindContacts": "Contacts",
     "cacheKindMedia": "Media",
     "cacheItems": "{{count}} Items Cached",
-    "cacheBrowserLimit": "Browser Limit: {{quota}}"
+    "cacheBrowserLimit": "Browser Limit: {{quota}}",
+    "cacheSizeMegabytes": "{{count}} MB"
   },
   "account": {
     "archivedChats": "归档聊天",
@@ -572,7 +573,24 @@
     "chatListRead": "无法读取聊天列表",
     "chatHistoryRead": "无法读取聊天记录",
     "commentsRead": "无法读取评论",
-    "botPopupBlocked": "机器人请求打开链接；请允许此网站弹出窗口。"
+    "botPopupBlocked": "机器人请求打开链接；请允许此网站弹出窗口。",
+    "callKeyWidth": "通话密钥必须为 256 字节宽",
+    "callNegativeValue": "负值",
+    "callValueDoesNotFit": "数值无法容纳",
+    "callModulusNotPositive": "模数必须为正数",
+    "callPrimeWidth": "Diffie-Hellman 素数不是 2048 位宽",
+    "callPrimeNotPrime": "Diffie-Hellman 数不是素数",
+    "callGeneratorOutOfRange": "Diffie-Hellman 生成器超出范围",
+    "callGeneratorSubgroup": "Diffie-Hellman 生成器未生成足够大的子群",
+    "callGeneratorNotResidue": "Diffie-Hellman 生成器不是二次剩余",
+    "callPeerValueOutOfRange": "对方的 Diffie-Hellman 值超出范围",
+    "callPeerValueWrongSubgroup": "对方的 Diffie-Hellman 值位于错误的子群",
+    "callCommitmentMismatch": "对方的密钥交换值与其承诺不匹配",
+    "callFingerprintMismatch": "密钥指纹不匹配",
+    "callPrimeNotIntact": "Diffie-Hellman 素数未完整到达",
+    "callCalleeValueNotIntact": "被叫方的密钥交换值未完整到达",
+    "callMissingCallerValue": "通话未包含主叫方的密钥交换值",
+    "callCallerValueNotIntact": "主叫方的密钥交换值未完整到达"
   },
   "format": {
     "now": "刚刚",
@@ -597,7 +615,17 @@
       "widget": "小组件"
     },
     "minutes": "{{count}}分钟",
-    "hours": "{{count}}小时"
+    "hours": "{{count}}小时",
+    "bytes": {
+      "byte": "B",
+      "kilobyte": "KB",
+      "megabyte": "MB",
+      "gigabyte": "GB",
+      "terabyte": "TB"
+    },
+    "compactThousand": "{{value}}K",
+    "compactMillion": "{{value}}M",
+    "compactBillion": "{{value}}B"
   },
   "widget": {
     "openLinkTitle": "打开此链接？",

@@ -178,7 +178,12 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
   `apps/web/src/locales/en/translation.json`, and the namespace is the boundary the guard reads**:
   `test/web/copy-style.test.ts` holds every key outside `a11y.*` to Title Case and exempts `a11y.*`, which is where
   accessible-only strings go. A new visible string is a catalogue key with the English default passed as `t()`'s
-  second argument — never a literal in TSX — because `validate:locales` checks both directions of that link.
+  second argument — never a literal in TSX — because `validate:locales` checks both directions of that link, and
+  `test/web/hardcoded-copy.test.ts` walks the AST for a literal that never reached `t()` (the one thing the locale
+  validator cannot see). Units are copy too: sizes and compact counters render through `format.ts`'s catalogue-backed
+  `format.bytes.*`/`format.compact*` keys. A call's thrown diagnostic stays English in the crypto module and is
+  translated at the overlay boundary in `apps/web/src/calls/failure-copy.ts`; the same test fails on an unmapped
+  `throw new Error('…')` there. The single documented exception is the service worker's two generic push strings.
 - **The product was renamed to Pigeongram; `telegram-web-client` is the internal name.** Telegram's Terms of Service
   forbid a third-party product from using “Telegram” in its name, so every user-visible brand surface — the document
   title, the PWA `name`/`short_name`, the intro and offline eyebrow, and the Android app/launcher defaults — reads

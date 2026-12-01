@@ -9,6 +9,10 @@ The signed-in shell's first read. The cached chat list paints first, then
 the boot read replaces it, while a deep link resolves beside both so a
 shared URL never waits for the sidebar to become usable.
 
+The router boots as soon as the screen it has to apply can be decided, rather
+than after the boot read: a cached sidebar is clickable while the read is in
+flight, and a route the router refuses to apply is a click that does nothing.
+
 Kept out of the shell so the account plane stays under the god-file cap.
 */
 
@@ -48,6 +52,7 @@ export function useShellBoot({
     if (booted.current) return;
     booted.current = true;
     void (async () => {
+      const ownerId = initialMe?.id ?? null;
       if (initialMe) {
         setMe(initialMe);
         // The media cache in the worker is scoped to this identity. A second
@@ -55,11 +60,15 @@ export function useShellBoot({
         setCacheOwner(String(initialMe.id));
       }
       const target = currentRoute();
+      const deepLink = target.view === 'chat' || target.view === 'comments';
+
+      // The cached list paints before the network read, and before a deep link
+      // is resolved: it is the snapshot's dialogs that let the route find its
+      // chat without a bridge call. A snapshot from another account is never
+      // applied, and the boot read below replaces it either way.
+      if (ownerId !== null) await hydrateDialogs(ownerId);
+
       const bootstrap = (async (): Promise<void> => {
-        // The cached list paints before the network read. It is applied only
-        // when it belongs to the account the Access probe just named, and the
-        // boot below replaces it with the server's truth either way.
-        if (initialMe?.id !== undefined && initialMe.id !== null) await hydrateDialogs(initialMe.id);
         try {
           // The account and the chat list come back in one request. This read
           // starts beside initial deep-link resolution so the thread does not
@@ -76,30 +85,38 @@ export function useShellBoot({
         }
       })();
       const initial = prepareInitialRoute(target);
-      await Promise.race([bootstrap, initial]);
-      const deepLink = target.view === 'chat' || target.view === 'comments';
-      if (deepLink && canOpen(target)) {
-        // The target was resolved or found before the sidebar finished. Apply
-        // it now; the bootstrap continues in parallel and fills the sidebar.
+
+      if (!deepLink) {
+        // The list, the archive and settings name no chat, so the cached
+        // sidebar is already everything their route needs. Booting here is what
+        // makes a row clickable before the boot read lands.
         bootRouter();
-        void (async () => {
-          await bootstrap;
-          if (canOpen(target)) return;
-          await loadArchive();
-          const resolved = findDialog(target.chatId);
-          if (resolved) {
-            onArchiveContext(resolved.archived);
-          } else {
-            replaceTo({ view: 'list' });
-          }
-        })();
+        await Promise.all([bootstrap, initial]);
         return;
       }
-      // A shared link may name a chat in the archive, which the chat list does
-      // not carry: finish both initial reads before the archive fallback.
-      await Promise.all([bootstrap, initial]);
-      if (deepLink && !canOpen(target)) await loadArchive();
+
+      // A deep link must name a chat first: from the cached list when it holds
+      // it, otherwise by asking the bridge, otherwise from the archive (a chat
+      // shared out of a folder the list does not carry).
+      await initial;
+      if (!canOpen(target)) {
+        await bootstrap;
+        if (!canOpen(target)) await loadArchive();
+      }
       bootRouter();
+      void (async () => {
+        // The route may have been resolvable from a transient chat the boot read
+        // replaced; a chat that landed in neither list goes back to the list.
+        await bootstrap;
+        if (canOpen(target)) return;
+        await loadArchive();
+        const resolved = findDialog(target.chatId);
+        if (resolved) {
+          onArchiveContext(resolved.archived);
+        } else {
+          replaceTo({ view: 'list' });
+        }
+      })();
     })();
   }, [
     initialMe,

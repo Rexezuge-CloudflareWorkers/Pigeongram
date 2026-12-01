@@ -58,5 +58,5 @@ export function checkSocketOrigin(request: Request, env: OriginEnv = {}): Servic
   if (isWebSocketUpgrade(request)) return checkBridgeOrigin(request, env);
   const headers = new Headers(request.headers);
   headers.set('upgrade', 'websocket');
-  return checkBridgeOrigin(new Request(request.url, { method: 'GET', headers }), env);
+  return checkBridgeOrigin(new Request(request.url, { headers }), env);
 }

@@ -8,7 +8,10 @@
     "test": {
       "entry": ["**/*.test.ts", "**/*.test.tsx"],
       "ignoreDependencies": ["lottie-web"]
+    },
+    ".": {
+      "ignoreDependencies": ["@rexezuge/testing"]
     }
   },
-  "ignore": ["scripts/lib/**", "scripts/wrangler-config/**"]
+  "ignore": ["scripts/lib/**"]
 }

@@ -21,6 +21,7 @@ class FakeXhr {
   };
   readonly open = vi.fn();
   readonly send = vi.fn();
+  readonly setRequestHeader = vi.fn();
   status = 200;
   responseType = '';
   response: unknown = null;
@@ -95,6 +96,8 @@ describe('uploadFile', () => {
     expect(query.get('duration')).toBe('4');
     expect(query.get('randomId')).toBe('123');
     expect(xhr.upload).toBeDefined();
+    // The worker's content-type guard admits exactly this type on the upload routes, whatever the Blob's own type is.
+    expect(xhr.setRequestHeader).toHaveBeenCalledWith('Content-Type', 'application/octet-stream');
   });
 
   it('omits the optional coordinates that were not given', () => {

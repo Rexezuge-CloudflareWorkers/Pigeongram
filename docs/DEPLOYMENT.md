@@ -54,9 +54,15 @@ The Access variables are public configuration, not secrets:
 `TEAM_DOMAIN` is found in **Zero Trust → Settings**. `POLICY_AUD` is the Access application's **Application Audience
 (AUD) Tag** under **Zero Trust → Access controls → Applications → the Pages application → Additional settings**.
 
-The worker's CSRF check trusts the forwarded request's own origin, so a normal Pages-to-Worker service-binding call needs
-no extra variable. `PAGES_ORIGIN` (and the comma-separated `ALLOWED_ORIGINS`) exist for a proxy that rewrites the request
-URL, such as a preview deployment on a second hostname.
+The worker's CSRF check (the kit's origin guard) trusts the forwarded request's own origin, so a normal Pages-to-Worker
+service-binding call needs no extra variable. `PAGES_ORIGIN` (and the comma-separated `ALLOWED_ORIGINS`) exist for a proxy
+that rewrites the request URL, such as a preview deployment on a second hostname. The `Host` header is **not** trusted, and
+a mutation that the browser declares cross-site (`Sec-Fetch-Site`) or that carries neither `Origin` nor `Referer` is refused.
+A non-browser caller of `/user/*` (a script) must send `Origin`, `Content-Type: application/json` and, for a body-less
+`POST`, `Content-Length: 0`.
+
+`ENVIRONMENT` must stay `production` (the template pins it). `ACCESS_DEV_BYPASS` is honoured only for `development`, `dev`,
+`local` and `test`; with any other value, or none, `/user/*` answers `503 access_config`.
 
 `/user/*` carries two independent per-minute budgets, keyed per client. `RATE_LIMIT_PER_MINUTE` (default 120) covers the
 account plane — RPC, login, state, uploads and the socket upgrade. `MEDIA_RATE_LIMIT_PER_MINUTE` (default 600) covers
@@ -95,14 +101,20 @@ Account routes live under `/user/*`; only `/api/health` is public.
 
 ## CI and deployment workflows
 
-- **Continuous Integration** runs typecheck, lint, formatting, repository checks, tests, and build checks.
-- **Continuous Deployment** deploys the Worker and Pages after CI succeeds on `main`.
+- **Continuous Integration** is a caller of the SDK's `worker-ci.yml`: typecheck, lint, formatting, god files, locales, tests
+  with coverage, the SPA build and `rexezuge doctor`, plus two extra gates (dead code, and the worker bundle dry run).
+- **Continuous Deployment** sets the Telegram and VAPID secrets, then calls the SDK's `worker-cd.yml` for the Worker and
+  Pages. The SPA build reads the `VITE_APP_NAME`, `VITE_APP_SHORT_NAME` and `VITE_VAPID_PUBLIC_KEY` repository variables,
+  which the caller passes through worker-cd's `web-build-env` input (non-secret `VITE_` keys only). The Pages project is
+  `CLOUDFLARE_PAGES_PROJECT_NAME`, else `telegram-web-client-web`. The upstream-sync dispatch type is now
+  `upstream-sync` (it was `Upstream Sync Integration` / `Upstream Sync Deployment`).
 - **Android Build** is manual and creates a deployment-specific in-app WebView shell.
 - **Backup Main Branch** is optional and mirrors the repository when its destination secrets are configured.
 
-After the first successful CI run, configure branch protection on `main` with the required checks:
-**Typecheck**, **Lint**, **Format**, **God Files**, **Dead Code**, **Locales**, **Unit Tests**, **Worker Bundle**, and
-**Build Web App**. Enable
+After the first successful CI run, configure branch protection on `main` with the required checks. The job names are the
+reusable workflow's, so copy them from the first run's checks list (the SDK's Format, Lint, Typecheck, Test, God Files,
+Locales and Build Web, the Doctor job, and the two Extra Gate jobs); the old **Unit Tests**, **Worker Bundle**,
+**Dead Code** and **Build Web App** names no longer exist. Enable
 **Allow auto-merge** if Dependabot auto-merge is wanted.
 
 ## Android app (optional)

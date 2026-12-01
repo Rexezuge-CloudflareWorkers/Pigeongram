@@ -178,9 +178,10 @@ describe('windowedStream', () => {
       const stream = windowedStream(slow, LOCATION, { offset: 0, drop: 0, length: 1, bufferBytes: 1 });
 
       await expect(collect(stream)).resolves.toEqual(bytes(1));
-      const line = warn.mock.calls.find((call) => String(call[0]).includes('"event":"media.part_slow"'));
+      const line = warn.mock.calls.find((call) => String(call[0]).includes('"message":"media.part_slow"'));
       expect(line).toBeDefined();
-      expect(JSON.parse(String(line?.[0]))).toMatchObject({ level: 'warn', event: 'media.part_slow', offset: 0 });
+      expect(JSON.parse(String(line?.[0]))).toMatchObject({ level: 'warn', message: 'media.part_slow' });
+      expect((JSON.parse(String(line?.[0])) as { fields: { args: string[] } }).fields.args).toContain('offset=0');
     } finally {
       warn.mockRestore();
     }

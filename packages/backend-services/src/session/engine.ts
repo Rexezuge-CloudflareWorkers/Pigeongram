@@ -9,7 +9,7 @@ import { errorResponse, readJsonBody } from './http';
 import type { LoginApi } from './login-api';
 import type { LoginFlow } from './login-flow';
 import type { SessionLifecycle } from './lifecycle';
-import { isOriginAllowed, originRejection } from './origin';
+import { checkBridgeOrigin } from './origin';
 import { prepareExclusively } from './platform';
 import { log } from './log';
 import { avatarResponse, fileResponse, stickerResponse, uploadGroupResponse, uploadResponse } from './media-routes';
@@ -182,9 +182,9 @@ export class SessionEngine {
   async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
     const correlationId = request.headers.get(CORRELATION_ID_HEADER) ?? crypto.randomUUID();
-    const isWebSocketUpgrade = request.method === 'GET' && url.pathname === '/user/updates';
-    if ((request.method === 'POST' || isWebSocketUpgrade) && !isOriginAllowed(request, this.env)) {
-      const response = originRejection();
+    const rejection = checkBridgeOrigin(request, this.env);
+    if (rejection !== null) {
+      const response = errorResponse(rejection, correlationId);
       response.headers.set(CORRELATION_ID_HEADER, correlationId);
       return response;
     }

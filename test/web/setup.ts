@@ -33,5 +33,6 @@ if (globalThis.localStorage === undefined) {
 document.documentElement.lang = 'en';
 export {};
 
-await import('../../apps/web/src/i18n');
-await (await import('i18next')).default.changeLanguage('en');
+const { spaI18n } = await import('../../apps/web/src/i18n');
+await spaI18n.ready;
+await spaI18n.i18n.changeLanguage('en');

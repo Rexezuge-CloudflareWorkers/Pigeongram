@@ -12,8 +12,11 @@
   "dependencies": {
     "@pigeongram/backend-runtime": "workspace:*",
     "@pigeongram/backend-services": "workspace:*",
+    "@pigeongram/contracts": "workspace:*",
     "@rexezuge/http": "catalog:",
-    "hono": "^4.13.22"
+    "chanfana": "3.4.0",
+    "hono": "^4.13.22",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/node": "^26.6.7",

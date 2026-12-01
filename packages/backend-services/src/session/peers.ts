@@ -164,7 +164,7 @@ export async function withPeerRetry<T>(client: TelegramClient, peerIds: readonly
         : healed.includes('dialogs')
           ? 'dialogs'
           : 'none';
-    log.warn('peer.refreshed', { peerIds, error: rpcErrorText(error), via });
+    log.warn('peer.refreshed', { peerIds: peerIds.join(','), error: rpcErrorText(error), via });
     return run();
   }
 }

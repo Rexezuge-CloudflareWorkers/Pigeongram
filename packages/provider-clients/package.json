@@ -17,7 +17,8 @@
     "@mtcute/core": "0.32.8",
     "@mtcute/wasm": "0.32.8",
     "@rexezuge/errors": "catalog:",
-    "@rexezuge/runtime": "catalog:"
+    "@rexezuge/runtime": "catalog:",
+    "@rexezuge/shared": "catalog:"
   },
   "devDependencies": {
     "typescript": "6.0.3"

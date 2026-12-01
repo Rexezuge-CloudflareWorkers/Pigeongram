@@ -1,52 +1,56 @@
 import { ENGINE_OBJECT_NAME } from '@pigeongram/backend-services';
 import { EngineError } from '@pigeongram/backend-services/session/errors';
-import { errorResponse } from '@pigeongram/backend-services/session/http';
-import { log } from '@pigeongram/backend-services/session/log';
 import { CORRELATION_ID_HEADER } from '@pigeongram/backend-runtime/constants';
 import type { ApiContext } from '../types';
 
 /**
 Forward a `/user/*` request to the session engine.
 
-The Durable Object hands out one event at a time, so this handler does as
-little as possible: it copies the request, stamps the correlation id the
-engine logs with, and returns the engine's response. The id is re-applied
-because a Durable Object subrequest response has immutable headers.
-*/
-export async function engineHandler(c: ApiContext): Promise<Response> {
-  return forwardToEngine(c);
-}
+The Durable Object hands out one event at a time, so this does as little as
+possible: it copies the request, stamps the request id the engine logs with, and
+returns the engine's response. The id is the kit's, minted at the edge (never read
+from the caller), and it reaches the Durable Object as `x-correlation-id`. The
+response is rebuilt because a Durable Object subrequest response has immutable
+headers, and the kit's security headers are applied to it afterwards.
 
-/**
-The shared forwarding path.
-
-The upload routes validate at the edge and then land here, which is why it is
-exported rather than inlined in {@link engineHandler}: the pre-flight and the
-proxy must remain one implementation.
+A contract route has already read and validated its body, so it passes that body
+back in and the request is rebuilt from it; every other route forwards the
+caller's request untouched (which is what keeps a socket upgrade intact).
 */
-export async function forwardToEngine(c: ApiContext): Promise<Response> {
-  const correlationId = c.get('correlationId');
+export async function forwardToEngine(c: ApiContext, options: { body?: unknown } = {}): Promise<Response> {
+  const requestId = c.get('requestId');
   try {
     const id = c.env.SESSION_ENGINE.idFromName(ENGINE_OBJECT_NAME);
     const stub = c.env.SESSION_ENGINE.get(id);
-    const request = new Request(c.req.raw);
-    request.headers.set(CORRELATION_ID_HEADER, correlationId);
+    const request = options.body === undefined ? new Request(c.req.raw) : rebuildJsonRequest(c.req.raw, options.body);
+    request.headers.set(CORRELATION_ID_HEADER, requestId);
     const response = await stub.fetch(request);
     await discardRequestBody(c.req.raw);
-    return withCorrelationId(response, correlationId);
+    return mutableResponse(response);
   } catch (error) {
-    log.error('worker.engine_unreachable', { error, correlationId });
-    return errorResponse(new EngineError('Session Engine Unreachable', 503, 'unavailable'), correlationId);
+    c.get('logger').error('worker.engine_unreachable', error instanceof Error ? error.name : typeof error);
+    throw new EngineError('Session Engine Unreachable', 503, 'unavailable');
   }
 }
 
-function withCorrelationId(response: Response, correlationId: string): Response {
-  const headers = new Headers(response.headers);
-  headers.set(CORRELATION_ID_HEADER, correlationId);
+/**
+The caller's request with its body replaced by the validated one.
+
+`content-length` is dropped so the runtime recomputes it for the re-serialized
+body, and the type is set to JSON, which is what the engine's reader expects.
+*/
+function rebuildJsonRequest(original: Request, body: unknown): Request {
+  const headers = new Headers(original.headers);
+  headers.delete('content-length');
+  headers.set('content-type', 'application/json');
+  return new Request(original.url, { method: original.method, headers, body: JSON.stringify(body) });
+}
+
+function mutableResponse(response: Response): Response {
   const init: ResponseInit & { webSocket?: WebSocket | null } = {
     status: response.status,
     statusText: response.statusText,
-    headers,
+    headers: new Headers(response.headers),
   };
   // A `101` carries the accepted socket; rebuilding the response without it
   // would answer the upgrade with an empty handshake.
@@ -67,4 +71,11 @@ async function discardRequestBody(request: Request): Promise<void> {
   } catch {
     // The body was consumed, aborted or never existed; nothing left to drain.
   }
+}
+
+/**
+The catch-all handler: forward the caller's request untouched.
+*/
+export async function engineHandler(c: ApiContext): Promise<Response> {
+  return forwardToEngine(c);
 }

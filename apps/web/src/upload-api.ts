@@ -110,6 +110,9 @@ function sendUpload<T>(path: string, body: Blob, onProgress?: (fraction: number)
     const xhr = new XMLHttpRequest();
     xhr.open('POST', path);
     xhr.responseType = 'json';
+    // The body is the file's own bytes; its real type travels in the query (`mime`). The worker's content-type
+    // guard admits exactly this type on the two upload routes, not whatever type the browser read off the Blob.
+    xhr.setRequestHeader('Content-Type', 'application/octet-stream');
     xhr.upload.addEventListener('progress', (event) => {
       if (onProgress && event.lengthComputable && event.total > 0) {
         onProgress(Math.min(1, event.loaded / event.total));

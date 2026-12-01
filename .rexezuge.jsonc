@@ -1,0 +1,43 @@
+{
+  "$schema": "./node_modules/@rexezuge/tooling/schema/manifest.schema.json",
+  "name": "telegram-web-client",
+  "scope": "@pigeongram",
+  "features": {
+    // The SPA is a Pages project only (the worker is API-only). worker-cd builds and deploys it, with the VITE_* repository
+    // variables passed through its `web-build-env` input (continuous-deployment.yml).
+    "web": { "pages": true, "spaShell": false },
+    // No D1 (the engine's storage is the Durable Object's SQLite) and no KV cache binding.
+    "durableObjects": ["SessionEngine"],
+  },
+  "layers": [
+    { "name": "shared", "dir": "packages/shared", "mayImport": [] },
+    // The `/user` endpoints the SPA and the worker share: zod schemas and @rexezuge/contracts only.
+    { "name": "contracts", "dir": "packages/contracts", "mayImport": [] },
+    { "name": "backend-runtime", "dir": "packages/backend-runtime", "mayImport": ["shared"] },
+    { "name": "provider-clients", "dir": "packages/provider-clients", "mayImport": ["shared", "backend-runtime"] },
+    {
+      "name": "backend-services",
+      "dir": "packages/backend-services",
+      "mayImport": ["shared", "backend-runtime", "provider-clients"],
+    },
+    {
+      "name": "api",
+      "dir": "apps/api",
+      "mayImport": ["shared", "backend-runtime", "backend-services", "contracts"],
+      "http": true,
+    },
+    { "name": "web", "dir": "apps/web", "mayImport": ["shared", "contracts"], "browser": true },
+  ],
+  "workflows": {
+    "repoOwned": [
+      {
+        "file": "android-build.yml",
+        "reason": "Manual-dispatch build of one deployment's own signed WebView APK; the package id, origin and signing key are per-deployment, so no shared pipeline can own it.",
+      },
+    ],
+  },
+  "quality": {
+    // The repo's current floor (vitest.config.mts), never lowered.
+    "coverage": { "lines": 95, "branches": 87, "functions": 92, "statements": 92 },
+  },
+}

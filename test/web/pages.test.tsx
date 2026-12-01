@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { App } from '@pigeongram/web';
+import { App } from '../../apps/web/src/App';
 import type {
   ChatDto,
   DialogDto,
@@ -157,6 +157,8 @@ class FakeXhr {
   open(_method: string, url: string): void {
     this.url = url;
   }
+
+  setRequestHeader(): void {}
 
   addEventListener(type: string, listener: (event: unknown) => void): void {
     this.listeners.set(type, [...(this.listeners.get(type) ?? []), listener]);

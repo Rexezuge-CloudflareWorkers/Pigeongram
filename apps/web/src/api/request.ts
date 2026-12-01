@@ -1,4 +1,6 @@
+import { pushContract, sessionContract } from '@pigeongram/contracts';
 import { createApiClient, HttpStatusError } from '@rexezuge/web/api';
+import { createContractClient } from '@rexezuge/web/contractClient';
 import type { ApiRequestInit } from '@rexezuge/web/api';
 import { statusForCode } from '../types';
 import type { RpcBatchCall, RpcBatchOutcome, RpcMethod } from '../types';
@@ -17,6 +19,13 @@ browser's global reachable, so tests can still replace it with
 */
 
 const client = createApiClient((input, init) => fetch(input, init), { baseUrl: '' });
+
+/**
+The typed calls for the endpoints that are `@pigeongram/contracts`: the session
+and login plane and the push pair. They share the client above, so the errors,
+the credentials and the envelope decoding are the same.
+*/
+export const contractApi = createContractClient({ ...sessionContract, ...pushContract }, { apiClient: client });
 
 /**
 Sends one request and parses its JSON body.

@@ -1,58 +1,39 @@
-# Continuous Deployment — deploy the worker and the Pages project after CI
-# passes on main. Based on `@rexezuge/tooling`'s
-# `github/workflows/continuous-deployment.yml` and the sibling repos' copies; the
-# removed steps are the ones this repo has no machinery for:
-#   * Initialize Cloudflare Secrets — no Secrets Store bindings; the runtime
-#     secrets (`TELEGRAM_API_ID`, `TELEGRAM_API_HASH`) are provisioned below,
-#     using repository secrets when configured and Telegram's default test
-#     credentials otherwise. The Access verifier vars (`TEAM_DOMAIN`, `POLICY_AUD`) come from
-#     `WRANGLER_VARS_PATCH_JSON`; without them the worker's `/user/*` answers
-#     503 `access_config`. `/api/health` is public and unaffected.
-#   * Apply Database Migration — no D1; the DO's SQLite is migrated by the
-#     `durable_objects` migrations in apps/api/wrangler.template.jsonc.
-#   * Build Web App (in deploy-worker) — this worker is API-only and serves no
-#     embedded shell.
-#   * Prepare for Deploy (the OpenNext/`next.config` shuffling) — no Next.js
-#     front end to hide from wrangler.
-#
-# The two jobs run in parallel by design. `cancel-in-progress: false` is
-# deliberate: a deploy in flight must not be cancelled mid-run.
-
+# Continuous Deployment: a caller of Rexezuge-CloudflareWorkers/SDK/.github/workflows/worker-cd.yml (tag v1) plus the one
+# job the reusable pipeline cannot express (see docs/workflows.md in the SDK):
+#   * `worker-secrets` runs first and `wrangler secret put`s the runtime secrets that are not Secrets Store entries:
+#     TELEGRAM_API_ID / TELEGRAM_API_HASH (repository secrets; Telegram's public test credentials when unset) and the
+#     optional VAPID_PRIVATE_KEY. A reusable workflow cannot enumerate arbitrary secrets safely.
+# worker-cd builds the SPA and deploys Cloudflare Pages itself (manifest `features.web.pages`). The SPA build reads
+# repository variables, passed through its `web-build-env` input: only non-secret `VITE_` keys are accepted there (the
+# values are baked into a public bundle and printed in the log).
 name: Continuous Deployment
+
+on:
+  workflow_run:
+    workflows: ['Continuous Integration']
+    types: [completed]
+    branches: [main]
+  repository_dispatch:
+    types: [upstream-sync]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
-on:
-  workflow_run:
-    workflows:
-      - Continuous Integration
-    branches:
-      - main
-    types:
-      - completed
-  repository_dispatch:
-    types:
-      - Upstream Sync Deployment
-  workflow_dispatch:
-
-concurrency:
-  group: continuous-deployment-${{ github.event.workflow_run.head_branch || github.event.client_payload.branch || github.ref }}
-  cancel-in-progress: false
-
 jobs:
-  deploy-worker:
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'repository_dispatch' || github.event.workflow_run.conclusion == 'success' }}
-    name: Deploy Cloudflare Worker
+  worker-secrets:
+    # The same gate worker-cd applies: a successful CI run, an upstream-sync deploy stage, or a human.
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'repository_dispatch' && github.event.client_payload.stage == 'deploy') || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') }}
+    name: Configure Worker Secrets
     runs-on: ubuntu-latest
-
+    timeout-minutes: 15
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v6
         with:
-          # The SHA CI approved, not the tip of main: a push that lands while the
-          # workflow_run is in flight must not be what gets deployed.
+          # The SHA CI approved, not the tip of main.
           ref: ${{ github.event.workflow_run.head_sha || github.event.client_payload.sha || github.sha }}
+          persist-credentials: false
 
       - name: Setup Environment
         uses: ./.github/actions/setup-env
@@ -60,7 +41,7 @@ jobs:
       - name: Prepare Wrangler Configuration
         uses: ./.github/actions/retry-step
         with:
-          command: pnpm exec tsx scripts/prepare-wrangler-config.ts
+          command: pnpm exec rexezuge prepare-wrangler
           max_attempts: '3'
         env:
           WRANGLER_JSONC: ${{ vars.WRANGLER_JSONC }}
@@ -79,10 +60,8 @@ jobs:
           printf '%s' "$TELEGRAM_API_ID" | pnpm exec wrangler secret put TELEGRAM_API_ID
           printf '%s' "$TELEGRAM_API_HASH" | pnpm exec wrangler secret put TELEGRAM_API_HASH
 
-      # Web Push is optional: without the private key the engine simply never
-      # delivers notifications. The public half is a build-time repository
-      # variable on the Pages side; changing one without the other breaks every
-      # existing browser subscription.
+      # Web Push is optional: without the private key the engine never delivers notifications. The public half is a
+      # build-time repository variable on the Pages side; changing one without the other breaks every subscription.
       - name: Configure Web Push Secret
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -93,97 +72,20 @@ jobs:
             printf '%s' "$VAPID_PRIVATE_KEY" | pnpm exec wrangler secret put VAPID_PRIVATE_KEY
           fi
 
-      # A gate, not a rehearsal. Separate from the deploy below and deliberately
-      # **not** retried: a dry run that fails is a real defect — a bundle over
-      # the size limit, a binding the template no longer declares — and retrying
-      # it three times only delays the report while making the log harder to read.
-      - name: Dry Run Deploy with Wrangler
-        run: pnpm exec wrangler deploy --dry-run
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-
-      - name: Deploy with Wrangler
-        uses: ./.github/actions/retry-step
-        with:
-          command: pnpm exec wrangler deploy
-          max_attempts: '3'
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-
-  deploy-pages:
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'repository_dispatch' || github.event.workflow_run.conclusion == 'success' }}
-    name: Deploy Cloudflare Pages
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout Repository
-        uses: actions/checkout@v6
-        with:
-          ref: ${{ github.event.workflow_run.head_sha || github.event.client_payload.sha || github.sha }}
-
-      - name: Setup Environment
-        uses: ./.github/actions/setup-env
-
-      - name: Build Frontend
-        env:
-          # The product name in the tab title, the install manifest and the
-          # intro. A fork sets the repository variables once; the defaults are
-          # the upstream brand. Keep the short name reasonably short — launchers
-          # truncate it.
-          VITE_APP_NAME: ${{ vars.VITE_APP_NAME || 'Pigeongram' }}
-          VITE_APP_SHORT_NAME: ${{ vars.VITE_APP_SHORT_NAME || vars.VITE_APP_NAME || 'Pigeongram' }}
-          # The public VAPID point, paired with the worker's private-key secret.
-          # Absent means the notification toggle is hidden on every screen.
-          VITE_VAPID_PUBLIC_KEY: ${{ vars.VITE_VAPID_PUBLIC_KEY }}
-        run: pnpm --filter @pigeongram/web build
-
-      - name: Configure Pages Service Bindings
-        run: cp apps/web/wrangler.template.jsonc wrangler.jsonc
-
-      # Created if absent, and then polled until it is visible, because a project
-      # that exists but is not yet listed makes the deploy below fail with an
-      # error that names the deploy rather than the propagation delay.
-      - name: Ensure Pages Project Exists
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT_NAME || 'telegram-web-client-web' }}
-          DEPLOY_BRANCH: ${{ github.event.workflow_run.head_branch || github.event.client_payload.branch || github.ref_name }}
-        run: |
-          if CREATE_OUTPUT="$(pnpm exec wrangler pages project create "${PROJECT}" --production-branch "${DEPLOY_BRANCH}" 2>&1)"; then
-            echo "Created Pages project \"${PROJECT}\"."
-          elif echo "${CREATE_OUTPUT}" | grep -qi "already exists"; then
-            echo "Pages project \"${PROJECT}\" already exists."
-          else
-            echo "${CREATE_OUTPUT}"
-            echo "Failed to create Pages project \"${PROJECT}\"." >&2
-            exit 1
-          fi
-          for _ in $(seq 1 18); do
-            if pnpm exec wrangler pages project list 2>/dev/null | grep -qE "(^|[[:space:]])${PROJECT}([[:space:]]|$)"; then
-              echo "Pages project \"${PROJECT}\" is ready."
-              exit 0
-            fi
-            sleep 5
-          done
-          echo "Pages project \"${PROJECT}\" is still not visible after polling." >&2
-          exit 1
-
-      - name: Deploy with Wrangler Pages
-        uses: ./.github/actions/retry-step
-        with:
-          command: >
-            pnpm exec wrangler pages deploy apps/web/dist
-            --project-name "${PROJECT}"
-            --branch "${DEPLOY_BRANCH}"
-            --commit-hash "${DEPLOY_SHA}"
-            --commit-message "$(git log -1 --pretty=%s)"
-          max_attempts: '3'
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT_NAME || 'telegram-web-client-web' }}
-          DEPLOY_BRANCH: ${{ github.event.workflow_run.head_branch || github.event.client_payload.branch || github.ref_name }}
-          DEPLOY_SHA: ${{ github.event.workflow_run.head_sha || github.event.client_payload.sha || github.sha }}
+  worker-cd:
+    needs: worker-secrets
+    permissions:
+      contents: read
+    uses: Rexezuge-CloudflareWorkers/SDK/.github/workflows/worker-cd.yml@v1
+    secrets:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      EXTERNAL_SECRETS_JSON: ${{ secrets.EXTERNAL_SECRETS_JSON }}
+    with:
+      web-build-env: |
+        # The product name in the tab title, the install manifest and the intro. A fork sets the repository variables
+        # once; the defaults are the upstream brand. Keep the short name short: launchers truncate it.
+        VITE_APP_NAME=${{ vars.VITE_APP_NAME || 'Pigeongram' }}
+        VITE_APP_SHORT_NAME=${{ vars.VITE_APP_SHORT_NAME || vars.VITE_APP_NAME || 'Pigeongram' }}
+        # The public VAPID point, paired with the worker's private-key secret. Absent hides the notification toggle.
+        VITE_VAPID_PUBLIC_KEY=${{ vars.VITE_VAPID_PUBLIC_KEY }}

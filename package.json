@@ -13,16 +13,20 @@
     "typecheck:scripts": "tsc -p scripts/tsconfig.json --noEmit",
     "typecheck:functions": "tsc -p functions/tsconfig.json --noEmit",
     "typecheck:web-build": "tsc -p apps/web/build/tsconfig.json --noEmit && tsc -p apps/web/sw/tsconfig.json --noEmit",
-    "check:god-files": "tsx scripts/check-god-files.ts --fail-on-hard",
+    "check:god-files": "rexezuge god-files",
     "check:dead-code": "knip",
     "test": "NODE_ENV=test vitest run",
     "test:coverage": "NODE_ENV=test vitest run --coverage",
     "lint": "NODE_OPTIONS=--max-old-space-size=6144 eslint --fix --quiet .",
     "typegen": "wrangler types --config ./apps/api/wrangler.template.jsonc --env-interface CloudflareEnv",
-    "validate:locales": "tsx scripts/validate-locales.ts",
-    "generate:vapid": "tsx scripts/generate-vapid-keys.ts"
+    "validate:locales": "rexezuge locales validate --base en --call-sites apps/web/src --tags apps/web/src/i18n.ts",
+    "generate:vapid": "tsx scripts/generate-vapid-keys.ts",
+    "lint:check": "eslint --quiet .",
+    "format": "prettier --write ."
   },
   "devDependencies": {
+    "@rexezuge/cli": "catalog:",
+    "@rexezuge/testing": "catalog:",
     "@rexezuge/tooling": "catalog:",
     "@types/node": "26.6.7",
     "@vitejs/plugin-react": "^6.3.0",
@@ -46,5 +50,6 @@
     "vitest": "5.1.1",
     "wrangler": "4.168.0"
   },
-  "packageManager": "pnpm@11.2.2"
+  "packageManager": "pnpm@11.2.2",
+  "prettier": "@rexezuge/tooling/prettier"
 }

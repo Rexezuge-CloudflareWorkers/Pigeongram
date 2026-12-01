@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { spaI18n } from './i18n';
 import './styles/tailwind.css';
 import { useSuppressNativeContextMenu } from './useSuppressNativeContextMenu';
 
@@ -13,6 +14,9 @@ function Root() {
   useSuppressNativeContextMenu();
   return <App />;
 }
+
+// The kit initializes i18next asynchronously; paint only once the first catalogue is in.
+await spaI18n.ready;
 
 createRoot(document.querySelector('#root')!).render(
   <StrictMode>

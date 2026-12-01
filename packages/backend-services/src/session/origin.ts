@@ -1,10 +1,26 @@
-/**
-Origin validation for the bridge's CSRF defense.
+import { checkOrigin, isWebSocketUpgrade } from '@rexezuge/http';
+import type { ServiceError } from '@rexezuge/errors';
 
-A browser request that carries a session cookie (or an Access assertion) is
-only acted on when its `Origin` (or `Referer` fallback) names a host the
-deployment trusts. The check is shared by the worker edge and the Durable
-Object so a request that bypasses one still fails at the other.
+/**
+The bridge's CSRF boundary, on the kit's origin guard.
+
+A browser request that carries the Access session is only acted on when its
+`Origin` (or `Referer` fallback) names the request's own origin or one the
+deployment lists. `checkOrigin` is the kit's: a mutation also fails when the
+browser declares it cross-site (`Sec-Fetch-Site`), which never admits a
+request on its own, and a mutation with neither header fails closed. The kit
+treats a WebSocket upgrade (`Upgrade: websocket`, see `isWebSocketUpgrade`) as a mutation too, because
+CORS does not cover a socket handshake, so the `/user/updates` upgrade is held
+to the same rule without a wrapper.
+
+The allow-list is the deployment's `ALLOWED_ORIGINS` and `PAGES_ORIGIN`. The
+Pages Function forwards the browser's own URL, so the request's origin is the
+public one and the list only matters for the Vite dev proxy and extra hosts.
+The old `https://<Host>` fallback is gone: a client controls `Host`.
+
+The worker edge enforces this through `createApiApp`'s hardening, and the
+Durable Object repeats it (defence in depth), so a request that bypasses one
+still fails at the other.
 */
 
 export interface OriginEnv {
@@ -12,70 +28,35 @@ export interface OriginEnv {
   readonly PAGES_ORIGIN?: string;
 }
 
-function normalizeOrigin(value: string): string | null {
-  const trimmed = value.trim();
-  if (trimmed === '') return null;
-  try {
-    return new URL(trimmed).origin;
-  } catch {
-    return null;
-  }
-}
-
-export function requestOrigin(request: Request): string | null {
-  const originHeader = request.headers.get('origin');
-  if (originHeader !== null && originHeader.trim() !== '') {
-    try {
-      return new URL(originHeader.trim()).origin;
-    } catch {
-      // Fall through to the Referer fallback.
-    }
-  }
-  const referer = request.headers.get('referer');
-  if (referer !== null && referer.trim() !== '') {
-    try {
-      return new URL(referer.trim()).origin;
-    } catch {
-      return null;
-    }
-  }
-  return null;
-}
-
-export function allowedOrigins(request: Request, env: OriginEnv = {}): Set<string> {
-  const allowed = new Set<string>();
-  try {
-    allowed.add(new URL(request.url).origin);
-  } catch {
-    // The request URL is always parseable in practice; ignore otherwise.
-  }
-  const host = request.headers.get('host');
-  if (host !== null && host.trim() !== '') {
-    // Only the https form is trusted. The request URL already carries the
-    // scheme the edge terminated, so the host fallback exists for a proxy that
-    // rewrites the URL; a plain-http form would let a spoofed `Host` match a
-    // spoofed `Origin` on a deployment that only ever serves https.
-    allowed.add(`https://${host.trim()}`);
-  }
-  const configured = [env.ALLOWED_ORIGINS ?? '', env.PAGES_ORIGIN ?? '']
+/**
+The deployment's trusted origins besides the request's own. Unparseable
+entries are dropped by the kit's guard.
+*/
+export function configuredOrigins(env: OriginEnv): string[] {
+  return [env.ALLOWED_ORIGINS ?? '', env.PAGES_ORIGIN ?? '']
     .join(',')
     .split(',')
-    .map((value) => normalizeOrigin(value))
-    .filter((value): value is string => value !== null);
-  for (const origin of configured) allowed.add(origin);
-  return allowed;
+    .map((value) => value.trim())
+    .filter((value) => value !== '');
 }
 
-export function isOriginAllowed(request: Request, env: OriginEnv = {}): boolean {
-  const origin = requestOrigin(request);
-  if (origin === null) return false;
-  // The allowlist is the only answer. `Sec-Fetch-Site` is not consulted: a
-  // client controls both it and `Origin`, so trusting "same-origin" there
-  // would let a forged pair through the very check that exists to stop it.
-  return allowedOrigins(request, env).has(origin);
+/**
+The rejection a request earns, or `null` when it may proceed. A safe-method
+request that is not a WebSocket upgrade always proceeds.
+*/
+export function checkBridgeOrigin(request: Request, env: OriginEnv = {}): ServiceError | null {
+  return checkOrigin(request, { allowedOrigins: configuredOrigins(env) });
 }
 
-export function originRejection(): Response {
-  // The family's canonical envelope; the edge adds the correlation header.
-  return Response.json({ Exception: { Type: 'access', Message: 'Origin not allowed' } }, { status: 403 });
+/**
+The rejection for a request that is about to become the update socket. The hub
+accepts a socket whatever the request claims, so it is checked as the upgrade it
+is even when the `Upgrade` header is missing: a caller cannot skip the check by
+omitting the header.
+*/
+export function checkSocketOrigin(request: Request, env: OriginEnv = {}): ServiceError | null {
+  if (isWebSocketUpgrade(request)) return checkBridgeOrigin(request, env);
+  const headers = new Headers(request.headers);
+  headers.set('upgrade', 'websocket');
+  return checkBridgeOrigin(new Request(request.url, { headers }), env);
 }

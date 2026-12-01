@@ -1,5 +1,7 @@
 import type { ICorePlatform } from '@mtcute/core';
 import { LogManager } from '@mtcute/core/utils.js';
+import { createLogger } from '@rexezuge/runtime';
+import { createLogRedactor } from '@rexezuge/shared';
 
 /**
 The minimal `ICorePlatform` mtcute needs to run inside a Durable Object.
@@ -7,6 +9,19 @@ The minimal `ICorePlatform` mtcute needs to run inside a Durable Object.
 Deliberately not `@mtcute/web`'s `WebPlatform`: that one hooks browser
 events (`online`/`offline`, `beforeunload`) that workerd does not have.
 */
+/**
+mtcute's own log lines go through the same strict allowlist as the engine's
+(`session/log.ts`): this library formats protocol frames and peer data into its
+lines, and the account relays one person's messages and Telegram credentials.
+An argument that is not a primitive is never printed, an `Error` is reduced to
+its class name, and a string still passes the key and pattern rules. The
+arguments are reduced **before** they are interpolated into the line (an object
+printed with `String()` would already be content), and the kit's strict logger
+then applies the pattern rules to the finished line.
+*/
+const redactor = createLogRedactor({ mode: 'strict' });
+const logger = createLogger('mtcute', 'Rexezuge-CloudflareWorkers/Telegram-Web-Client', undefined, { redaction: { mode: 'strict' } });
+
 export class WorkerPlatform implements ICorePlatform {
   /**
   Workerd gives no exit event to hook. Durability instead comes from the
@@ -18,11 +33,11 @@ export class WorkerPlatform implements ICorePlatform {
   }
 
   log(_color: number, level: number, tag: string, fmt: string, args: unknown[]): void {
-    const line = `[mtcute:${tag}] ${formatLine(fmt, args)}`;
+    const line = `[${tag}] ${formatLine(fmt, redactor.redactArgs(args))}`;
     if (level <= LogManager.WARN) {
-      console.warn(line);
+      logger.warn(line);
     } else {
-      console.log(line);
+      logger.info(line);
     }
   }
 
@@ -49,7 +64,6 @@ function formatLine(fmt: string, args: unknown[]): string {
     if (match === '%%') return '%';
     if (index >= args.length) return match;
     const value = args[index++];
-    if (value instanceof Error) return `${value.name}: ${value.message}`;
     return String(value);
   });
 }

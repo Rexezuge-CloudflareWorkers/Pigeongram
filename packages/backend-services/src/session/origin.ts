@@ -1,4 +1,4 @@
-import { checkOrigin } from '@rexezuge/http';
+import { checkOrigin, isWebSocketUpgrade } from '@rexezuge/http';
 import type { ServiceError } from '@rexezuge/errors';
 
 /**
@@ -46,4 +46,17 @@ request that is not a WebSocket upgrade always proceeds.
 */
 export function checkBridgeOrigin(request: Request, env: OriginEnv = {}): ServiceError | null {
   return checkOrigin(request, { allowedOrigins: configuredOrigins(env) });
+}
+
+/**
+The rejection for a request that is about to become the update socket. The hub
+accepts a socket whatever the request claims, so it is checked as the upgrade it
+is even when the `Upgrade` header is missing: a caller cannot skip the check by
+omitting the header.
+*/
+export function checkSocketOrigin(request: Request, env: OriginEnv = {}): ServiceError | null {
+  if (isWebSocketUpgrade(request)) return checkBridgeOrigin(request, env);
+  const headers = new Headers(request.headers);
+  headers.set('upgrade', 'websocket');
+  return checkBridgeOrigin(new Request(request.url, { method: 'GET', headers }), env);
 }

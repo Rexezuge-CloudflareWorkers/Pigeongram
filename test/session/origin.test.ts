@@ -1,6 +1,6 @@
 import { isWebSocketUpgrade } from '@rexezuge/http';
 import { describe, expect, it } from 'vitest';
-import { checkBridgeOrigin, configuredOrigins } from '../../packages/backend-services/src/session/origin';
+import { checkBridgeOrigin, checkSocketOrigin, configuredOrigins } from '../../packages/backend-services/src/session/origin';
 
 /**
 The bridge's CSRF boundary, on the kit's `checkOrigin`.
@@ -69,6 +69,15 @@ describe('checkBridgeOrigin', () => {
     expect(checkBridgeOrigin(upgrade({ origin: 'https://evil.example' }))?.status).toBe(403);
     expect(checkBridgeOrigin(upgrade({}))?.status).toBe(403);
     expect(checkBridgeOrigin(upgrade({ referer: 'https://app.example/chat' }))).toBeNull();
+  });
+});
+
+describe('checkSocketOrigin', () => {
+  it('checks a request headed for the socket even without an Upgrade header', () => {
+    const plain = (headers: Record<string, string>) => request('https://app.example/user/updates', headers, 'GET');
+    expect(checkSocketOrigin(plain({}))?.status).toBe(403);
+    expect(checkSocketOrigin(plain({ origin: 'https://evil.example' }))?.status).toBe(403);
+    expect(checkSocketOrigin(plain({ origin: 'https://app.example' }))).toBeNull();
   });
 });
 

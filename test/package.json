@@ -8,8 +8,6 @@
   "dependencies": {
     "@mtcute/core": "0.32.8",
     "@pigeongram/api": "workspace:*",
-    "@pigeongram/contracts": "workspace:*",
-    "@pigeongram/web": "workspace:*",
     "@rexezuge/errors": "catalog:",
     "@rexezuge/http": "catalog:",
     "@rexezuge/shared": "catalog:",

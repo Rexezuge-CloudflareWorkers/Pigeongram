@@ -11,9 +11,6 @@
     },
     ".": {
       "ignoreDependencies": ["@rexezuge/testing"]
-    },
-    "apps/api": {
-      "ignoreDependencies": ["chanfana", "zod"]
     }
   },
   "ignore": ["scripts/lib/**"]

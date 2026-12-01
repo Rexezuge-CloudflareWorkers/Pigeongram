@@ -26,7 +26,7 @@ configuration error rather than something to silently drop. A comma-joined
 audience is refused here too: the verifier would fail it with a message that
 reads like a bad signature and sends an operator looking at their keys.
 */
-export function readAccessConfiguration(env: Env): AccessConfiguration | null {
+function readAccessConfiguration(env: Env): AccessConfiguration | null {
   const rawTeamDomain = (env.TEAM_DOMAIN ?? '').trim();
   const audience = (env.POLICY_AUD ?? '').trim();
   if (!rawTeamDomain || !audience || audience.includes(',')) return null;
@@ -50,7 +50,7 @@ function bypassRequested(env: Env): boolean {
 Whether the development bypass is in force: asked for **and** in an
 environment that is allowed to honour it.
 */
-export function isBypassAllowed(env: Env): boolean {
+function isBypassAllowed(env: Env): boolean {
   // The generated `Env` types the template's `ENVIRONMENT` as the literal "production"; a deployment may set anything.
   const environment: string = env.ENVIRONMENT ?? '';
   return bypassRequested(env) && BYPASS_ENVIRONMENTS.has(environment.trim().toLowerCase());

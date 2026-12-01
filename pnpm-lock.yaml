@@ -321,12 +321,6 @@ importers:
       '@pigeongram/api':
         specifier: workspace:*
         version: link:../apps/api
-      '@pigeongram/contracts':
-        specifier: workspace:*
-        version: link:../packages/contracts
-      '@pigeongram/web':
-        specifier: workspace:*
-        version: link:../apps/web
       '@rexezuge/errors':
         specifier: 'catalog:'
         version: 1.23.0

@@ -8,6 +8,12 @@
     "test": {
       "entry": ["**/*.test.ts", "**/*.test.tsx"],
       "ignoreDependencies": ["lottie-web"]
+    },
+    ".": {
+      "ignoreDependencies": ["@rexezuge/testing"]
+    },
+    "apps/api": {
+      "ignoreDependencies": ["chanfana", "zod"]
     }
   },
   "ignore": ["scripts/lib/**"]

@@ -252,7 +252,7 @@ describe('the development bypass', () => {
   it.each([['production'], ['staging'], ['prodcution'], [undefined]])(
     'is refused outside an allow-listed environment (%s)',
     async (environment) => {
-      const response = await call('/user/state', { ...bypass, ...(environment === undefined ? {} : { ENVIRONMENT: environment }) });
+      const response = await call('/user/state', { ...bypass, ...(environment !== undefined && { ENVIRONMENT: environment }) });
       expect(response.status).toBe(503);
       expect(exceptionType(await response.json())).toBe('access_config');
     },

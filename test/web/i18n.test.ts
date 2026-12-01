@@ -59,6 +59,9 @@ describe('the SPA language list', () => {
     expect(normalizeLanguage(null)).toBe('en');
     expect(normalizeLanguage('')).toBe('en');
     expect(normalizeLanguage('xx')).toBe('en');
+    // Behaviour change with the kit's resolver: Traditional-script and Hong Kong tags land on zh-TW, not zh-CN.
+    expect(normalizeLanguage('zh-HK')).toBe('zh-TW');
+    expect(normalizeLanguage('zh-Hant-TW')).toBe('zh-TW');
   });
 });
 

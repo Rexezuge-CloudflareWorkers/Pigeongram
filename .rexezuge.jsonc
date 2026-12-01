@@ -32,14 +32,4 @@
     // The repo's current floor (vitest.config.mts), never lowered.
     "coverage": { "lines": 95, "branches": 87, "functions": 92, "statements": 92 },
   },
-  "extensions": {
-    "doctor": {
-      "disable": [
-        {
-          "id": "workflows.callers",
-          "reason": "android-build.yml is a dispatch-only, repo-owned workflow (signing keystore secrets, Android SDK, Gradle) that no reusable workflow covers; continuous-deployment.yml also keeps two repo-owned jobs (worker secrets, Pages build with VITE_* variables) beside its worker-cd call.",
-        },
-      ],
-    },
-  },
 }

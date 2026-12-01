@@ -1,5 +1,6 @@
+import { isWebSocketUpgrade } from '@rexezuge/http';
 import { describe, expect, it } from 'vitest';
-import { checkBridgeOrigin, configuredOrigins, isSocketUpgrade } from '../../packages/backend-services/src/session/origin';
+import { checkBridgeOrigin, configuredOrigins } from '../../packages/backend-services/src/session/origin';
 
 /**
 The bridge's CSRF boundary, on the kit's `checkOrigin`.
@@ -63,10 +64,11 @@ describe('checkBridgeOrigin', () => {
   it('checks the update socket upgrade as the mutation it is', () => {
     const upgrade = (headers: Record<string, string>) =>
       request('https://app.example/user/updates', { upgrade: 'websocket', ...headers }, 'GET');
-    expect(isSocketUpgrade(upgrade({}))).toBe(true);
+    expect(isWebSocketUpgrade(upgrade({}))).toBe(true);
     expect(checkBridgeOrigin(upgrade({ origin: 'https://app.example' }))).toBeNull();
     expect(checkBridgeOrigin(upgrade({ origin: 'https://evil.example' }))?.status).toBe(403);
     expect(checkBridgeOrigin(upgrade({}))?.status).toBe(403);
+    expect(checkBridgeOrigin(upgrade({ referer: 'https://app.example/chat' }))).toBeNull();
   });
 });
 

@@ -348,6 +348,28 @@ describe('request hardening', () => {
       expect(response.status).toBe(403);
     });
 
+    it('rejects a foreign-origin upgrade before authentication, by the kit’s guard alone', async () => {
+      const response = await call('/user/updates', configured(), { headers: { ...upgrade, origin: 'https://evil.example' } });
+      expect(response.status).toBe(403);
+    });
+
+    it('rejects a lower-case upgrade header and a Referer from another origin', async () => {
+      const response = await signedIn('/user/updates', configured(), {
+        headers: { ...upgrade, upgrade: 'WebSocket', referer: 'https://evil.example/page' },
+      });
+      expect(response.status).toBe(403);
+    });
+
+    it('applies the same allow-list as mutations: PAGES_ORIGIN and ALLOWED_ORIGINS in, others out', async () => {
+      const env = configured({ PAGES_ORIGIN: 'http://localhost:5173', ALLOWED_ORIGINS: 'https://preview.example' });
+      for (const origin of ['http://localhost:5173', 'https://preview.example']) {
+        const response = await signedIn('/user/updates', env, { headers: { ...upgrade, origin } });
+        expect(response.status, origin).toBe(503);
+      }
+      const other = await signedIn('/user/updates', env, { headers: { ...upgrade, origin: 'https://other.example' } });
+      expect(other.status).toBe(403);
+    });
+
     it('lets a same-origin upgrade through', async () => {
       const response = await signedIn('/user/updates', configured(), { headers: { ...upgrade, origin: ORIGIN } });
       expect(response.status).toBe(503);

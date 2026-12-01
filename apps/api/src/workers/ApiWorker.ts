@@ -6,7 +6,6 @@ import { createApiApp } from '@rexezuge/http/hono';
 import type { ApiApp } from '@rexezuge/http/hono';
 import { accessConfigurationGuard, userAccessAuth } from '../app/access';
 import { RATE_LIMITS } from '../app/rateLimits';
-import { socketOriginGuard } from '../app/socketOrigin';
 import { registerContractRoutes } from '../endpoints/contractRoutes';
 import { registerRawRoutes } from '../endpoints/rawRoutes';
 
@@ -24,7 +23,7 @@ The worker's app: the kit's `createApiApp` and this repository's routes.
 
 ```
 request id + logger → security headers → hardening → hooks (Access configuration)
-  → auth (/user/* only) → identity rate limits → hooks (socket origin) → routes
+  → auth (/user/* only) → identity rate limits → routes
 ```
 
 ### What the kit's guards mean here
@@ -38,9 +37,9 @@ request id + logger → security headers → hardening → hooks (Access configu
   exception is `allowByPath` on the two upload routes, which take exactly
   `application/octet-stream` (the SPA sets it) and nothing else, JSON included.
   No guard is switched off anywhere.
-- **Origin:** every `/user/*` mutation must carry this origin or one listed in
-  `ALLOWED_ORIGINS`/`PAGES_ORIGIN`; the socket upgrade is held to the same rule by
-  `socketOriginGuard`. Nothing is excluded.
+- **Origin:** every `/user/*` mutation, and every WebSocket upgrade (the kit treats
+  `Upgrade: websocket` as a mutation, so `/user/updates` is covered), must carry this
+  origin or one listed in `ALLOWED_ORIGINS`/`PAGES_ORIGIN`. Nothing is excluded.
 - **Headers:** the kit's closed set on every response, with `no-store` on the whole
   account plane. The worker returns no HTML, so the strict CSP never needs an
   inline-script allowance, and CORP stays `same-origin` everywhere (the SPA is
@@ -70,10 +69,7 @@ function buildApp(): ApiApp<Env> {
     },
     // A deployment with no verifier fails closed with a 503 that names the cause, before
     // the kit's authentication would answer a bare 401.
-    hooks: {
-      beforeAuth: [{ path: '/user/*', handler: accessConfigurationGuard }],
-      afterAuth: [{ path: '/user/updates', handler: socketOriginGuard }],
-    },
+    hooks: { beforeAuth: [{ path: '/user/*', handler: accessConfigurationGuard }] },
     auth: { '/user/*': userAccessAuth() },
     rateLimits: RATE_LIMITS,
     routes: (_app, raw) => {

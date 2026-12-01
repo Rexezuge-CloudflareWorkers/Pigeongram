@@ -28,6 +28,14 @@
     },
     { "name": "web", "dir": "apps/web", "mayImport": ["shared", "contracts"], "browser": true },
   ],
+  "workflows": {
+    "repoOwned": [
+      {
+        "file": "android-build.yml",
+        "reason": "Manual-dispatch build of one deployment's own signed WebView APK; the package id, origin and signing key are per-deployment, so no shared pipeline can own it.",
+      },
+    ],
+  },
   "quality": {
     // The repo's current floor (vitest.config.mts), never lowered.
     "coverage": { "lines": 95, "branches": 87, "functions": 92, "statements": 92 },

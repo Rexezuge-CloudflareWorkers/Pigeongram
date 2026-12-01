@@ -45,6 +45,7 @@ function setup(options: SetupOptions = {}) {
   });
   vi.stubEnv('PROD', true);
   vi.stubEnv('VITE_VAPID_PUBLIC_KEY', PUBLIC_KEY);
+  vi.spyOn(console, 'error').mockImplementation(() => {});
   return { pushManager };
 }
 
@@ -78,7 +79,19 @@ describe('the notification toggle', () => {
     vi.stubEnv('PROD', false);
     const onProblem = vi.fn();
     const { result } = renderHook(() => useNotifications(onProblem));
-    expect(result.current.available).toBe(false);
+    expect(result.current.availability).toBe('unsupported');
+    await act(async () => {
+      await result.current.toggle();
+    });
+    expect(onProblem).not.toHaveBeenCalled();
+  });
+
+  it('names a deployment without a VAPID key as unconfigured', async () => {
+    setup();
+    vi.stubEnv('VITE_VAPID_PUBLIC_KEY', '');
+    const onProblem = vi.fn();
+    const { result } = renderHook(() => useNotifications(onProblem));
+    expect(result.current.availability).toBe('unconfigured');
     await act(async () => {
       await result.current.toggle();
     });
@@ -150,6 +163,52 @@ describe('the notification toggle', () => {
 
     expect(SUBSCRIPTION.unsubscribe).toHaveBeenCalled();
     expect(onProblem).toHaveBeenCalledWith('limit');
+    expect(result.current.enabled).toBe(false);
+  });
+
+  it('reports an unreachable push service instead of an unsupported browser', async () => {
+    const { pushManager } = setup();
+    pushManager.subscribe.mockRejectedValue(new DOMException('Registration failed - push service error', 'AbortError'));
+    const onProblem = vi.fn();
+    const { result } = renderHook(() => useNotifications(onProblem));
+
+    await act(async () => {
+      await result.current.toggle();
+    });
+
+    expect(pushManager.subscribe).toHaveBeenCalledTimes(2);
+    expect(onProblem).toHaveBeenCalledWith('service');
+    expect(result.current.enabled).toBe(false);
+  });
+
+  it('retries a push service that accepts the second attempt', async () => {
+    const { pushManager } = setup();
+    pushManager.subscribe
+      .mockRejectedValueOnce(new DOMException('Registration failed - push service error', 'AbortError'))
+      .mockResolvedValueOnce(SUBSCRIPTION);
+    const onProblem = vi.fn();
+    const { result } = renderHook(() => useNotifications(onProblem));
+
+    await act(async () => {
+      await result.current.toggle();
+    });
+
+    expect(pushManager.subscribe).toHaveBeenCalledTimes(2);
+    expect(onProblem).not.toHaveBeenCalled();
+    expect(result.current.enabled).toBe(true);
+  });
+
+  it('names an invalid VAPID point as a deployment problem', async () => {
+    const { pushManager } = setup();
+    pushManager.subscribe.mockRejectedValue(new DOMException('Invalid applicationServerKey', 'InvalidAccessError'));
+    const onProblem = vi.fn();
+    const { result } = renderHook(() => useNotifications(onProblem));
+
+    await act(async () => {
+      await result.current.toggle();
+    });
+
+    expect(onProblem).toHaveBeenCalledWith('unconfigured');
     expect(result.current.enabled).toBe(false);
   });
 });

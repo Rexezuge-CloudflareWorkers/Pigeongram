@@ -1,5 +1,6 @@
 import type { RecorderConstructor, RecorderInstance } from 'opus-recorder';
 import { t } from './i18n';
+import { microphoneMessage } from './microphone';
 import { loadOpusRecorder } from './recorder-loader';
 import { VOICE_MAX_SECONDS } from './types';
 
@@ -202,12 +203,6 @@ function close(recorder: RecorderInstance): void {
 Turns the browser's capture failure into the sentence the reader sees.
 */
 function microphoneError(error: unknown): VoiceRecordingError {
-  const name = error instanceof Error ? error.name : '';
-  if (name === 'NotAllowedError' || name === 'PermissionDeniedError' || name === 'SecurityError') {
-    return new VoiceRecordingError(t('errors.micDenied', 'Microphone Access Was Denied.'));
-  }
-  if (name === 'NotFoundError' || name === 'DevicesNotFoundError' || name === 'OverconstrainedError') {
-    return new VoiceRecordingError(t('errors.micNotFound', 'No Microphone Was Found.'));
-  }
-  return new VoiceRecordingError(t('errors.micStartFailed', 'The Microphone Could Not Be Started.'));
+  const message = microphoneMessage(error);
+  return new VoiceRecordingError(message ?? t('errors.micStartFailed', 'The Microphone Could Not Be Started.'));
 }

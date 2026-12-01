@@ -6,12 +6,17 @@
 # same-origin, and the Cloudflare Access round-trip is a top-level navigation,
 # which COOP `same-origin` does not block. Keep the three headers together:
 # without them the sandbox cannot boot and widget bubbles fall back to a card.
+#
+# `microphone=(self)` is what lets the top-level document open the microphone
+# for calls and voice notes. An empty allowlist (`microphone=()`) disables
+# capture for the page itself, so `getUserMedia` rejects with NotAllowedError
+# before the browser can even ask.
 
 /*
   X-Frame-Options: DENY
   Referrer-Policy: no-referrer
   X-Content-Type-Options: nosniff
-  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Permissions-Policy: camera=(), microphone=(self), geolocation=()
   Cross-Origin-Opener-Policy: same-origin
   Cross-Origin-Embedder-Policy: require-corp
   Cross-Origin-Resource-Policy: same-origin

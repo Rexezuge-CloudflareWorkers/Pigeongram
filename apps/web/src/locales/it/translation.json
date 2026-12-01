@@ -418,6 +418,8 @@
     "notificationsHint": "Avvisa quando arriva un messaggio",
     "notificationsDenied": "Le notifiche sono bloccate — consentile nelle impostazioni del browser",
     "notificationsUnsupported": "Le notifiche non sono disponibili in questo browser",
+    "notificationsUnconfigured": "Le notifiche non sono configurate per questa distribuzione",
+    "notificationsService": "Impossibile raggiungere il servizio push del browser",
     "notificationsFailed": "Impossibile modificare le notifiche",
     "notificationsLimit": "Troppi dispositivi sono iscritti alle notifiche",
     "storage": "Archiviazione",

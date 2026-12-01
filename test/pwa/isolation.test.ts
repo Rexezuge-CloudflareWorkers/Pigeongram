@@ -25,3 +25,12 @@ describe('cross-origin isolation headers', () => {
     expect(HEADERS).not.toMatch(/^\/user\//m);
   });
 });
+
+describe('the capture policy', () => {
+  it('leaves the microphone available to the page itself', () => {
+    // `microphone=()` disables capture for the top-level document, so calls
+    // and voice notes reject with NotAllowedError before the prompt. `self`
+    // is what lets the signed-in app ask for the device.
+    expect(HEADERS).toContain('Permissions-Policy: camera=(), microphone=(self), geolocation=()');
+  });
+});

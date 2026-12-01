@@ -514,6 +514,11 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
   waveform — Telegram generates the waveform. A refused microphone or an unsupported browser is an inline `role="alert"`
   in the composer, never a silent failure or a webm note. A voice note is never grouped into an album: the parser
   refuses it there and `sendUploadBatch` keeps it on the single-file path.
+- **The microphone policy must allow the page itself.** `apps/web/public/_headers` keeps `camera=()` and
+  `geolocation=()` closed but sets `microphone=(self)`. An empty allowlist disables capture for the top-level document,
+  so `getUserMedia()` rejects with `NotAllowedError` before the site can prompt — indistinguishable from a denied
+  permission, and the reason calls and voice notes failed together. `apps/web/src/microphone.ts` maps the capture names
+  onto the one sentence both call sites show; they must not drift.
 - **Media ranges are cut in the engine, never passed to mtcute as `limit`.** `session/media-stream.ts` streams a byte
   window over `downloadAsIterable` — a 1 MB-block-aligned offset, dropped prefix, local tail cut, and `throttle`
   backpressure so one chunk is buffered — because mtcute's `limit` accepts only the whole file size (or a ≤1 MB

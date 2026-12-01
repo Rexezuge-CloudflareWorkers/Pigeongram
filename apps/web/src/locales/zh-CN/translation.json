@@ -418,6 +418,8 @@
     "notificationsHint": "收到消息时通知",
     "notificationsDenied": "通知已被屏蔽 — 请在浏览器设置中允许",
     "notificationsUnsupported": "此浏览器不支持通知",
+    "notificationsUnconfigured": "此部署未配置通知",
+    "notificationsService": "无法连接到浏览器的推送服务",
     "notificationsFailed": "无法更改通知设置",
     "notificationsLimit": "订阅通知的设备过多",
     "storage": "存储空间",

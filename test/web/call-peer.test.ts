@@ -203,6 +203,22 @@ describe('CallPeer', () => {
     expect(peer.muted).toBe(false);
   });
 
+  it('reports a denied microphone in the reader’s words', async () => {
+    const peer = new CallPeer(
+      [],
+      handlers(),
+      deps({
+        mediaDevices: {
+          getUserMedia: vi.fn(async () => {
+            throw new DOMException('Permission denied', 'NotAllowedError');
+          }),
+        },
+      }),
+    );
+
+    await expect(peer.openMicrophone()).rejects.toThrowError('Microphone Access Was Denied.');
+  });
+
   it('is idempotent on close', async () => {
     const created = connection();
     const microphone = stream();

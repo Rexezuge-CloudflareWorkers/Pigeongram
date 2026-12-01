@@ -184,7 +184,9 @@ The first build of a new package id has no previous code to beat; the default ru
   rebuild deliberately.
 - Web notifications come from the browser's push service, not from the native shell: the worker keeps the subscription
   and the page's service worker shows the notification. Android's POST_NOTIFICATIONS permission is therefore the
-  browser's to request, and no notification delegation is needed in `MainActivity`.
+  browser's to request, and no notification delegation is needed in `MainActivity`. The WebView shell itself implements
+  neither the Push API nor a push service, so notifications are off there by construction — the PWA installed in Chrome
+  is the installation that receives them.
 
 ## Troubleshooting
 
@@ -198,7 +200,12 @@ the service worker.
 
 **Voice notes do not record.** The SPA needs microphone access that a browser normally asks for. The shell requests
 `RECORD_AUDIO` on the first recording; grant it in Android's permission dialog. If it was denied permanently, enable it
-in Android Settings → Apps → Pigeongram → Permissions.
+in Android Settings → Apps → Pigeongram → Permissions. The same permission serves calls.
+
+**Notifications say they are not supported.** The WebView shell has no push service, so the Notifications section is
+off there. Install the site as a PWA in Chrome (Menu → Install App) and enable notifications in that installation;
+delivery goes to the browser, not to the APK. On Chrome, a network that blocks `fcm.googleapis.com` also fails the
+subscription, which the app reports as an unreachable push service rather than a missing permission.
 
 **Attachments do not open the file picker.** The shell uses the system document picker with multiple selection enabled.
 A device with no file manager cannot show one; install one and retry.

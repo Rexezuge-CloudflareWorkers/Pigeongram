@@ -201,6 +201,8 @@ export function NotificationsSection({ onError }: NotificationsSectionProps) {
       const message = {
         denied: t('settings.notificationsDenied', 'Notifications Are Blocked — Allow Them In Your Browser Settings'),
         unsupported: t('settings.notificationsUnsupported', 'Notifications Are Not Available In This Browser'),
+        unconfigured: t('settings.notificationsUnconfigured', 'Notifications Are Not Configured For This Deployment'),
+        service: t('settings.notificationsService', "The Browser's Push Service Could Not Be Reached"),
         failed: t('settings.notificationsFailed', 'Notifications Could Not Be Changed'),
         limit: t('settings.notificationsLimit', 'Too Many Devices Are Subscribed To Notifications'),
       }[problem];
@@ -210,7 +212,14 @@ export function NotificationsSection({ onError }: NotificationsSectionProps) {
   );
   const notifications = useNotifications(reportProblem);
 
-  if (!notifications.available) {
+  if (notifications.availability === 'unconfigured') {
+    return (
+      <p className="py-2 text-sm text-muted">
+        {t('settings.notificationsUnconfigured', 'Notifications Are Not Configured For This Deployment')}
+      </p>
+    );
+  }
+  if (notifications.availability === 'unsupported') {
     return (
       <p className="py-2 text-sm text-muted">{t('settings.notificationsUnsupported', 'Notifications Are Not Available In This Browser')}</p>
     );

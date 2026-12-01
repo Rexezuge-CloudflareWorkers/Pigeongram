@@ -418,6 +418,8 @@
     "notificationsHint": "メッセージが届いたら通知する",
     "notificationsDenied": "通知がブロックされています — ブラウザーの設定で許可してください",
     "notificationsUnsupported": "このブラウザーでは通知を利用できません",
+    "notificationsUnconfigured": "このデプロイでは通知が設定されていません",
+    "notificationsService": "ブラウザのプッシュサービスに接続できませんでした",
     "notificationsFailed": "通知を変更できませんでした",
     "notificationsLimit": "通知を購読しているデバイスが多すぎます",
     "storage": "ストレージ",

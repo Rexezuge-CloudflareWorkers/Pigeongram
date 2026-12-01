@@ -418,6 +418,8 @@
     "notificationsHint": "메시지가 도착하면 알림",
     "notificationsDenied": "알림이 차단되었습니다 — 브라우저 설정에서 허용하세요",
     "notificationsUnsupported": "이 브라우저에서는 알림을 사용할 수 없습니다",
+    "notificationsUnconfigured": "이 배포에서는 알림이 구성되지 않았습니다",
+    "notificationsService": "브라우저의 푸시 서비스에 연결할 수 없습니다",
     "notificationsFailed": "알림을 변경할 수 없습니다",
     "notificationsLimit": "알림을 구독한 기기가 너무 많습니다",
     "storage": "저장 공간",

@@ -418,6 +418,8 @@
     "notificationsHint": "收到訊息時通知",
     "notificationsDenied": "通知已被封鎖 — 請在瀏覽器設定中允許",
     "notificationsUnsupported": "此瀏覽器不支援通知",
+    "notificationsUnconfigured": "此部署未設定通知",
+    "notificationsService": "無法連線到瀏覽器的推播服務",
     "notificationsFailed": "無法變更通知設定",
     "notificationsLimit": "訂閱通知的裝置過多",
     "storage": "儲存空間",

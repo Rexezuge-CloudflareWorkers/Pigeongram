@@ -418,6 +418,8 @@
     "notificationsHint": "Bei einer neuen Nachricht benachrichtigen",
     "notificationsDenied": "Benachrichtigungen sind blockiert — erlaube sie in den Browser-Einstellungen",
     "notificationsUnsupported": "Benachrichtigungen sind in diesem Browser nicht verfügbar",
+    "notificationsUnconfigured": "Benachrichtigungen sind für diese Bereitstellung nicht konfiguriert",
+    "notificationsService": "Der Push-Dienst des Browsers konnte nicht erreicht werden",
     "notificationsFailed": "Benachrichtigungen konnten nicht geändert werden",
     "notificationsLimit": "Zu viele Geräte sind für Benachrichtigungen angemeldet",
     "storage": "Speicher",

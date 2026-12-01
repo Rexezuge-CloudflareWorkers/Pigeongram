@@ -12,15 +12,20 @@ does not lie about whether this device is subscribed; the engine is never
 read on a screen just to render a toggle.
 
 The service worker is registered only in a production build, so the same
-gate applies here: no half-working switch in development.
+gate applies here: no half-working switch in development. The VAPID key has a
+state of its own — a deployment that never generated one is not a browser
+that cannot subscribe, and the reader can act on the difference.
 */
-export type NotificationProblem = 'unsupported' | 'denied' | 'failed' | 'limit';
+export type NotificationProblem = 'unsupported' | 'unconfigured' | 'denied' | 'service' | 'failed' | 'limit';
+
+/**
+Why the switch is or is not there. `unconfigured` is the deployment's VAPID
+key, `unsupported` is the browser, and `ready` is a switch that can work.
+*/
+type NotificationAvailability = 'ready' | 'unconfigured' | 'unsupported';
 
 export interface NotificationsState {
-  /**
-  Whether this browser can subscribe at all.
-  */
-  readonly available: boolean;
+  readonly availability: NotificationAvailability;
   readonly enabled: boolean;
   readonly busy: boolean;
   /**
@@ -29,23 +34,90 @@ export interface NotificationsState {
   readonly toggle: () => Promise<void>;
 }
 
-function isAvailable(): boolean {
-  return (
-    import.meta.env.PROD &&
-    'serviceWorker' in navigator &&
-    'PushManager' in globalThis &&
-    'Notification' in globalThis &&
-    vapidPublicKey() !== null
-  );
+/**
+How long to wait before the one retry. A push service that refused the first
+attempt often accepts the next one; a network that cannot reach it at all
+fails both and is reported as a service problem.
+*/
+const RETRY_DELAY_MS = 250;
+
+function availability(): NotificationAvailability {
+  if (!import.meta.env.PROD || !('serviceWorker' in navigator) || !('PushManager' in globalThis) || !('Notification' in globalThis)) {
+    return 'unsupported';
+  }
+  return vapidPublicKey() === null ? 'unconfigured' : 'ready';
+}
+
+function errorName(error: unknown): string {
+  return typeof error === 'object' && error !== null && 'name' in error ? String(error.name) : '';
+}
+
+function isRetryable(error: unknown): boolean {
+  const name = errorName(error);
+  return name === 'AbortError' || name === 'InvalidStateError' || name === 'NetworkError';
+}
+
+/**
+Maps a subscription failure onto the sentence the reader can act on. The
+browser's own names are what tell a missing permission apart from an
+unreachable push service, which is the difference between changing a browser
+setting and changing a network.
+*/
+function problemOf(error: unknown): NotificationProblem {
+  switch (errorName(error)) {
+    case 'NotAllowedError':
+    case 'PermissionDeniedError':
+    case 'SecurityError': {
+      return 'denied';
+    }
+    case 'NotSupportedError': {
+      return 'unsupported';
+    }
+    case 'InvalidAccessError': {
+      return 'unconfigured';
+    }
+    case 'AbortError':
+    case 'NetworkError': {
+      return 'service';
+    }
+    default: {
+      return 'failed';
+    }
+  }
+}
+
+async function delay(milliseconds: number): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, milliseconds));
+}
+
+/**
+Subscribes, replacing a subscription the browser still holds — which is what
+a VAPID key rotation leaves behind — and retrying once when the push service
+refuses the first attempt. A plain service failure leaves any existing
+subscription alone rather than tearing down one that still works.
+*/
+async function subscribe(registration: ServiceWorkerRegistration, key: Uint8Array<ArrayBuffer>): Promise<PushSubscription> {
+  const options = { userVisibleOnly: true, applicationServerKey: key };
+  try {
+    return await registration.pushManager.subscribe(options);
+  } catch (error) {
+    if (!isRetryable(error)) throw error;
+    if (errorName(error) === 'InvalidStateError') {
+      const stale = await registration.pushManager.getSubscription().catch(() => null);
+      await stale?.unsubscribe().catch(() => {});
+    }
+    await delay(RETRY_DELAY_MS);
+    return registration.pushManager.subscribe(options);
+  }
 }
 
 export function useNotifications(onProblem: (problem: NotificationProblem) => void): NotificationsState {
-  const [available] = useState(isAvailable);
+  const [current] = useState(availability);
   const [enabled, setEnabled] = useState(false);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (!available) return;
+    if (current !== 'ready') return;
     let active = true;
     void navigator.serviceWorker.ready
       .then((registration) => registration.pushManager.getSubscription())
@@ -58,22 +130,26 @@ export function useNotifications(onProblem: (problem: NotificationProblem) => vo
     return () => {
       active = false;
     };
-  }, [available]);
+  }, [current]);
 
   const toggle = useCallback(async (): Promise<void> => {
-    if (!available || busy) return;
+    if (current !== 'ready' || busy) return;
     setBusy(true);
     try {
-      const registration = await navigator.serviceWorker.ready;
-      const existing = await registration.pushManager.getSubscription();
-      if (existing) {
+      if (enabled) {
         // Stop receiving locally even when the engine cannot be reached: the
         // browser is the authority for this device's subscription.
-        await unsubscribePush(existing.endpoint).catch(() => onProblem('failed'));
-        await existing.unsubscribe();
+        const registration = await navigator.serviceWorker.ready;
+        const existing = await registration.pushManager.getSubscription();
+        if (existing) {
+          await unsubscribePush(existing.endpoint).catch(() => onProblem('failed'));
+          await existing.unsubscribe();
+        }
         setEnabled(false);
         return;
       }
+
+      // Ask first, while the click is still the user gesture the browser wants.
       const permission = await Notification.requestPermission();
       if (permission !== 'granted') {
         onProblem('denied');
@@ -81,10 +157,12 @@ export function useNotifications(onProblem: (problem: NotificationProblem) => vo
       }
       const key = vapidPublicKey();
       if (!key) {
-        onProblem('unsupported');
+        onProblem('unconfigured');
         return;
       }
-      const subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+
+      const registration = await navigator.serviceWorker.ready;
+      const subscription = await subscribe(registration, key);
       try {
         const json = subscription.toJSON();
         if (!json.endpoint || !json.keys?.p256dh || !json.keys.auth) throw new Error('The subscription has no keys');
@@ -102,12 +180,15 @@ export function useNotifications(onProblem: (problem: NotificationProblem) => vo
         return;
       }
       setEnabled(true);
-    } catch {
-      onProblem(enabled ? 'failed' : 'unsupported');
+    } catch (error) {
+      // The reader cannot open a console, so the toast is the actionable part
+      // and this line is what a bug report can quote.
+      console.error('[push] subscription failed', error);
+      onProblem(problemOf(error));
     } finally {
       setBusy(false);
     }
-  }, [available, busy, enabled, onProblem]);
+  }, [busy, current, enabled, onProblem]);
 
-  return { available, enabled, busy, toggle };
+  return { availability: current, enabled, busy, toggle };
 }

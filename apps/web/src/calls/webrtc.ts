@@ -15,6 +15,7 @@ fingerprint it carries cannot have been swapped on the way.
 */
 
 import type { CallConnectionDto } from '../call-types';
+import { microphoneMessage } from '../microphone';
 
 /**
 The browser pieces a peer needs, injectable so the lifecycle can be tested
@@ -123,10 +124,17 @@ export class CallPeer {
   the audio itself is bespoke.
   */
   async openMicrophone(): Promise<void> {
-    const stream = await this.#mediaDevices.getUserMedia({
-      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-      video: false,
-    });
+    let stream: MediaStream;
+    try {
+      stream = await this.#mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+        video: false,
+      });
+    } catch (error) {
+      const message = microphoneMessage(error);
+      if (message) throw new Error(message);
+      throw error;
+    }
     if (this.#closed) {
       // The call ended while the browser was asking for the microphone. The
       // stream would be added to a closed connection and never stopped, and

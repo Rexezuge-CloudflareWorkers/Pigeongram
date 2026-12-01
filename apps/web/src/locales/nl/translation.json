@@ -418,6 +418,8 @@
     "notificationsHint": "Melden wanneer een bericht aankomt",
     "notificationsDenied": "Meldingen zijn geblokkeerd — sta ze toe in de browserinstellingen",
     "notificationsUnsupported": "Meldingen zijn niet beschikbaar in deze browser",
+    "notificationsUnconfigured": "Meldingen zijn niet geconfigureerd voor deze implementatie",
+    "notificationsService": "De pushdienst van de browser kon niet worden bereikt",
     "notificationsFailed": "Meldingen konden niet worden gewijzigd",
     "notificationsLimit": "Te veel apparaten zijn aangemeld voor meldingen",
     "storage": "Opslag",

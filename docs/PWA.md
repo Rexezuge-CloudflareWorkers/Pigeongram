@@ -70,6 +70,14 @@ clears the table on sign-out. Keys and deployment steps are in [DEPLOYMENT.md](D
 deduplication rules are in [SESSION_ENGINE.md](SESSION_ENGINE.md). The worker is registered only in a production build,
 so the browser half cannot be exercised in development — verify it on a deployed HTTPS origin.
 
+A deployment without `VITE_VAPID_PUBLIC_KEY` says so rather than offering a switch that cannot work: the section reads
+"not configured", which is a build setting, not a browser limitation. A browser that has the API but cannot reach its
+push service (FCM on Chrome, WNS on Edge, or a network that blocks it) reports a service problem after one retry; that
+is also not a permission problem, and no front-end change can substitute for reachability. A subscription failure is
+never reported as "unsupported". The Android WebView shell cannot receive Web Push at all: it has no push service of
+its own, so notifications there come from the browser's installation of the PWA, not from the APK (see
+[ANDROID.md](ANDROID.md)).
+
 ## The build
 
 `vite-plugin-pwa` builds the worker from `apps/web/sw/sw.ts` (`strategies: 'injectManifest'`), injects the precache

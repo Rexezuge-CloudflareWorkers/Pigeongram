@@ -418,6 +418,8 @@
     "notificationsHint": "Powiadom o nowej wiadomości",
     "notificationsDenied": "Powiadomienia są zablokowane — zezwól na nie w ustawieniach przeglądarki",
     "notificationsUnsupported": "Powiadomienia nie są dostępne w tej przeglądarce",
+    "notificationsUnconfigured": "Powiadomienia nie są skonfigurowane dla tego wdrożenia",
+    "notificationsService": "Nie można połączyć się z usługą push przeglądarki",
     "notificationsFailed": "Nie można zmienić powiadomień",
     "notificationsLimit": "Zbyt wiele urządzeń jest zapisanych do powiadomień",
     "storage": "Pamięć",

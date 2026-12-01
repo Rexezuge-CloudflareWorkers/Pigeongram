@@ -173,6 +173,16 @@ describe('streamMessageMedia', () => {
     expect(requests[0]).toMatchObject({ offset: 0, fileSize: SIZE });
   });
 
+  it('serves a voice note as audio with its measured size', async () => {
+    const voice = { type: 'voice', mimeType: 'audio/ogg', fileSize: SIZE, thumbnails: [] as unknown[] };
+    const { client } = fakeClient(voice);
+
+    const download = await streamMessageMedia(client, 1, 2);
+
+    expect(download).toMatchObject({ mime: 'audio/ogg', size: SIZE, length: SIZE, status: 200 });
+    await expect(body(download)).resolves.toEqual(bytesAt(0, SIZE));
+  });
+
   it('answers a bounded range with the requested bytes and 206 metadata', async () => {
     const { client, requests } = fakeClient(VIDEO);
     const download = await streamMessageMedia(client, 1, 2, { range: { start: 5, end: 9 } });

@@ -1,5 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { formatPresence } from '../../apps/web/src/format';
+import { formatDuration, formatPresence } from '../../apps/web/src/format';
+
+describe('formatDuration', () => {
+  it('renders the short clock every player shows', () => {
+    expect(formatDuration(7)).toBe('0:07');
+    expect(formatDuration(65)).toBe('1:05');
+    expect(formatDuration(3725)).toBe('1:02:05');
+  });
+
+  it('rounds a fractional position and never goes negative', () => {
+    expect(formatDuration(0.4)).toBe('0:00');
+    expect(formatDuration(-3)).toBe('0:00');
+  });
+});
 
 describe('formatPresence', () => {
   it('reads an online person as online', () => {

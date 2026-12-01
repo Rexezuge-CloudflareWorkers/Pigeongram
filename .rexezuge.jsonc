@@ -3,9 +3,9 @@
   "name": "telegram-web-client",
   "scope": "@pigeongram",
   "features": {
-    // The SPA is a Pages project only (the worker is API-only). `pages` is false because the Pages deploy is repo-owned in
-    // continuous-deployment.yml (the SPA build needs VITE_* repository variables worker-cd cannot pass).
-    "web": { "pages": false, "spaShell": false, "pagesProject": "telegram-web-client-web" },
+    // The SPA is a Pages project only (the worker is API-only). worker-cd builds and deploys it, with the VITE_* repository
+    // variables passed through its `web-build-env` input (continuous-deployment.yml).
+    "web": { "pages": true, "spaShell": false },
     // No D1 (the engine's storage is the Durable Object's SQLite) and no KV cache binding.
     "durableObjects": ["SessionEngine"],
   },

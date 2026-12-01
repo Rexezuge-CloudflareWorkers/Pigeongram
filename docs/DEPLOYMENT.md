@@ -103,8 +103,10 @@ Account routes live under `/user/*`; only `/api/health` is public.
 
 - **Continuous Integration** is a caller of the SDK's `worker-ci.yml`: typecheck, lint, formatting, god files, locales, tests
   with coverage, the SPA build and `rexezuge doctor`, plus two extra gates (dead code, and the worker bundle dry run).
-- **Continuous Deployment** sets the Telegram and VAPID secrets, then calls the SDK's `worker-cd.yml` for the Worker, and
-  deploys Pages itself (the SPA build reads the `VITE_*` repository variables). The upstream-sync dispatch type is now
+- **Continuous Deployment** sets the Telegram and VAPID secrets, then calls the SDK's `worker-cd.yml` for the Worker and
+  Pages. The SPA build reads the `VITE_APP_NAME`, `VITE_APP_SHORT_NAME` and `VITE_VAPID_PUBLIC_KEY` repository variables,
+  which the caller passes through worker-cd's `web-build-env` input (non-secret `VITE_` keys only). The Pages project is
+  `CLOUDFLARE_PAGES_PROJECT_NAME`, else `telegram-web-client-web`. The upstream-sync dispatch type is now
   `upstream-sync` (it was `Upstream Sync Integration` / `Upstream Sync Deployment`).
 - **Android Build** is manual and creates a deployment-specific in-app WebView shell.
 - **Backup Main Branch** is optional and mirrors the repository when its destination secrets are configured.

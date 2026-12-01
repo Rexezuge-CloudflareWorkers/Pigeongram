@@ -451,7 +451,8 @@
     "cacheKindContacts": "Contacts",
     "cacheKindMedia": "Media",
     "cacheItems": "{{count}} Items Cached",
-    "cacheBrowserLimit": "Browser Limit: {{quota}}"
+    "cacheBrowserLimit": "Browser Limit: {{quota}}",
+    "cacheSizeMegabytes": "{{count}} MB"
   },
   "account": {
     "archivedChats": "アーカイブ済みチャット",
@@ -572,7 +573,24 @@
     "chatListRead": "チャット一覧を読み込めませんでした",
     "chatHistoryRead": "チャットの履歴を読み込めませんでした",
     "commentsRead": "コメントを読み込めませんでした",
-    "botPopupBlocked": "ボットがリンクを開こうとしました。このサイトでポップアップを許可してください。"
+    "botPopupBlocked": "ボットがリンクを開こうとしました。このサイトでポップアップを許可してください。",
+    "callKeyWidth": "通話キーは 256 バイトである必要があります",
+    "callNegativeValue": "負の値です",
+    "callValueDoesNotFit": "値が収まりません",
+    "callModulusNotPositive": "法は正の値である必要があります",
+    "callPrimeWidth": "Diffie-Hellman の素数が 2048 ビットではありません",
+    "callPrimeNotPrime": "Diffie-Hellman の素数が素数ではありません",
+    "callGeneratorOutOfRange": "Diffie-Hellman のジェネレータが範囲外です",
+    "callGeneratorSubgroup": "Diffie-Hellman のジェネレータが大きな部分群を生成しません",
+    "callGeneratorNotResidue": "Diffie-Hellman のジェネレータが平方剰余ではありません",
+    "callPeerValueOutOfRange": "相手の Diffie-Hellman 値が範囲外です",
+    "callPeerValueWrongSubgroup": "相手の Diffie-Hellman 値が正しい部分群にありません",
+    "callCommitmentMismatch": "相手の鍵交換値がコミットメントと一致しません",
+    "callFingerprintMismatch": "鍵のフィンガープリントが一致しません",
+    "callPrimeNotIntact": "Diffie-Hellman の素数が正しく届きませんでした",
+    "callCalleeValueNotIntact": "受け手の鍵交換値が正しく届きませんでした",
+    "callMissingCallerValue": "通話に発信者の鍵交換値が含まれていませんでした",
+    "callCallerValueNotIntact": "発信者の鍵交換値が正しく届きませんでした"
   },
   "format": {
     "now": "今",
@@ -597,7 +615,17 @@
       "widget": "ウィジェット"
     },
     "minutes": "{{count}}分",
-    "hours": "{{count}}時間"
+    "hours": "{{count}}時間",
+    "bytes": {
+      "byte": "B",
+      "kilobyte": "KB",
+      "megabyte": "MB",
+      "gigabyte": "GB",
+      "terabyte": "TB"
+    },
+    "compactThousand": "{{value}}K",
+    "compactMillion": "{{value}}M",
+    "compactBillion": "{{value}}B"
   },
   "widget": {
     "openLinkTitle": "このリンクを開きますか？",

@@ -451,7 +451,8 @@
     "cacheKindContacts": "Contacts",
     "cacheKindMedia": "Media",
     "cacheItems": "{{count}} Items Cached",
-    "cacheBrowserLimit": "Browser Limit: {{quota}}"
+    "cacheBrowserLimit": "Browser Limit: {{quota}}",
+    "cacheSizeMegabytes": "{{count}} MB"
   },
   "account": {
     "archivedChats": "Discussions archivées",
@@ -572,7 +573,24 @@
     "chatListRead": "La liste des discussions n'a pas pu être lue",
     "chatHistoryRead": "L'historique de la discussion n'a pas pu être lu",
     "commentsRead": "Les commentaires n'ont pas pu être lus",
-    "botPopupBlocked": "Le bot a demandé d'ouvrir un lien ; autorisez les fenêtres contextuelles pour ce site."
+    "botPopupBlocked": "Le bot a demandé d'ouvrir un lien ; autorisez les fenêtres contextuelles pour ce site.",
+    "callKeyWidth": "La clé de l'appel doit faire 256 octets",
+    "callNegativeValue": "Valeur négative",
+    "callValueDoesNotFit": "La valeur ne tient pas",
+    "callModulusNotPositive": "Le module doit être positif",
+    "callPrimeWidth": "Le nombre premier Diffie-Hellman ne fait pas 2048 bits",
+    "callPrimeNotPrime": "Le nombre premier Diffie-Hellman n'est pas premier",
+    "callGeneratorOutOfRange": "Le générateur Diffie-Hellman est hors limites",
+    "callGeneratorSubgroup": "Le générateur Diffie-Hellman ne produit pas un grand sous-groupe",
+    "callGeneratorNotResidue": "Le générateur Diffie-Hellman n'est pas un résidu quadratique",
+    "callPeerValueOutOfRange": "La valeur Diffie-Hellman du correspondant est hors limites",
+    "callPeerValueWrongSubgroup": "La valeur Diffie-Hellman du correspondant est dans le mauvais sous-groupe",
+    "callCommitmentMismatch": "La valeur d'échange de clés du correspondant ne correspond pas à son engagement",
+    "callFingerprintMismatch": "L'empreinte de la clé ne correspond pas",
+    "callPrimeNotIntact": "Le nombre premier Diffie-Hellman n'est pas arrivé intact",
+    "callCalleeValueNotIntact": "La valeur d'échange de clés du correspondant appelé n'est pas arrivée intacte",
+    "callMissingCallerValue": "L'appel ne contenait pas la valeur d'échange de clés de l'appelant",
+    "callCallerValueNotIntact": "La valeur d'échange de clés de l'appelant n'est pas arrivée intacte"
   },
   "format": {
     "now": "Maintenant",
@@ -597,7 +615,17 @@
       "widget": "Widget"
     },
     "minutes": "{{count}} min",
-    "hours": "{{count}} h"
+    "hours": "{{count}} h",
+    "bytes": {
+      "byte": "B",
+      "kilobyte": "KB",
+      "megabyte": "MB",
+      "gigabyte": "GB",
+      "terabyte": "TB"
+    },
+    "compactThousand": "{{value}}K",
+    "compactMillion": "{{value}}M",
+    "compactBillion": "{{value}}B"
   },
   "widget": {
     "openLinkTitle": "Ouvrir ce lien ?",

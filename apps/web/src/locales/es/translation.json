@@ -451,7 +451,8 @@
     "cacheKindContacts": "Contacts",
     "cacheKindMedia": "Media",
     "cacheItems": "{{count}} Items Cached",
-    "cacheBrowserLimit": "Browser Limit: {{quota}}"
+    "cacheBrowserLimit": "Browser Limit: {{quota}}",
+    "cacheSizeMegabytes": "{{count}} MB"
   },
   "account": {
     "archivedChats": "Chats archivados",
@@ -572,7 +573,24 @@
     "chatListRead": "No se pudo leer la lista de chats",
     "chatHistoryRead": "No se pudo leer el historial del chat",
     "commentsRead": "No se pudieron leer los comentarios",
-    "botPopupBlocked": "El bot pidió abrir un enlace; permite las ventanas emergentes en este sitio."
+    "botPopupBlocked": "El bot pidió abrir un enlace; permite las ventanas emergentes en este sitio.",
+    "callKeyWidth": "La clave de la llamada debe tener 256 bytes de ancho",
+    "callNegativeValue": "Valor negativo",
+    "callValueDoesNotFit": "El valor no cabe",
+    "callModulusNotPositive": "El módulo debe ser positivo",
+    "callPrimeWidth": "El primo Diffie-Hellman no tiene 2048 bits de ancho",
+    "callPrimeNotPrime": "El primo Diffie-Hellman no es primo",
+    "callGeneratorOutOfRange": "El generador Diffie-Hellman está fuera de rango",
+    "callGeneratorSubgroup": "El generador Diffie-Hellman no genera un subgrupo grande",
+    "callGeneratorNotResidue": "El generador Diffie-Hellman no es un residuo cuadrático",
+    "callPeerValueOutOfRange": "El valor Diffie-Hellman del otro usuario está fuera de rango",
+    "callPeerValueWrongSubgroup": "El valor Diffie-Hellman del otro usuario está en el subgrupo equivocado",
+    "callCommitmentMismatch": "El valor de intercambio de claves del otro usuario no coincide con su compromiso",
+    "callFingerprintMismatch": "La huella de la clave no coincide",
+    "callPrimeNotIntact": "El primo Diffie-Hellman no llegó intacto",
+    "callCalleeValueNotIntact": "El valor de intercambio de claves del llamado no llegó intacto",
+    "callMissingCallerValue": "La llamada no incluía el valor de intercambio de claves del llamador",
+    "callCallerValueNotIntact": "El valor de intercambio de claves del llamador no llegó intacto"
   },
   "format": {
     "now": "Ahora",
@@ -597,7 +615,17 @@
       "widget": "Widget"
     },
     "minutes": "{{count}} min",
-    "hours": "{{count}} h"
+    "hours": "{{count}} h",
+    "bytes": {
+      "byte": "B",
+      "kilobyte": "KB",
+      "megabyte": "MB",
+      "gigabyte": "GB",
+      "terabyte": "TB"
+    },
+    "compactThousand": "{{value}}K",
+    "compactMillion": "{{value}}M",
+    "compactBillion": "{{value}}B"
   },
   "widget": {
     "openLinkTitle": "¿Abrir este enlace?",

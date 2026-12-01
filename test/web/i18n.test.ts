@@ -112,6 +112,18 @@ describe('the English catalogue', () => {
     expect(i18n.t('a11y.seedTelegram')).toBe('Telegram Blue');
   });
 
+  it('catalogues the units a size or counter renders with', () => {
+    // The Storage row's `MB` and every attachment size come from one
+    // vocabulary now, so a language can spell the unit out.
+    expect(i18n.t('format.bytes.byte')).toBe('B');
+    expect(i18n.t('format.bytes.kilobyte')).toBe('KB');
+    expect(i18n.t('format.bytes.megabyte')).toBe('MB');
+    expect(i18n.t('format.bytes.gigabyte')).toBe('GB');
+    expect(i18n.t('format.bytes.terabyte')).toBe('TB');
+    expect(i18n.t('format.compactThousand', { value: '1.2' })).toBe('1.2K');
+    expect(i18n.t('settings.cacheSizeMegabytes', { count: 100 })).toBe('100 MB');
+  });
+
   it('keeps placeholder parity across the locales that do ship', () => {
     // A bounded scan rather than a regex with nested quantifiers: `{{…}}` is a
     // two-character delimiter and the closing pair ends the token.
@@ -188,6 +200,17 @@ describe('locale-aware formatting', () => {
     expect(i18n.t('messages.copiedToClipboard')).toBe('In die Zwischenablage kopiert');
     expect(i18n.t('dialogs.chatArchived')).toBe('Chat archiviert');
     expect(i18n.t('stickers.packInstalled', { title: 'Utya Duck' })).toBe('Sticker-Paket installiert: Utya Duck');
+  });
+
+  it('translates a call diagnostic the overlay renders', async () => {
+    // The crypto module throws English; the display boundary is what a reader
+    // sees, and it follows the chosen language.
+    const { callFailureText } = await import('../../apps/web/src/calls/failure-copy');
+    expect(callFailureText('The Key Fingerprint Does Not Match')).toBe('The Key Fingerprint Does Not Match');
+    await i18n.changeLanguage('de');
+    expect(callFailureText('The Key Fingerprint Does Not Match')).toBe('Der Schlüssel-Fingerabdruck stimmt nicht überein');
+    // A bridge's own message is not ours to translate.
+    expect(callFailureText('FLOOD_WAIT_30')).toBeNull();
   });
 
   it('renders a grouped count inside a plural string', async () => {

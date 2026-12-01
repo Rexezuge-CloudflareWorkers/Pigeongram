@@ -10,5 +10,5 @@
       "ignoreDependencies": ["lottie-web"]
     }
   },
-  "ignore": ["scripts/lib/**", "scripts/wrangler-config/**"]
+  "ignore": ["scripts/lib/**"]
 }

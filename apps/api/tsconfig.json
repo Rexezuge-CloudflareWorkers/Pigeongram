@@ -1,5 +1,5 @@
 {
-  "extends": "../../tsconfig.json",
+  "extends": "@rexezuge/tooling/tsconfig/worker.json",
   "compilerOptions": {
     "types": ["node"]
   },

@@ -1,0 +1,45 @@
+{
+  "$schema": "./node_modules/@rexezuge/tooling/schema/manifest.schema.json",
+  "name": "telegram-web-client",
+  "scope": "@pigeongram",
+  "features": {
+    // The SPA is a Pages project only (the worker is API-only). `pages` is false because the Pages deploy is repo-owned in
+    // continuous-deployment.yml (the SPA build needs VITE_* repository variables worker-cd cannot pass).
+    "web": { "pages": false, "spaShell": false, "pagesProject": "telegram-web-client-web" },
+    // No D1 (the engine's storage is the Durable Object's SQLite) and no KV cache binding.
+    "durableObjects": ["SessionEngine"],
+  },
+  "layers": [
+    { "name": "shared", "dir": "packages/shared", "mayImport": [] },
+    // The `/user` endpoints the SPA and the worker share: zod schemas and @rexezuge/contracts only.
+    { "name": "contracts", "dir": "packages/contracts", "mayImport": [] },
+    { "name": "backend-runtime", "dir": "packages/backend-runtime", "mayImport": ["shared"] },
+    { "name": "provider-clients", "dir": "packages/provider-clients", "mayImport": ["shared", "backend-runtime"] },
+    {
+      "name": "backend-services",
+      "dir": "packages/backend-services",
+      "mayImport": ["shared", "backend-runtime", "provider-clients"],
+    },
+    {
+      "name": "api",
+      "dir": "apps/api",
+      "mayImport": ["shared", "backend-runtime", "backend-services", "contracts"],
+      "http": true,
+    },
+    { "name": "web", "dir": "apps/web", "mayImport": ["shared", "contracts"], "browser": true },
+  ],
+  "quality": {
+    // The repo's current floor (vitest.config.mts), never lowered.
+    "coverage": { "lines": 95, "branches": 87, "functions": 92, "statements": 92 },
+  },
+  "extensions": {
+    "doctor": {
+      "disable": [
+        {
+          "id": "workflows.callers",
+          "reason": "android-build.yml is a dispatch-only, repo-owned workflow (signing keystore secrets, Android SDK, Gradle) that no reusable workflow covers; continuous-deployment.yml also keeps two repo-owned jobs (worker secrets, Pages build with VITE_* variables) beside its worker-cd call.",
+        },
+      ],
+    },
+  },
+}

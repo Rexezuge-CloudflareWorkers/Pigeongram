@@ -24,6 +24,10 @@ function safeReturnPath(request: Request): string {
   } catch {
     return '/';
   }
-  if (target.origin !== origin || target.pathname === '/user/login' || target.pathname.startsWith('/user/login/')) return '/';
-  return `${target.pathname}${target.search}${target.hash}`;
+  if (target.origin !== origin) return '/';
+  const path = target.pathname;
+  // Normalization can produce a leading `//` from input that had none
+  // (`/.//host`, `/a/..//host`), and a browser reads that Location as another host.
+  if (path.startsWith('//') || path.includes('\\') || path === '/user/login' || path.startsWith('/user/login/')) return '/';
+  return `${path}${target.search}${target.hash}`;
 }

@@ -161,8 +161,23 @@ describe('worker entry', () => {
     await expect(loginRedirect('/chat/2')).resolves.toBe('/chat/2');
   });
 
+  it('keeps a same-origin path with a query and a hash', async () => {
+    await expect(loginRedirect('/chat/2/post/5?x=1#y')).resolves.toBe('/chat/2/post/5?x=1#y');
+  });
+
   it('never redirects off-origin or back into the entry point', async () => {
-    const rejected = ['https://evil.example', '//evil.example', String.raw`/\evil.example`, '/\r\nX-Test: 1', '/user/login'];
+    const rejected = [
+      'https://evil.example',
+      '//evil.example',
+      String.raw`/\evil.example`,
+      '/\r\nX-Test: 1',
+      '/user/login',
+      // URL normalization can produce a leading `//` from input that had none.
+      '/.//evil.example',
+      '/a/..//evil.example',
+      '/%2e//evil.example',
+      '/./\t/evil.example',
+    ];
     for (const next of rejected) {
       await expect(loginRedirect(next)).resolves.toBe('/');
     }

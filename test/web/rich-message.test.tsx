@@ -83,6 +83,21 @@ describe('RichMessage', () => {
     expect(container.querySelector('script')).toBeNull();
   });
 
+  it('renders an embed with an unsafe scheme as inert text', () => {
+    const { container } = render(
+      <RichMessage
+        message={message}
+        rich={rich([
+          { kind: 'embed', url: 'data:text/html,hi', caption: { text: '', entities: [] } },
+          { kind: 'embed', url: '/relative/path', caption: { text: '', entities: [] } },
+        ])}
+      />,
+    );
+    expect(container.querySelectorAll(':scope [data-rich-block="embed"] a').length).toBe(0);
+    expect(screen.getByText('data:text/html,hi')).toBeTruthy();
+    expect(screen.getByText('/relative/path')).toBeTruthy();
+  });
+
   it('labels a block whose constructor the bridge does not know', () => {
     const { container } = render(<RichMessage message={message} rich={rich([{ kind: 'unsupported', type: 'pageBlockTomorrow' }])} />);
     const card = container.querySelector<HTMLElement>('[data-rich-block="unsupported"]');

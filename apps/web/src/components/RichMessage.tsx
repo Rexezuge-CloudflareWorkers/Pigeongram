@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { fileUrl } from '../api';
+import { safeHref } from '../safe-url';
 import type { MessageButtonDto, MessageDto, RichBlockDto, RichMessageDto, RichTextDto } from '../types';
 import { MessageButtons } from './MessageButtons';
 import { MessageText } from './MessageText';
@@ -145,11 +146,14 @@ function Block({
       );
     }
     case 'embed': {
+      const href = block.url === null ? null : safeHref(block.url);
       return (
         <div className="mx-3 my-1" data-rich-block="embed">
           <RichTextValue value={block.caption} />
-          {block.url === null ? null : (
-            <a className="text-primary hover:underline" href={block.url} target="_blank" rel="noreferrer">
+          {block.url === null ? null : href === null ? (
+            <span className="break-all">{block.url}</span>
+          ) : (
+            <a className="text-primary hover:underline" href={href} target="_blank" rel="noreferrer">
               {block.url}
             </a>
           )}

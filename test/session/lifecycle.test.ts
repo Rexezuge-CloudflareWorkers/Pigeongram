@@ -26,6 +26,10 @@ interface Harness {
   hub: { broadcast: ReturnType<typeof vi.fn> };
   alarms: number[];
   waitUntil: ReturnType<typeof vi.fn>;
+  store: {
+    recordWake: ReturnType<typeof vi.fn>;
+    counters: ReturnType<typeof vi.fn>;
+  };
 }
 
 interface HarnessOptions {
@@ -46,6 +50,10 @@ interface HarnessOptions {
   The cadence var, so a test can drive the bounds.
   */
   wakeIntervalSeconds?: string;
+  /**
+  Sockets already attached when the alarm runs, as a live tab would be.
+  */
+  sockets?: number;
 }
 
 function harness(options: HarnessOptions = {}): Harness {
@@ -61,7 +69,7 @@ function harness(options: HarnessOptions = {}): Harness {
   const login = { running: false };
   const hub = { broadcast: vi.fn() };
   const state = {
-    getWebSockets: () => [],
+    getWebSockets: () => Array.from({ length: options.sockets ?? 0 }, () => ({})),
     waitUntil,
     storage: {
       getAlarm: async () => (options.existingAlarm === undefined ? (alarms.at(-1) ?? null) : options.existingAlarm),
@@ -84,7 +92,7 @@ function harness(options: HarnessOptions = {}): Harness {
     config: readEngineConfig({ WAKE_INTERVAL_SECONDS: options.wakeIntervalSeconds ?? '300' }),
     now: options.now,
   } as unknown as LifecycleHost;
-  return { lifecycle: new SessionLifecycle(host), driver, login, hub, alarms, waitUntil };
+  return { lifecycle: new SessionLifecycle(host), driver, login, hub, alarms, waitUntil, store };
 }
 
 /**
@@ -180,6 +188,117 @@ describe('SessionLifecycle.stopLive', () => {
     await lifecycle.ensureLive();
     expect(driver.connect).not.toHaveBeenCalled();
     expect(hub.broadcast).toHaveBeenCalledWith({ type: 'error', message: 'Not signed in' });
+  });
+});
+
+describe('SessionLifecycle.runWake and alarm', () => {
+  it('connects, replays, disconnects and records an authorized alarm wake', async () => {
+    const { lifecycle, driver, alarms, store } = harness();
+
+    await lifecycle.runWake('alarm');
+
+    expect(driver.connect).toHaveBeenCalledOnce();
+    expect(driver.catchUp).toHaveBeenCalledOnce();
+    expect(driver.disconnect).toHaveBeenCalledOnce();
+    // The connect must be up before the replay, and the replay done before the
+    // connection is dropped: a disconnect in between would make the wake a
+    // no-op that still looks successful in the log.
+    expect(driver.connect.mock.invocationCallOrder[0]).toBeLessThan(driver.catchUp.mock.invocationCallOrder[0]);
+    expect(driver.catchUp.mock.invocationCallOrder[0]).toBeLessThan(driver.disconnect.mock.invocationCallOrder[0]);
+    expect(store.recordWake).toHaveBeenCalledWith(expect.objectContaining({ reason: 'alarm', ok: true, error: null }));
+    expect(alarms.length).toBeGreaterThan(0);
+  });
+
+  it('leaves the connection up while a call is active', async () => {
+    const { lifecycle, driver, store } = harness();
+    driver.hasActiveCall = true;
+
+    await lifecycle.runWake('manual');
+
+    expect(driver.connect).toHaveBeenCalledOnce();
+    expect(driver.disconnect).not.toHaveBeenCalled();
+    expect(store.recordWake).toHaveBeenCalledWith(expect.objectContaining({ reason: 'manual', ok: true }));
+  });
+
+  it('leaves the connection up while the session is live', async () => {
+    const { lifecycle, driver } = harness();
+    await lifecycle.ensureLive();
+    expect(lifecycle.isLive).toBe(true);
+
+    await lifecycle.runWake('manual');
+
+    expect(driver.disconnect).not.toHaveBeenCalled();
+  });
+
+  it('disconnects and records the failure when the replay throws', async () => {
+    const { lifecycle, driver, store } = harness();
+    driver.catchUp.mockRejectedValueOnce(new Error('boom'));
+
+    await expect(lifecycle.runWake('alarm')).resolves.toBeDefined();
+
+    expect(driver.disconnect).toHaveBeenCalledOnce();
+    expect(store.recordWake).toHaveBeenCalledWith(expect.objectContaining({ ok: false, error: 'boom', reason: 'alarm' }));
+  });
+
+  it('records a wake without connecting before the account is linked', async () => {
+    const { lifecycle, driver, store } = harness();
+    driver.isAuthorized.mockResolvedValue(false);
+
+    await lifecycle.runWake('alarm');
+
+    expect(driver.connect).not.toHaveBeenCalled();
+    expect(driver.catchUp).not.toHaveBeenCalled();
+    expect(store.recordWake).toHaveBeenCalledWith(expect.objectContaining({ reason: 'alarm', ok: true, error: null }));
+  });
+
+  it('still resolves when the wake log write is refused', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { lifecycle, driver, store } = harness();
+    store.recordWake.mockImplementation(() => {
+      throw new Error('quota');
+    });
+
+    await expect(lifecycle.runWake('alarm')).resolves.toBeDefined();
+
+    // The replay itself still happened: the bookkeeping failure is not the
+    // wake's failure.
+    expect(driver.disconnect).toHaveBeenCalledOnce();
+    expect(logged).toHaveBeenCalled();
+  });
+
+  it('arms the short idle alarm instead of waking during a login', async () => {
+    const { lifecycle, driver, login, alarms } = harness();
+    login.running = true;
+
+    await lifecycle.alarm();
+
+    expect(driver.connect).not.toHaveBeenCalled();
+    expect(driver.catchUp).not.toHaveBeenCalled();
+    expect(alarms.length).toBeGreaterThan(0);
+    // `IDLE_RELEASE_MS`, not the 300 s cadence: the login holds the object and
+    // the wake must run shortly after it finishes.
+    expect(alarms.at(-1)! - Date.now()).toBeLessThan(300_000);
+  });
+
+  it('goes live instead of running a wake while a socket is attached', async () => {
+    const { lifecycle, driver, store } = harness({ sockets: 1 });
+
+    await lifecycle.alarm();
+
+    expect(driver.connect).toHaveBeenCalledOnce();
+    expect(lifecycle.isLive).toBe(true);
+    expect(store.recordWake).not.toHaveBeenCalled();
+  });
+
+  it('runs an authorized wake when an idle alarm fires', async () => {
+    const { lifecycle, driver, store } = harness();
+
+    await lifecycle.alarm();
+
+    expect(driver.connect).toHaveBeenCalledOnce();
+    expect(driver.catchUp).toHaveBeenCalledOnce();
+    expect(driver.disconnect).toHaveBeenCalledOnce();
+    expect(store.recordWake).toHaveBeenCalledWith(expect.objectContaining({ reason: 'alarm', ok: true }));
   });
 });
 

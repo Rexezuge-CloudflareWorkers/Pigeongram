@@ -7,10 +7,12 @@ runs under `node`, the SPA half under jsdom. `test/web/**` is the SPA half's
 shape (the factory's `WEB_INCLUDE`), and everything else in `test/` is
 backend.
 
-Coverage is one floor for the whole suite. The factory's default `include`
-already names this workspace's layout (the apps' `src` trees and every
-package's `src`); the SPA's React bootstrap is the one exclusion, because
-nothing in it behaves and so nothing in it can be asserted.
+Coverage is one floor for the whole suite. The include globs name this
+workspace's layout: the apps' `src` trees, the service worker (which has its
+own tsconfig and would otherwise sit outside every source glob), the Pages
+Functions at the repo root, and every package's `src`. The SPA's React
+bootstrap is the one exclusion, because nothing in it behaves and so nothing
+in it can be asserted.
 */
 export default defineRepoVitestConfig({
   scope: '@pigeongram',
@@ -22,7 +24,22 @@ export default defineRepoVitestConfig({
     serverDepsInline: ['node:zlib'],
   },
 
-  coverageExclude: ['apps/web/src/main.tsx'],
+  coverageInclude: [
+    'apps/api/src/**/*.ts',
+    'apps/web/src/**/*.{ts,tsx}',
+    'apps/web/sw/**/*.ts',
+    'functions/**/*.ts',
+    'packages/**/src/**/*.ts',
+  ],
+
+  coverageExclude: [
+    'apps/web/src/main.tsx',
+    // Registration glue; its rules live in routes.ts/media.ts/push.ts.
+    'apps/web/sw/sw.ts',
+    // No test yet. Plan 011 adds `test/pwa/sw-media.test.ts` and removes this
+    // exclusion, so the caching orchestration is measured from then on.
+    'apps/web/sw/media.ts',
+  ],
 
   // Per-module coverage floors (Phase 4.1): the single global 80% gate is
   // replaced by per-area floors that start at or below current coverage and

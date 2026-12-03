@@ -387,11 +387,17 @@ describe('SessionEngine (configured client)', () => {
 
   it('completes a logout when the write budget refuses the snapshot delete', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const { engine, alarms } = createHarness({}, (db) => {
-      db.exec('create table if not exists engine_meta (key text primary key, value text not null)');
-      db.exec("insert into engine_meta (key, value) values ('me', '{}')");
-      db.exec("create trigger meta_quota before delete on engine_meta begin select raise(abort, 'storage write quota'); end");
-    });
+    const { engine, alarms } = createHarness(
+      FAKE_CREDENTIALS,
+      (db) => {
+        db.exec('create table if not exists engine_meta (key text primary key, value text not null)');
+        db.exec("insert into engine_meta (key, value) values ('me', '{}')");
+        db.exec("create trigger meta_quota before delete on engine_meta begin select raise(abort, 'storage write quota'); end");
+      },
+      // A real driver would sign the storage out over the network; the seeded
+      // `me` row is what this test exercises, so the driver is a seam here.
+      { driver: fakeDriver() as unknown as TelegramDriver },
+    );
 
     const response = await engine.fetch(request('POST', '/user/logout'));
 

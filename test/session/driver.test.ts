@@ -413,12 +413,20 @@ describe('TelegramDriver', () => {
     expect(harness.createBundle).toHaveBeenCalledTimes(2);
   });
 
-  it('does nothing when signing out an unused driver', async () => {
+  it('signs out a session that a failed wake left only in storage', async () => {
+    const harness = fakeBundle({ authorized: true });
+    await harness.driver.connect();
+    await harness.driver.disconnect(); // pts undefined → the bundle is dropped
+    await harness.driver.logout();
+    expect(harness.client.logOut).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not call Telegram when no session is stored', async () => {
     const harness = fakeBundle();
 
     await harness.driver.logout();
 
-    expect(harness.createBundle).not.toHaveBeenCalled();
+    expect(harness.client.logOut).not.toHaveBeenCalled();
   });
 
   it('signs in through the QR flow and forwards every callback to mtcute', async () => {

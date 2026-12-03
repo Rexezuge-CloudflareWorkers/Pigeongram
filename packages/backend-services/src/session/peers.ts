@@ -144,6 +144,15 @@ async function scanDialogs(client: TelegramClient, peerId: number): Promise<Peer
 }
 
 /**
+Refreshes every peer the call addressed and logs how the repair went.
+*/
+async function healPeers(client: TelegramClient, peerIds: readonly number[], error: unknown, retried: boolean): Promise<void> {
+  const healed = await Promise.all(peerIds.map(async (peerId) => refreshPeer(client, peerId)));
+  const via = healed.includes('cache') ? 'cache' : healed.includes('resolve') ? 'resolve' : healed.includes('dialogs') ? 'dialogs' : 'none';
+  log.warn('peer.refreshed', { peerIds: peerIds.join(','), error: rpcErrorText(error), via, retried });
+}
+
+/**
 Runs a peer-addressed call and retries it once when Telegram rejects the
 input peer it carried, after refreshing that peer.
 
@@ -156,15 +165,22 @@ export async function withPeerRetry<T>(client: TelegramClient, peerIds: readonly
     return await run();
   } catch (error) {
     if (peerIds.length === 0 || !isPeerRejected(error)) throw error;
-    const healed = await Promise.all(peerIds.map(async (peerId) => refreshPeer(client, peerId)));
-    const via = healed.includes('cache')
-      ? 'cache'
-      : healed.includes('resolve')
-        ? 'resolve'
-        : healed.includes('dialogs')
-          ? 'dialogs'
-          : 'none';
-    log.warn('peer.refreshed', { peerIds: peerIds.join(','), error: rpcErrorText(error), via });
+    await healPeers(client, peerIds, error, true);
     return run();
+  }
+}
+
+/**
+Runs a peer-addressed call that cannot be replayed — an upload consumes its
+request body — and heals the peer when Telegram rejects it, then rethrows.
+The client's own retry (the outbox's Retry, which reuses the random id) is
+what sends it again, over the healed cache.
+*/
+export async function withPeerHeal<T>(client: TelegramClient, peerIds: readonly number[], run: () => Promise<T>): Promise<T> {
+  try {
+    return await run();
+  } catch (error) {
+    if (peerIds.length > 0 && isPeerRejected(error)) await healPeers(client, peerIds, error, false);
+    throw error;
   }
 }

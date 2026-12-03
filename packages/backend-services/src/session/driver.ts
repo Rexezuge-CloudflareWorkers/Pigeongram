@@ -17,7 +17,7 @@ import { sendUploadedMedia, sendUploadedMediaGroup } from './upload';
 import { createMtBundle } from '@pigeongram/provider-clients/mtproto/client';
 import type { MtBundle } from '@pigeongram/provider-clients/mtproto/client';
 import type { TransactionalStorageLike } from '@pigeongram/provider-clients/mtproto/sqlite';
-import { peerIdsIn, withPeerRetry } from './peers';
+import { peerIdsIn, withPeerHeal, withPeerRetry } from './peers';
 import { CATCH_UP_TIMEOUT_MS } from './policy';
 import { dispatchRpc } from './rpc';
 import { rpcErrorText } from './rpc-errors';
@@ -358,12 +358,12 @@ export class TelegramDriver {
 
   async sendUpload(spec: UploadSpec, body: ReadableStream<Uint8Array>, signal?: AbortSignal): Promise<MessageDto> {
     const { client } = this.#ensure();
-    return withPeerRetry(client, [spec.chatId], () => sendUploadedMedia(client, spec, body, signal));
+    return withPeerHeal(client, [spec.chatId], () => sendUploadedMedia(client, spec, body, signal));
   }
 
   async sendUploadGroup(spec: UploadGroupSpec, body: ReadableStream<Uint8Array>, signal?: AbortSignal): Promise<MessageDto[]> {
     const { client } = this.#ensure();
-    return withPeerRetry(client, [spec.chatId], () => sendUploadedMediaGroup(client, spec, body, signal));
+    return withPeerHeal(client, [spec.chatId], () => sendUploadedMediaGroup(client, spec, body, signal));
   }
 
   /**

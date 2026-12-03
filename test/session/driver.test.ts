@@ -397,6 +397,28 @@ describe('TelegramDriver', () => {
     expect(media.readAvatar).toHaveBeenCalledTimes(2);
   });
 
+  it('heals an upload peer without replaying the spent body', async () => {
+    const harness = fakeBundle();
+    const refusal = Object.assign(new Error('Telegram API error 400: PEER_ID_INVALID'), { text: 'PEER_ID_INVALID' });
+    upload.sendUploadedMedia.mockRejectedValueOnce(refusal);
+
+    await expect(harness.driver.sendUpload({ chatId: 2, kind: 'document' as const, size: 4 }, new ReadableStream())).rejects.toBe(refusal);
+
+    expect(upload.sendUploadedMedia).toHaveBeenCalledTimes(1);
+  });
+
+  it('heals an album upload peer without replaying the spent body', async () => {
+    const harness = fakeBundle();
+    const refusal = Object.assign(new Error('Telegram API error 400: PEER_ID_INVALID'), { text: 'PEER_ID_INVALID' });
+    upload.sendUploadedMediaGroup.mockRejectedValueOnce(refusal);
+
+    await expect(
+      harness.driver.sendUploadGroup({ chatId: 2, items: [{ kind: 'document' as const, size: 1 }] }, new ReadableStream()),
+    ).rejects.toBe(refusal);
+
+    expect(upload.sendUploadedMediaGroup).toHaveBeenCalledTimes(1);
+  });
+
   it('signs out on the server, clears the account state and drops the bundle', async () => {
     const harness = fakeBundle();
     await harness.driver.isAuthorized();

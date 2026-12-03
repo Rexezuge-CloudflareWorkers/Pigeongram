@@ -469,15 +469,17 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
   A chat that is a dialog — a full peer in storage — starts failing that way after a min copy of it arrives from a
   group's or channel's message list, which is why the official app still opens it and a reload sometimes does.
   `session/peers.ts` is the guard: `withPeerRetry` wraps every peer-addressed bridge call (the batch's per-call dispatch,
-  `driver.rpc`, media streams, avatar reads, uploads) and retries **once** on
+  `driver.rpc`, media streams and avatar reads) and retries **once** on
   `PEER_ID_INVALID`/`CHANNEL_INVALID`/`USER_ID_INVALID`, healing the cache first in escalating steps — re-store the full
   entity mtcute already holds when the cached input hash differs from it (`cache`), refresh through
   `resolvePeer(id, true)` (`resolve`) — and, as the last resort, scan the account's dialog list (`client.iterDialogs`,
   bounded by `DIALOG_SCAN_LIMIT = 500`, `dialogs`). The scan is what recovers a username-less channel: `channels.getChannels`
   refuses its zero access hash, and `findDialogs` throws through the same poisoned cache. `peer.refreshed` names the ids
   and the step; `via: none` means no step found the peer, so the chat really is gone from the account. A rejected peer was
-  never acted on, so the retry is safe for writes too. Do not try to solve this by upgrading mtcute (0.32.8 has the same
-  cache) or by guarding the peers repository alone — mtcute's `PeersService` caches the min input peer independently.
+  never acted on, so the retry is safe for writes too. Uploads use `withPeerHeal`: their body cannot be replayed, so the
+  peer is healed and the refusal returned, and the outbox's Retry (same `randomId`) sends again. Do not try to solve this
+  by upgrading mtcute (0.32.8 has the same cache) or by guarding the peers repository alone — mtcute's `PeersService`
+  caches the min input peer independently.
 - **The replay of the missed updates runs outside the input gate.** `session/lifecycle.ts` owns the wake and live modes;
   `startLive` connects and then hands the `getDifference` catch-up to `state.waitUntil`, because it is the longest event
   in the system and holding the gate for it queued every bridge call behind it. The engine's storage warms up in

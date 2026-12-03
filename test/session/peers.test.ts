@@ -2,7 +2,7 @@ import { Long } from '@mtcute/core';
 import type { tl } from '@mtcute/core';
 import type { TelegramClient } from '@mtcute/core/client.js';
 import { describe, expect, it, vi } from 'vitest';
-import { isPeerRejected, peerIdsIn, refreshPeer, withPeerRetry } from '../../packages/backend-services/src/session/peers';
+import { isPeerRejected, peerIdsIn, refreshPeer, withPeerHeal, withPeerRetry } from '../../packages/backend-services/src/session/peers';
 
 /**
 The mtcute peer cache as the heal sees it: the input peer the cache would
@@ -175,6 +175,32 @@ describe('withPeerRetry', () => {
 
     expect(peers.store).not.toHaveBeenCalled();
     expect(run).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('withPeerHeal', () => {
+  it('heals the peer and rethrows the original refusal without replaying the call', async () => {
+    const { client, peers, resolvePeer } = fakeClient(cachedUser, completeUser);
+    const refusal = rpcFailure('PEER_ID_INVALID');
+    const run = vi.fn().mockRejectedValueOnce(refusal);
+
+    await expect(withPeerHeal(client, [1], run)).rejects.toBe(refusal);
+
+    expect(peers.store).toHaveBeenCalledWith(completeUser);
+    expect(resolvePeer).not.toHaveBeenCalled();
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not heal a failure that is not about the peer', async () => {
+    const { client, peers, resolvePeer } = fakeClient(cachedUser, completeUser);
+    const refusal = rpcFailure('FLOOD_WAIT_5');
+    const run = vi.fn().mockRejectedValueOnce(refusal);
+
+    await expect(withPeerHeal(client, [1], run)).rejects.toBe(refusal);
+
+    expect(peers.store).not.toHaveBeenCalled();
+    expect(resolvePeer).not.toHaveBeenCalled();
+    expect(run).toHaveBeenCalledTimes(1);
   });
 });
 

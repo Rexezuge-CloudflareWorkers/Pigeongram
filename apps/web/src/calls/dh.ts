@@ -194,6 +194,20 @@ export async function validateDhConfig(config: DhConfig): Promise<DhConfig> {
 }
 
 /**
+Checks that a public value is inside the range the exchange allows.
+
+Telegram's documented bound is both `2^{2048-64} < v` and
+`v < p - 2^{2048-64}`: a value at either edge has a small order, so using
+it could leak the exponent. The bound also rules out 0, 1 and `p - 1`.
+*/
+function checkRange(p: bigint, v: bigint): void {
+  const margin = 1n << 1984n;
+  if (v <= margin || v >= p - margin) {
+    throw new Error("The Peer's Diffie-Hellman Value Is Out Of Range");
+  }
+}
+
+/**
 Checks a peer's public value.
 
 The value must be in range, and it must live in the same subgroup as the
@@ -204,9 +218,7 @@ non-residues are — but nothing else.
 export function checkPeerValue(config: DhConfig, value: Uint8Array): void {
   const p = bytesToBigInt(config.p);
   const v = bytesToBigInt(value);
-  if (v <= 1n || v >= p - 1n) {
-    throw new Error("The Peer's Diffie-Hellman Value Is Out Of Range");
-  }
+  checkRange(p, v);
   const half = (p - 1n) / 2n;
   const g = BigInt(config.g);
   const gHalf = modPow(g, half, p);
@@ -231,7 +243,11 @@ export async function createDhKeyPair(config: DhConfig): Promise<DhKeyPair> {
   const random = crypto.getRandomValues(new Uint8Array(DH_VALUE_BYTES));
   let secret = bytesToBigInt(random) % (p - 1n);
   if (secret <= 1n) secret += 2n;
-  const value = bigIntToBytes(modPow(BigInt(config.g), secret, p), DH_VALUE_BYTES);
+  const publicValue = modPow(BigInt(config.g), secret, p);
+  // This side's value is held to the same bound as the peer's: a value that
+  // falls outside is a degenerate one, refused rather than used.
+  checkRange(p, publicValue);
+  const value = bigIntToBytes(publicValue, DH_VALUE_BYTES);
   const hash = await sha256(value);
   return { secret, value, hash };
 }

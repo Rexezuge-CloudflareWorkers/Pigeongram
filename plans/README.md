@@ -13,7 +13,7 @@ Baseline at planning time: `pnpm run typecheck` passes (~65 s), and `NODE_ENV=te
 | ------------------------------------------------------ | --------------------------------------------------------------------- | -------- | ------ | ------------------------ | ------ |
 | [001](001-close-login-open-redirect.md)                | `/user/login?next=` can never redirect off-site                       | P1       | S      | —                        | DONE   |
 | [002](002-rich-embed-safe-href.md)                     | Rich-message embed links go through `safeHref`                        | P1       | S      | —                        | DONE   |
-| [003](003-call-key-checks-fail-closed.md)              | Call key exchange fails closed on a missing commitment/fingerprint    | P2       | S      | —                        | TODO   |
+| [003](003-call-key-checks-fail-closed.md)              | Call key exchange fails closed on a missing commitment/fingerprint    | P2       | S      | —                        | DONE   |
 | [004](004-cover-wake-path-and-coverage-blind-spots.md) | Test the authorized wake; measure sw/, functions/, state folds        | P1       | M      | —                        | TODO   |
 | [005](005-logout-revokes-stored-session.md)            | Log Out revokes the session after a failed wake dropped the client    | P1       | S      | —                        | TODO   |
 | [006](006-upload-peer-heal-without-retry.md)           | Peer-rejected upload heals and fails cleanly (no spent-body retry)    | P2       | S      | 005 (same file)          | TODO   |

@@ -125,6 +125,27 @@ describe('SessionLifecycle.stopLive', () => {
     expect(lifecycle.isLive).toBe(false);
   });
 
+  it('leaves a live session a hello re-established while the stop was awaiting', async () => {
+    // The replay runs past the first stop's grace. A socket that says hello
+    // meanwhile goes live again, and the stale stop must not disconnect the
+    // connection that session is now using: the tab would silently go dark
+    // until the next alarm.
+    const { lifecycle, driver } = harness();
+    const replay = Promise.withResolvers<void>();
+    driver.catchUp.mockImplementationOnce(() => replay.promise);
+
+    await lifecycle.ensureLive();
+    const stopping = lifecycle.stopLive();
+    await lifecycle.ensureLive();
+    expect(lifecycle.isLive).toBe(true);
+
+    replay.resolve();
+    await stopping;
+
+    expect(driver.disconnect).not.toHaveBeenCalled();
+    expect(lifecycle.isLive).toBe(true);
+  });
+
   it('is idempotent when close and error both report the last socket', async () => {
     const { lifecycle, driver } = harness();
     await lifecycle.ensureLive();
@@ -238,6 +259,28 @@ describe('SessionLifecycle.runWake and alarm', () => {
 
     expect(driver.disconnect).toHaveBeenCalledOnce();
     expect(store.recordWake).toHaveBeenCalledWith(expect.objectContaining({ ok: false, error: 'boom', reason: 'alarm' }));
+  });
+
+  it('records the failure without disconnecting a session that is still live', async () => {
+    const { lifecycle, driver, store } = harness();
+    await lifecycle.ensureLive();
+    driver.catchUp.mockRejectedValueOnce(new Error('boom'));
+
+    await lifecycle.runWake('manual');
+
+    expect(driver.disconnect).not.toHaveBeenCalled();
+    expect(store.recordWake).toHaveBeenCalledWith(expect.objectContaining({ reason: 'manual', ok: false, error: 'boom' }));
+  });
+
+  it('records the failure without disconnecting a call that is up', async () => {
+    const { lifecycle, driver, store } = harness();
+    driver.hasActiveCall = true;
+    driver.catchUp.mockRejectedValueOnce(new Error('boom'));
+
+    await lifecycle.runWake('manual');
+
+    expect(driver.disconnect).not.toHaveBeenCalled();
+    expect(store.recordWake).toHaveBeenCalledWith(expect.objectContaining({ ok: false, error: 'boom' }));
   });
 
   it('records a wake without connecting before the account is linked', async () => {

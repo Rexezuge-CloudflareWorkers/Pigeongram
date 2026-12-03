@@ -89,10 +89,20 @@ describe('UpdatesSocketHub', () => {
     expect(waitUntil).toHaveBeenCalledOnce();
   });
 
-  it('ignores an empty, malformed or oversized signalling packet', async () => {
+  it('ignores an empty, malformed, oversized or mis-typed signalling packet', async () => {
     const { hub: instance, host, waitUntil } = hub();
-    for (const data of ['', '***', Buffer.alloc(70 * 1024).toString('base64')]) {
-      await instance.onMessage(asSocket(socket()), JSON.stringify({ type: 'call_signaling', callId: '9', data }));
+    const frame = (data: unknown): string => JSON.stringify({ type: 'call_signaling', callId: '9', data });
+    const frames = [
+      frame(''),
+      frame('***'),
+      frame(Buffer.alloc(70 * 1024).toString('base64')),
+      // The frame is client input, so a field of the wrong type must be
+      // refused here rather than thrown out of `decodeBase64`.
+      JSON.stringify({ type: 'call_signaling', callId: '9', data: null }),
+      JSON.stringify({ type: 'call_signaling', callId: 9, data: 'AAAA' }),
+    ];
+    for (const data of frames) {
+      await instance.onMessage(asSocket(socket()), data);
     }
     expect(host.sendCallSignaling).not.toHaveBeenCalled();
     expect(waitUntil).not.toHaveBeenCalled();

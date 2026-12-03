@@ -65,11 +65,9 @@ export class TelegramDriver {
   */
   readonly #mediaTargets = new MediaTargetCache();
   /**
-  Whether a call is up. A call keeps the session alive: its signalling
-  rides the account's connection, so dropping it mid-call would take the
-  call with it.
+  The calls that are up, by id.
   */
-  #activeCall = false;
+  #activeCalls = new Set<string>();
 
   constructor(
     private readonly env: CloudflareEnv,
@@ -84,7 +82,7 @@ export class TelegramDriver {
   Whether a call is up.
   */
   get hasActiveCall(): boolean {
-    return this.#activeCall;
+    return this.#activeCalls.size > 0;
   }
 
   /**
@@ -113,10 +111,13 @@ export class TelegramDriver {
         mapped = null;
       }
       if (mapped?.type === 'call') {
-        // A call that is neither empty nor discarded is up, and it pins the
-        // session: the signalling between the two peers rides this
-        // connection.
-        this.#activeCall = mapped.call.state !== 'empty' && mapped.call.state !== 'discarded';
+        // A call that is neither empty nor discarded is up and pins the
+        // session; the id keeps a second call from releasing it.
+        if (mapped.call.state === 'empty' || mapped.call.state === 'discarded') {
+          this.#activeCalls.delete(mapped.call.id);
+        } else {
+          this.#activeCalls.add(mapped.call.id);
+        }
       }
       this.#publish(mapped);
     });
@@ -386,7 +387,7 @@ export class TelegramDriver {
       this.#calls.clear();
       this.#stickers.clear();
       this.#mediaTargets.clear();
-      this.#activeCall = false;
+      this.#activeCalls.clear();
       try {
         await bundle.base.destroy();
       } catch {

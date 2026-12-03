@@ -42,16 +42,23 @@ function update(phoneCall: Record<string, unknown>): RawUpdateInfo {
   return new RawUpdateInfo({ _: 'updatePhoneCall', phoneCall } as unknown as tl.TypeUpdate, peers);
 }
 
-const requested = (): RawUpdateInfo =>
+const requested = (id = 1000): RawUpdateInfo =>
   update({
     _: 'phoneCallRequested',
-    id: Long.fromNumber(1000),
+    id: Long.fromNumber(id),
     accessHash: Long.fromNumber(555),
     date: 1,
     adminId: 1,
     participantId: 2,
     gAHash: new Uint8Array(32),
     protocol,
+  });
+
+const discarded = (id: number): RawUpdateInfo =>
+  update({
+    _: 'phoneCallDiscarded',
+    id: Long.fromNumber(id),
+    reason: { _: 'phoneCallDiscardReasonHangup' },
   });
 
 interface FakeBase {
@@ -284,6 +291,26 @@ describe('TelegramDriver', () => {
         }),
       );
     }
+    expect(harness.driver.hasActiveCall).toBe(false);
+  });
+
+  it('keeps the session pinned while a second call is discarded under the first', async () => {
+    const harness = fakeBundle();
+    await harness.driver.isAuthorized();
+    const emit = (info: RawUpdateInfo): void => {
+      for (const listener of harness.rawListeners) listener(info);
+    };
+
+    emit(requested(1));
+    emit(requested(2));
+    expect(harness.driver.hasActiveCall).toBe(true);
+
+    // The second call ends first. A single flag would read `false` here and
+    // the next socket close would disconnect mid-call.
+    emit(discarded(2));
+    expect(harness.driver.hasActiveCall).toBe(true);
+
+    emit(discarded(1));
     expect(harness.driver.hasActiveCall).toBe(false);
   });
 

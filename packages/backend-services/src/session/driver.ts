@@ -367,14 +367,17 @@ export class TelegramDriver {
   }
 
   /**
-  Signs out on the server, then drops this driver's client entirely.
+  Signs out on the server, then drops this driver's client entirely. A client a
+  failed wake dropped is rebuilt from storage first: the auth key is still
+  there.
   */
   async logout(): Promise<void> {
-    const bundle = this.#bundle;
-    if (!bundle) return;
+    const hadBundle = this.#bundle !== null;
+    const signedIn = hadBundle || (await this.isAuthorized());
+    const bundle = this.#ensure();
     this.#bundle = null;
     try {
-      await bundle.client.logOut();
+      await (signedIn ? bundle.client.logOut() : Promise.resolve());
     } finally {
       // The album ledger described the account that just signed out; its chat
       // ids mean nothing to whoever signs in next. The same goes for the

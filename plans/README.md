@@ -15,7 +15,7 @@ Baseline at planning time: `pnpm run typecheck` passes (~65 s), and `NODE_ENV=te
 | [002](002-rich-embed-safe-href.md)                     | Rich-message embed links go through `safeHref`                        | P1       | S      | —                        | DONE   |
 | [003](003-call-key-checks-fail-closed.md)              | Call key exchange fails closed on a missing commitment/fingerprint    | P2       | S      | —                        | DONE   |
 | [004](004-cover-wake-path-and-coverage-blind-spots.md) | Test the authorized wake; measure sw/, functions/, state folds        | P1       | M      | —                        | DONE   |
-| [005](005-logout-revokes-stored-session.md)            | Log Out revokes the session after a failed wake dropped the client    | P1       | S      | —                        | TODO   |
+| [005](005-logout-revokes-stored-session.md)            | Log Out revokes the session after a failed wake dropped the client    | P1       | S      | —                        | DONE   |
 | [006](006-upload-peer-heal-without-retry.md)           | Peer-rejected upload heals and fails cleanly (no spent-body retry)    | P2       | S      | 005 (same file)          | TODO   |
 | [007](007-lifecycle-races.md)                          | Live session survives reconnects, a second call, a failed manual wake | P2       | S–M    | 004, 005, 006            | TODO   |
 | [008](008-album-ledger-reconcile-once-per-folder.md)   | Album-ledger reconcile once per folder, even without write budget     | P2       | S      | —                        | TODO   |

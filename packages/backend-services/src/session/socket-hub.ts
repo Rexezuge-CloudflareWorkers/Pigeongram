@@ -95,7 +95,11 @@ export class UpdatesSocketHub {
       return;
     }
     if (frame.type === 'call_signaling') {
-      this.relaySignaling(frame.callId, frame.data);
+      // The frame is client input: a missing or non-string field would make
+      // `decodeBase64` read `undefined.length` and throw out of the event.
+      if (typeof frame.callId === 'string' && typeof frame.data === 'string') {
+        this.relaySignaling(frame.callId, frame.data);
+      }
       return;
     }
     if (frame.type !== 'hello') {

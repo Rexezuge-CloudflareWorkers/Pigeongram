@@ -159,10 +159,14 @@ export class SessionLifecycle {
     } catch (failure) {
       ok = false;
       error = failure instanceof Error ? failure.message : String(failure);
-      try {
-        await this.host.driver.disconnect();
-      } catch {
-        // The connection is already broken; the next wake rebuilds it.
+      // A failed wake must not tear down a connection something else is
+      // still using: the live session's updates or a call's signalling.
+      if (!this.live && !this.host.driver.hasActiveCall) {
+        try {
+          await this.host.driver.disconnect();
+        } catch {
+          // The connection is already broken; the next wake rebuilds it.
+        }
       }
     }
     const record: WakeRecord = {
@@ -327,6 +331,9 @@ export class SessionLifecycle {
     const catchUp = this.catchUpTask;
     this.catchUpTask = null;
     if (catchUp) await settleWithin(catchUp, STOP_CATCH_UP_TIMEOUT_MS);
+    // A socket that said hello while this stop was awaiting started a new
+    // live session; tearing the connection down now would strand it.
+    if (this.live || this.liveTask !== null) return;
     if (this.host.driver.hasActiveCall) {
       // The connection stays up for the call: the signalling between the two
       // peers rides it, and the browser that just lost its socket is about to

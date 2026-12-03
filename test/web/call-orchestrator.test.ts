@@ -287,7 +287,7 @@ describe('CallOrchestrator duplicate updates', () => {
     orchestrator.accept();
     await vi.waitFor(() => expect(rpc.acceptCall).toHaveBeenCalledOnce());
 
-    const active = callDto({ state: 'active', gAOrB: toBase64(KEY_PAIR.value) });
+    const active = callDto({ state: 'active', gAOrB: toBase64(KEY_PAIR.value), keyFingerprint: '4242' });
     orchestrator.handleUpdate({ type: 'call', call: active });
     orchestrator.handleUpdate({ type: 'call', call: active });
 

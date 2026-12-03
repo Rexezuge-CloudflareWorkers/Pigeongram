@@ -332,18 +332,34 @@ describe('the key exchange guards', () => {
 
   it('refuses a peer value in another subgroup', async () => {
     const config = await validateDhConfig({ g: 2, p: safePrime() });
-    expect(() => checkPeerValue(config, bigIntToBytes(11n, 256))).toThrow('Wrong Subgroup');
+    const p = bytesToBigInt(config.p);
+    const half = (p - 1n) / 2n;
+    // A value inside the margin but outside the subgroup: with g = 2 on a
+    // safe prime, the quadratic non-residues are the wrong subgroup.
+    let candidate = (1n << 1984n) + 1n;
+    while (modPow(candidate, half, p) === 1n) candidate += 1n;
+
+    expect(() => checkPeerValue(config, bigIntToBytes(candidate, 256))).toThrow('Wrong Subgroup');
     expect(() => checkPeerValue(config, bigIntToBytes(1n, 256))).toThrow('Out Of Range');
   });
 
-  it('does not let the private exponent fall to one', async () => {
+  it('refuses a peer value at or beyond the safety margin', async () => {
+    const config = await validateDhConfig({ g: 2, p: safePrime() });
+    const p = bytesToBigInt(config.p);
+
+    expect(() => checkPeerValue(config, bigIntToBytes(2n, 256))).toThrow('Out Of Range');
+    expect(() => checkPeerValue(config, bigIntToBytes(p - 2n, 256))).toThrow('Out Of Range');
+  });
+
+  it('refuses the degenerate pair a zero draw would make', async () => {
     const zeros = new Uint8Array(256);
     const getRandomValues = vi.spyOn(crypto, 'getRandomValues').mockReturnValue(zeros as never);
     const config = await validateDhConfig({ g: 2, p: safePrime() });
 
-    const pair = await createDhKeyPair(config);
+    // The zero draw is lifted to an exponent of two, whose public value is
+    // below Telegram's margin, so the pair is refused rather than used.
+    await expect(createDhKeyPair(config)).rejects.toThrow('Out Of Range');
 
-    expect(pair.secret).toBe(2n);
     getRandomValues.mockRestore();
   });
 
@@ -351,18 +367,78 @@ describe('the key exchange guards', () => {
     const config = await validateDhConfig({ g: 2, p: safePrime() });
     const caller = await createDhKeyPair(config);
     const callee = await createDhKeyPair(config);
-    const expected = await establishKey({ config, secret: caller.secret, peerValue: callee.value });
+    const expected = await establishKey({ role: 'caller', config, secret: caller.secret, peerValue: callee.value });
     const hint = expected.fingerprint;
+    const commitment = callee.hash;
 
-    await expect(establishKey({ config, secret: caller.secret, peerValue: callee.value, commitment: new Uint8Array(32) })).rejects.toThrow(
-      'Commitment',
-    );
-    await expect(establishKey({ config, secret: caller.secret, peerValue: callee.value, expectedFingerprint: '0' })).rejects.toThrow(
-      'Fingerprint',
-    );
     await expect(
-      establishKey({ config, secret: caller.secret, peerValue: callee.value, expectedFingerprint: hint }),
+      establishKey({
+        role: 'callee',
+        config,
+        secret: caller.secret,
+        peerValue: callee.value,
+        commitment,
+        expectedFingerprint: hint,
+      }),
     ).resolves.toMatchObject({ fingerprint: hint });
+    await expect(
+      establishKey({
+        role: 'callee',
+        config,
+        secret: caller.secret,
+        peerValue: callee.value,
+        commitment: new Uint8Array(32),
+        expectedFingerprint: hint,
+      }),
+    ).rejects.toThrow('Commitment');
+    await expect(
+      establishKey({
+        role: 'callee',
+        config,
+        secret: caller.secret,
+        peerValue: callee.value,
+        commitment,
+        expectedFingerprint: '0',
+      }),
+    ).rejects.toThrow('Fingerprint');
+  });
+
+  it('refuses a callee exchange without a commitment or a fingerprint', async () => {
+    const config = await validateDhConfig({ g: 2, p: safePrime() });
+    const caller = await createDhKeyPair(config);
+    const callee = await createDhKeyPair(config);
+    const hint = await keyFingerprint(await deriveSharedKey(config, caller.secret, callee.value));
+
+    await expect(
+      establishKey({
+        role: 'callee',
+        config,
+        secret: caller.secret,
+        peerValue: callee.value,
+        commitment: null,
+        expectedFingerprint: hint,
+      }),
+    ).rejects.toThrow('Does Not Match Its Commitment');
+    await expect(
+      establishKey({
+        role: 'callee',
+        config,
+        secret: caller.secret,
+        peerValue: callee.value,
+        commitment: callee.hash,
+        expectedFingerprint: null,
+      }),
+    ).rejects.toThrow('The Key Fingerprint Does Not Match');
+    await expect(
+      establishKey({
+        role: 'callee',
+        config,
+        secret: caller.secret,
+        peerValue: callee.value,
+        commitment: new Uint8Array(),
+        expectedFingerprint: hint,
+      }),
+    ).rejects.toThrow('Does Not Match Its Commitment');
   });
 
   it('compares commitment bytes of different lengths as different', async () => {
@@ -370,8 +446,15 @@ describe('the key exchange guards', () => {
     const caller = await createDhKeyPair(config);
     const callee = await createDhKeyPair(config);
 
-    await expect(establishKey({ config, secret: caller.secret, peerValue: callee.value, commitment: new Uint8Array(1) })).rejects.toThrow(
-      'Commitment',
-    );
+    await expect(
+      establishKey({
+        role: 'callee',
+        config,
+        secret: caller.secret,
+        peerValue: callee.value,
+        commitment: new Uint8Array(1),
+        expectedFingerprint: null,
+      }),
+    ).rejects.toThrow('Commitment');
   });
 });

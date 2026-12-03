@@ -13,31 +13,59 @@ committed to. This module is that check, so the controller only has to say
 
 /**
 What a peer sends along with the key exchange.
+
+The role is explicit: the caller has nothing to check against — it sends
+the commitment and learns the fingerprint — while the callee must have both
+of the caller's values, so a missing one is a refusal rather than a skipped
+check.
 */
-interface KeyOptions {
-  /**
-  The public parameters of the exchange.
-  */
-  config: DhConfig;
-  /**
-  This side's private exponent.
-  */
-  secret: bigint;
-  /**
-  The other side's public value.
-  */
-  peerValue: Uint8Array;
-  /**
-  The commitment the caller sent, when this side is the callee. The
-  caller's public value must hash to it.
-  */
-  commitment?: Uint8Array | null;
-  /**
-  The fingerprint the server relayed, when it carries one. It must be the
-  fingerprint of the derived key.
-  */
-  expectedFingerprint?: string | null;
-}
+type KeyOptions =
+  | {
+      /**
+      This side is the caller.
+      */
+      role: 'caller';
+      /**
+      The public parameters of the exchange.
+      */
+      config: DhConfig;
+      /**
+      This side's private exponent.
+      */
+      secret: bigint;
+      /**
+      The other side's public value.
+      */
+      peerValue: Uint8Array;
+    }
+  | {
+      /**
+      This side is the callee.
+      */
+      role: 'callee';
+      /**
+      The public parameters of the exchange.
+      */
+      config: DhConfig;
+      /**
+      This side's private exponent.
+      */
+      secret: bigint;
+      /**
+      The other side's public value.
+      */
+      peerValue: Uint8Array;
+      /**
+      The commitment the caller sent. The caller's public value must hash
+      to it, so a callee without one refuses the exchange.
+      */
+      commitment: Uint8Array | null;
+      /**
+      The fingerprint the server relayed. It must be the fingerprint of the
+      derived key, so a callee without one refuses the exchange.
+      */
+      expectedFingerprint: string | null;
+    };
 
 /**
 The key the two peers share, and its fingerprint.
@@ -50,9 +78,16 @@ interface EstablishedKey {
 /**
 Derives the shared key and checks it against everything the other side
 committed to.
+
+The caller has nothing to check: it produced the commitment and the
+fingerprint. The callee checks both, and a missing commitment or
+fingerprint is a refusal — never a silently skipped check.
 */
 export async function establishKey(options: KeyOptions): Promise<EstablishedKey> {
-  if (options.commitment) {
+  if (options.role === 'callee') {
+    if (!options.commitment || options.commitment.length === 0) {
+      throw new Error("The Peer's Key Exchange Value Does Not Match Its Commitment");
+    }
     const hash = await sha256(options.peerValue);
     if (!sameBytes(hash, options.commitment)) {
       throw new Error("The Peer's Key Exchange Value Does Not Match Its Commitment");
@@ -60,7 +95,7 @@ export async function establishKey(options: KeyOptions): Promise<EstablishedKey>
   }
   const key = await deriveSharedKey(options.config, options.secret, options.peerValue);
   const fingerprint = await keyFingerprint(key);
-  if (options.expectedFingerprint && options.expectedFingerprint !== fingerprint) {
+  if (options.role === 'callee' && options.expectedFingerprint !== fingerprint) {
     throw new Error('The Key Fingerprint Does Not Match');
   }
   return { key, fingerprint };

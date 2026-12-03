@@ -326,6 +326,7 @@ export class CallOrchestrator {
     const peerValue = fromBase64(call.gB);
     if (peerValue === null) throw new Error("The Callee's Key Exchange Value Did Not Arrive Intact");
     const { key, fingerprint } = await establishKey({
+      role: 'caller',
       config: current.config,
       secret: current.keyPair.secret,
       peerValue,
@@ -362,11 +363,12 @@ export class CallOrchestrator {
       const peerValue = fromBase64(call.gAOrB);
       if (peerValue === null) throw new Error("The Caller's Key Exchange Value Did Not Arrive Intact");
       const { key, fingerprint } = await establishKey({
+        role: 'callee',
         config: current.config,
         secret: current.keyPair.secret,
         peerValue,
-        commitment: current.gAHash,
-        expectedFingerprint: call.keyFingerprint,
+        commitment: current.gAHash ?? null,
+        expectedFingerprint: call.keyFingerprint ?? null,
       });
       if (this.#live !== current) return;
       current.peer.setCipher(new CallCipher(key, false));

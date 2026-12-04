@@ -32,9 +32,19 @@ const CREATE_STATE = `create table if not exists engine_unread_state (
 
 /**
 The key under which the ledger remembers that it has been reconciled with
-the account's unread albums.
+the account's unread albums. The archive has a key of its own: one global
+marker would let the main list's read mark the archive as done too.
 */
-const RECONCILED_KEY = 'albums_reconciled';
+const RECONCILED_KEY: Record<LedgerFolder, string> = {
+  main: 'albums_reconciled',
+  archive: 'albums_reconciled:archive',
+};
+
+/**
+The peer folders the ledger reconciles: Telegram keeps archived chats in
+folder 1 and every other chat in folder 0.
+*/
+export type LedgerFolder = 'main' | 'archive';
 
 /**
 How many messages one reconciliation read per chat. Telegram's own limit is
@@ -50,6 +60,13 @@ export class UnreadAlbumLedger {
   its writes are skipped so the update stream and the chat list keep working.
   */
   private warned = false;
+
+  /**
+  The in-memory twin of the marker: a refused marker write must not turn the
+  one-time reconcile into a fan-out on every list load, so this object also
+  remembers what it has reconciled for as long as it lives.
+  */
+  private readonly reconciledHere = new Set<LedgerFolder>();
 
   constructor(private readonly storage: SqlStorageLike) {
     // The DDL is best-effort too: the engine is constructed on every wake, and
@@ -130,27 +147,30 @@ export class UnreadAlbumLedger {
   }
 
   /**
-  Whether the ledger has been reconciled with the account's unread albums
-  since the last sign-in.
+  Whether the ledger has been reconciled with the unread albums of one peer
+  folder since the last sign-in.
   */
-  isReconciled(): boolean {
-    const row = this.storage.exec('select value from engine_unread_state where key = ?', RECONCILED_KEY).toArray()[0];
+  isReconciled(folder: LedgerFolder): boolean {
+    if (this.reconciledHere.has(folder)) return true;
+    const row = this.storage.exec('select value from engine_unread_state where key = ?', RECONCILED_KEY[folder]).toArray()[0];
     return row !== undefined;
   }
 
   /**
-  Marks the ledger as reconciled.
+  Marks one peer folder's albums as reconciled.
   */
-  markReconciled(): void {
-    this.write('insert or replace into engine_unread_state (key, value) values (?, ?)', RECONCILED_KEY, '1');
+  markReconciled(folder: LedgerFolder): void {
+    this.reconciledHere.add(folder);
+    this.write('insert or replace into engine_unread_state (key, value) values (?, ?)', RECONCILED_KEY[folder], '1');
   }
 
   /**
   Empties the ledger: the account it described is gone.
   */
   clear(): void {
+    this.reconciledHere.clear();
     this.write('delete from engine_unread_albums');
-    this.write('delete from engine_unread_state where key = ?', RECONCILED_KEY);
+    this.write('delete from engine_unread_state where key in (?, ?)', RECONCILED_KEY.main, RECONCILED_KEY.archive);
   }
 
   /**
@@ -196,13 +216,19 @@ Reconciles the ledger with the albums the account already carries.
 The ledger learns the albums from the update stream, so it starts empty on a
 fresh sign-in while the account may have unread albums from before. Reading
 the unread range of every chat with unread messages fills it in — once per
-sign-in, because the update stream keeps the ledger current from then on.
+sign-in and per peer folder, because the update stream keeps the ledger
+current from then on.
 */
-export async function reconcileUnreadAlbums(client: TelegramClient, dialogs: readonly Dialog[], ledger: UnreadAlbumLedger): Promise<void> {
-  if (ledger.isReconciled()) return;
+export async function reconcileUnreadAlbums(
+  client: TelegramClient,
+  dialogs: readonly Dialog[],
+  ledger: UnreadAlbumLedger,
+  folder: LedgerFolder,
+): Promise<void> {
+  if (ledger.isReconciled(folder)) return;
   const unread = dialogs.filter((dialog) => dialog.unreadCount > 0);
   await Promise.all(unread.map((dialog) => reconcileChat(client, dialog, ledger)));
-  ledger.markReconciled();
+  ledger.markReconciled(folder);
 }
 
 /**

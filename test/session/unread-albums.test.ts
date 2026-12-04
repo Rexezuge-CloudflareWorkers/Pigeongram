@@ -8,6 +8,7 @@ import { StickerRegistry } from '../../packages/backend-services/src/session/sti
 import { dispatchRpc } from '../../packages/backend-services/src/session/rpc';
 import { albumAwareUnread, reconcileUnreadAlbums, UnreadAlbumLedger } from '../../packages/backend-services/src/session/unread-albums';
 import type { MessageDto, UpdateEvent } from '../../packages/shared/src/types';
+import type { SqlCursorLike, SqlStorageLike } from '../../packages/provider-clients/src/mtproto/sqlite';
 import { createNodeSqlStorage, openNodeDatabase } from './node-sql';
 
 /**
@@ -38,6 +39,21 @@ const peers = PeersIndex.from({ users: [rawUser], chats: [] });
 
 function ledger(): UnreadAlbumLedger {
   return new UnreadAlbumLedger(createNodeSqlStorage(openNodeDatabase()));
+}
+
+/**
+A ledger whose marker write is refused, the way a spent write budget refuses
+it in production: a read-only wrapper around an in-memory database.
+*/
+function budgetlessLedger(): UnreadAlbumLedger {
+  const storage = createNodeSqlStorage(openNodeDatabase());
+  const refusing: SqlStorageLike = {
+    exec(query: string, ...bindings: unknown[]): SqlCursorLike {
+      if (query.startsWith('insert or replace into engine_unread_state')) throw new Error('write budget spent');
+      return storage.exec(query, ...bindings);
+    },
+  };
+  return new UnreadAlbumLedger(refusing);
 }
 
 function message(id: number, groupedId?: number): Message {
@@ -84,13 +100,14 @@ function messageDto(overrides: Partial<MessageDto> & { id: number }): MessageDto
   };
 }
 
-function dialog(overrides: Partial<Dialog> = {}): Dialog {
+function dialog(overrides: Partial<Dialog> & { peerId?: number } = {}): Dialog {
+  const { peerId = 1, ...rest } = overrides;
   return {
-    peer: { id: 1 },
+    peer: { id: peerId },
     unreadCount: 3,
     lastReadIngoing: 9,
     lastMessage: message(12),
-    ...overrides,
+    ...rest,
   } as unknown as Dialog;
 }
 
@@ -164,11 +181,11 @@ describe('UnreadAlbumLedger', () => {
     const albums = ledger();
 
     albums.recordIncoming(1, 10, '77');
-    albums.markReconciled();
+    albums.markReconciled('main');
     albums.clear();
 
     expect(albums.excessFor(1)).toBe(0);
-    expect(albums.isReconciled()).toBe(false);
+    expect(albums.isReconciled('main')).toBe(false);
   });
 });
 
@@ -243,21 +260,77 @@ describe('the reconciliation', () => {
     const albums = ledger();
     const { client, reads } = fakeClient([message(12, 7), message(11, 7), message(10, 7)]);
 
-    await reconcileUnreadAlbums(client, [dialog()], albums);
+    await reconcileUnreadAlbums(client, [dialog()], albums, 'main');
 
     expect(reads).toEqual([{ chatId: 1, params: { minId: 9, maxId: 13, limit: 100 } }]);
     expect(albums.excessFor(1)).toBe(2);
-    expect(albums.isReconciled()).toBe(true);
+    expect(albums.isReconciled('main')).toBe(true);
   });
 
   it('does not read again once the ledger is reconciled', async () => {
     const albums = ledger();
     const { client, reads } = fakeClient([message(12, 7)]);
 
-    await reconcileUnreadAlbums(client, [dialog()], albums);
-    await reconcileUnreadAlbums(client, [dialog()], albums);
+    await reconcileUnreadAlbums(client, [dialog()], albums, 'main');
+    await reconcileUnreadAlbums(client, [dialog()], albums, 'main');
 
     expect(reads).toHaveLength(1);
+  });
+
+  it('does not fan out again when the marker write is refused', async () => {
+    const albums = budgetlessLedger();
+    const { client, reads } = fakeClient([message(12, 7)]);
+
+    await reconcileUnreadAlbums(client, [dialog()], albums, 'main');
+    await reconcileUnreadAlbums(client, [dialog()], albums, 'main');
+
+    // The budget is spent, so the marker never lands in SQLite. The in-memory
+    // twin still remembers this object reconciled, so the list does not fan
+    // out to a history read per chat on every load.
+    expect(reads).toHaveLength(1);
+  });
+
+  it('reconciles the archive separately from the main list', async () => {
+    const albums = ledger();
+    const { client, reads } = fakeClient([message(12, 7)]);
+
+    await reconcileUnreadAlbums(client, [dialog()], albums, 'main');
+    await reconcileUnreadAlbums(client, [dialog({ peerId: 2 })], albums, 'archive');
+
+    expect(reads).toEqual([
+      { chatId: 1, params: { minId: 9, maxId: 13, limit: 100 } },
+      { chatId: 2, params: { minId: 9, maxId: 13, limit: 100 } },
+    ]);
+
+    await reconcileUnreadAlbums(client, [dialog({ peerId: 2 })], albums, 'archive');
+    expect(reads).toHaveLength(2);
+  });
+
+  it('keeps the existing marker key for the main list', async () => {
+    const storage = createNodeSqlStorage(openNodeDatabase());
+    const albums = new UnreadAlbumLedger(storage);
+    const { client } = fakeClient([message(12, 7)]);
+
+    await reconcileUnreadAlbums(client, [dialog()], albums, 'main');
+
+    // A deployed object already carries this row; renaming it would re-read
+    // every unread chat once on the next deploy.
+    const rows = storage.exec("select value from engine_unread_state where key = 'albums_reconciled'").toArray();
+    expect(rows).toHaveLength(1);
+  });
+
+  it('clear() forgets both folders', async () => {
+    const albums = ledger();
+    const { client, reads } = fakeClient([message(12, 7)]);
+
+    await reconcileUnreadAlbums(client, [dialog()], albums, 'main');
+    await reconcileUnreadAlbums(client, [dialog({ peerId: 2 })], albums, 'archive');
+    expect(reads).toHaveLength(2);
+
+    albums.clear();
+    await reconcileUnreadAlbums(client, [dialog()], albums, 'main');
+    await reconcileUnreadAlbums(client, [dialog({ peerId: 2 })], albums, 'archive');
+    expect(reads).toHaveLength(4);
   });
 
   it('keeps the account’s own album members out of the ledger', async () => {
@@ -266,7 +339,7 @@ describe('the reconciliation', () => {
     outgoing.raw.out = true;
     const { client } = fakeClient([outgoing]);
 
-    await reconcileUnreadAlbums(client, [dialog()], albums);
+    await reconcileUnreadAlbums(client, [dialog()], albums, 'main');
 
     expect(albums.excessFor(1)).toBe(0);
   });

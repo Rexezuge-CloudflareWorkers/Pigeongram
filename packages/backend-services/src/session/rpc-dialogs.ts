@@ -176,7 +176,7 @@ async function collectDialogs(
   for await (const dialog of client.iterDialogs({ limit, archived: archived ? 'only' : 'exclude' })) {
     dialogs.push(dialog);
   }
-  await reconcileUnreadAlbums(client, dialogs, albums);
+  await reconcileUnreadAlbums(client, dialogs, albums, archived ? 'archive' : 'main');
   // The watermark the server reports is the truth about what has been read,
   // so the ledger drops the members below it. A read that landed while the
   // ledger was reconciling would otherwise leave its members behind, and the

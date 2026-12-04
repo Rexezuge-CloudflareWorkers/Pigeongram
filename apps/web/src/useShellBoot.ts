@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { fetchBootstrap } from './api';
+import { claimCacheOwner } from './cache';
 import { setCacheOwner } from './cache/settings';
 import type { Route } from './routes';
 import type { DialogDto, MeDto, PeerId } from './types';
@@ -55,9 +56,10 @@ export function useShellBoot({
       const ownerId = initialMe?.id ?? null;
       if (initialMe) {
         setMe(initialMe);
-        // The media cache in the worker is scoped to this identity. A second
-        // Access user clears it before anything can paint from the first one.
-        setCacheOwner(String(initialMe.id));
+        // The cache belongs to this identity. A store another account wrote is
+        // purged before anything can paint from it, and the media cache in the
+        // worker is scoped to the same identity.
+        await claimCacheOwner(String(initialMe.id));
       }
       const target = currentRoute();
       const deepLink = target.view === 'chat' || target.view === 'comments';

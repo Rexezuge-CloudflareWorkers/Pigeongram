@@ -10,6 +10,7 @@ import {
   dropPinned,
   dropScheduled,
   getCacheStats,
+  claimCacheOwner,
   purgeAll,
   purgeKind,
   pruneToLimit,
@@ -36,7 +37,7 @@ import {
   writeStickerLibrary,
   writeThread,
 } from '../../apps/web/src/cache';
-import { cacheAll, cacheClear, cacheDelete, cacheGet, cachePut, openCacheDb, resetCacheDb } from '../../apps/web/src/cache/db';
+import { cacheAll, cacheClear, cacheDelete, cacheGet, cachePut, openCacheDb, OWNER_KEY, resetCacheDb } from '../../apps/web/src/cache/db';
 import {
   approxSize,
   entryInfo,
@@ -228,6 +229,28 @@ describe('cache adapter', () => {
 });
 
 describe('cache store', () => {
+  it('purges a store another account wrote before the first paint', async () => {
+    const now = Date.now();
+    await cachePut('meta', { key: OWNER_KEY, value: '1', size: 0, savedAt: now, accessedAt: now });
+    await writeThread(thread());
+
+    await claimCacheOwner('2');
+
+    expect(await readThread(2)).toBeNull();
+    expect((await cacheGet<string>('meta', OWNER_KEY))?.value).toBe('2');
+  });
+
+  it('keeps the store when the same account boots again', async () => {
+    const now = Date.now();
+    await cachePut('meta', { key: OWNER_KEY, value: '1', size: 0, savedAt: now, accessedAt: now });
+    await writeThread(thread());
+
+    await claimCacheOwner('1');
+
+    expect(await readThread(2)).not.toBeNull();
+    expect((await cacheGet<string>('meta', OWNER_KEY))?.value).toBe('1');
+  });
+
   it('round-trips the dialog snapshot with its owner', async () => {
     expect(await readDialogs()).toBeNull();
     await writeDialogs([dialog()], [], ME);

@@ -240,13 +240,18 @@ describe('cached read paths', () => {
 
   it('seeds the scheduled queue from the store before the bridge read', async () => {
     readScheduled.mockResolvedValue([message(10, 1000)]);
-    fetchScheduledMessages.mockResolvedValue({ messages: [message(11, 2000)] });
+    let answer: (value: { messages: MessageDto[] }) => void = () => {};
+    fetchScheduledMessages.mockReturnValue(new Promise((resolve) => (answer = resolve)));
     const { result } = renderHook(() =>
       useScheduledMessages({ chatId: 2, enabled: true, onError: vi.fn(), onSent: vi.fn(), onEdit: vi.fn() }),
     );
 
     act(() => result.current.openList());
-    await waitFor(() => expect(result.current.messages.map((item) => item.id)).toEqual([10, 11]));
+    await waitFor(() => expect(result.current.messages.map((item) => item.id)).toEqual([10]));
+    // The read is the answer, not a merge: the queue it returns replaces the
+    // paint, so a message the server no longer holds does not survive.
+    await act(async () => answer({ messages: [message(11, 2000)] }));
+    await waitFor(() => expect(result.current.messages.map((item) => item.id)).toEqual([11]));
     expect(writeScheduled).toHaveBeenCalled();
   });
 

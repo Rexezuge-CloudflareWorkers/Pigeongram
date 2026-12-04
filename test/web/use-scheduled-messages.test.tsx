@@ -1,5 +1,8 @@
+import 'fake-indexeddb/auto';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { readScheduled, writeScheduled } from '../../apps/web/src/cache';
+import { resetCacheDb } from '../../apps/web/src/cache/db';
 import type { MessageDto } from '../../apps/web/src/types';
 
 const fetchScheduledMessages = vi.fn<() => Promise<{ messages: MessageDto[] }>>();
@@ -47,11 +50,12 @@ function mount() {
   return { ...hook, onError, onSent, onEdit };
 }
 
-beforeEach(() => {
+beforeEach(async () => {
   fetchScheduledMessages.mockReset();
   sendMessage.mockReset();
   sendScheduled.mockReset();
   deleteScheduledMessages.mockReset();
+  await resetCacheDb();
 });
 
 describe('useScheduledMessages', () => {
@@ -63,6 +67,20 @@ describe('useScheduledMessages', () => {
     expect(result.current.loading).toBe(true);
     await waitFor(() => expect(result.current.messages.map((item) => item.id)).toEqual([1, 2]));
     expect(result.current.loading).toBe(false);
+  });
+
+  it('replaces the cached queue with the fresh read, keeping only an echo that raced it', async () => {
+    await writeScheduled(2, [message(5), message(6)]);
+    let answer: (value: { messages: MessageDto[] }) => void = () => {};
+    fetchScheduledMessages.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    const { result } = mount();
+    act(() => result.current.openList());
+    // The paint lands first, then the read replaces it rather than merging:
+    // a queued message the server no longer holds is gone.
+    await waitFor(() => expect(result.current.messages.map((item) => item.id)).toEqual([5, 6]));
+    await act(async () => answer({ messages: [message(6)] }));
+    await waitFor(() => expect(result.current.messages.map((item) => item.id)).toEqual([6]));
+    await waitFor(async () => expect((await readScheduled(2))?.map((item) => item.id)).toEqual([6]));
   });
 
   it('queues a text message and folds the engine answer', async () => {

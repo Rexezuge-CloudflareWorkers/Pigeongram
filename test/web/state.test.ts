@@ -32,6 +32,7 @@ import {
   isThreadComment,
   mergeMessages,
   reactionKey,
+  replaceRange,
   deletionReport,
   replaceMessage,
   toggleReaction,
@@ -337,6 +338,23 @@ describe('thread state', () => {
       [2, 'two'],
       [3, 'three (edited)'],
     ]);
+  });
+
+  it('drops an existing message the fresh read no longer carries inside its range', () => {
+    const existing = Array.from({ length: 10 }, (_, index) => message({ id: index + 1, chatId: 1 }));
+    const fresh = [3, 4, 6, 7].map((id) => message({ id, chatId: 1 }));
+    expect(replaceRange(existing, fresh, 3, 7).map((entry) => entry.id)).toEqual([1, 2, 3, 4, 6, 7, 8, 9, 10]);
+  });
+
+  it('keeps everything when the fresh read says nothing was there', () => {
+    const existing = Array.from({ length: 5 }, (_, index) => message({ id: index + 1, chatId: 1 }));
+    expect(replaceRange(existing, [], 5, 4).map((entry) => entry.id)).toEqual([1, 2, 3, 4, 5]);
+  });
+
+  it('lets a fresh copy replace an existing one with the same id', () => {
+    const existing = [message({ id: 1, chatId: 1, text: 'old' }), message({ id: 2, chatId: 1, text: 'two' })];
+    const fresh = [message({ id: 1, chatId: 1, text: 'edited' }), message({ id: 2, chatId: 1, text: 'two' })];
+    expect(replaceRange(existing, fresh, 1, 2).map((entry) => entry.text)).toEqual(['edited', 'two']);
   });
 
   it('replaces messages in place and appends unknown ones', () => {

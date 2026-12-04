@@ -19,7 +19,7 @@ Baseline at planning time: `pnpm run typecheck` passes (~65 s), and `NODE_ENV=te
 | [006](006-upload-peer-heal-without-retry.md)           | Peer-rejected upload heals and fails cleanly (no spent-body retry)    | P2       | S      | 005 (same file)          | DONE   |
 | [007](007-lifecycle-races.md)                          | Live session survives reconnects, a second call, a failed manual wake | P2       | S–M    | 004, 005, 006            | DONE   |
 | [008](008-album-ledger-reconcile-once-per-folder.md)   | Album-ledger reconcile once per folder, even without write budget     | P2       | S      | —                        | DONE   |
-| [009](009-cache-refresh-drops-deleted-messages.md)     | A fresh read removes cached messages that no longer exist             | P1       | M      | 004 (file location only) | TODO   |
+| [009](009-cache-refresh-drops-deleted-messages.md)     | A fresh read removes cached messages that no longer exist             | P1       | M      | 004 (file location only) | DONE   |
 | [010](010-cache-owner-check-at-boot.md)                | Purge another account's cached projections at boot                    | P3       | S      | —                        | TODO   |
 | [011](011-sw-media-stream-on-miss.md)                  | SW streams media on a miss; fills the cache only for small files      | P2       | M      | 004                      | TODO   |
 | [012](012-dependabot-hold-mtcute.md)                   | Dependabot never bumps the pinned mtcute                              | P2       | S      | —                        | TODO   |

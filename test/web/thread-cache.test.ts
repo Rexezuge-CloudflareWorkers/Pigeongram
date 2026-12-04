@@ -184,6 +184,18 @@ describe('cache refresh', () => {
     expect(next.unreadDividerId).toBe(16);
   });
 
+  it('drops a cached message the overlapping fresh page no longer has', () => {
+    const current = thread();
+    const fresh = Array.from({ length: 11 }, (_, index) => message(index + 15)).filter((entry) => entry.id !== 17);
+    const next = mergeCacheRefresh(current, fresh, dialog({ lastMessage: { ...dialog().lastMessage!, id: 25 } }), 15);
+
+    expect(next.messages.map((entry) => entry.id)).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 19, 20, 21, 22, 23, 24, 25,
+    ]);
+    expect(next.messages.some((entry) => entry.id === 17)).toBe(false);
+    expect(next.windowEndId).toBe(25);
+  });
+
   it('drops the cached window across a gap and keeps only what is newer than the page', () => {
     const current = thread({
       messages: [...Array.from({ length: 20 }, (_, index) => message(index + 1)), message(45)],

@@ -43,6 +43,25 @@ describe('push subscription validation', () => {
     expect(parsePushSubscription({ ...base, expirationTime: null }).expirationTime).toBeNull();
     expect(parsePushSubscription({ ...base, expirationTime: 123 }).expirationTime).toBe(123);
   });
+
+  it('refuses a host that is not a public dotted name', () => {
+    // The endpoint is fetched by the engine, so these are SSRF shapes rather
+    // than merely odd subscriptions.
+    const base = subscription() as unknown as Record<string, unknown>;
+    for (const endpoint of [
+      'https://localhost/push',
+      'https://api.localhost/push',
+      'https://printer.local/push',
+      'https://metadata.internal/push',
+      'https://2130706433/push',
+      'https://0x7f.1/push',
+      'https://exampleservice/push',
+      'https://1.2.3.4.5/push',
+      'https://fcm.googleapis.com./push',
+    ]) {
+      expect(() => parsePushSubscription({ ...base, endpoint }), endpoint).toThrow();
+    }
+  });
 });
 
 describe('push subscription storage', () => {

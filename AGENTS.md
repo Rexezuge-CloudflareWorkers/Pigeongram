@@ -77,7 +77,7 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
   `di`, `constants`, `env.d.ts`); `shared/src/` is the single-sourced bridge contract (DTOs, RPC shapes, error codes,
   search, chat links, stickers and calls), re-exported by thin barrels in the apps. The engine's constructor is the
   DI composition root (`session/container.ts`): collaborators are bound once by branded token and resolved through the
-  container, with `EngineDeps` overriding the three test seams.
+  container, with `EngineDeps` overriding the test seams below.
 - `apps/web/` — the SPA. `wrangler.template.jsonc` has the `pages_build_output_dir` and the `API_WORKER` service binding
   (consumed by `functions/`); `src/` is the React app (`api.ts` is the bridge client, whose domain calls live in `api/`
   and are re-exported from the barrel, `state/index.ts` the chat-list folds (with the pure reaction and poll folds in

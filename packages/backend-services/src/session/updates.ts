@@ -205,15 +205,6 @@ export function deletedEvent(result: unknown): UpdateEvent | null {
 }
 
 /**
-The `edit_message` event a successful `editMessage` RPC implies.
-
-Whether mtcute dispatches the edit's own update depends on the quiet pts path
-the call takes, so the engine does not leave it to chance: it broadcasts the
-message the call returned, and the tab that asked folds it a second time. Both
-folds are keyed by id, so the repetition is free, and the chat list's preview
-is repaired by the same event a second device sees.
-*/
-/**
 The `left` event a successful `leaveChat` RPC implies.
 
 mtcute feeds the leave's own update back through `handleClientUpdate`, so no
@@ -228,6 +219,15 @@ export function leftEvent(result: unknown): UpdateEvent | null {
   return { type: 'left', chatId };
 }
 
+/**
+The `edit_message` event a successful `editMessage` RPC implies.
+
+Whether mtcute dispatches the edit's own update depends on the quiet pts path
+the call takes, so the engine does not leave it to chance: it broadcasts the
+message the call returned, and the tab that asked folds it a second time. Both
+folds are keyed by id, so the repetition is free, and the chat list's preview
+is repaired by the same event a second device sees.
+*/
 export function editedEvent(result: unknown): UpdateEvent | null {
   if (typeof result !== 'object' || result === null) return null;
   const { message } = result as { message?: unknown };

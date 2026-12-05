@@ -302,15 +302,23 @@ function checkVoiceDuration(duration: number | null): void {
 
 /**
 A positive integer from the query string, or null when absent/unusable.
+
+Digits only: `Number()` would also take `1e3`, `0x10` or a padded `" 7 "`,
+and a quantity is meant to be the number the caller wrote.
 */
 function parseQuantity(value: string | null): number | null {
-  if (value === null) return null;
+  if (value === null || !/^\d+$/.test(value)) return null;
   const parsed = Number(value);
   return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
 }
 
+/**
+The query string's integer, or `NaN` when it is not one. The sign stays, so a
+marked channel id still parses; the caller's validator refuses a non-integer.
+*/
 function parseNumber(value: string | null): number {
-  return value === null ? NaN : Number(value);
+  if (value === null || !/^-?\d+$/.test(value)) return NaN;
+  return Number(value);
 }
 
 function parseCaption(value: string | null): string | null {

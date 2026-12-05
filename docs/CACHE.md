@@ -37,7 +37,7 @@ The comment, pinned and scheduled windows are read on demand and folded beside t
 
 ## Media bytes
 
-The service worker is the only place the three media routes are cached. It intercepts GETs to `/user/file`, `/user/avatar` and `/user/sticker`, stores the response Blob in the `media` store and answers subsequent requests — including byte ranges, so a video still seeks — from that Blob. A miss is answered by the engine's own ranged response at once, and the cache is filled in the background, once per key, only for a file within `min(MAX_FILL_BYTES, the cap)`, so a large video streams rather than being pulled whole. Download links (`download=1`), uploads, the account API and the login navigation stay network-only; `docs/PWA.md` holds the routing rule and its test.
+The service worker is the only place the three media routes are cached. It intercepts GETs to `/user/file`, `/user/avatar` and `/user/sticker`, stores the response Blob in the `media` store and answers subsequent requests — including byte ranges, so a video still seeks — from that Blob. A miss is answered by the engine's own ranged response at once, and the cache is filled in the background, once per key, only for a file whose declared `content-length` is present and within `min(MAX_FILL_BYTES, the cap)` (a response with no length is not filled, and the real `blob.size` is checked again after reading), so a large video streams rather than being pulled whole. Download links (`download=1`), uploads, the account API and the login navigation stay network-only; `docs/PWA.md` holds the routing rule and its test.
 
 The edge forces `Cache-Control: no-store` on `/user/*`, so the engine's `ETag`/`max-age` are not what makes this work. The stored bytes are keyed by the full URL, whose `v=` token is a client-side cache buster, and are scoped to the Access identity the page named after boot. A changed identity, logout, a zero cap or switching Media off clears them.
 
@@ -53,7 +53,7 @@ The reader chooses in **Settings → Storage**:
 
 The choices are a device preference in `localStorage`, like the theme and data-saver switches; the older size-only key is still read and written. Off disables persistence entirely; the in-memory thread cache still works because it uses no disk. A schema bump drops every projection, so a shape change never has to be interpreted.
 
-When the running total passes the cap, entries fall out in this order: **packs → contacts → scheduled → pinned → comments → pages → stickers → profiles → media → threads → dialogs**. Dialogs go last because they are what makes the shell paint. Shrinking the cap prunes immediately; turning it off purges everything. The service worker's media writes count toward the same total, which the page recomputes when the Storage screen opens and when the worker reports a write.
+When the running total passes the cap, entries fall out in this order: **packs → contacts → scheduled → pinned → comments → pages → stickers → profiles → media → threads → dialogs**. Dialogs go last because they are what makes the shell paint. Shrinking the cap prunes immediately; turning it off purges everything. The service worker's media writes count toward the same total. The page's `meta.totalBytes` holds the structured half only and the worker adds the stored media to it when it evicts, so media is never counted twice: the page's own prune reads the `media` store separately, and the Storage screen adds it once when it reports usage.
 
 ## Scope and privacy
 

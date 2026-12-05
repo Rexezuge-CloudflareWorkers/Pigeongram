@@ -140,6 +140,20 @@ describe('fileResponse', () => {
     await expect(fileResponse(driver, request, url)).rejects.toMatchObject({ status: 400 });
   });
 
+  it('refuses a numeric parameter that is not plain digits', async () => {
+    // `Number()` would take `1e3`, `0x10` and a padded `" 1 "`; a query
+    // parameter is the digits the caller wrote.
+    const { driver } = stubDriver(download());
+    for (const chatId of ['1e3', '0x10', '%201', '1.5', 'Infinity', '-0']) {
+      const { request, url } = target(`/user/file?chatId=${chatId}&messageId=2`);
+      await expect(fileResponse(driver, request, url), chatId).rejects.toMatchObject({ status: 400 });
+    }
+    for (const messageId of ['2e3', '0x10', '2.5']) {
+      const { request, url } = target(`/user/file?chatId=1&messageId=${messageId}`);
+      await expect(fileResponse(driver, request, url), messageId).rejects.toMatchObject({ status: 400 });
+    }
+  });
+
   it('passes a rich-message photo id to the stream and rejects a malformed one', async () => {
     const { driver, streamMessageMedia } = stubDriver(download({ mime: 'image/jpeg' }));
     const { request, url } = target('/user/file?chatId=1&messageId=2&photoId=77');

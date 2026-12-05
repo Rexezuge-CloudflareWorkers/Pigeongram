@@ -304,8 +304,17 @@ async function discardStream(stream: ReadableStream<Uint8Array>): Promise<void> 
   }
 }
 
+/**
+The query string's integer, or `NaN` when it is not one.
+
+`Number()` accepts `1e3`, `0x10`, `" 1 "` and `Infinity`; a query parameter
+is meant to be the digits a caller wrote. The sign stays, because a marked
+peer id for a channel is negative. Anything else reaches the caller's own
+validator as `NaN`, which it already refuses.
+*/
 function parseNumber(value: string | null): number {
-  return value === null ? NaN : Number(value);
+  if (value === null || !/^-?\d+$/.test(value)) return NaN;
+  return Number(value);
 }
 
 function parsePhotoId(value: string | null): string | null {

@@ -89,6 +89,12 @@ const filling = new Map<string, Promise<void>>();
 Copies one file into the cache after a miss. The full body is fetched only
 for a file small enough to keep: a large one is answered by the engine's
 ranged stream and never held in the worker.
+
+The length is required, not merely bounded. `Number(null)` is `0`, so a
+response that declared no length would otherwise pass the check and the whole
+file would be pulled into the worker's memory — the one outcome this guard
+exists to prevent. A `blob.size` re-check catches a body that does not match
+its header.
 */
 async function fill(key: string, request: Request, prefs: CachePreferences, scope: ServiceWorkerGlobalScope): Promise<void> {
   try {
@@ -97,13 +103,18 @@ async function fill(key: string, request: Request, prefs: CachePreferences, scop
       await response.body?.cancel();
       return;
     }
-    const length = Number(response.headers.get('content-length'));
+    const declared = response.headers.get('content-length');
+    const length = declared === null ? NaN : Number(declared);
     const limit = Math.min(MAX_FILL_BYTES, prefs.size * 1024 * 1024);
-    if (!Number.isFinite(length) || length > limit) {
+    if (!Number.isFinite(length) || length <= 0 || length > limit) {
       await response.body?.cancel();
       return;
     }
     const blob = await response.blob();
+    // A body that disagrees with the length it declared is not trustworthy:
+    // serving it from the cache would answer range requests with the wrong
+    // byte bounds.
+    if (blob.size === 0 || blob.size > limit || blob.size !== length) return;
     const record: CacheRecord<MediaValue> = {
       key,
       value: {

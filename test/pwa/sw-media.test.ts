@@ -112,6 +112,39 @@ describe('the service worker media route', () => {
     vi.unstubAllGlobals();
   });
 
+  it('does not fill a response that declares no length', async () => {
+    // A chunked engine response has no `content-length`; `Number(null)` is 0,
+    // so an unchecked fill would pull the whole body into the worker.
+    const key = '/user/file?chatId=1&messageId=6';
+    const body = 'x'.repeat(1024);
+    const fetchMock = vi.fn(async () => {
+      const response = reply(body);
+      response.headers.delete('content-length');
+      return response;
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const { waitUntil, pending } = collector();
+
+    await handleMediaRequest(new Request(`https://example.test${key}`), scope, waitUntil);
+    await Promise.all(pending);
+
+    expect(await cacheAll('media')).toEqual([]);
+    vi.unstubAllGlobals();
+  });
+
+  it('does not store a body larger than its declared length', async () => {
+    const key = '/user/file?chatId=1&messageId=7';
+    const fetchMock = vi.fn(async () => reply('x'.repeat(2048), { status: 200, headers: { 'content-length': '1' } }));
+    vi.stubGlobal('fetch', fetchMock);
+    const { waitUntil, pending } = collector();
+
+    await handleMediaRequest(new Request(`https://example.test${key}`), scope, waitUntil);
+    await Promise.all(pending);
+
+    expect(await cacheAll('media')).toEqual([]);
+    vi.unstubAllGlobals();
+  });
+
   it('passes through when the media cache is off', async () => {
     await configure({ ...DEFAULT_PREFERENCES, kinds: { ...DEFAULT_PREFERENCES.kinds, media: false } });
     const fetchMock = vi.fn(async () => reply('live'));

@@ -63,8 +63,8 @@ export interface EngineCallbacks {
 /**
 Binds the engine's collaborators.
 
-`deps` overrides the three services a test may replace; every other binding
-is derived from the state, the environment and the one clock all of them
+`deps` overrides the services a test may replace; every other binding is
+derived from the state, the environment and the one clock all of them
 share.
 */
 export function createEngineContainer(

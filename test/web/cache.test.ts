@@ -309,6 +309,50 @@ describe('cache store', () => {
     setCacheSize(100);
   });
 
+  it('counts stored media once, against the same cap', async () => {
+    // The service worker writes the media half and adds it to the shared
+    // total. The page must not count it again, or the worker evicts about
+    // twice the media the reader allowed.
+    await cachePut('media', {
+      key: '/user/file?chatId=2&messageId=3',
+      value: { blob: new Blob(['video']), mime: 'video/mp4', etag: null },
+      size: 20 * 1024 * 1024,
+      savedAt: Date.now(),
+      accessedAt: Date.now(),
+    });
+    await writeProfile(profile());
+
+    const stats = await getCacheStats();
+    expect(stats.entries.media.bytes).toBe(20 * 1024 * 1024);
+    expect(stats.used).toBe(stats.entries.media.bytes + stats.entries.profiles.bytes);
+
+    // Pruning must know about the media too: a smaller cap drops it first,
+    // and the message window it sits under stays.
+    setCacheSize(25);
+    await pruneToLimit();
+    expect(await cacheGet('media', '/user/file?chatId=2&messageId=3')).not.toBeNull();
+    expect(await readProfile(2)).toEqual(profile());
+    setCacheSize(100);
+  });
+
+  it('evicts stored media before the structured projections when the cap shrinks', async () => {
+    await cachePut('media', {
+      key: '/user/file?chatId=2&messageId=4',
+      value: { blob: new Blob(['video']), mime: 'video/mp4', etag: null },
+      size: 30 * 1024 * 1024,
+      savedAt: Date.now(),
+      accessedAt: Date.now(),
+    });
+    // The chat list outranks media in the eviction order, so the media goes
+    // first even though it is the smaller half of the stored bytes here.
+    await writeDialogs([dialog()], [], ME);
+    setCacheSize(25);
+    await pruneToLimit();
+    expect(await cacheGet('media', '/user/file?chatId=2&messageId=4')).toBeNull();
+    expect(await readDialogs()).not.toBeNull();
+    setCacheSize(100);
+  });
+
   it('purges everything and reports the new usage', async () => {
     const { result } = renderHook(() => useCacheUsage());
     await act(async () => {

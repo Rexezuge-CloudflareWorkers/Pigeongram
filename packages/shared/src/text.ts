@@ -15,6 +15,9 @@ reader cannot see and that would corrupt a log line, a title or a file name
 are dropped.
 */
 export function stripControlCharacters(value: string): string {
+  // C0 (0x00-0x1f) and DEL (0x7f); code points above it, including CJK and
+  // emoji, pass through untouched. Written code point by code point because
+  // a range literal here is a control-character regex by intent.
   let result = '';
   for (const character of value) {
     const code = character.codePointAt(0) ?? 0;

@@ -30,16 +30,13 @@ export function encodeBase64(bytes: Uint8Array): string {
 /**
 Decodes padded standard base64, or `null` when the input is not that shape.
 
-The guard runs first because `atob` accepts some strings it should not (it
-ignores whitespace), and `null` is the answer every bridge caller expects.
+The guard is what makes the codec total: it accepts exactly the padded
+alphabet, so the decoder underneath cannot see whitespace, a bad character or
+a length it would refuse.
 */
 export function decodeBase64(value: string): Uint8Array | null {
   if (value.length % 4 !== 0 || !/^[A-Z0-9+/]*={0,2}$/i.test(value)) return null;
-  try {
-    return base64ToBytes(value);
-  } catch {
-    return null;
-  }
+  return base64ToBytes(value);
 }
 
 /**

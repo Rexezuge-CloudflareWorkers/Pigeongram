@@ -84,4 +84,4 @@ export const BATCHABLE_METHODS: readonly BatchableRpcMethod[] = (Object.keys(RPC
   (method): method is BatchableRpcMethod => RPC_METHODS[method].readOnly,
 );
 
-export const BATCHABLE_METHOD_SET: ReadonlySet<string> = new Set(BATCHABLE_METHODS);
+const BATCHABLE_METHOD_SET: ReadonlySet<string> = new Set(BATCHABLE_METHODS);

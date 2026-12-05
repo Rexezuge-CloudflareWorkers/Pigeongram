@@ -8,7 +8,7 @@ is in folder 0. `folders.editPeerFolders` is the API the official clients use
 for it — it adds and removes peers from a peer folder — so archiving a chat
 here is the same move Telegram's own clients make.
 */
-export const ARCHIVE_FOLDER_ID = 1;
+const ARCHIVE_FOLDER_ID = 1;
 
 /**
 Moves a chat into the archive, or back out of it.

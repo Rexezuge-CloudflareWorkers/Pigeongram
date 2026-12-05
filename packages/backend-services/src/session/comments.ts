@@ -74,17 +74,12 @@ export async function resolveDiscussion(client: TelegramClient, chatId: number, 
 Like `resolveDiscussion`, but for operations that need a thread that
 already exists (replying to a comment, which implies one).
 */
-export async function requireDiscussion(client: TelegramClient, chatId: number, messageId: number): Promise<Discussion> {
+async function requireDiscussion(client: TelegramClient, chatId: number, messageId: number): Promise<Discussion> {
   const discussion = await resolveDiscussion(client, chatId, messageId);
   if (!discussion) throw new EngineError('This post does not have a comment thread yet', 404);
   return discussion;
 }
 
-/**
-Fetches and validates the post being commented on. Telegram only allows
-comments when the post carries the `comments` flag, and the SPA can only
-show the button for such posts, but the bridge never trusts the caller.
-*/
 /**
 Resolves everything a comment send needs: the post being commented on and,
 when the comment is a reply to an existing comment, the discussion thread it

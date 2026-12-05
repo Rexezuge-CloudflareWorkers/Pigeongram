@@ -212,7 +212,7 @@ raw update reaches the engine's listener. The echo is what lets another tab
 drop the chat at once; the tab that asked folds it a second time, and a
 repeated drop by id is free.
 */
-export function leftEvent(result: unknown): UpdateEvent | null {
+function leftEvent(result: unknown): UpdateEvent | null {
   if (typeof result !== 'object' || result === null) return null;
   const { chatId, left } = result as { chatId?: unknown; left?: unknown };
   if (typeof chatId !== 'number' || left !== true) return null;

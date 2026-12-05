@@ -75,7 +75,8 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
   `http`, `config`, `log`, `socket-hub`, `unread-albums`, `peers`, `archive`, `pin`, `call-*`); `provider-clients/src/mtproto/` holds the mtcute integration
   (`client`, `crypto`, `transport`, `sqlite`, `platform`); `backend-runtime/src/` is the platform seam (`base`, `config`,
   `di`, `constants`, `env.d.ts`); `shared/src/` is the single-sourced bridge contract (DTOs, RPC shapes, error codes,
-  search, chat links, stickers and calls), re-exported by thin barrels in the apps. The engine's constructor is the
+  search, chat links, stickers and calls) plus the byte/text codec and the LRU both ends share, re-exported by thin
+  barrels in the apps. The engine's constructor is the
   DI composition root (`session/container.ts`): collaborators are bound once by branded token and resolved through the
   container, with `EngineDeps` overriding the test seams below.
 - `apps/web/` — the SPA. `wrangler.template.jsonc` has the `pages_build_output_dir` and the `API_WORKER` service binding

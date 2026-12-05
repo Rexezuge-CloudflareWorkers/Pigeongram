@@ -13,5 +13,5 @@
       "ignoreDependencies": ["@rexezuge/testing"]
     }
   },
-  "ignore": ["scripts/lib/**"]
+  "ignore": []
 }

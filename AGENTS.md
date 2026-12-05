@@ -160,9 +160,9 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
   dependencies under pnpm's strict layout. If a bare import fails, add the dependency to `test/package.json` — never loosen
   the workspace.
 - `scripts/` — this repository's own entrypoints: `generate-vapid-keys.ts`, `god-files.allowlist.json` (the kit's
-  `rexezuge god-files` reads it), and `lib/` (`cli-args.ts`, `entrypoint.ts`, `github-actions.ts`), which only the Android
-  scripts use. The wrangler materializer, the god-file check and the locale validator are the `rexezuge` CLI now
-  (`prepare-wrangler`, `god-files`, `locales validate`); the old vendored copies are gone.
+  `rexezuge god-files` reads it), and `lib/entrypoint.ts`, which only the Android scripts use. The wrangler materializer,
+  the god-file check and the locale validator are the `rexezuge` CLI now (`prepare-wrangler`, `god-files`,
+  `locales validate`); the old vendored copies are gone.
 - `scripts/android/` — this repository's own, **not** a kit copy: one entrypoint per Android Build workflow step, with
   each step's rules exported for `test/android/`. Leave this directory out of the tooling re-sync; `docs/ANDROID.md`
   names the entrypoints.

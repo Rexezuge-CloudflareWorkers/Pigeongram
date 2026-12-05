@@ -31,6 +31,15 @@ if (globalThis.localStorage === undefined) {
 // read raw key paths instead of the copy. The language is pinned to English
 // regardless of the runner's locale, because the suites assert English copy.
 document.documentElement.lang = 'en';
+
+// The suite runs one worker per test file, and the whole run can put 180 of
+// them on a machine at once. Testing Library's one-second `waitFor` default is
+// measured in real time, so a test whose only fault is a slow tick under that
+// load fails intermittently. A longer utility timeout costs a passing run
+// nothing — `waitFor` settles as soon as its condition holds — and keeps a
+// failure about the behaviour rather than the machine.
+const { configure } = await import('@testing-library/react');
+configure({ asyncUtilTimeout: 5000 });
 export {};
 
 const { spaI18n } = await import('../../apps/web/src/i18n');

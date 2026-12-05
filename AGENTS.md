@@ -70,9 +70,9 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
   binding (`SESSION_ENGINE`), the `v1` SQLite migration, `workers_dev: false` and `WAKE_INTERVAL_SECONDS`; the
   deployment-specific `TEAM_DOMAIN`/`POLICY_AUD` come from `WRANGLER_VARS_PATCH_JSON` and are declared in
   `packages/backend-runtime/src/env.d.ts`. The worker re-exports `SessionEngine` so wrangler discovers the class.
-- `packages/` — `backend-services/src/session/` holds the engine (`engine.ts`) and its bridge modules (`rpc*`, `dto*`,
-  `params`, `updates`, `media*`, `comments`, `stats`, `login-*`, `driver*`, `http`, `config`, `log`, `socket-hub`,
-  `unread-albums`, `peers`, `archive`, `pin`, `call-*`); `provider-clients/src/mtproto/` holds the mtcute integration
+- `packages/` — `backend-services/src/session/` holds the engine (`engine.ts`) and its bridge modules (`routes.ts` is the
+  verb/path table as data, then `rpc*`, `dto*`, `params`, `updates`, `media*`, `comments`, `stats`, `login-*`, `driver*`,
+  `http`, `config`, `log`, `socket-hub`, `unread-albums`, `peers`, `archive`, `pin`, `call-*`); `provider-clients/src/mtproto/` holds the mtcute integration
   (`client`, `crypto`, `transport`, `sqlite`, `platform`); `backend-runtime/src/` is the platform seam (`base`, `config`,
   `di`, `constants`, `env.d.ts`); `shared/src/` is the single-sourced bridge contract (DTOs, RPC shapes, error codes,
   search, chat links, stickers and calls), re-exported by thin barrels in the apps. The engine's constructor is the

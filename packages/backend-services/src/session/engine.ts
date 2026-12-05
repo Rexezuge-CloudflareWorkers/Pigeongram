@@ -12,11 +12,12 @@ import type { SessionLifecycle } from './lifecycle';
 import { checkBridgeOrigin } from './origin';
 import { prepareExclusively } from './platform';
 import { log } from './log';
-import { avatarResponse, fileResponse, stickerResponse, uploadGroupResponse, uploadResponse } from './media-routes';
 import { clampInt } from './params';
 import type { PushNotifier } from './push-notifier';
 import { parsePushSubscription } from './push-spec';
 import type { PushSubscriptions } from './push-subscriptions';
+import { createEngineRoutes } from './routes';
+import type { EngineRouteHandler } from './routes';
 import type { UpdatesSocketHub } from './socket-hub';
 import type { EngineStore } from './stats';
 import type { StatsDto } from './stats';
@@ -25,11 +26,6 @@ import type { StatsDto } from './stats';
 Name of the single Durable Object instance that owns the account.
 */
 export const ENGINE_OBJECT_NAME = 'main';
-
-/**
-One handler in the engine's route table.
-*/
-type EngineRouteHandler = (request: Request, url: URL) => Response | Promise<Response>;
 
 /**
 The routes that keep an idle session warm for a burst of follow-up calls.
@@ -126,31 +122,24 @@ export class SessionEngine {
     this.notifier = container.get(Tokens.notifier);
     this.pushSubscriptions = container.get(Tokens.pushSubscriptions);
     this.me = readStoredMe(this.store);
-    // One table, built once per object: a route is data, not a branch in a
-    // switch that has to be kept in step with ENGINE_PATHS by hand.
-    this.routes = new Map<string, EngineRouteHandler>([
-      ['GET /user/updates', (request) => this.hub.accept(request, this.env)],
-      ['GET /user/state', async () => Response.json(await this.stateSnapshot())],
-      ['POST /user/login/qr', async () => Response.json(await this.loginApi.startQr())],
-      ['POST /user/login/phone', async (request) => Response.json(await this.loginApi.startPhone(request))],
-      ['POST /user/login/code', async (request) => Response.json(await this.loginApi.submitCode(request))],
-      ['POST /user/login/password', async (request) => Response.json(await this.loginApi.submitPassword(request))],
-      ['POST /user/login/cancel', async () => Response.json(await this.loginApi.cancel())],
-      ['POST /user/logout', async () => Response.json(await this.logout())],
-      ['POST /user/rpc', async (request) => Response.json(await this.rpc(request))],
-      ['POST /user/upload', (request, url) => uploadResponse(this.driver, request, url, this.config)],
-      ['POST /user/upload-group', (request, url) => uploadGroupResponse(this.driver, request, url, this.config)],
-      ['POST /user/wake', async () => Response.json(await this.lifecycle.runWake('manual'))],
-      ['POST /user/push/subscribe', async (request) => Response.json(await this.pushSubscribe(request))],
-      ['POST /user/push/unsubscribe', async (request) => Response.json(await this.pushUnsubscribe(request))],
-      ['GET /user/stats', (_request, url) => Promise.resolve(Response.json(this.stats(url)))],
-      ['GET /user/file', (request, url) => fileResponse(this.driver, request, url)],
-      ['HEAD /user/file', (request, url) => fileResponse(this.driver, request, url)],
-      ['GET /user/avatar', (request, url) => avatarResponse(this.driver, this.avatars, url, request.method)],
-      ['HEAD /user/avatar', (request, url) => avatarResponse(this.driver, this.avatars, url, request.method)],
-      ['GET /user/sticker', (_request, url) => stickerResponse(this.driver, url, 'GET')],
-      ['HEAD /user/sticker', (_request, url) => stickerResponse(this.driver, url, 'HEAD')],
-    ]);
+    // One table, built once per object and kept in `routes.ts`, so the route
+    // data can be read without a live Durable Object.
+    this.routes = createEngineRoutes({
+      env: this.env,
+      config: this.config,
+      driver: this.driver,
+      avatars: this.avatars,
+      hub: this.hub,
+      loginApi: this.loginApi,
+      pushSubscriptions: this.pushSubscriptions,
+      stateSnapshot: () => this.stateSnapshot(),
+      logout: () => this.logout(),
+      rpc: (request) => this.rpc(request),
+      stats: (url) => this.stats(url),
+      pushSubscribe: (request) => this.pushSubscribe(request),
+      pushUnsubscribe: (request) => this.pushUnsubscribe(request),
+      wake: () => this.lifecycle.runWake('manual'),
+    });
     this.driver.onEvent((event) => {
       this.handleEvent(event);
     });

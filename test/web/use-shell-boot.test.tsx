@@ -2,9 +2,14 @@ import { renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 const fetchBootstrap = vi.hoisted(() => vi.fn());
+const claimCacheOwner = vi.hoisted(() => vi.fn(async () => {}));
 vi.mock('../../apps/web/src/api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../apps/web/src/api')>();
   return { ...actual, fetchBootstrap };
+});
+vi.mock('../../apps/web/src/cache', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../apps/web/src/cache')>();
+  return { ...actual, claimCacheOwner };
 });
 
 import { useShellBoot } from '../../apps/web/src/useShellBoot';
@@ -35,6 +40,21 @@ function options(overrides: Partial<Parameters<typeof useShellBoot>[0]> = {}): P
 }
 
 describe('useShellBoot', () => {
+  it('claims the cache for the booting account before painting the list', async () => {
+    fetchBootstrap.mockReturnValue(new Promise(() => {}));
+    const order: string[] = [];
+    claimCacheOwner.mockImplementation(async () => void order.push('owner'));
+    const opts = options({
+      hydrateDialogs: vi.fn(async () => {
+        order.push('hydrate');
+      }),
+    });
+    renderHook(() => useShellBoot(opts));
+
+    await vi.waitFor(() => expect(order).toEqual(['owner', 'hydrate']));
+    expect(claimCacheOwner).toHaveBeenCalledWith('1');
+  });
+
   it('falls back to the single list read when the combined boot fails', async () => {
     fetchBootstrap.mockRejectedValueOnce(new Error('offline'));
     const opts = options({ canOpen: vi.fn(() => false) });

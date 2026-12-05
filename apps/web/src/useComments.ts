@@ -6,7 +6,7 @@ import { failureText } from './failure';
 import { useLatestLayout } from './useLatest';
 import type { CommentsController, PostKey, PrefetchedComments } from './comments-controller';
 import { activeReplyKeyboard, foldKeyboardSeed } from './reply-keyboard';
-import { applyCommentDeleted, applyCommentRestored, mergeMessages, updateCommentsThread } from './state';
+import { applyCommentDeleted, applyCommentRestored, mergeMessages, replaceRange, updateCommentsThread } from './state';
 import type { CommentsThread } from './state';
 import type { ChatDto, GetCommentsResult, MessageDto, MessageReplyKeyboardButtonDto, PeerId } from './types';
 import { useCommentsPoll } from './useCommentsPoll';
@@ -131,10 +131,16 @@ export function useComments({ onCommentSent, onError, onNotice }: UseCommentsOpt
       });
     }
     setKeyboardSeed((current) => result.comments.reduce<MessageDto | null>((seed, message) => foldKeyboardSeed(seed, message), current));
+    const fresh = [...result.comments].sort((left, right) => left.id - right.id);
+    const oldest = fresh[0]?.id;
+    const newest = fresh.at(-1)?.id;
     setThread((current) =>
       updateCommentsThread(current, post, (open) => ({
         ...open,
-        comments: mergeMessages(open.comments, result.comments),
+        comments:
+          oldest === undefined || newest === undefined
+            ? mergeMessages(open.comments, result.comments)
+            : replaceRange(open.comments, fresh, oldest, newest),
         count: result.count,
         discussionChatId: result.discussionChatId,
         discussionMessageId: result.discussionMessageId,

@@ -4,7 +4,8 @@
 and login plane (`GET /user/state`, `POST /user/login/{qr,phone,code,password,cancel}`, `POST /user/logout`) and the push pair
 (`POST /user/push/{subscribe,unsubscribe}`). They are registered with the kit's `registerContract` in
 `apps/api/src/endpoints/contractRoutes.ts` and called from the SPA through `createContractClient`
-(`apps/web/src/api/request.ts`). That is 10 of the bridge's 19 `/user` paths plus health.
+(`apps/web/src/api/request.ts`). That is 9 of the bridge's 19 `/user` paths plus health. `GET /user/login` is a raw
+redirect route (`apps/api/src/endpoints/rawRoutes.ts`), not a contract.
 
 The remaining nine are not plain JSON documents, which is why they were left rather than forgotten:
 

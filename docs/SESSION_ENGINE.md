@@ -164,8 +164,9 @@ backslashes, and CR/LF are rejected) and defaults to `/`.
 photo, with the right content type, resolved fresh from the message on each request — no file location or
 `file_reference` ever reaches the browser. `thumb=1` answers with the best thumbnail instead (video posters). Videos
 and documents are served with `accept-ranges`/`content-range` so `<video>` seeking works; the engine owns each byte
-window (`session/media-stream.ts`): it requests from a 1 MB-block-aligned offset (mtcute's non-precise parts must not
-straddle a 1 MB boundary), drops the extra prefix bytes, cuts the tail at the requested end and applies backpressure
+window (`session/media-stream.ts`): it requests from an offset aligned to the part size mtcute will use for that file
+(128/256/512/1024 KB, all divisors of 1 MB, so no part straddles a 1 MB block and nothing is rejected with
+`LIMIT_INVALID`), drops the extra prefix bytes, cuts the tail at the requested end and applies backpressure
 (one chunk buffered), so a slow player never pulls the file into the isolate. Browser ranges are never forwarded to
 mtcute as `limit`: it accepts only whole-file sizes and throws after the response headers have already gone out —
 which is what used to kill playback after the first buffered seconds. `quality=` selects a stream variant for
@@ -583,9 +584,11 @@ the members its watermark covered. The ledger's surplus is subtracted from the c
 the `unread` a `read` update carries, so the badge and the chat list agree.
 
 A fresh sign-in starts with an empty ledger while the account may already carry unread albums, so the first
-`getDialogs` reconciles: it reads the unread range of every chat with unread messages and records the album
-members in it. That happens once per sign-in — the update stream keeps the ledger current from then on — and a
-read that fails only leaves that chat's count at Telegram's raw one.
+`getDialogs` of each peer folder reconciles: it reads the unread range of every chat with unread messages and records
+the album members in it. That happens once per sign-in per folder — the main list and the archive have separate
+markers, so reading the list first does not skip the archive — and an in-memory twin of the marker keeps a spent
+write budget from turning it into a fan-out on every load. A read that fails only leaves that chat's count at
+Telegram's raw one.
 
 The SPA counts the same way: `DialogMessageDto.groupedId` tells it that a new message continues the album the chat
 list already counted, and the optimistic read-through subtracts albums rather than messages.

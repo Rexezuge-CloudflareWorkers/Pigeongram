@@ -30,15 +30,15 @@ interface CloudflareEnv {
   POLICY_AUD?: string;
   /**
   Local-development escape hatch: skips Cloudflare Access JWT verification.
-  Honored only when `ENVIRONMENT` is not `production`; enabling it in
-  production makes `/user/*` fail closed. Set it in `.dev.vars`, never in the
-  deployment's vars.
+  Honored only when `ENVIRONMENT` is one of `development`, `dev`, `local` or
+  `test`; any other value (or none) answers `503 access_config`. Set it in
+  `.dev.vars`, never in the deployment's vars.
   */
   ACCESS_DEV_BYPASS?: string;
   /**
   The identity the dev bypass authenticates as. Only read when
-  `ACCESS_DEV_BYPASS` is enabled outside production, so a deployment that
-  sets it by accident still fails closed.
+  `ACCESS_DEV_BYPASS` is honoured (see the allow-list above), so a deployment
+  that sets it by accident still fails closed.
   */
   ACCESS_DEV_EMAIL?: string;
   /**

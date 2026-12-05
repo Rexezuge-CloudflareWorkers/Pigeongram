@@ -154,7 +154,8 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
   `ANDROID.md`: the per-deployment WebView shell build, signing, Play notes and trust model. `DEPLOYMENT.md`: deployment config,
   secrets/variables and required checks. `TELEGRAM_WIDGETS.md`: why a widget
   post arrives with no content, what the placeholder card is, and the layer-233 upgrade path. `I18N.md`: the copy
-  catalogue, the Title Case / `a11y.*` split, how to add a language, and the validator.
+  catalogue, the Title Case / `a11y.*` split, how to add a language, and the validator. `CACHE.md`: the IndexedDB
+  projections, their preferences and the purge rules.
 - `test/` — a **workspace package**, deliberately: an unhooked out-of-workspace `test/` cannot resolve workspace
   dependencies under pnpm's strict layout. If a bare import fails, add the dependency to `test/package.json` — never loosen
   the workspace.
@@ -250,7 +251,11 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
   truth: boot revalidates, `cachedOpen()` refuses an unread or gapped window, and every write is best-effort. The router
   boots as soon as the screen is decidable rather than after the boot read: a cached sidebar is paintable a round trip
   early, and `navigateTo` is a no-op until `boot()` seeds the stack, so a row click would otherwise do nothing until the
-  read landed. Hydration waits for Access and for the cached `me.id` to match, there is no offline read mode, and logout
+  read landed. **Paints merge, fresh reads replace their range**: `mergeMessages` folds live messages, but a fresh bridge
+  read runs through `replaceRange`, so a cached message the server no longer holds is dropped instead of re-rendered
+  forever (`state/dialogs.ts`). Hydration waits for Access and for the cached `me.id` to match, and a store another
+  account wrote is purged at boot by `claimCacheOwner` before anything paints from it (the dialog snapshot checks its
+  owner, but threads, profiles and contacts are keyed by chat alone). There is no offline read mode, and logout
   purges the cache without touching the engine's push subscriptions. Settings → Storage (`/settings/storage`) holds a
   size cap, a freshness window, a messages-per-chat limit, one switch per cached kind and usage stats; all of them are
   device preferences in `localStorage` and none reach the engine. `docs/CACHE.md` is the runbook.
@@ -259,13 +264,15 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
   Access session, and a cached account response would put one account's chats where the next reader could reach them.
   The one exception is the GETs to `/user/file`, `/user/avatar` and `/user/sticker`: the worker stores those bytes in
   the same IndexedDB under the reader's cap, freshness window and Access identity, and serves ranges from the stored
-  Blob. Downloads, uploads, `/user/login`, `/user/state`, `/user/rpc`, `/user/updates`, the push routes and `/api/*`
-  stay network-only. The rule lives in `apps/web/sw/routes.ts` as a pure function and is asserted by
-  `test/pwa/routes.test.ts`; the media handler is `apps/web/sw/media.ts` and `test/pwa/media.test.ts` pins its range
-  responses. The navigation case matters most: `/user/login` is where Access runs its login flow, so a navigation to it
-  must reach the edge — answering it with the precached shell would swallow the redirect and the sign-in would never
-  happen. Every other navigation falls back to the precached `index.html`, which is the document Pages serves for a
-  pathname route anyway.
+  Blob. A cache miss is **not** filled before answering: the worker returns the engine's own ranged response at once and
+  fills in the background, once per key, only for a file within `min(MAX_FILL_BYTES, the cap)`, so a large video streams
+  instead of being pulled whole. Downloads, uploads, `/user/login`, `/user/state`, `/user/rpc`, `/user/updates`, the push
+  routes and `/api/*` stay network-only. The rule lives in `apps/web/sw/routes.ts` as a pure function and is asserted by
+  `test/pwa/routes.test.ts`; the media handler is `apps/web/sw/media.ts`, and `test/pwa/sw-media.test.ts` pins its miss
+  path while `test/pwa/media.test.ts` pins its range responses. The navigation case matters most: `/user/login` is where
+  Access runs its login flow, so a navigation to it must reach the edge — answering it with the precached shell would
+  swallow the redirect and the sign-in would never happen. Every other navigation falls back to the precached
+  `index.html`, which is the document Pages serves for a pathname route anyway.
 - **Browser push fills the gap when no tab is attached.** Web Push is optional and per deployment: the VAPID private key
   is a worker secret (`VAPID_PRIVATE_KEY`) and its public point is the build-time `VITE_VAPID_PUBLIC_KEY`; neither is in
   the wrangler template, and changing one invalidates every subscription. The Settings toggle subscribes through the
@@ -369,7 +376,7 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
   allow-list; any other value, or none, answers `503 access_config`) and belongs in `.dev.vars` only; `ACCESS_DEV_EMAIL` is the identity it authenticates as, so a bypass with no address
   fails closed rather than opening the account plane. Do not add an `/api/*` catch-all that forwards to the DO: the public plane must never
   reach the account API.
-- **Storage is mtcute's storage over the DO's SQLite, but only mtcute's session state is durable.** `session/mtproto/sqlite.ts`
+- **Storage is mtcute's storage over the DO's SQLite, but only mtcute's session state is durable.** `packages/provider-clients/src/mtproto/sqlite.ts`
   adapts `ctx.storage.sql` to `ISqliteDatabase` (`transactionSync` backs mtcute's `driver.save()`); `key_value` (the
   update cursor, DC options and salts) and `auth_keys` stay in SQLite, while the peer and reference-message caches are
   memory-only. Engine-owned tables are prefixed `engine_`. There is no history backfill — session, update state and small
@@ -391,8 +398,10 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
   delivered, drops the ones a read covered, and the surplus (the members beyond the first of their album) is
   subtracted from the count `getDialogs` serves and from the `unread` a `read` update carries. The ledger lives in the
   DO's SQLite because the engine sleeps between its wakes, and it learns from the update stream, so it costs no
-  Telegram traffic. A fresh sign-in starts with an empty ledger, so the first `getDialogs` reconciles it: it reads the
-  unread range of every chat with unread messages, once per sign-in. On the SPA side, `DialogMessageDto.groupedId`
+  Telegram traffic. A fresh sign-in starts with an empty ledger, so the first `getDialogs` of each peer folder reconciles
+  it: it reads the unread range of every chat with unread messages, once per sign-in **per folder** (the main list and the
+  archive have separate markers, so the archive is not skipped), and an in-memory twin of the marker keeps a spent write
+  budget from turning "once" into "every list load". On the SPA side, `DialogMessageDto.groupedId`
   says that a new message continues the album the chat list already counted, and the optimistic read-through
   subtracts albums rather than messages (`apps/web/src/groups.ts`).
 - **One request is one Durable Object event, and the DO hands out one event at a time.** Two bridge calls therefore cost
@@ -529,13 +538,14 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
   permission, and the reason calls and voice notes failed together. `apps/web/src/microphone.ts` maps the capture names
   onto the one sentence both call sites show; they must not drift.
 - **Media ranges are cut in the engine, never passed to mtcute as `limit`.** `session/media-stream.ts` streams a byte
-  window over `downloadAsIterable` — a 1 MB-block-aligned offset, dropped prefix, local tail cut, and `throttle`
+  window over `downloadAsIterable` — an offset aligned to the part size, dropped prefix, local tail cut, and `throttle`
   backpressure so one chunk is buffered — because mtcute's `limit` accepts only the whole file size (or a ≤1 MB
   divisor) and rejects browser ranges with `MtArgumentError` on the first pull, i.e. after the `206` headers are
   already sent; that is what broke `<video>` after its first buffered seconds and Safari's `bytes=0-1` probe. The
-  offset must be 1 MB-block-aligned, not merely the 4 KB Telegram documents: mtcute fetches 128 KB–1 MB parts without
-  `precise`, and a part that straddles a 1 MB boundary is rejected with `LIMIT_INVALID`, which is how deep seeks into
-  large videos broke next.
+  offset is aligned to the part size mtcute will use for that file (128/256/512/1024 KB, all divisors of 1 MB), so no
+  part straddles a 1 MB block and nothing is rejected with `LIMIT_INVALID`, which is how deep seeks into large videos
+  broke. Aligning to 1 MB itself was safe but wasteful: a seek into a 200 MB video dragged in up to 896 KB of unwanted
+  prefix per request.
 - **Sockets use the hibernation API**, so the DO can sleep while a tab is attached; the wire protocol lives in
   `session/socket-hub.ts`. `WebSocketPair` only exists under workerd, which is why the `/user/updates` accept path has no
   unit test — it is covered by the local smoke test. The socket's `hello` answers `ready` and then goes live; the
@@ -620,8 +630,9 @@ in the workflow files themselves.
 ## Where this is going / out of scope
 
 The session engine, the bridge (`POST /user/rpc`, `WS /user/updates`, the media routes `GET /user/file`,
-`GET /user/avatar`, `POST /user/upload`, `POST /user/upload-group`), the Pages proxies, and the worker's Access JWT
-verification are in place; what remains needs the owner. In order: (1) **M1 acceptance** — real QR login against the
+`GET /user/avatar`, `GET /user/sticker`, `POST /user/upload`, `POST /user/upload-group`), the Pages proxies, and the
+worker's Access JWT verification are in place; what remains needs the owner. In order: (1) **M1 acceptance** — real QR
+login against the
 account, one measured wake cycle — after `api_id`/`api_hash` exist; (2) the **72 h soak** at the 300 s cadence once the
 deployment is up; (3) the
 **`telegram-tt` fork** behind the existing bridge contract, once the Pages hostname is behind the Access application and

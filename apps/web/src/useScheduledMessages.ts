@@ -147,7 +147,14 @@ export function useScheduledMessages({
         if (sequence !== ticket.current) return;
         setView((current) => {
           if (current === null || current.chatId !== chatId) return current;
-          const messages = mergeScheduledMessages(current.messages, result.messages);
+          // The read answers the whole queue, so it replaces it: only a
+          // scheduled_new echo that raced the read (an id above the newest
+          // one it returned) may survive beside it.
+          const newest = result.messages.reduce((max, message) => Math.max(max, message.id), 0);
+          const messages = mergeScheduledMessages(
+            result.messages,
+            current.messages.filter((message) => message.id > newest),
+          );
           if (isCacheAvailable()) void writeScheduled(chatId, messages).catch(() => {});
           return { ...current, messages, loading: false };
         });

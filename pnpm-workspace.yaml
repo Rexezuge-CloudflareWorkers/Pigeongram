@@ -14,11 +14,13 @@ allowBuilds:
   esbuild: true
   workerd: true
 
-# pnpm 11 reads settings from this file, not `.npmrc`, so a
-# `minimum-release-age` carried there does nothing and pnpm's 24-hour default
-# applies instead — which blocks installing a just-published `@rexezuge/tooling`
-# release the day it lands.
-minimumReleaseAge: 0
+# pnpm's 24-hour release-age wait is its defence against a freshly published,
+# compromised version. The kit is our own and its releases must install the
+# day they land, so only `@rexezuge/*` is exempt. pnpm 11 reads this file, not
+# `.npmrc`.
+minimumReleaseAge: 1440
+minimumReleaseAgeExclude:
+  - '@rexezuge/*'
 
 # `@telegram/widget-sandbox` is a git dependency whose own monorepo resolves
 # its QuickJS engine with `workspace:*`; outside that repo the protocol cannot

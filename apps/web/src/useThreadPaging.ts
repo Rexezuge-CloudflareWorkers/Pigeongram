@@ -3,7 +3,7 @@ import type { Dispatch, RefObject, SetStateAction } from 'react';
 import { failureText } from './failure';
 import { fetchHistory } from './api';
 import { isCacheAvailable, readPage, writePage } from './cache';
-import { mergeMessages } from './state';
+import { mergeMessages, replaceRange } from './state';
 import { threadReachesLatest } from './thread-state';
 import type { ChatThread } from './thread-state';
 import { newerWindow, PAGE_LIMIT } from './thread-window';
@@ -97,7 +97,12 @@ export function useThreadPaging({ threadRef, setThread, setError }: UseThreadPag
         current && current.chat.id === chat.id && current.messages[0]?.id === oldestId
           ? {
               ...current,
-              messages: mergeMessages(current.messages, result.messages),
+              messages: replaceRange(
+                current.messages,
+                result.messages,
+                result.messages.length < PAGE_LIMIT ? Number.MIN_SAFE_INTEGER : (result.messages[0]?.id ?? oldestId),
+                oldestId - 1,
+              ),
               // A short page is the oldest one Telegram has.
               hasMoreOlder: result.messages.length >= PAGE_LIMIT,
             }

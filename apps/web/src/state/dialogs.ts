@@ -127,6 +127,19 @@ export function mergeMessages(existing: MessageDto[], incoming: MessageDto[]): M
 }
 
 /**
+Folds a fresh read over a window that may hold stale copies: every existing
+message whose id falls inside `[from, to]` but is missing from the read is
+gone on the server, so it is dropped; everything outside the range is kept.
+Ids are monotonic per chat, so a live message that arrived after the read
+sits above `to` and survives.
+*/
+export function replaceRange(existing: MessageDto[], fresh: readonly MessageDto[], from: number, to: number): MessageDto[] {
+  const present = new Set(fresh.map((message) => message.id));
+  const kept = existing.filter((message) => message.id < from || message.id > to || present.has(message.id));
+  return mergeMessages(kept, [...fresh]);
+}
+
+/**
 Replaces one message in place (kept for edited messages).
 */
 export function replaceMessage(messages: MessageDto[], message: MessageDto): MessageDto[] {

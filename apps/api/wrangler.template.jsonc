@@ -1,7 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  // Materialized to `./wrangler.jsonc` at the repo root before dev/deploy (see
-  // scripts/prepare-wrangler-config.ts), which is why `main` and every other
+  // Materialized to `./wrangler.jsonc` at the repo root before dev/deploy (by
+  // `pnpm exec rexezuge prepare-wrangler`), which is why `main` and every other
   // path here is root-relative. Do not move it under apps/api/.
   "name": "telegram-web-client",
   "main": "apps/api/src/index.ts",

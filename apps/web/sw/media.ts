@@ -73,11 +73,68 @@ function stripRange(request: Request): Request {
 }
 
 /**
-Cache-first for media bytes. A miss fetches the whole file rather than the
-requested range, so one fill serves later seeks too; a hit answers a range
-by slicing the stored Blob.
+The largest file the worker copies into the cache. Above it, a fill would
+pull the whole file through the worker's memory for a single view; the
+engine's ranged stream is the better answer every time.
 */
-export async function handleMediaRequest(request: Request, scope: ServiceWorkerGlobalScope): Promise<Response> {
+const MAX_FILL_BYTES = 25 * 1024 * 1024;
+
+/**
+Fills in flight, by cache key, so concurrent range probes for one file start
+one download rather than one each.
+*/
+const filling = new Map<string, Promise<void>>();
+
+/**
+Copies one file into the cache after a miss. The full body is fetched only
+for a file small enough to keep: a large one is answered by the engine's
+ranged stream and never held in the worker.
+*/
+async function fill(key: string, request: Request, prefs: CachePreferences, scope: ServiceWorkerGlobalScope): Promise<void> {
+  try {
+    const response = await fetch(stripRange(request));
+    if (!response.ok) {
+      await response.body?.cancel();
+      return;
+    }
+    const length = Number(response.headers.get('content-length'));
+    const limit = Math.min(MAX_FILL_BYTES, prefs.size * 1024 * 1024);
+    if (!Number.isFinite(length) || length > limit) {
+      await response.body?.cancel();
+      return;
+    }
+    const blob = await response.blob();
+    const record: CacheRecord<MediaValue> = {
+      key,
+      value: {
+        blob,
+        mime: response.headers.get('content-type') ?? 'application/octet-stream',
+        etag: response.headers.get('etag'),
+      },
+      size: blob.size,
+      savedAt: Date.now(),
+      accessedAt: Date.now(),
+    };
+    await cachePut('media', record);
+    await evict(prefs);
+    await notifyUsage(scope);
+  } catch {
+    // A quota refusal costs the faster paint, never the response.
+  }
+}
+
+/**
+Cache-first for media bytes. A hit answers a range by slicing the stored
+Blob. A miss is answered by the network directly, with its range intact, so
+a large video starts at once instead of waiting for the whole file; the
+cache is filled in the background, once per key, and only for files small
+enough to be worth keeping.
+*/
+export async function handleMediaRequest(
+  request: Request,
+  scope: ServiceWorkerGlobalScope,
+  waitUntil: (work: Promise<unknown>) => void,
+): Promise<Response> {
   const url = new URL(request.url);
   const key = `${url.pathname}${url.search}`;
   const prefs = await preferences();
@@ -93,28 +150,14 @@ export async function handleMediaRequest(request: Request, scope: ServiceWorkerG
     return mediaResponse(cached, request);
   }
 
-  const response = await fetch(stripRange(request));
+  const response = await fetch(request);
   if (!response.ok) return response;
-  const blob = await response.blob();
-  const record: CacheRecord<MediaValue> = {
-    key,
-    value: {
-      blob,
-      mime: response.headers.get('content-type') ?? 'application/octet-stream',
-      etag: response.headers.get('etag'),
-    },
-    size: blob.size,
-    savedAt: Date.now(),
-    accessedAt: Date.now(),
-  };
-  try {
-    await cachePut('media', record);
-    await evict(prefs);
-    await notifyUsage(scope);
-  } catch {
-    // A quota refusal costs the faster paint, never the response.
+  if (!filling.has(key)) {
+    const work = fill(key, request, prefs, scope).finally(() => filling.delete(key));
+    filling.set(key, work);
+    waitUntil(work);
   }
-  return mediaResponse(record, request);
+  return response;
 }
 
 /**

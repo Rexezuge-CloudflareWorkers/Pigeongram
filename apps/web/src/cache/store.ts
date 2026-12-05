@@ -1,12 +1,12 @@
 import { cacheableThread } from '../thread-cache';
 import type { ChatThread } from '../thread-state';
 import type { DialogDto, MeDto, PeerId, ProfileDto, StickerLibraryDto } from '../types';
-import { cacheAll, cacheClear, cacheDelete, cacheGet, cachePut, META_KEY, resetCacheDb } from './db';
+import { cacheAll, cacheClear, cacheDelete, cacheGet, cachePut, META_KEY, OWNER_KEY, resetCacheDb } from './db';
 import type { CacheMeta, CacheRecord, DataStore } from './db';
 import { CACHE_KINDS } from './preferences';
 import type { CacheKind } from './preferences';
 import { approxSize, entryInfo, evictionPlan, isDialogList, isExpired, isProfile, isStickerLibrary, sanitizeThread } from './policy';
-import { cacheLimitBytes, cacheTtlMs, isCacheKindEnabled, threadMessageLimit } from './settings';
+import { cacheLimitBytes, cacheTtlMs, isCacheKindEnabled, setCacheOwner, threadMessageLimit } from './settings';
 import { postCachePurge } from './sw-bridge';
 
 /**
@@ -183,6 +183,22 @@ export async function purgeAll(): Promise<void> {
   await persistMeta();
   announceUsage();
   postCachePurge();
+}
+
+/**
+Claims the cache for the account that just booted. A store written by a
+different account is purged before anything paints from it: the dialog
+snapshot checks its owner, but threads, profiles and contacts are keyed by
+chat alone, and a session revoked elsewhere never runs the Log Out purge.
+*/
+export async function claimCacheOwner(id: string): Promise<void> {
+  try {
+    const stored = await cacheGet<string>('meta', OWNER_KEY);
+    if (stored !== null && stored.value !== null && stored.value !== id) await purgeAll();
+  } catch {
+    // The cache is best-effort; an unreadable store paints nothing anyway.
+  }
+  setCacheOwner(id);
 }
 
 /**

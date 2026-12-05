@@ -1,5 +1,5 @@
 import { firstUnread } from './reading';
-import { mergeMessages } from './state';
+import { mergeMessages, replaceRange } from './state';
 import { threadReachesLatest } from './thread-state';
 import type { ChatThread } from './thread-state';
 import { OPEN_LIMIT } from './thread-window';
@@ -137,7 +137,7 @@ export function mergeCacheRefresh(
       readOutboxMaxId,
     };
   }
-  const messages = mergeMessages(current.messages, [...fresh]);
+  const messages = replaceRange(current.messages, fresh, freshOldest, freshNewest);
   return {
     ...current,
     messages,

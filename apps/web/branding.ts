@@ -10,7 +10,11 @@ The Pages build resolves these values once in `vite.config.ts`; the SPA reads
 the same `VITE_APP_NAME` through `src/app-name.ts`.
 */
 
-import { stripControlCharacters } from '@pigeongram/shared';
+// The leaf module, not the barrel: this file is loaded by Vite's config loader
+// in a Node process before any bundling happens, and Node cannot resolve the
+// barrel's extensionless re-exports. `text.ts` has no relative imports of its
+// own, so it loads as written.
+import { stripControlCharacters } from '@pigeongram/shared/text';
 
 export const DEFAULT_APP_NAME = 'Pigeongram';
 export const DEFAULT_APP_SHORT_NAME = 'Pigeongram';

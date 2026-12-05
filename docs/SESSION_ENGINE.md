@@ -164,8 +164,9 @@ backslashes, and CR/LF are rejected) and defaults to `/`.
 photo, with the right content type, resolved fresh from the message on each request — no file location or
 `file_reference` ever reaches the browser. `thumb=1` answers with the best thumbnail instead (video posters). Videos
 and documents are served with `accept-ranges`/`content-range` so `<video>` seeking works; the engine owns each byte
-window (`session/media-stream.ts`): it requests from a 1 MB-block-aligned offset (mtcute's non-precise parts must not
-straddle a 1 MB boundary), drops the extra prefix bytes, cuts the tail at the requested end and applies backpressure
+window (`session/media-stream.ts`): it requests from an offset aligned to the part size mtcute will use for that file
+(128/256/512/1024 KB, all divisors of 1 MB, so no part straddles a 1 MB block and nothing is rejected with
+`LIMIT_INVALID`), drops the extra prefix bytes, cuts the tail at the requested end and applies backpressure
 (one chunk buffered), so a slow player never pulls the file into the isolate. Browser ranges are never forwarded to
 mtcute as `limit`: it accepts only whole-file sizes and throws after the response headers have already gone out —
 which is what used to kill playback after the first buffered seconds. `quality=` selects a stream variant for

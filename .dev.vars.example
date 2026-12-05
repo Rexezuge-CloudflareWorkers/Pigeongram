@@ -15,7 +15,9 @@ TELEGRAM_API_HASH="0123456789abcdef0123456789abcdef"
 
 # Local development does not pass through Cloudflare Access, so the worker's
 # JWT check on `/user/*` would reject every request. The bypass is honored only
-# while ENVIRONMENT is not "production"; in a real deployment it fails closed.
+# while ENVIRONMENT is one of `development`, `dev`, `local` or `test`; any other
+# value (or none) answers `503 access_config`, so a deployment that sets it by
+# accident still fails closed. The rule lives in `apps/api/src/app/access.ts`.
 # `GET /api/health` is public either way.
 ENVIRONMENT="development"
 ACCESS_DEV_BYPASS="true"

@@ -11,8 +11,9 @@ check, the session and login plane, and the push subscription pair.
 The kit's `registerContract` validates the request by the contract's zod schemas
 (a malformed body is a `400` before the engine is woken), documents it, and
 answers `401` when no authentication ran on the path. The engine remains the
-authority on the values (a phone number's shape, a push endpoint's host), so the
-handlers forward the validated body and return the engine's own response.
+authority on the values (a phone number's shape, a push endpoint's scheme and
+host form), so the handlers forward the validated body and return the engine's
+own response.
 
 The remaining bridge routes are listed in `docs/agents/contracts-todo.md`.
 */

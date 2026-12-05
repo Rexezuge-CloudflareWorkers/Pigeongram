@@ -36,9 +36,6 @@ export default defineRepoVitestConfig({
     'apps/web/src/main.tsx',
     // Registration glue; its rules live in routes.ts/media.ts/push.ts.
     'apps/web/sw/sw.ts',
-    // No test yet. Plan 011 adds `test/pwa/sw-media.test.ts` and removes this
-    // exclusion, so the caching orchestration is measured from then on.
-    'apps/web/sw/media.ts',
   ],
 
   // Per-module coverage floors (Phase 4.1): the single global 80% gate is

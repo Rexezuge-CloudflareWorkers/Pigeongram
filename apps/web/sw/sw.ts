@@ -52,7 +52,7 @@ including the login navigation, still reaches the Access edge.
 */
 registerRoute(
   ({ url }) => isCacheableMediaUrl(url),
-  async ({ request }) => handleMediaRequest(request, self),
+  async ({ request, event }) => handleMediaRequest(request, self, (work) => event.waitUntil(work)),
   'GET',
 );
 

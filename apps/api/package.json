@@ -14,7 +14,7 @@
     "@pigeongram/backend-services": "workspace:*",
     "@pigeongram/contracts": "workspace:*",
     "@rexezuge/http": "catalog:",
-    "chanfana": "3.4.0",
+    "chanfana": "3.7.0",
     "hono": "^4.13.22",
     "zod": "4.6.7"
   },

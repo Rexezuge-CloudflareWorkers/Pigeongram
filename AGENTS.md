@@ -251,7 +251,11 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
   truth: boot revalidates, `cachedOpen()` refuses an unread or gapped window, and every write is best-effort. The router
   boots as soon as the screen is decidable rather than after the boot read: a cached sidebar is paintable a round trip
   early, and `navigateTo` is a no-op until `boot()` seeds the stack, so a row click would otherwise do nothing until the
-  read landed. Hydration waits for Access and for the cached `me.id` to match, there is no offline read mode, and logout
+  read landed. **Paints merge, fresh reads replace their range**: `mergeMessages` folds live messages, but a fresh bridge
+  read runs through `replaceRange`, so a cached message the server no longer holds is dropped instead of re-rendered
+  forever (`state/dialogs.ts`). Hydration waits for Access and for the cached `me.id` to match, and a store another
+  account wrote is purged at boot by `claimCacheOwner` before anything paints from it (the dialog snapshot checks its
+  owner, but threads, profiles and contacts are keyed by chat alone). There is no offline read mode, and logout
   purges the cache without touching the engine's push subscriptions. Settings → Storage (`/settings/storage`) holds a
   size cap, a freshness window, a messages-per-chat limit, one switch per cached kind and usage stats; all of them are
   device preferences in `localStorage` and none reach the engine. `docs/CACHE.md` is the runbook.
@@ -260,13 +264,15 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
   Access session, and a cached account response would put one account's chats where the next reader could reach them.
   The one exception is the GETs to `/user/file`, `/user/avatar` and `/user/sticker`: the worker stores those bytes in
   the same IndexedDB under the reader's cap, freshness window and Access identity, and serves ranges from the stored
-  Blob. Downloads, uploads, `/user/login`, `/user/state`, `/user/rpc`, `/user/updates`, the push routes and `/api/*`
-  stay network-only. The rule lives in `apps/web/sw/routes.ts` as a pure function and is asserted by
-  `test/pwa/routes.test.ts`; the media handler is `apps/web/sw/media.ts` and `test/pwa/media.test.ts` pins its range
-  responses. The navigation case matters most: `/user/login` is where Access runs its login flow, so a navigation to it
-  must reach the edge — answering it with the precached shell would swallow the redirect and the sign-in would never
-  happen. Every other navigation falls back to the precached `index.html`, which is the document Pages serves for a
-  pathname route anyway.
+  Blob. A cache miss is **not** filled before answering: the worker returns the engine's own ranged response at once and
+  fills in the background, once per key, only for a file within `min(MAX_FILL_BYTES, the cap)`, so a large video streams
+  instead of being pulled whole. Downloads, uploads, `/user/login`, `/user/state`, `/user/rpc`, `/user/updates`, the push
+  routes and `/api/*` stay network-only. The rule lives in `apps/web/sw/routes.ts` as a pure function and is asserted by
+  `test/pwa/routes.test.ts`; the media handler is `apps/web/sw/media.ts`, and `test/pwa/sw-media.test.ts` pins its miss
+  path while `test/pwa/media.test.ts` pins its range responses. The navigation case matters most: `/user/login` is where
+  Access runs its login flow, so a navigation to it must reach the edge — answering it with the precached shell would
+  swallow the redirect and the sign-in would never happen. Every other navigation falls back to the precached
+  `index.html`, which is the document Pages serves for a pathname route anyway.
 - **Browser push fills the gap when no tab is attached.** Web Push is optional and per deployment: the VAPID private key
   is a worker secret (`VAPID_PRIVATE_KEY`) and its public point is the build-time `VITE_VAPID_PUBLIC_KEY`; neither is in
   the wrangler template, and changing one invalidates every subscription. The Settings toggle subscribes through the
@@ -392,8 +398,10 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
   delivered, drops the ones a read covered, and the surplus (the members beyond the first of their album) is
   subtracted from the count `getDialogs` serves and from the `unread` a `read` update carries. The ledger lives in the
   DO's SQLite because the engine sleeps between its wakes, and it learns from the update stream, so it costs no
-  Telegram traffic. A fresh sign-in starts with an empty ledger, so the first `getDialogs` reconciles it: it reads the
-  unread range of every chat with unread messages, once per sign-in. On the SPA side, `DialogMessageDto.groupedId`
+  Telegram traffic. A fresh sign-in starts with an empty ledger, so the first `getDialogs` of each peer folder reconciles
+  it: it reads the unread range of every chat with unread messages, once per sign-in **per folder** (the main list and the
+  archive have separate markers, so the archive is not skipped), and an in-memory twin of the marker keeps a spent write
+  budget from turning "once" into "every list load". On the SPA side, `DialogMessageDto.groupedId`
   says that a new message continues the album the chat list already counted, and the optimistic read-through
   subtracts albums rather than messages (`apps/web/src/groups.ts`).
 - **One request is one Durable Object event, and the DO hands out one event at a time.** Two bridge calls therefore cost

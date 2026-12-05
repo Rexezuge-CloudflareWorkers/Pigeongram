@@ -35,7 +35,9 @@ adds no runtime-caching route. The structured projections live in IndexedDB, are
 after Access has admitted the reader.
 
 The one exception is the three **media byte routes**. The worker intercepts their GETs and stores the bytes in the same
-IndexedDB, under the reader's cap, freshness window and Access identity. `/user/login`, `/user/state`, `/user/rpc`,
+IndexedDB, under the reader's cap, freshness window and Access identity. A cache miss is answered by the engine's own
+ranged response at once, and the bytes are filled in the background, once per key, only for a small file, so a large
+video streams instead of being pulled whole. `/user/login`, `/user/state`, `/user/rpc`,
 `/user/updates`, the uploads, the push routes and every download link stay network-only. The edge also forces
 `Cache-Control: no-store` on `/user/*`, so the browser's own HTTP cache is not the answer here; the worker is.
 

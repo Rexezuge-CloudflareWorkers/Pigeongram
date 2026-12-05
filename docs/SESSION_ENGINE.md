@@ -584,9 +584,11 @@ the members its watermark covered. The ledger's surplus is subtracted from the c
 the `unread` a `read` update carries, so the badge and the chat list agree.
 
 A fresh sign-in starts with an empty ledger while the account may already carry unread albums, so the first
-`getDialogs` reconciles: it reads the unread range of every chat with unread messages and records the album
-members in it. That happens once per sign-in — the update stream keeps the ledger current from then on — and a
-read that fails only leaves that chat's count at Telegram's raw one.
+`getDialogs` of each peer folder reconciles: it reads the unread range of every chat with unread messages and records
+the album members in it. That happens once per sign-in per folder — the main list and the archive have separate
+markers, so reading the list first does not skip the archive — and an in-memory twin of the marker keeps a spent
+write budget from turning it into a fan-out on every load. A read that fails only leaves that chat's count at
+Telegram's raw one.
 
 The SPA counts the same way: `DialogMessageDto.groupedId` tells it that a new message continues the album the chat
 list already counted, and the optimistic read-through subtracts albums rather than messages.

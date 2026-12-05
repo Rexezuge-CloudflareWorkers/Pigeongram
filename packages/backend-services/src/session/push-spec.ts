@@ -23,9 +23,56 @@ function invalid(detail: string): EngineError {
   return new EngineError(`Invalid push subscription: ${detail}`, 400, 'validation');
 }
 
+/**
+A hostname a push service is allowed to have: at least two labels, and an
+alphabetic top-level label.
+
+`new URL` normalizes some alternative IPv4 spellings (`0x7f.1`,
+`2130706433`) but not all, and a name that resolves through the local
+resolver (`.local`, `.internal`, a bare host) is not a push service either.
+Requiring a dot and an alphabetic last label closes the shapes a browser would
+still hand over as text. The IP-literal checks below catch the rest.
+*/
+const PUBLIC_HOSTNAME = /^(?:[a-z\d](?:[a-z\d-]*[a-z\d])?\.)+[a-z][a-z\d-]*$/i;
+
+/**
+The special-use top-level labels a push service never has: they resolve only
+through the local resolver (mDNS, a home router, an operator intranet) or are
+reserved by the standards and are not reachable from the public edge.
+*/
+const LOCAL_TOP_LEVEL = new Set([
+  'local',
+  'localhost',
+  'internal',
+  'intranet',
+  'lan',
+  'home',
+  'corp',
+  'test',
+  'invalid',
+  'example',
+  'onion',
+]);
+
 function isIpLiteral(hostname: string): boolean {
-  if (/^\[[0-9a-f:.]+\]$/i.test(hostname)) return true;
-  return /^\d{1,3}(?:\.\d{1,3}){3}$/.test(hostname);
+  if (/^\[[0-9a-f:.]+\]$/i.test(hostname) || /^\d{1,3}(?:\.\d{1,3}){3}$/.test(hostname)) return true;
+  // A single decimal label (`https://2130706433/`) is an integer address in
+  // the URL parser's eyes on some engines and a hostname on others.
+  return /^\d+$/.test(hostname);
+}
+
+/**
+The endpoint's host is a public name, or the input is refused.
+
+`localhost` is spelled out because it is the one single-label name a browser
+resolves locally and the parser keeps as-is; everything else must look like a
+dotted public name whose last label is not a special-use one.
+*/
+function isPublicHost(hostname: string): boolean {
+  const host = hostname.toLowerCase();
+  if (host === 'localhost' || host.endsWith('.localhost') || !PUBLIC_HOSTNAME.test(host)) return false;
+  const topLevel = host.slice(host.lastIndexOf('.') + 1);
+  return !LOCAL_TOP_LEVEL.has(topLevel);
 }
 
 /**
@@ -49,8 +96,8 @@ export function parsePushSubscription(input: Record<string, unknown>): PushSubsc
     url.protocol !== 'https:' ||
     url.username !== '' ||
     url.password !== '' ||
-    url.hostname === 'localhost' ||
     isIpLiteral(url.hostname) ||
+    !isPublicHost(url.hostname) ||
     url.hash !== ''
   ) {
     throw invalid('endpoint');

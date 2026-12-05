@@ -38,6 +38,14 @@ let totalBytes = 0;
 const usageListeners = new Set<() => void>();
 
 /**
+The stores this side owns the bytes of. `media` is excluded on purpose: the
+service worker writes that store and adds its size to `meta.totalBytes`
+itself, so counting it here too would double it — and evict about twice the
+media the cap allows. See `meta.totalBytes` below.
+*/
+const STRUCTURED_KINDS = CACHE_KINDS.filter((kind) => kind !== 'media');
+
+/**
 Test seam: drops the stored projections and the module's running total.
 */
 export async function resetCache(): Promise<void> {
@@ -84,11 +92,20 @@ async function refreshUsage(force = false): Promise<void> {
 
 async function allEntries(): Promise<Array<{ store: DataStore; record: CacheRecord }>> {
   const entries: Array<{ store: DataStore; record: CacheRecord }> = [];
-  for (const store of CACHE_KINDS) {
+  for (const store of STRUCTURED_KINDS) {
     for (const record of await cacheAll(store)) entries.push({ store, record });
   }
   return entries;
 }
+
+/**
+`meta.totalBytes` is the structured half only.
+
+The worker owns the `media` store, and its eviction adds the stored media to
+this figure. If this side counted media as well, the worker would see a total
+close to twice the real one and evict pictures that still fit. Every reader
+of the figure — the page's Storage screen included — adds media once.
+*/
 
 async function persistMeta(): Promise<void> {
   const now = Date.now();
@@ -105,14 +122,17 @@ async function persistMeta(): Promise<void> {
 async function prune(): Promise<void> {
   if (cacheLimitBytes() === 0) return;
   const entries = await allEntries();
-  const plan = evictionPlan(
-    entries.map(({ store, record }) => entryInfo(store, record)),
-    totalBytes,
-    cacheLimitBytes(),
-  );
+  // The cap covers both halves. Media is evicted before a message window or
+  // the chat list (see `EVICTION_PRIORITY`), and it is read from its own
+  // store because `totalBytes` deliberately excludes it.
+  const media = await cacheAll('media');
+  const combined = [...entries.map(({ store, record }) => entryInfo(store, record)), ...media.map((record) => entryInfo('media', record))];
+  const combinedBytes = totalBytes + media.reduce((sum, record) => sum + record.size, 0);
+  const plan = evictionPlan(combined, combinedBytes, cacheLimitBytes());
   if (plan.length === 0) return;
   for (const entry of plan) {
-    if (await cacheDelete(entry.store, entry.key)) totalBytes -= entry.size;
+    if (!(await cacheDelete(entry.store, entry.key)) || entry.store === 'media') continue;
+    totalBytes -= entry.size;
   }
   await persistMeta();
   announceUsage();
@@ -217,13 +237,19 @@ writes the service worker made to the `media` store are visible too.
 export async function getCacheStats(): Promise<CacheStats> {
   await refreshUsage(true);
   const entries = await allEntries();
+  const media = await cacheAll('media');
   const byKind = {} as CacheStats['entries'];
   for (const kind of CACHE_KINDS) byKind[kind] = { count: 0, bytes: 0 };
   for (const { store, record } of entries) {
     byKind[store].count += 1;
     byKind[store].bytes += record.size;
   }
-  return { used: totalBytes, limit: cacheLimitBytes(), entries: byKind };
+  for (const record of media) {
+    byKind.media.count += 1;
+    byKind.media.bytes += record.size;
+  }
+  // `totalBytes` is structured only; media is read from its own store.
+  return { used: totalBytes + byKind.media.bytes, limit: cacheLimitBytes(), entries: byKind };
 }
 
 function isDialogSnapshot(value: unknown): value is DialogSnapshot {

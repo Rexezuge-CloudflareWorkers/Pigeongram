@@ -18,7 +18,7 @@ to 896 KB of unwanted prefix per request.
 The 1 MB Telegram block. Every part size below divides it, so a part that
 starts on a part-size boundary can never straddle a block.
 */
-export const PART_BLOCK_BYTES = 1024 * 1024;
+const PART_BLOCK_BYTES = 1024 * 1024;
 
 /**
 A window short enough that fetching a large part would mostly be waste: a

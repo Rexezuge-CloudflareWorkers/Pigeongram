@@ -1,3 +1,4 @@
+import { LruCache } from '@pigeongram/shared';
 import type { DownloadableMedia } from './media';
 
 /**
@@ -17,37 +18,18 @@ fails evicts its entry through the stream's `onSourceError` hook, so a
 reference Telegram has already rejected is never reused.
 */
 export class MediaTargetCache {
-  readonly #entries = new Map<string, { file: DownloadableMedia; expiresAt: number }>();
+  readonly #entries: LruCache<string, DownloadableMedia>;
 
-  constructor(
-    private readonly ttlMs = 5 * 60_000,
-    private readonly maxEntries = 64,
-    private readonly now: () => number = Date.now,
-  ) {}
+  constructor(ttlMs = 5 * 60_000, maxEntries = 64, now: () => number = Date.now) {
+    this.#entries = new LruCache<string, DownloadableMedia>(maxEntries, ttlMs, now);
+  }
 
   get(chatId: number, messageId: number): DownloadableMedia | null {
-    const key = entryKey(chatId, messageId);
-    const entry = this.#entries.get(key);
-    if (!entry) return null;
-    if (entry.expiresAt <= this.now()) {
-      this.#entries.delete(key);
-      return null;
-    }
-    // Refresh the insertion order so the map evicts the least recently used.
-    this.#entries.delete(key);
-    this.#entries.set(key, entry);
-    return entry.file;
+    return this.#entries.get(entryKey(chatId, messageId));
   }
 
   set(chatId: number, messageId: number, file: DownloadableMedia): void {
-    const key = entryKey(chatId, messageId);
-    this.#entries.delete(key);
-    this.#entries.set(key, { file, expiresAt: this.now() + this.ttlMs });
-    while (this.#entries.size > this.maxEntries) {
-      const oldest = this.#entries.keys().next();
-      if (oldest.done === true) break;
-      this.#entries.delete(oldest.value);
-    }
+    this.#entries.set(entryKey(chatId, messageId), file);
   }
 
   delete(chatId: number, messageId: number): void {

@@ -70,14 +70,15 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
   binding (`SESSION_ENGINE`), the `v1` SQLite migration, `workers_dev: false` and `WAKE_INTERVAL_SECONDS`; the
   deployment-specific `TEAM_DOMAIN`/`POLICY_AUD` come from `WRANGLER_VARS_PATCH_JSON` and are declared in
   `packages/backend-runtime/src/env.d.ts`. The worker re-exports `SessionEngine` so wrangler discovers the class.
-- `packages/` — `backend-services/src/session/` holds the engine (`engine.ts`) and its bridge modules (`rpc*`, `dto*`,
-  `params`, `updates`, `media*`, `comments`, `stats`, `login-*`, `driver*`, `http`, `config`, `log`, `socket-hub`,
-  `unread-albums`, `peers`, `archive`, `pin`, `call-*`); `provider-clients/src/mtproto/` holds the mtcute integration
+- `packages/` — `backend-services/src/session/` holds the engine (`engine.ts`) and its bridge modules (`routes.ts` is the
+  verb/path table as data, then `rpc*`, `dto*`, `params`, `updates`, `media*`, `comments`, `stats`, `login-*`, `driver*`,
+  `http`, `config`, `log`, `socket-hub`, `unread-albums`, `peers`, `archive`, `pin`, `call-*`); `provider-clients/src/mtproto/` holds the mtcute integration
   (`client`, `crypto`, `transport`, `sqlite`, `platform`); `backend-runtime/src/` is the platform seam (`base`, `config`,
   `di`, `constants`, `env.d.ts`); `shared/src/` is the single-sourced bridge contract (DTOs, RPC shapes, error codes,
-  search, chat links, stickers and calls), re-exported by thin barrels in the apps. The engine's constructor is the
+  search, chat links, stickers and calls) plus the byte/text codec and the LRU both ends share, re-exported by thin
+  barrels in the apps. The engine's constructor is the
   DI composition root (`session/container.ts`): collaborators are bound once by branded token and resolved through the
-  container, with `EngineDeps` overriding the three test seams.
+  container, with `EngineDeps` overriding the test seams below.
 - `apps/web/` — the SPA. `wrangler.template.jsonc` has the `pages_build_output_dir` and the `API_WORKER` service binding
   (consumed by `functions/`); `src/` is the React app (`api.ts` is the bridge client, whose domain calls live in `api/`
   and are re-exported from the barrel, `state/index.ts` the chat-list folds (with the pure reaction and poll folds in
@@ -160,9 +161,9 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
   dependencies under pnpm's strict layout. If a bare import fails, add the dependency to `test/package.json` — never loosen
   the workspace.
 - `scripts/` — this repository's own entrypoints: `generate-vapid-keys.ts`, `god-files.allowlist.json` (the kit's
-  `rexezuge god-files` reads it), and `lib/` (`cli-args.ts`, `entrypoint.ts`, `github-actions.ts`), which only the Android
-  scripts use. The wrangler materializer, the god-file check and the locale validator are the `rexezuge` CLI now
-  (`prepare-wrangler`, `god-files`, `locales validate`); the old vendored copies are gone.
+  `rexezuge god-files` reads it), and `lib/entrypoint.ts`, which only the Android scripts use. The wrangler materializer,
+  the god-file check and the locale validator are the `rexezuge` CLI now (`prepare-wrangler`, `god-files`,
+  `locales validate`); the old vendored copies are gone.
 - `scripts/android/` — this repository's own, **not** a kit copy: one entrypoint per Android Build workflow step, with
   each step's rules exported for `test/android/`. Leave this directory out of the tooling re-sync; `docs/ANDROID.md`
   names the entrypoints.

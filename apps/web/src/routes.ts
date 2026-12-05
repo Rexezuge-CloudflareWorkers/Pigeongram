@@ -1,4 +1,5 @@
 import type { PeerId } from './types';
+import { decodeSegment, positiveSegment } from './url-segments';
 
 /**
 The SPA's client routes and their URL grammar.
@@ -47,7 +48,7 @@ export function routeForPath(pathname: string): Route {
   const segments = pathname
     .split('/')
     .filter((segment) => segment.length > 0)
-    .map(decode);
+    .map(decodeSegment);
   // The archive is its own screen: the chats the account archived, in the
   // place Telegram keeps them.
   if (segments.length === 1 && segments[0] === 'archived') return { view: 'archived' };
@@ -64,7 +65,7 @@ export function routeForPath(pathname: string): Route {
   if (chatId === null) return { view: 'list' };
   if (segments.length === 2) return { view: 'chat', chatId, postId: null };
   if (segments[2] !== 'post' || segments.length < 4) return { view: 'list' };
-  const postId = positiveInt(segments[3]);
+  const postId = positiveSegment(segments[3]);
   if (postId === null) return { view: 'list' };
   if (segments.length === 4) return { view: 'chat', chatId, postId };
   if (segments.length === 5 && segments[4] === 'comments') return { view: 'comments', chatId, postId };
@@ -121,18 +122,4 @@ function peerId(value: string | undefined): PeerId | null {
   if (value === undefined || !/^-?\d+$/.test(value)) return null;
   const parsed = Number(value);
   return Number.isSafeInteger(parsed) && parsed !== 0 ? parsed : null;
-}
-
-function positiveInt(value: string | undefined): number | null {
-  if (value === undefined || !/^\d+$/.test(value)) return null;
-  const parsed = Number(value);
-  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
-}
-
-function decode(segment: string): string {
-  try {
-    return decodeURIComponent(segment);
-  } catch {
-    return segment;
-  }
 }

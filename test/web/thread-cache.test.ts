@@ -104,13 +104,15 @@ describe('thread cache', () => {
     expect(cache.get(4, now)).not.toBeNull();
   });
 
-  it('expires an entry after the TTL', () => {
+  it('expires an entry once its TTL has elapsed', () => {
     const cache = new ThreadCache();
     const now = 1000;
     cache.set(thread(), now);
 
-    expect(cache.get(1, now + THREAD_CACHE_TTL_MS)).not.toBeNull();
-    expect(cache.get(1, now + THREAD_CACHE_TTL_MS + 1)).toBeNull();
+    // The shared `LruCache` rule: an entry is stale when its TTL has fully
+    // elapsed, the same boundary the media cache uses.
+    expect(cache.get(1, now + THREAD_CACHE_TTL_MS - 1)).not.toBeNull();
+    expect(cache.get(1, now + THREAD_CACHE_TTL_MS)).toBeNull();
   });
 
   it('only keeps a thread that reaches the newest message with no focus anchor', () => {

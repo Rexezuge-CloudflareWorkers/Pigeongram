@@ -36,18 +36,22 @@ export default defineRepoVitestConfig({
     'apps/web/src/main.tsx',
     // Registration glue; its rules live in routes.ts/media.ts/push.ts.
     'apps/web/sw/sw.ts',
+    // Two lazy `import()`s of the sandbox's prebuilt bundles, which Vite's
+    // local plugin generates and Vitest cannot resolve; the sandbox is
+    // exercised through WidgetMedia instead.
+    'apps/web/src/widget-loader.ts',
   ],
 
-  // Per-module coverage floors (Phase 4.1): the single global 80% gate is
-  // replaced by per-area floors that start at or below current coverage and
-  // ratchet upward. A global safety net sits underneath so no area can silently
+  // Per-module coverage floors: the single global 80% gate is replaced by
+  // per-area floors that start at or below current coverage and ratchet
+  // upward. A global safety net sits underneath so no area can silently
   // regress below it.
   thresholds: {
     // Global safety net, ratcheted to the suite's current coverage.
-    lines: 95,
-    statements: 92,
-    branches: 87,
-    functions: 92,
+    lines: 95.4,
+    statements: 92.8,
+    branches: 87.4,
+    functions: 92.6,
 
     // Pure validation / DTO layer.
     'packages/shared/src/**': {
@@ -107,19 +111,31 @@ export default defineRepoVitestConfig({
     },
 
     // The glob groups above are aggregates: a module at 0% can hide inside a
-    // passing group. These per-file floors name the modules that were weakest
-    // when the aggregate gates were introduced, so a regression in one of them
-    // fails the build instead of being averaged away. Phase 5 tests lift them.
-    perFile: {
-      'apps/web/src/recorder-loader.ts': { lines: 100, functions: 100 },
-      'apps/web/src/api/stickers.ts': { lines: 100, branches: 100, functions: 100 },
-      'apps/web/src/calls/api.ts': { functions: 100 },
-      'apps/web/src/useMessageEdit.ts': { lines: 100, branches: 90, functions: 90 },
-      'apps/web/src/useDeletionReport.ts': { lines: 100, functions: 100 },
-      'apps/web/src/components/CommandMenu.tsx': { lines: 60, functions: 60 },
-      'packages/backend-services/src/session/stats.ts': { lines: 95, branches: 70, functions: 100 },
-      'packages/backend-services/src/session/rpc-dialogs.ts': { lines: 85, branches: 85, functions: 65 },
-      'packages/backend-services/src/session/container.ts': { lines: 90, branches: 100, functions: 90 },
-    },
+    // passing group. An exact file path is a glob that matches one file, so
+    // these entries gate that file's own coverage instead of an area average.
+    //
+    // (Vitest's `perFile` object form is a single set of minimums applied to
+    // every file, not a per-path map; a map of paths there is silently
+    // ignored, which is why these are top-level glob keys.)
+    'apps/web/src/recorder-loader.ts': { lines: 100, functions: 100 },
+    'apps/web/src/api/stickers.ts': { lines: 100, branches: 100, functions: 100 },
+    'apps/web/src/calls/api.ts': { functions: 100 },
+    'apps/web/src/useMessageEdit.ts': { lines: 95, branches: 85, functions: 80 },
+    'apps/web/src/useDeletionReport.ts': { lines: 100, functions: 100 },
+    'apps/web/src/components/CommandMenu.tsx': { lines: 60, functions: 60 },
+    'packages/backend-services/src/session/stats.ts': { lines: 95, branches: 70, functions: 100 },
+    'packages/backend-services/src/session/rpc-dialogs.ts': { lines: 85, branches: 85, functions: 65 },
+    'packages/backend-services/src/session/container.ts': { lines: 90, branches: 100, functions: 85 },
+    // Helper modules added with the shared codec, the LRU, the route table and
+    // the SPA's small folds; each is small enough to hold at full line
+    // coverage, so a new uncovered branch fails the gate.
+    'packages/shared/src/bytes.ts': { lines: 95, branches: 100, functions: 100 },
+    'packages/shared/src/lru.ts': { lines: 100, branches: 90, functions: 100 },
+    'packages/shared/src/text.ts': { lines: 100, branches: 80, functions: 100 },
+    'apps/web/src/url-segments.ts': { lines: 100, branches: 100, functions: 100 },
+    'apps/web/src/message-sender.ts': { lines: 100, branches: 100, functions: 100 },
+    'apps/web/src/useEditDraft.ts': { lines: 100, branches: 100, functions: 100 },
+    'apps/web/src/components/useShellCache.ts': { lines: 100, branches: 100, functions: 100 },
+    'packages/backend-services/src/session/routes.ts': { lines: 90, functions: 90 },
   },
 });

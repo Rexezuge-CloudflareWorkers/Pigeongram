@@ -11,6 +11,7 @@ import type {
   RichTextDto,
 } from '../types';
 import { toMessageEntityDto } from './dto-entity';
+import { idText } from './dto-id';
 import { inlineButtonToDto } from './markup';
 
 /**
@@ -25,13 +26,6 @@ kept so the SPA can draw the post as Telegram does.
 */
 
 const EMPTY_TEXT: RichTextDto = { text: '', entities: [] };
-
-function asId(value: unknown): string | null {
-  if (value === undefined || value === null) return null;
-  if (typeof value === 'string' || typeof value === 'number' || typeof value === 'bigint') return String(value);
-  if (typeof value === 'object' && 'toString' in value) return (value as { toString(): string }).toString();
-  return null;
-}
 
 /**
 Concatenates rich text parts, rebasing each part's entity offsets.
@@ -152,7 +146,7 @@ function toBlock(wrapped: tl.TypePageBlock): RichBlockDto | null {
       return { kind: 'table', rows: block.rows.map((row) => row.cells.map(tableCell)) };
     }
     case 'pageBlockPhoto': {
-      return { kind: 'photo', photoId: asId(block.photoId), caption: caption(block.caption), spoiler: block.spoiler === true };
+      return { kind: 'photo', photoId: idText(block.photoId), caption: caption(block.caption), spoiler: block.spoiler === true };
     }
     case 'pageBlockButtonRow': {
       return buttonRow(block);

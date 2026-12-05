@@ -1,4 +1,7 @@
 export * from './errors';
+export * from './bytes';
+export * from './text';
+export * from './lru';
 export * from './types';
 export * from './rich-types';
 export * from './rpc-types';

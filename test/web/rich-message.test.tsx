@@ -151,4 +151,99 @@ describe('RichMessage', () => {
     rerender(<RichMessage message={message} rich={rich([block])} />);
     expect(screen.getByRole('button', { name: 'Press' }).hasAttribute('disabled')).toBe(true);
   });
+
+  it('renders preformatted text, a divider and a quote with its caption', () => {
+    const { container } = render(
+      <RichMessage
+        message={message}
+        rich={rich([
+          { kind: 'preformatted', language: null, text: { text: 'const x = 1;', entities: [] } },
+          { kind: 'divider' },
+          { kind: 'quote', text: { text: 'Quoted', entities: [] }, caption: { text: 'Source', entities: [] }, collapsed: false },
+        ])}
+      />,
+    );
+
+    expect(container.querySelector('pre')?.textContent).toBe('const x = 1;');
+    expect(container.querySelector('hr')).not.toBeNull();
+    const quote = container.querySelector(':scope [data-rich-block="quote"]');
+    expect(quote?.textContent).toContain('Quoted');
+    expect(quote?.textContent).toContain('Source');
+  });
+
+  it('renders an ordered list with checkboxes for a chosen item', () => {
+    const { container } = render(
+      <RichMessage
+        message={message}
+        rich={rich([
+          {
+            kind: 'list',
+            ordered: true,
+            items: [
+              { text: { text: 'Done', entities: [] }, checked: true },
+              { text: { text: 'Plain', entities: [] }, checked: null },
+            ],
+          },
+        ])}
+      />,
+    );
+
+    expect(container.querySelector(':scope ol')).not.toBeNull();
+    const checkboxes = container.querySelectorAll('input[type="checkbox"]');
+    expect(checkboxes.length).toBe(1);
+    expect((checkboxes[0] as HTMLInputElement).checked).toBe(true);
+  });
+
+  it('renders a table cell by cell', () => {
+    const { container } = render(
+      <RichMessage
+        message={message}
+        rich={rich([
+          {
+            kind: 'table',
+            rows: [
+              [
+                { text: { text: 'Head', entities: [] }, header: true },
+                { text: { text: 'Value', entities: [] }, header: false },
+              ],
+            ],
+          },
+        ])}
+      />,
+    );
+
+    const cells = [...container.querySelectorAll(':scope [data-rich-block="table"] td')];
+    expect(cells.map((cell) => cell.textContent)).toEqual(['Head', 'Value']);
+  });
+
+  it('shows a photo block with no id as its caption only', () => {
+    const { container } = render(
+      <RichMessage
+        message={message}
+        rich={rich([{ kind: 'photo', photoId: null, caption: { text: 'No Image', entities: [] }, spoiler: false }])}
+      />,
+    );
+
+    expect(container.querySelector(':scope [data-rich-block="photo"] img')).toBeNull();
+    expect(screen.getByText('No Image')).toBeTruthy();
+  });
+
+  it('renders an embed with no url as its caption only', () => {
+    const { container } = render(
+      <RichMessage message={message} rich={rich([{ kind: 'embed', url: null, caption: { text: 'Nothing', entities: [] } }])} />,
+    );
+
+    expect(container.querySelector(':scope [data-rich-block="embed"] a')).toBeNull();
+    expect(screen.getByText('Nothing')).toBeTruthy();
+  });
+
+  it('marks a partial rich post so a part renders differently from a full one', () => {
+    const { container, rerender } = render(
+      <RichMessage message={message} rich={{ rtl: false, part: true, blocks: [{ kind: 'divider' }] }} />,
+    );
+    expect(container.querySelector<HTMLElement>(':scope [data-rich-message]')?.dataset.richMessage).toBe('part');
+
+    rerender(<RichMessage message={message} rich={{ rtl: false, part: false, blocks: [{ kind: 'divider' }] }} />);
+    expect(container.querySelector<HTMLElement>(':scope [data-rich-message]')?.dataset.richMessage).toBe('full');
+  });
 });

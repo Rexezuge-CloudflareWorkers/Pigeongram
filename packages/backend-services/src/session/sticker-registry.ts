@@ -1,3 +1,4 @@
+import { LruCache } from '@pigeongram/shared';
 import type { Sticker } from '@mtcute/core';
 
 /**
@@ -17,7 +18,7 @@ seconds apart.
 const MAX_ENTRIES = 600;
 
 export class StickerRegistry {
-  readonly #stickers = new Map<string, Sticker>();
+  readonly #stickers = new LruCache<string, Sticker>(MAX_ENTRIES);
 
   /**
   Remembers a sticker and answers the id the bridge will use for it. Re-adding
@@ -26,17 +27,12 @@ export class StickerRegistry {
   */
   remember(sticker: Sticker): string {
     const id = sticker.raw.id.toString();
-    this.#stickers.delete(id);
     this.#stickers.set(id, sticker);
-    if (this.#stickers.size > MAX_ENTRIES) {
-      const oldest = this.#stickers.keys().next();
-      if (!oldest.done) this.#stickers.delete(oldest.value);
-    }
     return id;
   }
 
   get(id: string): Sticker | null {
-    return this.#stickers.get(id) ?? null;
+    return this.#stickers.get(id);
   }
 
   clear(): void {

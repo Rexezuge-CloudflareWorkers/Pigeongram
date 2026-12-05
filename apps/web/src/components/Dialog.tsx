@@ -9,9 +9,11 @@ end. Owns the modal behaviours every dialog in the app needs — focus moves
 to `initialFocus`, Tab stays inside, Escape and a scrim press cancel, the
 page scroll locks, and the element that opened the dialog gets focus back.
 
-This is the shared implementation behind ConfirmDialog (and, later,
-UploadDialog, ProfilePopup, ForwardPicker, SearchOverlay); each of those
-adds only its content and its busy semantics.
+This is the shared implementation behind ConfirmDialog and the other plain
+modal screens (UploadDialog, ProfilePopup, the schedule dialog); each of
+those adds only its content and its busy semantics. The picker and the
+search overlay keep their own focus and dismissal rules, because both hold a
+second interactive layer.
 */
 
 interface DialogProps {

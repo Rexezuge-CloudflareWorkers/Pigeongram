@@ -135,6 +135,17 @@ describe('parseUploadSpec random id', () => {
       expect(() => parseUploadSpec(url, body, config), randomId).toThrowError(expect.objectContaining({ status: 400 }));
     }
   });
+
+  it('refuses a numeric field that is not plain digits', () => {
+    for (const size of ['6e3', '0x06', '6.0', '%206', 'Infinity']) {
+      const { url, request: body } = single(`chatId=1&kind=document&size=${size}`);
+      expect(() => parseUploadSpec(url, body, config), size).toThrowError(expect.objectContaining({ status: 400 }));
+    }
+    for (const chatId of ['1e3', '0x10']) {
+      const { url, request: body } = single(`chatId=${chatId}&kind=document&size=6`);
+      expect(() => parseUploadSpec(url, body, config), chatId).toThrowError(expect.objectContaining({ status: 400 }));
+    }
+  });
 });
 
 describe('parseUploadSpec voice notes', () => {

@@ -14,11 +14,11 @@ they are only read when the other end still speaks libtgvoip. A browser
 cannot use that transport at all — it needs the raw UDP socket — so the
 values are the fixed ones and the real transport is WebRTC.
 */
-export const CALL_LIBRARY_VERSIONS: readonly string[] = ['13.0.0'];
+const CALL_LIBRARY_VERSIONS: readonly string[] = ['13.0.0'];
 
-export const CALL_MIN_LAYER = 65;
+const CALL_MIN_LAYER = 65;
 
-export const CALL_MAX_LAYER = 92;
+const CALL_MAX_LAYER = 92;
 
 /**
 The protocol this client advertises in every outbound handshake.

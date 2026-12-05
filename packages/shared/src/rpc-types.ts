@@ -58,11 +58,6 @@ export type {
   SetMessagePinnedResult,
 } from './message-types';
 
-export interface RpcRequestDto {
-  method: string;
-  params?: Record<string, unknown>;
-}
-
 /**
 Methods exposed over `POST /user/rpc`.
 */

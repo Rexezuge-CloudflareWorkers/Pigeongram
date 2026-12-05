@@ -1,4 +1,5 @@
 import { Long } from '@mtcute/core';
+import { decodeBase64 } from '@pigeongram/shared';
 import type { RpcBatchCall } from '../rpc-types';
 import { EngineError } from './errors';
 
@@ -70,19 +71,14 @@ Decodes a callback button's base64 payload. Telegram caps callback data at 64
 bytes; rejecting larger payloads keeps a malformed bridge call out of mtcute.
 */
 export function requireCallbackData(value: unknown): Uint8Array {
-  if (typeof value !== 'string' || value.length === 0 || value.length % 4 !== 0 || !/^[A-Z0-9+/]*={0,2}$/i.test(value)) {
+  const bytes = typeof value === 'string' ? decodeBase64(value) : null;
+  if (bytes === null || bytes.length === 0) {
     throw new EngineError('data must be base64 of the button callback payload', 400);
   }
-  let binary: string;
-  try {
-    binary = atob(value);
-  } catch {
-    throw new EngineError('data must be base64 of the button callback payload', 400);
-  }
-  if (binary.length > 64) {
+  if (bytes.length > 64) {
     throw new EngineError('data must decode to at most 64 bytes', 400);
   }
-  return Uint8Array.from(binary, (character) => character.charCodeAt(0));
+  return bytes;
 }
 
 /**

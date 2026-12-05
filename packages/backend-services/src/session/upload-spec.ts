@@ -1,4 +1,5 @@
 import { Long } from '@mtcute/core';
+import { base64UrlToBytes, stripControlCharacters } from '@pigeongram/shared';
 import { VOICE_MAX_SECONDS } from '../types';
 import type { UploadKind } from '../types';
 import type { UploadConfig } from './config';
@@ -182,10 +183,8 @@ function parseManifest(value: string | null): UploadItemSpec[] {
 function decodeManifest(value: string): unknown {
   let text: string;
   try {
-    const normalized = value.replaceAll('-', '+').replaceAll('_', '/');
-    const padded = normalized + '='.repeat((4 - (normalized.length % 4)) % 4);
-    const binary = atob(padded);
-    const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+    const bytes = base64UrlToBytes(value);
+    if (bytes === null) throw new EngineError('manifest must be base64url-encoded JSON', 400);
     text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
   } catch {
     throw new EngineError('manifest must be base64url-encoded JSON', 400);
@@ -336,15 +335,6 @@ function parseFileName(value: string | null): string | null {
   const name = stripControlCharacters(value ?? '').trim();
   if (name.length === 0) return null;
   return name.slice(0, MAX_FILE_NAME_LENGTH);
-}
-
-function stripControlCharacters(value: string): string {
-  let result = '';
-  for (const character of value) {
-    const code = character.codePointAt(0) ?? 0;
-    if (code >= 0x20 && code !== 0x7f) result += character;
-  }
-  return result;
 }
 
 function parseMime(value: string | null): string | null {

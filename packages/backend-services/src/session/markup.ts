@@ -1,5 +1,6 @@
 import type { Message } from '@mtcute/core';
 import type { tl } from '@mtcute/core';
+import { encodeBase64 } from '@pigeongram/shared';
 import type {
   MessageButtonDto,
   MessageButtonStyle,
@@ -110,7 +111,7 @@ export function inlineButtonToDto(
       return {
         ...base,
         kind: 'callback',
-        data: toBase64(type.data),
+        data: encodeBase64(type.data),
         requiresPassword: type.requiresPassword === true,
       };
     }
@@ -163,14 +164,4 @@ function toMessageButtonStyle(style: ButtonStyleFlags | undefined): MessageButto
   if (style?.bgSuccess === true) return 'success';
   if (style?.bgPrimary === true) return 'primary';
   return null;
-}
-
-/**
-Callback payloads are opaque bytes; base64 is the JSON-safe carrier the SPA
-sends back untouched.
-*/
-function toBase64(bytes: Uint8Array): string {
-  let binary = '';
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary);
 }

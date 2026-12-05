@@ -18,6 +18,9 @@
     "./call-types": "./src/call-types.ts",
     "./push-types": "./src/push-types.ts"
   },
+  "dependencies": {
+    "@rexezuge/shared": "catalog:"
+  },
   "scripts": {
     "typecheck": "tsc --noEmit"
   },

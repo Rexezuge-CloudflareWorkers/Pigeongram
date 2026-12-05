@@ -1,3 +1,4 @@
+import { LruCache } from '@pigeongram/shared';
 import { firstUnread } from './reading';
 import { mergeMessages, replaceRange } from './state';
 import { threadReachesLatest } from './thread-state';
@@ -24,11 +25,6 @@ without keeping a session's whole history in memory.
 */
 export const THREAD_CACHE_LIMIT = 3;
 
-interface CacheEntry {
-  thread: ChatThread;
-  cachedAt: number;
-}
-
 /**
 A small least-recently-used cache of opened threads. Only a thread that
 reaches the chat's newest message with no focus anchor is worth painting:
@@ -36,28 +32,15 @@ an unread backlog or a linked-post jump has its own landing rule, and a
 cached copy would have to be replaced rather than extended.
 */
 export class ThreadCache {
-  readonly #entries = new Map<PeerId, CacheEntry>();
+  readonly #entries = new LruCache<PeerId, ChatThread>(THREAD_CACHE_LIMIT, THREAD_CACHE_TTL_MS);
 
   get(chatId: PeerId, now = Date.now()): ChatThread | null {
-    const entry = this.#entries.get(chatId);
-    if (entry === undefined) return null;
-    this.#entries.delete(chatId);
-    if (now - entry.cachedAt > THREAD_CACHE_TTL_MS) return null;
-    // A fresh read moves the entry to the recent end of the LRU.
-    this.#entries.set(chatId, entry);
-    return entry.thread;
+    return this.#entries.get(chatId, now);
   }
 
   set(thread: ChatThread, now = Date.now()): void {
     if (!cacheableThread(thread)) return;
-    const chatId = thread.chat.id;
-    this.#entries.delete(chatId);
-    this.#entries.set(chatId, { thread, cachedAt: now });
-    while (this.#entries.size > THREAD_CACHE_LIMIT) {
-      const oldest = this.#entries.keys().next().value;
-      if (oldest === undefined) break;
-      this.#entries.delete(oldest);
-    }
+    this.#entries.set(thread.chat.id, thread, now);
   }
 }
 

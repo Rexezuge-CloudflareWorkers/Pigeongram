@@ -308,6 +308,10 @@ importers:
         version: 6.0.3
 
   packages/shared:
+    dependencies:
+      '@rexezuge/shared':
+        specifier: 'catalog:'
+        version: 1.23.0
     devDependencies:
       typescript:
         specifier: 6.0.3

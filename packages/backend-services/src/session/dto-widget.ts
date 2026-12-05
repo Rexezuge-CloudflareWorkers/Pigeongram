@@ -1,6 +1,7 @@
 import type { Message } from '@mtcute/core';
 import type { MessageMediaDto } from '../types';
 import { encodeBase64 } from './base64';
+import { idText } from './dto-id';
 
 /**
 Widget-specific DTO fallback. mtcute names `messageMediaWidget` at layer 233,
@@ -10,13 +11,6 @@ that shape handling here keeps `dto.ts` under the god-file cap.
 Rich messages are a different feature: their content is in `richMessage.blocks`
 and is mapped by `dto-rich.ts`. Widgets still arrive only as `messageMediaWidget`.
 */
-
-function asId(value: unknown): string | null {
-  if (value === undefined || value === null) return null;
-  if (typeof value === 'string' || typeof value === 'number' || typeof value === 'bigint') return String(value);
-  if (typeof value === 'object' && 'toString' in value) return (value as { toString(): string }).toString();
-  return null;
-}
 
 /**
 A widget constructor the pinned MTProto layer can parse but mtcute's
@@ -56,10 +50,10 @@ export function widgetFromRawMedia(message: Message): MessageMediaDto | null {
       isCopy: media.isCopy === true,
       canQuery: media.canQuery === true,
       canQueryInBackground: media.backgroundQuery === true,
-      widgetId: asId(media.widgetId),
+      widgetId: idText(media.widgetId),
       publicData: text(media.publicData),
       chatData: text(media.chatData),
-      publicDataHash: asId(media.publicDataHash),
+      publicDataHash: idText(media.publicDataHash),
     },
   };
 }

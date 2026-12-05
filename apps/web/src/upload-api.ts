@@ -1,4 +1,5 @@
 import { HttpStatusError } from '@rexezuge/web/api';
+import { bytesToBase64Url, textBytes } from '@pigeongram/shared';
 import { t } from './i18n';
 import type { PeerId, SendMessageResult, SendUploadGroupResult, UploadKind } from './types';
 
@@ -154,10 +155,7 @@ function uploadFailure(status: number, payload: unknown): HttpStatusError {
 }
 
 function encodeManifest(items: readonly UploadGroupItem[]): string {
-  const bytes = new TextEncoder().encode(JSON.stringify(items));
-  let binary = '';
-  for (const byte of bytes) binary += String.fromCharCode(byte);
   // base64url keeps the manifest inside a URL without percent-encoding, and
   // the padding is dropped: the worker accepts the shorter form.
-  return btoa(binary).split('=', 1)[0].replaceAll('+', '-').replaceAll('/', '_');
+  return bytesToBase64Url(textBytes(JSON.stringify(items)));
 }

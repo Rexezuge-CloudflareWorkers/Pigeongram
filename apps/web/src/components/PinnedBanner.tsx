@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { previewOf } from '../format';
+import { senderOf } from '../message-sender';
 import type { ChatDto, MessageDto } from '../types';
 import { Icon } from './Icon';
 
@@ -16,11 +17,6 @@ interface PinnedBannerProps {
   chat: ChatDto;
   message: MessageDto;
   onOpen: () => void;
-}
-
-function senderOf(message: MessageDto, chat: ChatDto, you: string): string {
-  if (message.outgoing) return you;
-  return message.senderName ?? chat.title;
 }
 
 export function PinnedBanner({ chat, message, onOpen }: PinnedBannerProps) {

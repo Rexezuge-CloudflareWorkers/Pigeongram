@@ -1,3 +1,4 @@
+import { LruCache } from '@pigeongram/shared';
 import type { tl } from '@mtcute/core';
 import { EngineError } from './errors';
 import { callAccessHash } from './call-dto';
@@ -25,26 +26,18 @@ session is live, and the session is live exactly while a browser is
 attached.
 */
 export class CallRegistry {
-  readonly #accessHashes = new Map<string, string>();
+  readonly #accessHashes = new LruCache<string, string>(MAX_CALLS);
 
   /**
   Remembers a call's access hash.
-  
+
   The discarded constructor carries none, and a call that was never
   addressed cannot be remembered — so the map is left alone for it.
   */
   remember(call: tl.TypePhoneCall): void {
     const accessHash = callAccessHash(call);
     if (accessHash === null) return;
-    const key = call.id.toString();
-    // Map iteration order is insertion order, so the first key is the least
-    // recently used one. Re-inserting an existing key refreshes its position.
-    this.#accessHashes.delete(key);
-    if (this.#accessHashes.size >= MAX_CALLS) {
-      const oldest = this.#accessHashes.keys().next();
-      if (!oldest.done) this.#accessHashes.delete(oldest.value);
-    }
-    this.#accessHashes.set(key, accessHash);
+    this.#accessHashes.set(call.id.toString(), accessHash);
   }
 
   /**
@@ -55,14 +48,12 @@ export class CallRegistry {
   Telegram.
   */
   accessHash(callId: string): string {
+    // A lookup is a use: the cache moves the entry to the newest position, so
+    // a call still being signalled is not the one evicted when it fills.
     const accessHash = this.#accessHashes.get(callId);
-    if (accessHash === undefined) {
+    if (accessHash === null) {
       throw new EngineError(`Unknown call: ${callId}`, 404);
     }
-    // A lookup is a use: refresh its position so a call still being signalled
-    // is not the one evicted when the registry fills.
-    this.#accessHashes.delete(callId);
-    this.#accessHashes.set(callId, accessHash);
     return accessHash;
   }
 
@@ -70,7 +61,7 @@ export class CallRegistry {
   Whether a call is known.
   */
   knows(callId: string): boolean {
-    return this.#accessHashes.has(callId);
+    return this.#accessHashes.get(callId) !== null;
   }
 
   /**

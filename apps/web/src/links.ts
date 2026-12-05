@@ -1,5 +1,6 @@
 import type { ChatDto, MessageForwardDto } from './types';
 import type { TelegramChatRef } from './links-targets';
+import { decodeSegment, positiveSegment } from './url-segments';
 
 export type { TelegramChatTarget } from './links-targets';
 export { APP_LAUNCH_TIMEOUT_MS, handOffTarget, launchTelegramApp } from './links-app';
@@ -115,7 +116,7 @@ export function miniAppDeepLink(raw: string): string | null {
   const segments = url.pathname
     .split('/')
     .filter((segment) => segment.length > 0)
-    .map((segment) => decode(segment));
+    .map((segment) => decodeSegment(segment));
   const [first, second, third] = segments;
   if (first === undefined) return null;
   const username = usernameOf(first);
@@ -207,15 +208,15 @@ function parseWebPath(url: URL): TelegramLink | null {
   const segments = url.pathname
     .split('/')
     .filter((segment) => segment.length > 0)
-    .map((segment) => decode(segment));
+    .map((segment) => decodeSegment(segment));
   // `t.me/s/<name>[/<post>]` is the channel-preview page: the same target.
   if (segments[0] === 's') segments.shift();
   const [first, second, third] = segments;
   if (first === undefined) return null;
 
   if (first === 'c' && second !== undefined) {
-    const internalId = positiveInt(second);
-    const postId = third === undefined ? null : positiveInt(third);
+    const internalId = positiveSegment(second);
+    const postId = third === undefined ? null : positiveSegment(third);
     if (internalId === null || (third !== undefined && postId === null)) return null;
     return privatePost(internalId, postId);
   }
@@ -226,9 +227,9 @@ function parseWebPath(url: URL): TelegramLink | null {
   const username = usernameOf(first);
   if (username === null) return null;
   if (second === undefined) return chatLink(username, null, null);
-  const postId = positiveInt(second);
+  const postId = positiveSegment(second);
   if (postId === null) return null; // /share/url, /proxy, … stay external links
-  return chatLink(username, postId, positiveInt(url.searchParams.get('comment')));
+  return chatLink(username, postId, positiveSegment(url.searchParams.get('comment')));
 }
 
 function parseDeepLink(raw: string): TelegramLink {
@@ -243,12 +244,12 @@ function parseDeepLink(raw: string): TelegramLink {
     case 'resolve': {
       const username = usernameOf(params.get('domain') ?? '');
       if (username === null) return passthrough(raw);
-      return chatLink(username, positiveInt(params.get('post')), positiveInt(params.get('comment')));
+      return chatLink(username, positiveSegment(params.get('post')), positiveSegment(params.get('comment')));
     }
     case 'privatepost': {
-      const internalId = positiveInt(params.get('channel'));
+      const internalId = positiveSegment(params.get('channel'));
       if (internalId === null) return passthrough(raw);
-      return privatePost(internalId, positiveInt(params.get('post')));
+      return privatePost(internalId, positiveSegment(params.get('post')));
     }
     case 'join': {
       const hash = params.get('invite');
@@ -329,18 +330,4 @@ function usernameOf(value: string): string | null {
   const name = value.toLowerCase();
   if (RESERVED.has(name) || !USERNAME.test(name)) return null;
   return name;
-}
-
-function positiveInt(value: string | null): number | null {
-  if (value === null || !/^\d+$/.test(value)) return null;
-  const parsed = Number(value);
-  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
-}
-
-function decode(segment: string): string {
-  try {
-    return decodeURIComponent(segment);
-  } catch {
-    return segment;
-  }
 }

@@ -1,4 +1,5 @@
 import type { RecorderConstructor, RecorderInstance } from 'opus-recorder';
+import { concatBytes } from '@pigeongram/shared';
 import { t } from './i18n';
 import { microphoneMessage } from './microphone';
 import { loadOpusRecorder } from './recorder-loader';
@@ -181,14 +182,7 @@ function now(): number {
 }
 
 function concat(chunks: readonly Uint8Array[]): Uint8Array {
-  const total = chunks.reduce((sum, chunk) => sum + chunk.length, 0);
-  const bytes = new Uint8Array(total);
-  let offset = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset);
-    offset += chunk.length;
-  }
-  return bytes;
+  return concatBytes(...chunks);
 }
 
 function close(recorder: RecorderInstance): void {

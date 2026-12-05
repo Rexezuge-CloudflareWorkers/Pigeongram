@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { formatListStamp, previewOf } from '../format';
+import { senderOf } from '../message-sender';
 import type { PinnedMessagesController } from '../usePinnedMessages';
 import type { ChatDto, MessageDto } from '../types';
 import { Button } from './Button';
@@ -19,11 +20,6 @@ interface PinnedMessagesDialogProps {
   chat: ChatDto;
   controller: PinnedMessagesController;
   onOpenPost: (messageId: number) => void;
-}
-
-function senderOf(message: MessageDto, chat: ChatDto, you: string): string {
-  if (message.outgoing) return you;
-  return message.senderName ?? chat.title;
 }
 
 export function PinnedMessagesDialog({ chat, controller, onOpenPost }: PinnedMessagesDialogProps) {

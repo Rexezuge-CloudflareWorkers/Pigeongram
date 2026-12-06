@@ -91,7 +91,11 @@ export function ThreadMessageRows({
         const anchor = group[0];
         return (
           <Fragment key={anchor.id}>
-            {index === 0 || !isSameDay(groups[index - 1][0].date, anchor.date) ? <div className="day">{formatDay(anchor.date)}</div> : null}
+            {index === 0 || !isSameDay(groups[index - 1][0].date, anchor.date) ? (
+              <div className="day" data-day-separator>
+                {formatDay(anchor.date)}
+              </div>
+            ) : null}
             {group.some((message) => message.id === unreadDividerId) ? (
               <div className="unread-divider" data-unread-divider>
                 {t('thread.unreadMessages', 'Unread Messages')}

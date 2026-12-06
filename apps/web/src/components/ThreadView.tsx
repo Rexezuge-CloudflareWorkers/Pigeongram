@@ -10,6 +10,7 @@ import { isNearBottom, isNearTop, usePrependAnchor } from '../thread-paging';
 import type { ThreadViewProps } from '../thread-view-props';
 import { useReadWatermark } from '../useReadWatermark';
 import type { MessageDto } from '../types';
+import { DayPill } from './DayPill';
 import { JumpToLatest } from './JumpToLatest';
 import { MessageSkeleton } from './MessageSkeleton';
 import { PendingMessageRow } from './PendingMessageRow';
@@ -331,12 +332,15 @@ export function ThreadView({
             {pendingForChat.map((entry, index) => (
               <Fragment key={entry.key}>
                 {index === 0 && (lastGroupDate === null || !isSameDay(lastGroupDate, entry.createdAt)) ? (
-                  <div className="day">{formatDay(entry.createdAt)}</div>
+                  <div className="day" data-day-separator>
+                    {formatDay(entry.createdAt)}
+                  </div>
                 ) : null}
                 <PendingMessageRow entry={entry} onRetry={onRetryPending} onDiscard={onDiscardPending} />
               </Fragment>
             ))}
           </div>
+          <DayPill scrollRef={scrollRef} scope={chat.id} />
           <JumpToLatest
             visible={!loading && messages.length > 0 && (!atLatest || awayFromBottom)}
             busy={loadingNewer}

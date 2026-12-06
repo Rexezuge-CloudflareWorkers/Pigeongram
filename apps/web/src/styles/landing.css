@@ -8,7 +8,7 @@
   justify-content: center;
   gap: 44px;
   padding: 56px 24px;
-  background: radial-gradient(80% 55% at 50% 0%, rgb(94 181 247 / 12%), transparent 70%);
+  background: radial-gradient(80% 55% at 50% 0%, color-mix(in oklab, var(--accent) 12%, transparent), transparent 70%);
 }
 
 .landing-hero {
@@ -97,10 +97,10 @@
   padding: 12px 28px;
   border-radius: 999px;
   background: var(--accent);
-  color: #08121c;
+  color: var(--md-sys-color-on-primary);
   font-weight: 600;
   text-decoration: none;
-  box-shadow: 0 10px 30px rgb(94 181 247 / 35%);
+  box-shadow: 0 10px 30px color-mix(in oklab, var(--accent) 35%, transparent);
   transition:
     filter 140ms var(--ease-out),
     transform 140ms var(--ease-out),
@@ -110,7 +110,7 @@
 .landing .cta:hover {
   filter: brightness(1.08);
   transform: translateY(-1px);
-  box-shadow: 0 14px 36px rgb(94 181 247 / 45%);
+  box-shadow: 0 14px 36px color-mix(in oklab, var(--accent) 45%, transparent);
 }
 
 .landing .cta:active {
@@ -148,7 +148,7 @@
 .feature:hover {
   transform: translateY(-3px);
   border-color: var(--border-strong);
-  box-shadow: 0 18px 40px rgb(0 0 0 / 35%);
+  box-shadow: var(--md-sys-elevation-2);
 }
 
 .feature:active {

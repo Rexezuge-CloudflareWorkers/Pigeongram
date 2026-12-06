@@ -242,7 +242,7 @@ export function UploadDialog({ initialFiles, onCancel, onSend, exiting = false }
           </button>
           <button
             type="button"
-            className="min-w-[88px] rounded-full bg-accent px-4 py-2 font-semibold text-[#0b1a1a] transition-colors hover:bg-accent/90 focus-visible:bg-accent/90 focus-visible:outline-none disabled:cursor-default disabled:opacity-50"
+            className="min-w-[88px] rounded-full bg-accent px-4 py-2 font-semibold text-on-primary transition-colors hover:bg-accent/90 focus-visible:bg-accent/90 focus-visible:outline-none disabled:cursor-default disabled:opacity-50"
             disabled={files.length === 0}
             onClick={send}
           >

@@ -13,7 +13,7 @@
   padding: 1px 8px;
   border-radius: 999px;
   font-size: 13px;
-  background: rgba(14, 22, 33, 0.45);
+  background: var(--md-sys-color-tint-on-container);
   border: 1px solid transparent;
   color: inherit;
   transition:
@@ -35,7 +35,7 @@
    the burst, so nothing is communicated by movement alone. */
 .message .reaction.chosen {
   border-color: var(--accent);
-  background: rgba(94, 181, 247, 0.18);
+  background: color-mix(in oklab, var(--accent) 18%, transparent);
 }
 
 .message .reaction:disabled {
@@ -53,14 +53,14 @@
   display: inline-flex;
   align-items: baseline;
   gap: 6px;
-  color: rgba(233, 238, 243, 0.55);
+  color: color-mix(in oklab, var(--text) 55%, transparent);
   font-size: 11px;
 }
 
 .ticks {
   display: inline-flex;
   align-items: center;
-  color: rgb(233 238 243 / 55%);
+  color: color-mix(in oklab, var(--text) 55%, transparent);
 }
 
 .ticks.read {

@@ -202,7 +202,7 @@
 
 .badge {
   background: var(--badge);
-  color: #08121c;
+  color: var(--md-sys-color-on-primary);
   border-radius: 999px;
   font-size: 12px;
   font-weight: 700;

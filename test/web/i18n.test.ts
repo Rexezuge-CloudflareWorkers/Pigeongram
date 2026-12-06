@@ -99,6 +99,36 @@ describe('the English catalogue', () => {
     }
   });
 
+  it('translates every settings and cache string in every shipped bundle', () => {
+    // Parity lets a whole page arrive in English: the Storage section did. The
+    // aggregate ratio above is too coarse to see it, so pin each settings key
+    // to a value the bundle actually renders in its own language.
+    const identicalIsCorrect = new Set([
+      // `MB` is a unit symbol in every language, as in `format.bytes.megabyte`.
+      '*:settings.cacheSizeMegabytes',
+      // Genuine cognates: the English spelling is the word the language uses.
+      'de:settings.contrastStandard',
+      'fr:settings.cacheKindContacts',
+      'fr:settings.contrastStandard',
+      'fr:settings.notifications',
+      'it:settings.cacheKindMedia',
+      'it:settings.contrastStandard',
+      'nl:settings.cacheKindMedia',
+      'nl:settings.cacheKindStickers',
+      'nl:settings.contrast',
+      'pl:settings.cacheKindMedia',
+    ]);
+    for (const tag of SUPPORTED_LANGUAGES) {
+      if (tag === 'en') continue;
+      const bundle = readBundle(tag);
+      for (const [key, value] of en) {
+        if (!key.startsWith('settings.') && !key.startsWith('a11y.cache')) continue;
+        if (identicalIsCorrect.has(`${tag}:${key}`) || identicalIsCorrect.has(`*:${key}`)) continue;
+        expect(bundle.get(key), `${tag}:${key}`).not.toBe(value);
+      }
+    }
+  });
+
   it('covers the toast and accessible copy extracted from the components', () => {
     // These used to be literals in hooks and JSX; the English bundle is the
     // single copy they now come from, literal defaults included.

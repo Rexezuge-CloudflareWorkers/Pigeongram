@@ -98,7 +98,7 @@ export function ThreadMessageRows({
             ) : null}
             {group.some((message) => message.id === unreadDividerId) ? (
               <div className="unread-divider" data-unread-divider>
-                {t('thread.unreadMessages', 'Unread Messages')}
+                <span className="unread-divider-label">{t('thread.unreadMessages', 'Unread Messages')}</span>
               </div>
             ) : null}
             <MessageRow

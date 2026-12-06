@@ -200,7 +200,25 @@
 }
 
 .unread-divider {
-  align-self: center;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0 2px;
+  animation: day-in 280ms var(--ease-out);
+}
+
+/* The rules make the unread marker a boundary rather than another date pill;
+   only the label keeps the chip's tinted surface. */
+.unread-divider::before,
+.unread-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: color-mix(in oklab, var(--accent) 28%, transparent);
+}
+
+.unread-divider-label {
   color: var(--md-sys-color-on-primary-container);
   background: color-mix(in oklab, var(--md-sys-color-primary-container) 70%, transparent);
   font-size: var(--md-sys-typescale-label-medium-size);
@@ -208,8 +226,7 @@
   letter-spacing: 0.04em;
   padding: 3px 14px;
   border-radius: var(--md-sys-shape-corner-full);
-  margin: 12px 0 2px;
-  animation: day-in 280ms var(--ease-out);
+  white-space: nowrap;
 }
 
 .message {

@@ -58,7 +58,9 @@ interface MessageRowProps {
   history, a cache paint and a re-mount render without motion.
   */
   isNew?: boolean;
-  /** Where the bubble sits in its sender's run (`message-runs.ts`), which shapes its corners. */
+  /**
+  Where the bubble sits in its sender's run (`message-runs.ts`), which shapes its corners.
+  */
   run?: MessageRun;
   /**
   Whether the reply quote renders (default true); the comments view hides it
@@ -186,9 +188,8 @@ export function MessageRow({
   // A service message has nothing to revoke; someone else's message needs the chat's moderation right.
   const canDelete = onDelete !== undefined && !message.service && (own || (canDeleteOthers ?? chat.canDeleteMessages));
   const album = group.length > 1;
-  // Only the account's own text can be edited: Telegram has no edit for a
-  // service message or an album's members, and a media caption, a poll and a
-  // link preview are separate slices. The menu also needs a single message,
+  // Only the account's own text can be edited: Telegram has no edit for a service message or an album's members,
+  // and a media caption, a poll and a link preview are separate slices. The menu also needs a single message,
   // which is why the album gate is here rather than only in the menu.
   const canEdit =
     onEdit !== undefined && !message.service && own && !album && message.media === null && message.poll === null && message.text.length > 0;
@@ -243,8 +244,7 @@ export function MessageRow({
   // A payload the engine could not read has no bytes or caption; the labelled
   // card keeps the message visible. A rich post has content of its own.
   const unsupported = message.media?.kind === 'unsupported';
-  // A message with nothing at all to draw is the same hole without a media
-  // DTO: name it the same way rather than rendering an empty bubble.
+  // A message with nothing at all to draw is the same hole without a media DTO: name it the same, not an empty bubble.
   const emptyBody =
     !message.service &&
     !album &&

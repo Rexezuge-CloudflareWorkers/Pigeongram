@@ -18,6 +18,8 @@
 @import './album.css' layer(components);
 @import './chat.css' layer(components);
 @import './thread.css' layer(components);
+@import './message-runs.css' layer(components);
+@import './rich-text.css' layer(components);
 @import './thread-reactions.css' layer(components);
 @import './message-bare.css' layer(components);
 @import './buttons.css' layer(components);

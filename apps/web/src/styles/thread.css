@@ -94,10 +94,12 @@
   gap: 6px;
   background-color: var(--bg);
   background-image:
-    radial-gradient(rgb(255 255 255 / 3%) 1px, transparent 1.5px),
-    radial-gradient(120% 60% at 50% -10%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 60%);
+    radial-gradient(color-mix(in oklab, var(--text) 5%, transparent) 1px, transparent 1.5px),
+    radial-gradient(120% 60% at 50% -10%, color-mix(in oklab, var(--accent) 10%, transparent), transparent 60%),
+    linear-gradient(var(--md-sys-color-surface), var(--md-sys-color-surface-container-lowest));
   background-size:
     26px 26px,
+    100% 100%,
     100% 100%;
 }
 
@@ -106,10 +108,11 @@
   align-self: center;
   color: var(--accent);
   background: var(--panel-2);
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  padding: 5px 16px;
-  font-size: 13px;
+  border: 1px solid transparent;
+  border-radius: var(--md-sys-shape-corner-full);
+  box-shadow: var(--md-sys-elevation-1);
+  padding: 6px 16px;
+  font-size: var(--md-sys-typescale-label-large-size);
   font-weight: 500;
   transition:
     color 140ms var(--ease-out),
@@ -143,15 +146,19 @@
 }
 
 .day {
+  position: sticky;
+  top: 4px;
+  z-index: var(--z-raised);
   align-self: center;
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 500;
+  color: var(--md-sys-color-on-surface-variant);
+  background: color-mix(in oklab, var(--md-sys-color-surface-container) 86%, transparent);
+  backdrop-filter: blur(8px);
+  font-size: var(--md-sys-typescale-label-medium-size);
+  font-weight: 600;
   margin: 12px 0 4px;
-  background: var(--panel);
-  border: 1px solid var(--border);
-  padding: 2px 12px;
-  border-radius: 999px;
+  padding: 3px 12px;
+  border-radius: var(--md-sys-shape-corner-full);
+  box-shadow: var(--md-sys-elevation-1);
   animation: day-in 280ms var(--ease-out);
 }
 
@@ -164,14 +171,13 @@
 
 .unread-divider {
   align-self: center;
-  color: var(--accent);
-  background: var(--accent-soft);
-  border: 1px solid color-mix(in oklab, var(--accent) 30%, transparent);
-  font-size: 12px;
+  color: var(--md-sys-color-on-primary-container);
+  background: color-mix(in oklab, var(--md-sys-color-primary-container) 70%, transparent);
+  font-size: var(--md-sys-typescale-label-medium-size);
   font-weight: 600;
   letter-spacing: 0.04em;
   padding: 3px 14px;
-  border-radius: 999px;
+  border-radius: var(--md-sys-shape-corner-full);
   margin: 12px 0 2px;
   animation: day-in 280ms var(--ease-out);
 }
@@ -180,8 +186,10 @@
   max-width: min(560px, 82%);
   align-self: flex-start;
   background: var(--panel-2);
-  border-radius: 14px;
-  padding: 8px 12px 6px;
+  /* The bubble's corners: a run (message-runs.css) tightens the joined ones
+     and leaves the tail on its last bubble. */
+  border-radius: 18px;
+  padding: 7px 12px 6px;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -230,9 +238,13 @@
 
 .message.service {
   align-self: center;
-  background: none;
-  color: var(--muted);
-  font-size: 13px;
+  background: color-mix(in oklab, var(--md-sys-color-surface-container) 86%, transparent);
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-label-large-size);
+  padding: 4px 12px;
+  border-radius: var(--md-sys-shape-corner-large);
+  box-shadow: none;
+  text-align: center;
 }
 
 .message .sender {
@@ -272,15 +284,6 @@
   overflow-wrap: anywhere;
 }
 
-.message .text a {
-  color: var(--accent);
-  text-decoration: none;
-}
-
-.message .text a:hover {
-  text-decoration: underline;
-}
-
 /* A hashtag is a search affordance inside the body: it reads like a link but
    is a button, so it keeps the text's flow instead of the control box. */
 .hashtag {
@@ -296,46 +299,4 @@
 .hashtag:hover,
 .hashtag:focus-visible {
   text-decoration: underline;
-}
-
-.message .text .spoiler {
-  background: color-mix(in oklab, var(--text) 16%, transparent);
-  border-radius: 4px;
-  cursor: pointer;
-  filter: blur(4px);
-  transition: filter 120ms ease;
-}
-
-.message .text .spoiler:hover,
-.message .text .spoiler:focus {
-  filter: blur(0);
-}
-
-.message .text code {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.92em;
-  background: var(--md-sys-color-tint-on-container);
-  border-radius: 4px;
-  padding: 0 4px;
-}
-
-.message .text pre {
-  margin: 4px 0;
-  padding: 8px 10px;
-  border-radius: 8px;
-  background: var(--md-sys-color-tint-on-container-strong);
-  overflow-x: auto;
-  white-space: pre-wrap;
-}
-
-.message .text pre code {
-  background: none;
-  padding: 0;
-}
-
-.message .text blockquote {
-  margin: 4px 0;
-  padding: 2px 0 2px 10px;
-  border-left: 3px solid var(--accent);
-  color: color-mix(in oklab, var(--text) 85%, transparent);
 }

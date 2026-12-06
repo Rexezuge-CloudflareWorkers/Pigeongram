@@ -54,7 +54,8 @@
   align-items: baseline;
   gap: 6px;
   color: color-mix(in oklab, var(--text) 55%, transparent);
-  font-size: 11px;
+  font-size: var(--md-sys-typescale-label-small-size);
+  font-variant-numeric: tabular-nums;
 }
 
 .ticks {

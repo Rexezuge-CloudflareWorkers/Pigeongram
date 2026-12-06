@@ -8,7 +8,10 @@
   justify-content: center;
   gap: 44px;
   padding: 56px 24px;
-  background: radial-gradient(80% 55% at 50% 0%, color-mix(in oklab, var(--accent) 12%, transparent), transparent 70%);
+  background:
+    radial-gradient(80% 55% at 50% 0%, color-mix(in oklab, var(--accent) 16%, transparent), transparent 70%),
+    radial-gradient(50% 40% at 100% 100%, color-mix(in oklab, var(--md-sys-color-tertiary) 7%, transparent), transparent 70%),
+    linear-gradient(var(--md-sys-color-surface), var(--md-sys-color-surface-container-low));
 }
 
 .landing-hero {
@@ -68,9 +71,13 @@
 }
 
 .landing .eyebrow {
-  margin: 0 0 14px;
-  color: var(--accent);
-  font-size: 12px;
+  display: inline-block;
+  margin: 0 0 18px;
+  padding: 4px 12px;
+  border-radius: var(--md-sys-shape-corner-full);
+  color: var(--md-sys-color-on-primary-container);
+  background: color-mix(in oklab, var(--md-sys-color-primary-container) 70%, transparent);
+  font-size: var(--md-sys-typescale-label-medium-size);
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -88,19 +95,22 @@
   max-width: 600px;
   margin: 18px auto 0;
   color: var(--muted);
-  font-size: 17px;
+  font-size: var(--md-sys-typescale-body-large-size);
+  line-height: 1.6;
 }
 
 .landing .cta {
   display: inline-block;
   margin-top: 28px;
-  padding: 12px 28px;
-  border-radius: 999px;
+  padding: 14px 30px;
+  border-radius: var(--md-sys-shape-corner-full);
   background: var(--accent);
   color: var(--md-sys-color-on-primary);
   font-weight: 600;
   text-decoration: none;
-  box-shadow: 0 10px 30px color-mix(in oklab, var(--accent) 35%, transparent);
+  box-shadow:
+    var(--md-sys-elevation-1),
+    0 10px 30px color-mix(in oklab, var(--accent) 30%, transparent);
   transition:
     filter 140ms var(--ease-out),
     transform 140ms var(--ease-out),
@@ -134,10 +144,11 @@
 }
 
 .feature {
-  padding: 20px;
-  background: var(--panel);
-  border: 1px solid var(--border);
+  padding: 22px;
+  background: var(--md-sys-color-surface-container);
+  border: 1px solid transparent;
   border-radius: var(--md-sys-shape-corner-extra-large);
+  box-shadow: var(--md-sys-elevation-1);
   text-align: left;
   transition:
     transform 180ms var(--ease-out),
@@ -147,7 +158,7 @@
 
 .feature:hover {
   transform: translateY(-3px);
-  border-color: var(--border-strong);
+  border-color: color-mix(in oklab, var(--accent) 30%, transparent);
   box-shadow: var(--md-sys-elevation-2);
 }
 
@@ -157,12 +168,13 @@
 
 .feature h2 {
   margin: 0 0 8px;
-  font-size: 15px;
-  font-weight: 700;
+  font-size: var(--md-sys-typescale-title-medium-size);
+  font-weight: 650;
 }
 
 .feature p {
   margin: 0;
   color: var(--muted);
-  font-size: 13.5px;
+  font-size: var(--md-sys-typescale-body-medium-size);
+  line-height: 1.55;
 }

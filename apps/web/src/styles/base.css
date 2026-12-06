@@ -132,8 +132,8 @@ button[type='submit'] {
   gap: 6px;
   background: var(--accent);
   color: var(--md-sys-color-on-primary);
-  border-radius: 10px;
-  padding: 10px 16px;
+  border-radius: var(--md-sys-shape-corner-full);
+  padding: 10px 20px;
   font-weight: 600;
   transition:
     filter 140ms var(--ease-out),
@@ -160,10 +160,11 @@ button[type='submit']:disabled {
 }
 
 button.ghost {
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 6px 12px;
-  color: var(--muted);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--md-sys-shape-corner-full);
+  padding: 8px 16px;
+  color: var(--accent);
+  font-weight: 500;
   transition:
     color 140ms var(--ease-out),
     border-color 140ms var(--ease-out),
@@ -241,15 +242,17 @@ textarea,
   display: grid;
   place-items: center;
   padding: 24px;
-  background: radial-gradient(60% 45% at 50% 0%, color-mix(in oklab, var(--accent) 10%, transparent), transparent 70%);
+  background:
+    radial-gradient(60% 45% at 50% 0%, color-mix(in oklab, var(--accent) 14%, transparent), transparent 70%),
+    linear-gradient(var(--md-sys-color-surface), var(--md-sys-color-surface-container-low));
 }
 
 .card {
   width: min(420px, 100%);
-  background: var(--panel);
-  border: 1px solid var(--border);
+  background: var(--md-sys-color-surface-container);
+  border: 1px solid color-mix(in oklab, var(--border) 60%, transparent);
   border-radius: var(--md-sys-shape-corner-extra-large);
-  padding: 28px;
+  padding: 32px 28px 28px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -261,8 +264,10 @@ textarea,
 
 .card h1 {
   margin: 0;
-  font-size: 22px;
-  font-weight: 700;
+  font-size: var(--md-sys-typescale-headline-large-size);
+  line-height: var(--md-sys-typescale-headline-large-line-height);
+  font-weight: 650;
+  letter-spacing: -0.01em;
 }
 
 @keyframes card-in {
@@ -280,9 +285,11 @@ textarea,
 .qr {
   width: 256px;
   height: 256px;
-  border-radius: 12px;
+  /* White in every theme: a scanner needs the quiet zone light. */
+  border-radius: var(--md-sys-shape-corner-large);
   background: #fff;
-  padding: 8px;
+  padding: 12px;
+  box-shadow: var(--md-sys-elevation-1);
   /* The bitmap is generated at a module-aligned size and then scaled to fit;
      nearest-neighbour keeps the modules sharp for camera scanners. */
   image-rendering: pixelated;

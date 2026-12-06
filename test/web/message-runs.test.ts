@@ -8,7 +8,7 @@ function message(id: number, overrides: Partial<MessageDto> = {}): MessageDto {
   return {
     id,
     outgoing: false,
-    senderId: '7',
+    senderId: 7,
     service: false,
     date: BASE + id * 60_000,
     ...overrides,
@@ -30,7 +30,7 @@ describe('messageRun', () => {
   });
 
   it('breaks on a different sender or direction', () => {
-    expect(runs([message(1), message(2, { senderId: '8' }), message(3, { outgoing: true })])).toEqual(['single', 'single', 'single']);
+    expect(runs([message(1), message(2, { senderId: 8 }), message(3, { outgoing: true })])).toEqual(['single', 'single', 'single']);
   });
 
   it('breaks on a service message', () => {

@@ -5,7 +5,7 @@ Reaction and view folds shared by the chat list, the thread and the comments.
 
 These are pure list transforms over loaded messages: a live update carries no
 full message, so a message that is not on screen is left alone. Keeping them
-out of `state/index.ts` gives the chat-list folds one concern each.
+out of `state/dialogs.ts` gives the chat-list folds one concern each.
 */
 
 /**

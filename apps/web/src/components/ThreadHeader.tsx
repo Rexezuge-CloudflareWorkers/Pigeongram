@@ -209,7 +209,7 @@ export function ThreadHeader({
         <div className="thread-title">
           <button
             type="button"
-            className="truncate text-left font-bold transition-colors hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            className="truncate text-left text-title-md font-semibold transition-colors hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             onClick={(event) => openProfile(event.currentTarget)}
           >
             {chat.title}

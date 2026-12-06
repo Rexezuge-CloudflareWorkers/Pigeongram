@@ -1,6 +1,6 @@
 /**
-The app's badge, in the Material 3 shape: a pill with `primary-container`
-fill and `on-primary-container` text, `label-small` by default. Sits
+The app's badge, in the Material 3 shape: a pill with `primary`
+fill and `on-primary` text in `label-medium` tabular numerals. Sits
 outside bubbles (chat-list unread counts), so the legacy bubble-tree
 badges keep their own chrome.
 */
@@ -11,7 +11,7 @@ export function Badge({ count, label, className = '' }: { count?: number; label?
   return (
     <span
       data-badge="unread"
-      className={`inline-flex min-w-5 items-center justify-center rounded-full bg-primary-container px-1.5 py-0.5 text-[11px] font-bold text-on-primary-container${className ? ` ${className}` : ''}`}
+      className={`inline-flex min-w-5 items-center justify-center rounded-full bg-primary px-1.5 py-0.5 text-label-md font-bold text-on-primary tabular-nums${className ? ` ${className}` : ''}`}
     >
       {text}
     </span>

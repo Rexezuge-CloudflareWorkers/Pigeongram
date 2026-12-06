@@ -39,7 +39,7 @@ export function EmojiPicker({ onPick }: EmojiPickerProps) {
       />
       {query.trim() === '' && recents.length > 0 ? (
         <div className="shrink-0">
-          <p className="mb-1 text-[11px] font-semibold tracking-wide text-muted uppercase">{t('stickers.recent', 'Recent')}</p>
+          <p className="mb-1 text-label-sm font-semibold tracking-wide text-muted uppercase">{t('stickers.recent', 'Recent')}</p>
           <div className="flex flex-wrap gap-0.5">
             {recents.map((char) => (
               <button

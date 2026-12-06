@@ -5,7 +5,7 @@ import type { CommentsThread } from './index';
 import type { DialogDto, MessageDto, PeerId } from '../types';
 
 /**
-The folds a deletion applies, split from `state/index.ts` to keep that module
+The folds a deletion applies, split from `state/dialogs.ts` to keep that module
 under the god-file cap.
 
 A deletion is the only fold that takes something away: the chat list has to

@@ -81,7 +81,7 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
   container, with `EngineDeps` overriding the test seams below.
 - `apps/web/` — the SPA. `wrangler.template.jsonc` has the `pages_build_output_dir` and the `API_WORKER` service binding
   (consumed by `functions/`); `src/` is the React app (`api.ts` is the bridge client, whose domain calls live in `api/`
-  and are re-exported from the barrel, `state/index.ts` the chat-list folds (with the pure reaction and poll folds in
+  and are re-exported from the barrel, `state/dialogs.ts` the chat-list folds behind the `state/index.ts` barrel (with the pure reaction and poll folds in
   `state/reactions.ts` and `state/polls.ts`), `useDialogs.ts` the chat-list controller — the main list and the archive in one list, the live updates
   and the archive move — `useNewChat.ts` the new-message picker's contacts and Telegram-wide search,
   `i18n.ts` the i18next instance and one catalogue per shipped language in `locales/*/translation.json` (all twelve
@@ -611,8 +611,11 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
 - **No `backup-d1.yml`.** The family's database backup exports D1, which this repo does not have; the DO's SQLite is
   covered by Cloudflare's point-in-time recovery, and it holds only the mtcute session, update state and small caches.
   `docs/DEPLOYMENT.md` says so where a reader would look for the CI workflows.
-- **`minimumReleaseAge: 0` lives in `pnpm-workspace.yaml`.** pnpm 11 reads settings from there, not `.npmrc`; without it the
-  default 24-hour window blocks installing a just-published `@rexezuge/tooling` release.
+- **pnpm's release-age wait exempts only the kit.** `pnpm-workspace.yaml` keeps the 24-hour `minimumReleaseAge` (pnpm 11
+  reads settings from there, not `.npmrc`) as the defence against a freshly published, compromised version, and
+  `minimumReleaseAgeExclude: ['@rexezuge/*']` lets a just-published kit release install the day it lands. Dependabot never
+  bumps `@mtcute/*` (`.github/dependabot.yml`): the min-peer workaround is written against 0.32.8, so an upgrade is a
+  deliberate, hand-run migration.
 
 ## Workflows
 
@@ -635,9 +638,7 @@ The session engine, the bridge (`POST /user/rpc`, `WS /user/updates`, the media 
 worker's Access JWT verification are in place; what remains needs the owner. In order: (1) **M1 acceptance** — real QR
 login against the
 account, one measured wake cycle — after `api_id`/`api_hash` exist; (2) the **72 h soak** at the 300 s cadence once the
-deployment is up; (3) the
-**`telegram-tt` fork** behind the existing bridge contract, once the Pages hostname is behind the Access application and
-its `TEAM_DOMAIN`/`POLICY_AUD` are set. Both acceptance milestones run per `docs/SESSION_ENGINE.md`. Later concerns:
+deployment is up. Both acceptance milestones run per `docs/SESSION_ENGINE.md`. Later concerns:
 Secrets Store initialization, off-account DO storage backups (nothing to `d1 export`; the platform's
 point-in-time recovery is the current answer), further coverage ratchets, end-to-end tests beyond the current seams, and
 `@cloudflare/vitest-pool-workers` once real DO tests exist.

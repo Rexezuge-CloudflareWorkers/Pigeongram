@@ -9,7 +9,7 @@ list's natural order is the activity order, and a chat that was pinned is
 usually the one that was just active, so the boundary is the right place for
 it. An unknown chat or a state the row already has is a no-op.
 
-Split from `state/index.ts` to keep that module under the god-file cap, like
+Split from `state/dialogs.ts` to keep that module under the god-file cap, like
 the deletion folds beside it; `useDialogs` and the state tests import it
 directly.
 */

@@ -163,3 +163,38 @@
 .call-overlay.is-exiting {
   animation: call-out 150ms var(--md-sys-motion-easing-emphasized-accelerate) forwards;
 }
+
+/* The receiving pill floats over a restored chat list: it settles in from
+ * just above the first row and lifts away on exit, so the list never moves
+ * for a read whose rows are already usable. */
+@keyframes receiving-pill-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.96);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes receiving-pill-out {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+
+  to {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.96);
+  }
+}
+
+.receiving-pill {
+  animation: receiving-pill-in 240ms var(--ease-out-strong);
+}
+
+.receiving-pill.is-exiting {
+  animation: receiving-pill-out 150ms var(--ease-in) forwards;
+}

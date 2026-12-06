@@ -16,6 +16,7 @@ import { useLeaveChat } from '../useLeaveChat';
 import { ArchiveBar } from './ArchiveBar';
 import { ChatList } from './ChatList';
 import { MediaViewer } from './MediaViewer';
+import { ReceivingBanner } from './ReceivingBanner';
 import { ShellOverlays } from './ShellOverlays';
 import { SidebarHeader } from './SidebarHeader';
 import { SettingsScreen } from './SettingsScreen';
@@ -63,6 +64,7 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
     archived: archivedDialogs,
     loading: dialogsLoading,
     archiveLoading,
+    receiving: dialogsReceiving,
     find: findDialog,
     hydrate: hydrateDialogs,
     apply: applyDialogs,
@@ -296,6 +298,7 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
           onSearch={overlays.openGlobalSearch}
         />
         {showArchive ? <ArchiveBar count={archivedDialogs.length} onBack={leaveArchive} /> : null}
+        {dialogsReceiving ? <ReceivingBanner /> : null}
         <ChatList
           dialogs={showArchive ? archivedDialogs : mainDialogs}
           activeChatId={selected?.id ?? null}

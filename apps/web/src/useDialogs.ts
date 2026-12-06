@@ -10,6 +10,7 @@ import {
   applyReadThrough,
   applyReadUpdate,
   applyUserStatus,
+  moveDialog,
 } from './state';
 import { applyPinnedDialog } from './state/pinned';
 import type { DialogDto, MeDto, MessageDto, PeerId, UpdateEvent } from './types';
@@ -38,6 +39,12 @@ export interface DialogsController {
   readonly archived: DialogDto[];
   readonly loading: boolean;
   readonly archiveLoading: boolean;
+  /**
+  Whether the sidebar is showing a cached list while its fresh read is still
+  in flight. It is raised by a cache paint alone, so the skeleton state and a
+  later resync never flash the receiving banner.
+  */
+  readonly receiving: boolean;
   /**
   The chat's dialog, in either list.
   */
@@ -123,6 +130,7 @@ export function useDialogs({ onError, onNotice, me = null }: DialogsOptions): Di
   const [archived, setArchivedList] = useState<DialogDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [archiveLoading, setArchiveLoading] = useState(false);
+  const [receiving, setReceiving] = useState(false);
 
   // The lists are kept in refs as well: the router applies a route right after
   // the boot read resolves, before React has committed the new list.
@@ -150,7 +158,10 @@ export function useDialogs({ onError, onNotice, me = null }: DialogsOptions): Di
     archived,
     readyRef: ready,
     commit,
-    onHydrated: () => setLoading(false),
+    onHydrated: (restored: boolean) => {
+      setLoading(false);
+      setReceiving(restored);
+    },
   });
 
   const apply = useCallback(
@@ -160,6 +171,7 @@ export function useDialogs({ onError, onNotice, me = null }: DialogsOptions): Di
       // The list is here, so it is no longer loading: the boot read it in one
       // request and never asked for it again.
       setLoading(false);
+      setReceiving(false);
     },
     [commit],
   );
@@ -174,6 +186,7 @@ export function useDialogs({ onError, onNotice, me = null }: DialogsOptions): Di
       onError(failure);
     } finally {
       setLoading(false);
+      setReceiving(false);
     }
   }, [commit, onError]);
 
@@ -187,6 +200,7 @@ export function useDialogs({ onError, onNotice, me = null }: DialogsOptions): Di
       onError(failure);
     } finally {
       setArchiveLoading(false);
+      setReceiving(false);
     }
   }, [commit, onError]);
 
@@ -349,6 +363,7 @@ export function useDialogs({ onError, onNotice, me = null }: DialogsOptions): Di
     commit([], []);
     setLoading(true);
     setArchiveLoading(false);
+    setReceiving(false);
   }, [commit]);
 
   const all = useMemo(() => [...main, ...archived], [main, archived]);
@@ -359,6 +374,7 @@ export function useDialogs({ onError, onNotice, me = null }: DialogsOptions): Di
     archived,
     loading,
     archiveLoading,
+    receiving,
     find,
     hydrate,
     apply,
@@ -373,27 +389,4 @@ export function useDialogs({ onError, onNotice, me = null }: DialogsOptions): Di
     setPinned,
     drop,
   };
-}
-
-/**
-Moves a chat from one list into the other.
-
-A chat that comes back out of the archive lands at the top of the main list,
-below the pinned ones: it is the newest chat again, the way Telegram shows it.
-*/
-function moveDialog(
-  main: DialogDto[],
-  archived: DialogDto[],
-  dialog: DialogDto,
-  toArchived: boolean,
-): { main: DialogDto[]; archived: DialogDto[] } {
-  const moved: DialogDto = { ...dialog, archived: toArchived };
-  const nextMain = main.filter((candidate) => candidate.chat.id !== moved.chat.id);
-  const nextArchived = archived.filter((candidate) => candidate.chat.id !== moved.chat.id);
-  if (toArchived) {
-    return { main: nextMain, archived: [...nextArchived, moved] };
-  }
-  const pinned = nextMain.filter((candidate) => candidate.pinned).length;
-  nextMain.splice(pinned, 0, moved);
-  return { main: nextMain, archived: nextArchived };
 }

@@ -180,6 +180,7 @@
     "archived": "보관된 채팅",
     "empty": "아직 채팅이 없습니다.",
     "read": "읽음",
+    "receiving": "받는 중",
     "markAsRead": "읽음으로 표시",
     "pin": "고정",
     "unpin": "고정 해제",

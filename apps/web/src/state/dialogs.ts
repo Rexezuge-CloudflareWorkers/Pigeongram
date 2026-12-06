@@ -324,3 +324,26 @@ export function updateCommentsPoll(thread: CommentsThread | null, target: PollUp
   const comments = applyPollUpdate(thread.comments, target, poll);
   return comments === thread.comments ? thread : { ...thread, comments };
 }
+
+/**
+Moves a chat from one list into the other.
+
+A chat that comes back out of the archive lands at the top of the main list,
+below the pinned ones: it is the newest chat again, the way Telegram shows it.
+*/
+export function moveDialog(
+  main: DialogDto[],
+  archived: DialogDto[],
+  dialog: DialogDto,
+  toArchived: boolean,
+): { main: DialogDto[]; archived: DialogDto[] } {
+  const moved: DialogDto = { ...dialog, archived: toArchived };
+  const nextMain = main.filter((candidate) => candidate.chat.id !== moved.chat.id);
+  const nextArchived = archived.filter((candidate) => candidate.chat.id !== moved.chat.id);
+  if (toArchived) {
+    return { main: nextMain, archived: [...nextArchived, moved] };
+  }
+  const pinned = nextMain.filter((candidate) => candidate.pinned).length;
+  nextMain.splice(pinned, 0, moved);
+  return { main: nextMain, archived: nextArchived };
+}

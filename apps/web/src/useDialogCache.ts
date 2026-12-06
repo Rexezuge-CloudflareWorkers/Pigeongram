@@ -22,9 +22,11 @@ interface DialogCacheOptions {
   */
   commit: (main: DialogDto[], archived: DialogDto[]) => void;
   /**
-  Marks the list as no longer loading once a snapshot has been painted.
+  Marks the list as no longer loading once a snapshot has been painted, and
+  says whether the snapshot carried rows, so the caller can announce a fresh
+  read over a restored list.
   */
-  onHydrated: () => void;
+  onHydrated: (restored: boolean) => void;
 }
 
 export interface DialogCache {
@@ -49,7 +51,7 @@ export function useDialogCache({ me, main, archived, readyRef, commit, onHydrate
       // Access identity from seeing the first one's chats before the boot read.
       if (snapshot === null || ownerId === null || (snapshot.me?.id ?? null) !== ownerId) return;
       commit(snapshot.dialogs, snapshot.archived);
-      onHydrated();
+      onHydrated(snapshot.dialogs.length > 0 || snapshot.archived.length > 0);
     },
     [readyRef, commit, onHydrated],
   );

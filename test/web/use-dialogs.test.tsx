@@ -1,11 +1,13 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { DialogDto, UpdateEvent } from '../../apps/web/src/types';
+import type { DialogDto, MeDto, UpdateEvent } from '../../apps/web/src/types';
 
 const fetchDialogs = vi.fn<() => Promise<{ dialogs: DialogDto[] }>>();
 const fetchArchivedDialogs = vi.fn<() => Promise<{ dialogs: DialogDto[] }>>();
 const setArchivedRpc = vi.fn<() => Promise<unknown>>();
 const setPinnedRpc = vi.fn<() => Promise<unknown>>();
+const isCacheAvailable = vi.hoisted(() => vi.fn(() => true));
+const readDialogs = vi.hoisted(() => vi.fn());
 
 vi.mock('../../apps/web/src/api', () => ({
   fetchDialogs,
@@ -14,7 +16,18 @@ vi.mock('../../apps/web/src/api', () => ({
   setPinned: setPinnedRpc,
 }));
 
+vi.mock('../../apps/web/src/cache', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../apps/web/src/cache')>();
+  return { ...actual, isCacheAvailable, readDialogs };
+});
+
 const { useDialogs } = await import('../../apps/web/src/useDialogs');
+
+const ME: MeDto = { id: 1, firstName: 'Me', lastName: null, username: null, phone: null, photo: null };
+
+function snapshot(dialogs: DialogDto[]) {
+  return { dialogs, archived: [], me: ME, savedAt: 0 };
+}
 
 function dialog(id: number): DialogDto {
   return {
@@ -56,6 +69,8 @@ describe('useDialogs optimistic rollback', () => {
     fetchArchivedDialogs.mockReset().mockResolvedValue({ dialogs: [] });
     setArchivedRpc.mockReset();
     setPinnedRpc.mockReset();
+    isCacheAvailable.mockReset().mockReturnValue(true);
+    readDialogs.mockReset();
   });
 
   it('undoes an archive move without discarding a live update received meanwhile', async () => {
@@ -111,5 +126,56 @@ describe('useDialogs optimistic rollback', () => {
 
     expect(result.current.find(1)?.pinned).toBe(false);
     expect(result.current.find(2)?.pinned).toBe(true);
+  });
+});
+
+describe('useDialogs cache restore', () => {
+  it('marks a restored cached list as receiving until the fresh read lands', async () => {
+    readDialogs.mockResolvedValue(snapshot([dialog(1)]));
+    const { result } = renderHook(() => useDialogs({ onError: vi.fn(), onNotice: vi.fn() }));
+
+    await act(async () => {
+      await result.current.hydrate(1);
+    });
+
+    expect(result.current.loading).toBe(false);
+    expect(result.current.receiving).toBe(true);
+    expect(result.current.all).toHaveLength(1);
+
+    await act(async () => {
+      result.current.apply([dialog(2)]);
+    });
+
+    expect(result.current.receiving).toBe(false);
+    expect(result.current.find(2)).toBeDefined();
+  });
+
+  it('does not call an empty snapshot a receiving list', async () => {
+    readDialogs.mockResolvedValue(snapshot([]));
+    const { result } = renderHook(() => useDialogs({ onError: vi.fn(), onNotice: vi.fn() }));
+
+    await act(async () => {
+      await result.current.hydrate(1);
+    });
+
+    expect(result.current.loading).toBe(false);
+    expect(result.current.receiving).toBe(false);
+  });
+
+  it('clears receiving when the fallback read settles', async () => {
+    readDialogs.mockResolvedValue(snapshot([dialog(1)]));
+    const { result } = renderHook(() => useDialogs({ onError: vi.fn(), onNotice: vi.fn() }));
+
+    await act(async () => {
+      await result.current.hydrate(1);
+    });
+    expect(result.current.receiving).toBe(true);
+
+    await act(async () => {
+      await result.current.load();
+    });
+
+    expect(result.current.receiving).toBe(false);
+    expect(result.current.all).toHaveLength(2);
   });
 });

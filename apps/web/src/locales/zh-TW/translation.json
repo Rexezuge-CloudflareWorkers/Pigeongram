@@ -180,6 +180,7 @@
     "archived": "封存的聊天室",
     "empty": "尚未有聊天室。",
     "read": "已讀",
+    "receiving": "接收中",
     "markAsRead": "標為已讀",
     "pin": "置頂",
     "unpin": "取消置頂",

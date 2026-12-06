@@ -12,6 +12,7 @@ import type { MessageButtonDto, MessageDto, MessageReactionDto, MessageReplyKeyb
 import type { UploadRequest } from '../upload';
 import { Avatar } from './Avatar';
 import { Composer } from './Composer';
+import { DayPill } from './DayPill';
 import { Icon } from './Icon';
 import { MessageRow } from './MessageRow';
 import { MessageSkeleton } from './MessageSkeleton';
@@ -194,97 +195,104 @@ export function CommentsView({
           <span className="muted small">{thread.chat.title}</span>
         </div>
       </header>
-      <div
-        key={`${thread.chat.id}:${thread.post.id}`}
-        className="messages thread-pane-in"
-        ref={scrollRef}
-        onScroll={(event) => {
-          const element = event.currentTarget;
-          stickToBottom.current = element.scrollHeight - element.scrollTop - element.clientHeight < 80;
-          // Read the next older page before the reader reaches the end of the
-          // loaded window; the controller serializes the requests.
-          if (thread.nextOffset !== null && !loadingOlder && isNearTop(element)) onLoadOlder();
-        }}
-      >
-        <div className="comments-post">
-          <MessageRow
-            group={[thread.post]}
-            chat={thread.chat}
-            link={messageWebLink(thread.chat, thread.post.id)}
-            original={null}
-            showQuote={false}
-            showAvatar={false}
-            reacting={reactingIds.has(thread.post.id)}
-            onReact={onReact}
-            voting={votingIds.has(thread.post.id)}
-            onVote={onVote}
-            pressingButton={pressingButtonIds.has(thread.post.id)}
-            onPressButton={onPressButton}
-            onForward={onForward}
-            onOpenMedia={onOpenMedia}
-          />
-        </div>
-        <div className="day">{t('thread.commentCount', '{{count, number}} Comments', { count: thread.count })}</div>
-        {comments.length > 0 && thread.nextOffset ? (
-          <button type="button" className="load-older" disabled={loadingOlder} aria-busy={loadingOlder} onClick={onLoadOlder}>
-            {loadingOlder ? (
-              <Spinner inline size={14} label={t('common.loading', 'Loading…')} />
-            ) : (
-              t('thread.loadOlderComments', 'Load Older Comments')
-            )}
-          </button>
-        ) : null}
-        {loading && comments.length === 0 ? <MessageSkeleton label={t('thread.loadingComments', 'Loading Comments…')} avatars /> : null}
-        {!loading && comments.length === 0 ? (
-          <p className="muted pad">
-            {thread.count === 0
-              ? t('thread.noComments', 'No Comments Yet — Be The First.')
-              : t('thread.noCommentsLoaded', 'No Comments Loaded.')}
-          </p>
-        ) : null}
-        {groups.map((group, index) => {
-          const anchor = group[0];
-          return (
-            <Fragment key={anchor.id}>
-              {index === 0 || !isSameDay(groups[index - 1][0].date, anchor.date) ? (
-                <div className="day">{formatDay(anchor.date)}</div>
+      <div className="relative flex min-h-0 flex-1 flex-col">
+        <div
+          key={`${thread.chat.id}:${thread.post.id}`}
+          className="messages thread-pane-in"
+          ref={scrollRef}
+          onScroll={(event) => {
+            const element = event.currentTarget;
+            stickToBottom.current = element.scrollHeight - element.scrollTop - element.clientHeight < 80;
+            // Read the next older page before the reader reaches the end of the
+            // loaded window; the controller serializes the requests.
+            if (thread.nextOffset !== null && !loadingOlder && isNearTop(element)) onLoadOlder();
+          }}
+        >
+          <div className="comments-post">
+            <MessageRow
+              group={[thread.post]}
+              chat={thread.chat}
+              link={messageWebLink(thread.chat, thread.post.id)}
+              original={null}
+              showQuote={false}
+              showAvatar={false}
+              reacting={reactingIds.has(thread.post.id)}
+              onReact={onReact}
+              voting={votingIds.has(thread.post.id)}
+              onVote={onVote}
+              pressingButton={pressingButtonIds.has(thread.post.id)}
+              onPressButton={onPressButton}
+              onForward={onForward}
+              onOpenMedia={onOpenMedia}
+            />
+          </div>
+          <div className="day">{t('thread.commentCount', '{{count, number}} Comments', { count: thread.count })}</div>
+          {comments.length > 0 && thread.nextOffset ? (
+            <button type="button" className="load-older" disabled={loadingOlder} aria-busy={loadingOlder} onClick={onLoadOlder}>
+              {loadingOlder ? (
+                <Spinner inline size={14} label={t('common.loading', 'Loading…')} />
+              ) : (
+                t('thread.loadOlderComments', 'Load Older Comments')
+              )}
+            </button>
+          ) : null}
+          {loading && comments.length === 0 ? <MessageSkeleton label={t('thread.loadingComments', 'Loading Comments…')} avatars /> : null}
+          {!loading && comments.length === 0 ? (
+            <p className="muted pad">
+              {thread.count === 0
+                ? t('thread.noComments', 'No Comments Yet — Be The First.')
+                : t('thread.noCommentsLoaded', 'No Comments Loaded.')}
+            </p>
+          ) : null}
+          {groups.map((group, index) => {
+            const anchor = group[0];
+            return (
+              <Fragment key={anchor.id}>
+                {index === 0 || !isSameDay(groups[index - 1][0].date, anchor.date) ? (
+                  <div className="day" data-day-separator>
+                    {formatDay(anchor.date)}
+                  </div>
+                ) : null}
+                <MessageRow
+                  group={group}
+                  chat={thread.chat}
+                  link={commentWebLink(thread.chat, thread.post.id, anchor.id)}
+                  showAvatar
+                  original={
+                    anchor.reply?.origin === 'same_chat' && anchor.reply.messageId !== null
+                      ? (commentById.get(anchor.reply.messageId) ?? null)
+                      : null
+                  }
+                  showQuote={quoteVisible(anchor, thread, commentById)}
+                  isNew={group.some((message) => thread.newMessageIds.has(message.id))}
+                  reacting={reactingIds.has(anchor.id)}
+                  onReact={onReact}
+                  voting={votingIds.has(anchor.id)}
+                  onVote={onVote}
+                  pressingButton={group.some((message) => pressingButtonIds.has(message.id))}
+                  onPressButton={onPressButton}
+                  onReply={(target) => setReplyingTo({ postId: thread.post.id, message: target })}
+                  onForward={onForward}
+                  onDelete={onDelete}
+                  canDeleteOthers={false}
+                  onJump={jumpToComment}
+                  onOpenMedia={onOpenMedia}
+                />
+              </Fragment>
+            );
+          })}
+          {pendingForPost.map((entry, index) => (
+            <Fragment key={entry.key}>
+              {index === 0 && (lastGroupDate === null || !isSameDay(lastGroupDate, entry.createdAt)) ? (
+                <div className="day" data-day-separator>
+                  {formatDay(entry.createdAt)}
+                </div>
               ) : null}
-              <MessageRow
-                group={group}
-                chat={thread.chat}
-                link={commentWebLink(thread.chat, thread.post.id, anchor.id)}
-                showAvatar
-                original={
-                  anchor.reply?.origin === 'same_chat' && anchor.reply.messageId !== null
-                    ? (commentById.get(anchor.reply.messageId) ?? null)
-                    : null
-                }
-                showQuote={quoteVisible(anchor, thread, commentById)}
-                isNew={group.some((message) => thread.newMessageIds.has(message.id))}
-                reacting={reactingIds.has(anchor.id)}
-                onReact={onReact}
-                voting={votingIds.has(anchor.id)}
-                onVote={onVote}
-                pressingButton={group.some((message) => pressingButtonIds.has(message.id))}
-                onPressButton={onPressButton}
-                onReply={(target) => setReplyingTo({ postId: thread.post.id, message: target })}
-                onForward={onForward}
-                onDelete={onDelete}
-                canDeleteOthers={false}
-                onJump={jumpToComment}
-                onOpenMedia={onOpenMedia}
-              />
+              <PendingMessageRow entry={entry} onRetry={onRetryPending} onDiscard={onDiscardPending} />
             </Fragment>
-          );
-        })}
-        {pendingForPost.map((entry, index) => (
-          <Fragment key={entry.key}>
-            {index === 0 && (lastGroupDate === null || !isSameDay(lastGroupDate, entry.createdAt)) ? (
-              <div className="day">{formatDay(entry.createdAt)}</div>
-            ) : null}
-            <PendingMessageRow entry={entry} onRetry={onRetryPending} onDiscard={onDiscardPending} />
-          </Fragment>
-        ))}
+          ))}
+        </div>
+        <DayPill scrollRef={scrollRef} scope={`${thread.chat.id}:${thread.post.id}`} />
       </div>
       {error ? <p className="error pad">{error}</p> : null}
       <Composer

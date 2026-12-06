@@ -150,9 +150,6 @@
 }
 
 .day {
-  position: sticky;
-  top: 4px;
-  z-index: var(--z-raised);
   align-self: center;
   color: var(--md-sys-color-on-surface-variant);
   background: color-mix(in oklab, var(--md-sys-color-surface-container) 86%, transparent);
@@ -164,6 +161,35 @@
   border-radius: var(--md-sys-shape-corner-full);
   box-shadow: var(--md-sys-elevation-1);
   animation: day-in 280ms var(--ease-out);
+}
+
+/* The floating date pill: the day at the top edge, shown while the reader
+   scrolls and faded out by `DayPill` once they stop. It is not in flow, so it
+   never takes the place of the separator that produced it. */
+.day-pill {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  z-index: var(--z-raised);
+  color: var(--md-sys-color-on-surface-variant);
+  background: color-mix(in oklab, var(--md-sys-color-surface-container) 86%, transparent);
+  backdrop-filter: blur(8px);
+  font-size: var(--md-sys-typescale-label-medium-size);
+  font-weight: 600;
+  padding: 3px 12px;
+  border-radius: var(--md-sys-shape-corner-full);
+  box-shadow: var(--md-sys-elevation-1);
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, -6px);
+  transition:
+    opacity 180ms var(--ease-out),
+    transform 180ms var(--ease-out);
+}
+
+.day-pill[data-visible='true'] {
+  opacity: 1;
+  transform: translate(-50%, 0);
 }
 
 @keyframes day-in {

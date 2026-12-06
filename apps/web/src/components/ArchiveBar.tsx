@@ -24,17 +24,19 @@ chats in it.
 export function ArchiveBar({ count, onBack }: ArchiveBarProps) {
   const { t } = useTranslation();
   return (
-    <div className="archive-bar flex items-center gap-2 border-b border-line px-3 py-2">
+    <div className="archive-bar flex items-center gap-2 px-3 py-2">
       <button
         type="button"
         onClick={onBack}
         aria-label={t('a11y.backToChats', 'Back To Chats')}
-        className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-panel-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        className="inline-flex size-10 shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:bg-on-surface/8 hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
         <Icon name="arrow-left" />
       </button>
-      <strong className="min-w-0 truncate text-sm">{t('chats.archived', 'Archived Chats')}</strong>
-      <span className="ml-auto shrink-0 text-xs text-muted">{count}</span>
+      <strong className="min-w-0 truncate text-title-md font-semibold">{t('chats.archived', 'Archived Chats')}</strong>
+      <span className="ml-auto shrink-0 rounded-full bg-surface-container-high px-2 py-0.5 text-label-md text-muted tabular-nums">
+        {count}
+      </span>
     </div>
   );
 }

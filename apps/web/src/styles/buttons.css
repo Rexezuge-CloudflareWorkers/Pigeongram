@@ -30,7 +30,7 @@
   min-height: 44px;
   border: 1px solid transparent;
   border-radius: 8px;
-  background: rgba(14, 22, 33, 0.45);
+  background: var(--md-sys-color-tint-on-container);
   color: inherit;
   font-size: 13px;
   line-height: 1.3;
@@ -64,22 +64,24 @@
 
 .message .button.primary {
   background: var(--accent);
-  color: #0b1a26;
+  color: var(--md-sys-color-on-primary);
   font-weight: 600;
 }
 
 .message .button.primary:hover:not(:disabled) {
-  border-color: #fff;
+  border-color: var(--accent-strong);
 }
 
 .message .button.danger {
-  background: #8f3030;
-  border-color: #b34a4a;
+  background: var(--md-sys-color-error-container);
+  border-color: color-mix(in oklab, var(--md-sys-color-error) 45%, transparent);
+  color: var(--md-sys-color-on-error-container);
 }
 
 .message .button.success {
-  background: #2f6b4a;
-  border-color: #47996a;
+  background: var(--md-sys-color-success-container);
+  border-color: color-mix(in oklab, var(--md-sys-color-success) 45%, transparent);
+  color: var(--md-sys-color-on-success-container);
 }
 
 /* A rich post's link-styled button: a text affordance, not a pill. The 44px

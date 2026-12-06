@@ -246,7 +246,7 @@ function StickerOverview({ library, packs, onPick, onOpenPack }: StickerOverview
       ) : null}
       {library.faved.length > 0 ? <StickerSection title={t('stickers.saved', 'Saved')} stickers={library.faved} onPick={onPick} /> : null}
       <div>
-        <p className="mb-1 text-[11px] font-semibold tracking-wide text-muted uppercase">{t('stickers.packs', 'Packs')}</p>
+        <p className="mb-1 text-label-sm font-semibold tracking-wide text-muted uppercase">{t('stickers.packs', 'Packs')}</p>
         {packs.length === 0 ? (
           <p className="py-2 text-sm text-muted">{t('stickers.noPacks', 'No Sticker Packs.')}</p>
         ) : (
@@ -272,7 +272,7 @@ function StickerOverview({ library, packs, onPick, onOpenPack }: StickerOverview
                     height={set.thumb.height}
                   />
                 )}
-                <span className="w-full truncate text-center text-[11px] text-muted">{set.title}</span>
+                <span className="w-full truncate text-center text-label-sm text-muted">{set.title}</span>
               </button>
             ))}
           </div>
@@ -293,7 +293,7 @@ function StickerSection({
 }) {
   return (
     <div>
-      <p className="mb-1 text-[11px] font-semibold tracking-wide text-muted uppercase">{title}</p>
+      <p className="mb-1 text-label-sm font-semibold tracking-wide text-muted uppercase">{title}</p>
       <StickerGrid stickers={stickers} onPick={onPick} label={title} />
     </div>
   );

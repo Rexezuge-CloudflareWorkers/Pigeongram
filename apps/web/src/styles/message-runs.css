@@ -1,0 +1,63 @@
+/* Runs of bubbles from one sender (`apps/web/src/message-runs.ts`).
+ *
+ * `MessageRow` puts the run on the bubble as `data-run`. A run draws its
+ * bubbles as one stack: the joined corners tighten, the tail corner sits on
+ * the last bubble, the gap between them closes, and the sender's name and
+ * avatar show once. A bubble with a group avatar is wrapped in
+ * `.message-line`, which is then the row that takes the spacing.
+ */
+.message {
+  --bubble-joined: 6px;
+  --bubble-tail: 4px;
+}
+
+.messages > .message:is([data-run='middle'], [data-run='last']),
+.message-line:has(> .message:is([data-run='middle'], [data-run='last'])) {
+  margin-top: -4px;
+}
+
+/* Incoming bubbles join on the left. */
+.message:not(.own, .bare, .service):is([data-run='single'], [data-run='last']) {
+  border-bottom-left-radius: var(--bubble-tail);
+}
+
+.message:not(.own, .bare, .service)[data-run='first'] {
+  border-bottom-left-radius: var(--bubble-joined);
+}
+
+.message:not(.own, .bare, .service)[data-run='middle'] {
+  border-top-left-radius: var(--bubble-joined);
+  border-bottom-left-radius: var(--bubble-joined);
+}
+
+.message:not(.own, .bare, .service)[data-run='last'] {
+  border-top-left-radius: var(--bubble-joined);
+}
+
+/* The account's own bubbles join on the right. */
+.message.own:not(.bare, .service):is([data-run='single'], [data-run='last']) {
+  border-bottom-right-radius: var(--bubble-tail);
+}
+
+.message.own:not(.bare, .service)[data-run='first'] {
+  border-bottom-right-radius: var(--bubble-joined);
+}
+
+.message.own:not(.bare, .service)[data-run='middle'] {
+  border-top-right-radius: var(--bubble-joined);
+  border-bottom-right-radius: var(--bubble-joined);
+}
+
+.message.own:not(.bare, .service)[data-run='last'] {
+  border-top-right-radius: var(--bubble-joined);
+}
+
+/* The name heads the run; the avatar closes it, beside the tail. The avatar's
+   slot stays, so the run's bubbles keep one left edge. */
+.message:is([data-run='middle'], [data-run='last']) > .sender {
+  display: none;
+}
+
+.message-line:has(> .message:is([data-run='first'], [data-run='middle'])) > .avatar {
+  visibility: hidden;
+}

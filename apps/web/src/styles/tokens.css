@@ -11,7 +11,11 @@
  * `--online` maps to `tertiary`. A different seed later touches this file only.
  *
  * Light/dark: dark is the default `:root` palette (the loader line ships
- * dark); `[data-theme='light']` remaps it. `useTheme.ts` drives the attribute.
+ * dark); `[data-theme='light']` remaps it. `useTheme.ts` drives the attribute
+ * on `<html>`, beside `data-seed` and `data-contrast`, so every override
+ * resolves on the one element. The surface containers mix a few percent of
+ * the primary into their neutral, so a seed tints the whole app; `surface`
+ * itself stays the literal neutral the icons and the manifest read.
  */
 :root {
   color-scheme: dark;
@@ -35,15 +39,15 @@
   --md-sys-color-on-error-container: #ffe1de;
   --md-sys-color-surface: #0e1621;
   --md-sys-color-on-surface: #e9eef3;
-  --md-sys-color-surface-variant: #17212b;
+  --md-sys-color-surface-variant: color-mix(in oklab, #17212b 95%, var(--md-sys-color-primary));
   --md-sys-color-on-surface-variant: #7f91a4;
-  --md-sys-color-surface-container-lowest: #0b1017;
-  --md-sys-color-surface-container-low: #111a24;
-  --md-sys-color-surface-container: #17212b;
-  --md-sys-color-surface-container-high: #1e2c3a;
-  --md-sys-color-surface-container-highest: #24344a;
+  --md-sys-color-surface-container-lowest: color-mix(in oklab, #0b1017 97%, var(--md-sys-color-primary));
+  --md-sys-color-surface-container-low: color-mix(in oklab, #111a24 96%, var(--md-sys-color-primary));
+  --md-sys-color-surface-container: color-mix(in oklab, #17212b 95%, var(--md-sys-color-primary));
+  --md-sys-color-surface-container-high: color-mix(in oklab, #1e2c3a 94%, var(--md-sys-color-primary));
+  --md-sys-color-surface-container-highest: color-mix(in oklab, #24344a 93%, var(--md-sys-color-primary));
   --md-sys-color-surface-dim: #0e1621;
-  --md-sys-color-surface-bright: #24344a;
+  --md-sys-color-surface-bright: color-mix(in oklab, #24344a 93%, var(--md-sys-color-primary));
   --md-sys-color-inverse-surface: #e9eef3;
   --md-sys-color-inverse-on-surface: #17212b;
   --md-sys-color-inverse-primary: #1f6da8;
@@ -141,10 +145,49 @@
   --md-sys-motion-duration-standard: 300ms;
   --md-sys-motion-duration-standard-decelerate: 250ms;
   --md-sys-motion-duration-standard-accelerate: 200ms;
+
+  /* Success — the confirming counterpart of `error` (poll answers, approve
+     buttons). Not an MD3 role, but kept in the same shape. */
+  --md-sys-color-success: #6fcf97;
+  --md-sys-color-on-success: #08210f;
+  --md-sys-color-success-container: #2f6b4a;
+  --md-sys-color-on-success-container: #dcf5e6;
+  --md-sys-color-scrim: rgb(0 0 0 / 45%);
+  /* A translucent ink over media and bubbles: legibility tints that follow the
+     theme instead of hard-coding the dark text colour. */
+  --md-sys-color-media-scrim: rgb(0 0 0 / 32%);
+  /* A recess inside a bubble or card: reply quotes, documents, code. */
+  --md-sys-color-tint-on-container: rgb(0 0 0 / 20%);
+  --md-sys-color-tint-on-container-strong: rgb(0 0 0 / 30%);
+
+  /* Elevation — key + ambient shadow pairs, levels 0–3. */
+  --md-sys-elevation-0: none;
+  --md-sys-elevation-1: 0 1px 2px rgb(0 0 0 / 30%), 0 1px 3px 1px rgb(0 0 0 / 15%);
+  --md-sys-elevation-2: 0 2px 6px 2px rgb(0 0 0 / 18%), 0 1px 2px rgb(0 0 0 / 30%);
+  --md-sys-elevation-3: 0 12px 32px rgb(0 0 0 / 40%), 0 2px 6px rgb(0 0 0 / 25%);
+
+  /* State layers — opacities of the content colour over a container. */
+  --md-sys-state-hover: 8%;
+  --md-sys-state-focus: 10%;
+  --md-sys-state-pressed: 10%;
+
+  /* Spacing — a 4px step. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+
+  /* Layers — every stacking context picks one of these. */
+  --z-raised: 1;
+  --z-sticky: 20;
+  --z-popover: 40;
+  --z-dialog: 60;
+  --z-toast: 70;
 }
 
 /* Light remap (seed: #2aabee / #ffffff) */
-.app[data-theme='light'],
 :root[data-theme='light'] {
   color-scheme: light;
 
@@ -166,20 +209,31 @@
   --md-sys-color-on-error-container: #7a1d13;
   --md-sys-color-surface: #ffffff;
   --md-sys-color-on-surface: #222222;
-  --md-sys-color-surface-variant: #f0f2f5;
+  --md-sys-color-surface-variant: color-mix(in oklab, #f0f2f5 96%, var(--md-sys-color-primary));
   --md-sys-color-on-surface-variant: #707579;
   --md-sys-color-surface-container-lowest: #ffffff;
-  --md-sys-color-surface-container-low: #f7f9fb;
+  --md-sys-color-surface-container-low: color-mix(in oklab, #f7f9fb 97%, var(--md-sys-color-primary));
   --md-sys-color-surface-container: #ffffff;
-  --md-sys-color-surface-container-high: #f0f2f5;
-  --md-sys-color-surface-container-highest: #e4e8ee;
-  --md-sys-color-surface-dim: #f0f2f5;
+  --md-sys-color-surface-container-high: color-mix(in oklab, #f0f2f5 96%, var(--md-sys-color-primary));
+  --md-sys-color-surface-container-highest: color-mix(in oklab, #e4e8ee 95%, var(--md-sys-color-primary));
+  --md-sys-color-surface-dim: color-mix(in oklab, #f0f2f5 96%, var(--md-sys-color-primary));
   --md-sys-color-surface-bright: #ffffff;
   --md-sys-color-inverse-surface: #17212b;
   --md-sys-color-inverse-on-surface: #e9eef3;
   --md-sys-color-inverse-primary: #5eb5f7;
   --md-sys-color-outline: #c9d1db;
   --md-sys-color-outline-variant: #e0e6ed;
+  --md-sys-color-success: #1f8a4c;
+  --md-sys-color-on-success: #ffffff;
+  --md-sys-color-success-container: #d8f3e2;
+  --md-sys-color-on-success-container: #0b3520;
+  --md-sys-color-scrim: rgb(0 0 0 / 32%);
+  --md-sys-color-media-scrim: rgb(0 0 0 / 28%);
+  --md-sys-color-tint-on-container: color-mix(in oklab, var(--md-sys-color-on-surface) 6%, transparent);
+  --md-sys-color-tint-on-container-strong: color-mix(in oklab, var(--md-sys-color-on-surface) 11%, transparent);
+  --md-sys-elevation-1: 0 1px 2px rgb(16 35 55 / 12%), 0 1px 3px 1px rgb(16 35 55 / 6%);
+  --md-sys-elevation-2: 0 2px 6px 2px rgb(16 35 55 / 9%), 0 1px 2px rgb(16 35 55 / 14%);
+  --md-sys-elevation-3: 0 12px 32px rgb(16 35 55 / 16%), 0 2px 6px rgb(16 35 55 / 10%);
 }
 
 /* Dynamic color — indigo seed (dark) */
@@ -271,16 +325,32 @@
 }
 
 /* Contrast — medium: stronger outlines and secondary text */
-[data-contrast='medium'] {
+:root[data-contrast='medium'] {
   --md-sys-color-outline: #54697f;
   --md-sys-color-outline-variant: #3a4f66;
   --md-sys-color-on-surface-variant: #9db2c7;
 }
 
 /* Contrast — high: maximum emphasis on boundaries and secondary text */
-[data-contrast='high'] {
+:root[data-contrast='high'] {
   --md-sys-color-outline: #7a93ad;
   --md-sys-color-outline-variant: #54697f;
   --md-sys-color-on-surface-variant: #c2d4e6;
   --md-sys-color-error: #ff9b94;
+}
+
+/* Contrast in the light theme: darker outlines and secondary text. The dark
+   values above would lower contrast on white. */
+:root[data-theme='light'][data-contrast='medium'] {
+  --md-sys-color-outline: #8a96a3;
+  --md-sys-color-outline-variant: #b7c1cc;
+  --md-sys-color-on-surface-variant: #4f565c;
+}
+
+:root[data-theme='light'][data-contrast='high'] {
+  --md-sys-color-outline: #4f5a66;
+  --md-sys-color-outline-variant: #7d8894;
+  --md-sys-color-on-surface-variant: #2b3035;
+  --md-sys-color-on-surface: #000000;
+  --md-sys-color-error: #b3261e;
 }

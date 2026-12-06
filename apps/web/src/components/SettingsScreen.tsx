@@ -133,28 +133,31 @@ export function SettingsScreen({
           {desktop ? null : <MobileHeader title={settingsLabel(t, active)} onClose={onClose} headingRef={headingRef} />}
           <main className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
             <div className="mx-auto flex w-full max-w-[640px] flex-col gap-4 p-4">
-              {desktop && active !== null ? <h2 className="text-xl font-semibold">{settingsLabel(t, active)}</h2> : null}
-              {active === null ? (
-                <SettingsIndex
-                  onOpen={(next) => onOpenSection(next)}
-                  rowRef={(id, element) => {
-                    if (element === null) rowRefs.current.delete(id);
-                    else rowRefs.current.set(id, element);
-                  }}
-                />
-              ) : (
-                <SettingsSectionBody
-                  section={active}
-                  theme={theme}
-                  onSetTheme={onSetTheme}
-                  seed={seed}
-                  onSetSeed={onSetSeed}
-                  contrast={contrast}
-                  onSetContrast={onSetContrast}
-                  onError={onError}
-                  onNotice={onNotice}
-                />
-              )}
+              {desktop && active !== null ? <h2 className="px-1 text-title-lg font-semibold">{settingsLabel(t, active)}</h2> : null}
+              {/* One grouped card per screen: the rows sit on a container tone, not the page. */}
+              <div className="rounded-xl bg-surface-container px-3 py-1 shadow-elevation-1">
+                {active === null ? (
+                  <SettingsIndex
+                    onOpen={(next) => onOpenSection(next)}
+                    rowRef={(id, element) => {
+                      if (element === null) rowRefs.current.delete(id);
+                      else rowRefs.current.set(id, element);
+                    }}
+                  />
+                ) : (
+                  <SettingsSectionBody
+                    section={active}
+                    theme={theme}
+                    onSetTheme={onSetTheme}
+                    seed={seed}
+                    onSetSeed={onSetSeed}
+                    contrast={contrast}
+                    onSetContrast={onSetContrast}
+                    onError={onError}
+                    onNotice={onNotice}
+                  />
+                )}
+              </div>
             </div>
           </main>
         </div>

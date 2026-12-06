@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { albumCaption, isVisualAlbum } from '../groups';
 import { isBareMediaMessage } from '../message-layout';
 import { isDownloadable } from '../media-download';
+import type { MessageRun } from '../message-runs';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import type { ChatDto, MessageButtonDto, MessageCommentsDto, MessageDto, MessageReactionDto } from '../types';
@@ -57,6 +58,10 @@ interface MessageRowProps {
   history, a cache paint and a re-mount render without motion.
   */
   isNew?: boolean;
+  /**
+  Where the bubble sits in its sender's run (`message-runs.ts`), which shapes its corners.
+  */
+  run?: MessageRun;
   /**
   Whether the reply quote renders (default true); the comments view hides it
   for headers that point at the thread's root, which Telegram shows bare.
@@ -151,6 +156,7 @@ export function MessageRow({
   chat,
   original,
   isNew = false,
+  run,
   showQuote = true,
   showAvatar = false,
   reacting = false,
@@ -174,19 +180,16 @@ export function MessageRow({
   const { t } = useTranslation();
   const message = group[0];
   const own = message.outgoing;
-  // Channels report views instead of read receipts, and service messages have
-  // no bubble to put a status on.
+  // Channels report views instead of read receipts, and a service message has no bubble to put a status on.
   const showStatus = own && !message.service && chat.kind !== 'channel';
   const read = showStatus && message.id <= readOutboxMaxId;
   const showSender = !own && chat.kind !== 'user' && !message.service;
   const comments = message.comments;
-  // A service message has nothing to revoke, and someone else's message can
-  // only be deleted with the chat's moderation right.
+  // A service message has nothing to revoke; someone else's message needs the chat's moderation right.
   const canDelete = onDelete !== undefined && !message.service && (own || (canDeleteOthers ?? chat.canDeleteMessages));
   const album = group.length > 1;
-  // Only the account's own text can be edited: Telegram has no edit for a
-  // service message or an album's members, and a media caption, a poll and a
-  // link preview are separate slices. The menu also needs a single message,
+  // Only the account's own text can be edited: Telegram has no edit for a service message or an album's members,
+  // and a media caption, a poll and a link preview are separate slices. The menu also needs a single message,
   // which is why the album gate is here rather than only in the menu.
   const canEdit =
     onEdit !== undefined && !message.service && own && !album && message.media === null && message.poll === null && message.text.length > 0;
@@ -197,11 +200,9 @@ export function MessageRow({
     showAvatar && !message.service && message.senderId !== null && (message.senderPhoto !== null || message.senderName !== null) ? (
       <Avatar chatId={message.senderId} photo={message.senderPhoto} title={message.senderName ?? ''} small />
     ) : null;
-  // Telegram attaches an album's keyboard to one of its members, not
-  // necessarily the first; that member is also the callback's target.
+  // An album's keyboard rides one member (not always the first), which is also the callback's target.
   const buttonMessage = group.find((entry) => entry.markup !== null) ?? null;
-  // An album downloads per item from the viewer; a single media message can
-  // download straight from its menu.
+  // A single media message downloads from its menu; an album downloads per item from the viewer.
   const downloadable = group.length === 1 && isDownloadable(message);
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   const press = useRef<{ x: number; y: number; timer: ReturnType<typeof setTimeout> } | null>(null);
@@ -236,16 +237,14 @@ export function MessageRow({
     return true;
   };
 
-  // A plain single media/file message renders without the bubble chrome; the
-  // time/read check is revealed on hover/focus instead. Anything that adds
-  // context (caption, reply, forward, sender, reactions, buttons, web page) or
-  // needs the avatar gutter keeps the bubble. Polls and albums stay bubbled.
+  // A plain single media/file message renders without the bubble chrome; the time/read check is revealed on
+  // hover/focus instead. Anything that adds context (caption, reply, forward, sender, reactions, buttons, web
+  // page) or needs the avatar gutter keeps the bubble. Polls and albums stay bubbled.
   const hasCaption = !album && message.text.length > 0;
   // A payload the engine could not read has no bytes or caption; the labelled
   // card keeps the message visible. A rich post has content of its own.
   const unsupported = message.media?.kind === 'unsupported';
-  // A message with nothing at all to draw is the same hole without a media
-  // DTO: name it the same way rather than rendering an empty bubble.
+  // A message with nothing at all to draw is the same hole without a media DTO: name it the same, not an empty bubble.
   const emptyBody =
     !message.service &&
     !album &&
@@ -274,6 +273,7 @@ export function MessageRow({
       className={`message${own ? ' own' : ''}${message.service ? ' service' : ''}${bare ? ' bare' : ''}`}
       data-message-id={message.id}
       data-new={isNew ? 'true' : 'false'}
+      data-run={run}
       data-message-ids={group.map((entry) => entry.id).join(' ')}
       style={bubbleStyle}
       onDoubleClick={() => {

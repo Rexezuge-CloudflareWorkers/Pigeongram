@@ -9,7 +9,7 @@
   justify-content: center;
   gap: 34px;
   padding: 24px;
-  background: radial-gradient(52% 42% at 50% 42%, rgb(94 181 247 / 12%), transparent 72%), var(--bg);
+  background: radial-gradient(52% 42% at 50% 42%, color-mix(in oklab, var(--accent) 12%, transparent), transparent 72%), var(--bg);
 }
 
 .launch-stage {
@@ -29,7 +29,7 @@
   height: 250px;
   margin: auto;
   border-radius: 50%;
-  background: radial-gradient(circle, rgb(94 181 247 / 22%), transparent 66%);
+  background: radial-gradient(circle, color-mix(in oklab, var(--accent) 22%, transparent), transparent 66%);
   animation: launch-halo 4.8s ease-in-out infinite;
 }
 
@@ -40,7 +40,12 @@
   inset: 0;
   margin: auto;
   border-radius: 50%;
-  background: conic-gradient(from 20deg, transparent 0deg 190deg, rgb(94 181 247 / 60%) 300deg, transparent 360deg);
+  background: conic-gradient(
+    from 20deg,
+    transparent 0deg 190deg,
+    color-mix(in oklab, var(--accent) 60%, transparent) 300deg,
+    transparent 360deg
+  );
   -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1.5px));
   mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1.5px));
   animation: launch-orbit 5.6s linear infinite;
@@ -55,7 +60,12 @@
   width: 212px;
   height: 212px;
   opacity: 0.45;
-  background: conic-gradient(from 180deg, transparent 0deg 230deg, rgb(94 181 247 / 55%) 330deg, transparent 360deg);
+  background: conic-gradient(
+    from 180deg,
+    transparent 0deg 230deg,
+    color-mix(in oklab, var(--accent) 55%, transparent) 330deg,
+    transparent 360deg
+  );
   animation-duration: 8.4s;
   animation-direction: reverse;
 }
@@ -70,7 +80,7 @@
   overflow: hidden;
   box-shadow:
     0 22px 48px rgb(0 0 0 / 48%),
-    0 0 42px rgb(94 181 247 / 20%);
+    0 0 42px color-mix(in oklab, var(--accent) 20%, transparent);
   animation: launch-float 4.8s ease-in-out infinite;
 }
 

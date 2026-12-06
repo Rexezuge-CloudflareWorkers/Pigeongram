@@ -29,7 +29,7 @@
   padding: 6px 10px;
   border-radius: 8px;
   border: 1px solid transparent;
-  background: rgba(14, 22, 33, 0.45);
+  background: var(--md-sys-color-tint-on-container);
   text-align: left;
   overflow: hidden;
   transition:
@@ -59,14 +59,14 @@
 
 .message .poll-answer.chosen {
   border-color: var(--accent);
-  background: rgba(94, 181, 247, 0.14);
+  background: color-mix(in oklab, var(--accent) 14%, transparent);
 }
 
 /* The result bar sits behind the answer's own text. */
 .message .poll-bar {
   position: absolute;
   inset: 0 auto 0 0;
-  background: rgba(94, 181, 247, 0.18);
+  background: color-mix(in oklab, var(--accent) 18%, transparent);
   pointer-events: none;
   transition: width 600ms var(--ease-out);
 }
@@ -89,7 +89,7 @@
 }
 
 .message .poll-mark.correct {
-  color: #6fcf97;
+  color: var(--md-sys-color-success);
 }
 
 .message .poll-mark.wrong {
@@ -118,7 +118,7 @@
 
 .message .poll-solution {
   border-left: 3px solid var(--accent);
-  color: rgba(233, 238, 243, 0.85);
+  color: color-mix(in oklab, var(--text) 85%, transparent);
   font-size: 13px;
   padding: 2px 0 2px 8px;
 }

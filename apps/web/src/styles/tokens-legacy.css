@@ -1,0 +1,63 @@
+/* Legacy aliases at the MD3 tokens (tokens.css).
+ *
+ * The legacy sheets and the @theme bridges read these names:
+ *   --bg=--surface, --panel=--surface-container, --panel-2=--surface-container-high,
+ *   --panel-3=--surface-container-highest, --border=--outline-variant,
+ *   --border-strong=--outline, --text=--on-surface, --muted=--on-surface-variant,
+ *   --accent=--primary, --badge=--primary-container, --own=--secondary-container,
+ *   --danger=--error, --online=--tertiary.
+ *
+ * Everything resolves on `:root`, where `data-theme`, `data-seed` and
+ * `data-contrast` live, so one block serves every theme. The accent tints are
+ * mixed from the primary rather than written as literals, so they follow the
+ * seed instead of staying Telegram blue.
+ */
+:root {
+  --bg: var(--md-sys-color-surface);
+  --panel: var(--md-sys-color-surface-container);
+  --panel-2: var(--md-sys-color-surface-container-high);
+  --panel-3: var(--md-sys-color-surface-container-highest);
+  --border: var(--md-sys-color-outline-variant);
+  --border-strong: var(--md-sys-color-outline);
+  --text: var(--md-sys-color-on-surface);
+  --muted: var(--md-sys-color-on-surface-variant);
+  --accent: var(--md-sys-color-primary);
+  --accent-strong: color-mix(in oklab, var(--md-sys-color-primary) 82%, white);
+  /* The tint behind a selected row and a hovered control: the accent at a
+     whisper of opacity. */
+  --accent-soft: color-mix(in oklab, var(--md-sys-color-primary) 16%, transparent);
+  --accent-softer: color-mix(in oklab, var(--md-sys-color-primary) 8%, transparent);
+  --own: var(--md-sys-color-secondary-container);
+  --badge: var(--md-sys-color-primary-container);
+  --danger: var(--md-sys-color-error);
+  --online: var(--md-sys-color-tertiary);
+  --warn: #e0a33c;
+  /* One easing for every press and pop in the app: quick to start, settled
+     without a bounce. Exits use the accelerate variant so leaving reads
+     faster than arriving (~70% of the entrance). */
+  --ease-out: cubic-bezier(0.2, 0.8, 0.25, 1);
+  --ease-in: cubic-bezier(0.3, 0, 0.8, 0.15);
+  /* A stronger variant for entrances that should feel decisive. */
+  --ease-out-strong: cubic-bezier(0.16, 1, 0.3, 1);
+  /* A spring with a slight overshoot, for reactions, badge pops and viewer
+     settle-backs. */
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  /* The legacy duration names, pointed at the one MD3 scale in tokens.css. */
+  --dur-instant: var(--md-sys-motion-duration-short1);
+  --dur-fast: var(--md-sys-motion-duration-short2);
+  --dur-base: var(--md-sys-motion-duration-short3);
+  --dur-slow: var(--md-sys-motion-duration-medium1);
+  --dur-baseline: var(--md-sys-motion-duration-short2);
+  --dur-menu: var(--md-sys-motion-duration-short4);
+  --dur-drawer: var(--md-sys-motion-duration-medium1);
+  --dur-full: var(--md-sys-motion-duration-medium2);
+  --dur-loading: var(--md-sys-motion-duration-long1);
+  --dur-exit: var(--md-sys-motion-duration-short2);
+}
+
+:root[data-theme='light'] {
+  --accent-strong: color-mix(in oklab, var(--md-sys-color-primary) 82%, black);
+  --accent-soft: color-mix(in oklab, var(--md-sys-color-primary) 14%, transparent);
+  --accent-softer: color-mix(in oklab, var(--md-sys-color-primary) 7%, transparent);
+  --warn: #f5a623;
+}

@@ -2,7 +2,7 @@
 .chats {
   list-style: none;
   margin: 0;
-  padding: 0;
+  padding: 4px 0;
   overflow-y: auto;
   flex: 1;
 }
@@ -19,7 +19,7 @@
   align-items: center;
   justify-content: flex-end;
   pointer-events: none;
-  padding-right: 14px;
+  padding-right: 18px;
 }
 
 .chat-swipe-actions .swipe-btn {
@@ -27,12 +27,12 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  border-radius: 10px;
-  padding: 8px 12px;
-  font-size: 13px;
+  border-radius: var(--md-sys-shape-corner-full);
+  padding: 8px 14px;
+  font-size: var(--md-sys-typescale-label-large-size);
   font-weight: 600;
-  color: #fff;
-  background: var(--badge);
+  color: var(--md-sys-color-on-primary);
+  background: var(--accent);
   /* Keyboard equivalent: the swipe reveal is touch-only; the button is
      always reachable and focusable when the row is swiped. */
   min-height: 44px;
@@ -50,8 +50,8 @@
 .chat-row .chat {
   position: relative;
   transition:
-    background-color 150ms var(--ease-out),
-    transform 220ms var(--ease-out);
+    background-color var(--dur-fast) var(--ease-out),
+    transform var(--dur-base) var(--ease-out);
 }
 
 .chat-row .chat.is-swiping {
@@ -62,24 +62,27 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  width: 100%;
-  /* Touch floor 48px: the row is the primary navigation target. The visual
-     gap stays 12px; the hit area is the row itself. */
+  /* An inset rounded item rather than a ruled full-bleed row: the list reads
+     as tonal layers, and the selection is a shape instead of a slab. */
+  width: calc(100% - 12px);
+  margin: 1px 6px;
+  /* Touch floor 48px: the row is the primary navigation target. */
   min-height: 48px;
-  padding: 10px 14px;
+  padding: 9px 10px;
+  border-radius: var(--md-sys-shape-corner-large);
   text-align: left;
-  border-bottom: 1px solid rgb(37 51 63 / 40%);
   transition:
-    background-color 150ms var(--ease-out),
-    transform 150ms var(--ease-out);
+    background-color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
 }
 
+/* State layers: the content colour over the container at MD3's opacities. */
 .chat:hover {
-  background: var(--panel-2);
+  background: color-mix(in oklab, var(--text) var(--md-sys-state-hover), transparent);
 }
 
 .chat:active {
-  background: var(--panel-3);
+  background: color-mix(in oklab, var(--text) var(--md-sys-state-pressed), transparent);
   transform: scale(0.99);
 }
 
@@ -88,23 +91,18 @@
   outline-offset: -2px;
 }
 
-/* The selected row, the way the official clients mark it: a filled accent
-   slab with light text, so the open chat is unmistakable in the list. */
+/* The selected row: MD3's tonal selection, the seed's secondary container
+   with its own ink, so the open chat is unmistakable without a glaring slab. */
 .chat.active,
 .chat.active:hover,
 .chat.active:active {
-  background: var(--badge);
-  color: #fff;
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
 }
 
 .chat.active .chat-preview,
 .chat.active .chat-stamp {
-  color: rgb(255 255 255 / 78%);
-}
-
-.chat.active .badge {
-  background: #fff;
-  color: var(--badge);
+  color: color-mix(in oklab, var(--md-sys-color-on-secondary-container) 72%, transparent);
 }
 
 /* The list's loading state, modelled on the official clients: rows of
@@ -121,7 +119,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 10px 14px;
+  padding: 10px 16px;
 }
 
 .skeleton-circle {
@@ -172,6 +170,8 @@
 }
 
 .chat-title {
+  font-size: var(--md-sys-typescale-title-medium-size);
+  line-height: 1.35;
   font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -180,13 +180,20 @@
 
 .chat-stamp {
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--md-sys-typescale-label-small-size);
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+/* An unread chat's time takes the accent, as its badge does. */
+.chat[data-unread='true']:not(.active) .chat-stamp {
+  color: var(--accent);
+  font-weight: 600;
 }
 
 .chat-preview {
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--md-sys-typescale-body-medium-size);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -201,14 +208,16 @@
 }
 
 .badge {
-  background: var(--badge);
-  color: #08121c;
-  border-radius: 999px;
-  font-size: 12px;
+  background: var(--accent);
+  color: var(--md-sys-color-on-primary);
+  border-radius: var(--md-sys-shape-corner-full);
+  font-size: var(--md-sys-typescale-label-medium-size);
   font-weight: 700;
-  padding: 1px 8px;
-  min-width: 22px;
+  line-height: 20px;
+  padding: 0 7px;
+  min-width: 20px;
   text-align: center;
+  font-variant-numeric: tabular-nums;
   animation: badge-in 220ms var(--spring);
 }
 

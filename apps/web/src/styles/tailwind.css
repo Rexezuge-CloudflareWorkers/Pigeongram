@@ -9,6 +9,7 @@
 @import 'tailwindcss';
 
 @import './tokens.css' layer(components);
+@import './tokens-legacy.css' layer(components);
 @import './base.css' layer(components);
 @import './shell.css' layer(components);
 @import './launch.css' layer(components);
@@ -17,6 +18,8 @@
 @import './album.css' layer(components);
 @import './chat.css' layer(components);
 @import './thread.css' layer(components);
+@import './message-runs.css' layer(components);
+@import './rich-text.css' layer(components);
 @import './thread-reactions.css' layer(components);
 @import './message-bare.css' layer(components);
 @import './buttons.css' layer(components);
@@ -36,7 +39,7 @@
 /* Bridge the app's existing palette into Tailwind's color namespace, so new
  * utilities can say `text-muted` or `bg-panel` instead of arbitrary values.
  * The motion tokens follow the same rule: a shared easing or duration stays
- * named once in `base.css` and is referenced from utilities the same way. */
+ * named once in `tokens-legacy.css` and is referenced from utilities the same way. */
 @theme inline {
   --color-accent: var(--accent);
   --color-muted: var(--muted);
@@ -73,6 +76,32 @@
   --color-inverse-surface: var(--md-sys-color-inverse-surface);
   --color-inverse-on-surface: var(--md-sys-color-inverse-on-surface);
   --color-inverse-primary: var(--md-sys-color-inverse-primary);
+  --color-success: var(--md-sys-color-success);
+  --color-success-container: var(--md-sys-color-success-container);
+  --color-on-success-container: var(--md-sys-color-on-success-container);
+  --color-surface-container-lowest: var(--md-sys-color-surface-container-lowest);
+  --color-scrim: var(--md-sys-color-scrim);
+  --shadow-elevation-1: var(--md-sys-elevation-1);
+  --shadow-elevation-2: var(--md-sys-elevation-2);
+  --shadow-elevation-3: var(--md-sys-elevation-3);
+  --z-index-sticky: var(--z-sticky);
+  --z-index-popover: var(--z-popover);
+  --z-index-dialog: var(--z-dialog);
+  --z-index-toast: var(--z-toast);
+  --text-title-lg: var(--md-sys-typescale-title-large-size);
+  --text-title-lg--line-height: var(--md-sys-typescale-title-large-line-height);
+  --text-title-md: var(--md-sys-typescale-title-medium-size);
+  --text-title-md--line-height: var(--md-sys-typescale-title-medium-line-height);
+  --text-body-lg: var(--md-sys-typescale-body-large-size);
+  --text-body-lg--line-height: var(--md-sys-typescale-body-large-line-height);
+  --text-body-md: var(--md-sys-typescale-body-medium-size);
+  --text-body-md--line-height: var(--md-sys-typescale-body-medium-line-height);
+  --text-body-sm: var(--md-sys-typescale-body-small-size);
+  --text-body-sm--line-height: var(--md-sys-typescale-body-small-line-height);
+  --text-label-md: var(--md-sys-typescale-label-medium-size);
+  --text-label-md--line-height: var(--md-sys-typescale-label-medium-line-height);
+  --text-label-sm: var(--md-sys-typescale-label-small-size);
+  --text-label-sm--line-height: var(--md-sys-typescale-label-small-line-height);
   --radius-none: var(--md-sys-shape-corner-none);
   --radius-xs: var(--md-sys-shape-corner-extra-small);
   --radius-sm: var(--md-sys-shape-corner-small);

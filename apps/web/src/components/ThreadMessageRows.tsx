@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Fragment } from 'react';
 import { formatDay, isSameDay } from '../format';
 import { messageWebLink } from '../links';
+import { messageRun } from '../message-runs';
 import type { ChatDto, MessageButtonDto, MessageDto, MessageReactionDto } from '../types';
 import { MessageRow } from './MessageRow';
 
@@ -98,6 +99,7 @@ export function ThreadMessageRows({
             ) : null}
             <MessageRow
               group={group}
+              run={messageRun(groups, index, unreadDividerId)}
               chat={chat}
               showAvatar={chat.kind === 'group' || chat.kind === 'supergroup'}
               original={

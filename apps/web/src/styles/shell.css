@@ -32,14 +32,14 @@
   min-height: 0;
   background: var(--panel);
   border-right: 1px solid var(--border);
+  box-shadow: var(--md-sys-elevation-0);
 }
 
 .me {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 12px 14px;
-  border-bottom: 1px solid var(--border);
+  gap: 4px;
+  padding: 10px 10px 6px 14px;
 }
 
 /* ---- mobile shell -------------------------------------------------------- */
@@ -74,10 +74,31 @@
   display: grid;
   place-items: center;
   font-weight: 700;
-  color: rgb(255 255 255 / 92%);
-  background: linear-gradient(160deg, #5d8fc4, #28405c);
+  color: rgb(255 255 255 / 94%);
+  background: linear-gradient(160deg, var(--avatar-user-from), var(--avatar-user-to));
   flex-shrink: 0;
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 12%);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 10%);
+  /* One gradient pair per chat kind; the light theme lifts the stops so the
+     initials sit on a brighter disc beside white surfaces. */
+  --avatar-user-from: #5d8fc4;
+  --avatar-user-to: #28405c;
+  --avatar-bot-from: #7f97d1;
+  --avatar-bot-to: #3d4f83;
+  --avatar-group-from: #57c785;
+  --avatar-group-to: #1f5f3a;
+  --avatar-channel-from: #c184d4;
+  --avatar-channel-to: #54284f;
+}
+
+:root[data-theme='light'] .avatar {
+  --avatar-user-from: #72b6f0;
+  --avatar-user-to: #3a84c6;
+  --avatar-bot-from: #9aa9ec;
+  --avatar-bot-to: #5b6cc0;
+  --avatar-group-from: #7fdc9e;
+  --avatar-group-to: #3aa564;
+  --avatar-channel-from: #e0a3f0;
+  --avatar-channel-to: #a05cb8;
 }
 
 .avatar.small {
@@ -95,16 +116,16 @@
 }
 
 .avatar.kind-bot {
-  background: linear-gradient(160deg, #7f97d1, #3d4f83);
+  background: linear-gradient(160deg, var(--avatar-bot-from), var(--avatar-bot-to));
 }
 
 .avatar.kind-group,
 .avatar.kind-supergroup {
-  background: linear-gradient(160deg, #57c785, #1f5f3a);
+  background: linear-gradient(160deg, var(--avatar-group-from), var(--avatar-group-to));
 }
 
 .avatar.kind-channel {
-  background: linear-gradient(160deg, #c184d4, #54284f);
+  background: linear-gradient(160deg, var(--avatar-channel-from), var(--avatar-channel-to));
 }
 
 /* ---- toast -------------------------------------------------------------- */
@@ -114,7 +135,7 @@
   left: 50%;
   bottom: 18px;
   transform: translateX(-50%);
-  z-index: 40;
+  z-index: var(--z-toast);
   display: flex;
   flex-direction: column;
   align-items: center;

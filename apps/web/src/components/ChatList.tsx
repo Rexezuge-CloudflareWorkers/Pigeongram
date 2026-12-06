@@ -161,6 +161,7 @@ export function ChatList({ dialogs, activeChatId, loading, pending = [], onSelec
                 <button
                   type="button"
                   data-tappable
+                  data-unread={dialog.unread > 0 ? 'true' : undefined}
                   className={`chat group${dialog.chat.id === activeChatId ? ' active' : ''}${isSwiped ? ' is-swiping' : ''}`}
                   style={isSwiped ? { transform: `translateX(${-SWIPE_REVEAL_PX}px)` } : undefined}
                   onClick={() => {

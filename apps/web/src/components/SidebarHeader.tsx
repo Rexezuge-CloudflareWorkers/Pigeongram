@@ -41,7 +41,7 @@ export function SidebarHeader({ me, connected, pwa, onSignOut, onOpenArchive, on
       />
       <button
         type="button"
-        className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-panel-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        className="inline-flex size-10 shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:bg-on-surface/8 hover:text-fg active:bg-on-surface/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         onClick={onNewChat}
         aria-label={t('newChat.title', 'New Message')}
       >
@@ -49,7 +49,7 @@ export function SidebarHeader({ me, connected, pwa, onSignOut, onOpenArchive, on
       </button>
       <button
         type="button"
-        className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-panel-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        className="inline-flex size-10 shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:bg-on-surface/8 hover:text-fg active:bg-on-surface/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         onClick={onSearch}
         aria-label={t('a11y.sidebarSearch', 'Search Messages')}
       >

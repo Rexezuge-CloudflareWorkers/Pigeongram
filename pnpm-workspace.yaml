@@ -36,12 +36,12 @@ overrides:
 blockExoticSubdeps: false
 
 catalog:
-  '@rexezuge/cli': 1.23.0
-  '@rexezuge/contracts': 1.23.0
-  '@rexezuge/errors': 1.23.0
-  '@rexezuge/http': 1.23.0
-  '@rexezuge/runtime': 1.23.0
-  '@rexezuge/shared': 1.23.0
-  '@rexezuge/testing': 1.23.0
-  '@rexezuge/tooling': 1.23.0
-  '@rexezuge/web': 1.23.0
+  '@rexezuge/cli': 2.0.0
+  '@rexezuge/contracts': 2.0.0
+  '@rexezuge/errors': 2.0.0
+  '@rexezuge/http': 2.0.0
+  '@rexezuge/runtime': 2.0.0
+  '@rexezuge/shared': 2.0.0
+  '@rexezuge/testing': 2.0.0
+  '@rexezuge/tooling': 2.0.0
+  '@rexezuge/web': 2.0.0

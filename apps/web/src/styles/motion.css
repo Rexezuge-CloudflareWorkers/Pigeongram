@@ -296,7 +296,8 @@
   .error-shake,
   .message .reaction.burst,
   .thread-pane-in,
-  .archive-bar {
+  .archive-bar,
+  .receiving-pill {
     animation: none;
   }
 

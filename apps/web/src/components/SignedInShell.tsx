@@ -298,17 +298,19 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
           onSearch={overlays.openGlobalSearch}
         />
         {showArchive ? <ArchiveBar count={archivedDialogs.length} onBack={leaveArchive} /> : null}
-        {dialogsReceiving ? <ReceivingBanner /> : null}
-        <ChatList
-          dialogs={showArchive ? archivedDialogs : mainDialogs}
-          activeChatId={selected?.id ?? null}
-          loading={showArchive ? archiveLoading : dialogsLoading}
-          pending={threads.pending}
-          onSelect={openChat}
-          onMarkRead={markAllRead}
-          onSetPinned={(chatId, pinned) => void setPinned(chatId, pinned)}
-          emptyLabel={showArchive ? t('chats.noArchived', 'No Archived Chats.') : undefined}
-        />
+        <div className="relative flex min-h-0 flex-1 flex-col">
+          <ChatList
+            dialogs={showArchive ? archivedDialogs : mainDialogs}
+            activeChatId={selected?.id ?? null}
+            loading={showArchive ? archiveLoading : dialogsLoading}
+            pending={threads.pending}
+            onSelect={openChat}
+            onMarkRead={markAllRead}
+            onSetPinned={(chatId, pinned) => void setPinned(chatId, pinned)}
+            emptyLabel={showArchive ? t('chats.noArchived', 'No Archived Chats.') : undefined}
+          />
+          <ReceivingBanner visible={dialogsReceiving} />
+        </div>
       </aside>
       <TelegramLinkProvider handler={handleTelegramLink} onHashtag={overlays.searchHashtag} onOpenForward={openForwardOrigin}>
         <ThreadPane

@@ -73,6 +73,11 @@ interface ThreadPaneProps {
   Leaves the open chat. The promise settles when the bridge has answered.
   */
   onLeaveChat: () => Promise<void>;
+  /**
+  Asks for the open private chat's history to be deleted; absent where the
+  chat cannot be written.
+  */
+  onDeleteChat?: () => void;
   onBack: () => void;
   /**
   Moves the open chat into the archive, or back out of it. The promise
@@ -115,6 +120,7 @@ export function ThreadPane({
   canArchive,
   canLeave,
   onLeaveChat,
+  onDeleteChat,
   onBack,
   onSetArchived,
   calls,
@@ -199,6 +205,7 @@ export function ThreadPane({
         positions={threads.positions}
         onBack={onBack}
         onLeaveChat={onLeaveChat}
+        onDeleteChat={onDeleteChat}
         onSetArchived={onSetArchived}
         onSearch={onSearch}
         onCall={() => {

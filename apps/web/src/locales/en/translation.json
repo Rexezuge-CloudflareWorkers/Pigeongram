@@ -189,7 +189,8 @@
     "kindGroup": "Group",
     "kindSupergroup": "Supergroup",
     "kindChannel": "Channel",
-    "noArchived": "No Archived Chats."
+    "noArchived": "No Archived Chats.",
+    "deleteChat": "Delete Chat"
   },
   "thread": {
     "noChatSelected": "No Chat Selected",
@@ -265,7 +266,14 @@
     "leaveGroupConfirmBody": "You Will No Longer See {{title}}. You Can Only Return If Someone Invites You Back.",
     "leaveChannel": "Leave Channel",
     "leaveGroup": "Leave Group",
-    "leaving": "Leaving…"
+    "leaving": "Leaving…",
+    "deleteChatMenu": "Delete Chat",
+    "deleteChatConfirmTitle": "Delete This Chat?",
+    "deleteChatConfirmBodyUser": "This Deletes The Conversation From This Account. {{title}} Keeps Their Copy Unless You Also Delete For Them.",
+    "deleteChatConfirmBodyBot": "This Deletes The Conversation From This Account. You Can Also Block {{title}}.",
+    "deleteForBoth": "Also Delete For {{title}}",
+    "blockBot": "Block Bot",
+    "deletingChat": "Deleting…"
   },
   "composer": {
     "attachFiles": "Attach Files",
@@ -500,7 +508,9 @@
     "chatPinned": "Chat Pinned",
     "chatUnpinned": "Chat Unpinned",
     "channelLeft": "Channel Left",
-    "groupLeft": "Group Left"
+    "groupLeft": "Group Left",
+    "chatDeleted": "Chat Deleted",
+    "chatDeletedBlockFailed": "Chat Deleted, But The Bot Could Not Be Blocked."
   },
   "messages": {
     "retry": "Retry",

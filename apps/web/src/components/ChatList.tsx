@@ -42,6 +42,11 @@ interface ChatListProps {
   */
   onSetPinned?: (chatId: PeerId, pinned: boolean) => void;
   /**
+  Deletes a private chat from its row's context menu. Absent where the list
+  cannot write.
+  */
+  onDeleteChat?: (chatId: PeerId) => void;
+  /**
   What an empty list says. The archive has its own wording: an empty
   archive is not an account without chats.
   */
@@ -71,7 +76,17 @@ function ChatPreviewBody({ message }: { message: DialogMessageDto }) {
   );
 }
 
-export function ChatList({ dialogs, activeChatId, loading, pending = [], onSelect, onMarkRead, onSetPinned, emptyLabel }: ChatListProps) {
+export function ChatList({
+  dialogs,
+  activeChatId,
+  loading,
+  pending = [],
+  onSelect,
+  onMarkRead,
+  onSetPinned,
+  onDeleteChat,
+  emptyLabel,
+}: ChatListProps) {
   const { t } = useTranslation();
   const emptyText = emptyLabel ?? t('chats.empty', 'No Chats Yet.');
   /**
@@ -275,6 +290,7 @@ export function ChatList({ dialogs, activeChatId, loading, pending = [], onSelec
           y={menu.y}
           onMarkRead={(chatId) => onMarkRead?.(chatId)}
           onSetPinned={onSetPinned}
+          onDeleteChat={onDeleteChat}
           onClose={() => setMenu(null)}
         />
       ) : null}

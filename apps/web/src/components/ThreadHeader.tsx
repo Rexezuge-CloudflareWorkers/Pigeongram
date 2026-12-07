@@ -14,17 +14,10 @@ import { ArchiveConfirmDialog, LeaveConfirmDialog } from './ThreadHeaderDialogs'
 import { AnchoredMenu, useAnchoredMenu } from './useAnchoredMenu';
 
 /**
-The nav bar of the open chat: who it is, and what can be done with it.
-
-The peer's picture and its name open the profile, and the ⋮ menu holds the
-actions that are about the chat rather than about the reader — the profile,
-the handle to copy, the chat in the app, and the move into or out of the
-archive.
-
-The menu is a portal with `position: fixed` so the thread cannot clip it.
-Its position is measured from the trigger once the menu has a size, then
-clamped to the viewport; focus moves to the first item on open and returns
-to the trigger when the menu closes.
+The nav bar of the open chat: who it is, and what can be done with it. The
+picture and name open the profile; ⋮ holds the chat actions — profile, copy,
+open in the app, archive, leave and delete. The menu is a fixed portal,
+clamped to the viewport, with focus returned to the trigger on close.
 */
 
 interface ThreadHeaderProps {
@@ -51,6 +44,10 @@ interface ThreadHeaderProps {
   Leaves this chat. The promise settles when the bridge has answered.
   */
   onLeaveChat: () => Promise<void>;
+  /**
+  Deletes a private chat; absent for groups, channels and previews.
+  */
+  onDeleteChat?: () => void;
   /**
   Opens the search overlay scoped to this chat.
   */
@@ -85,6 +82,7 @@ export function ThreadHeader({
   canArchive,
   canLeave,
   onLeaveChat,
+  onDeleteChat,
   onSearch,
   onCall,
   callActive,
@@ -307,7 +305,7 @@ export function ThreadHeader({
               <span>{t('thread.openInTelegram', 'Open In Telegram')}</span>
             </button>
           ) : null}
-          {canArchive || canLeave ? (
+          {canArchive || canLeave || onDeleteChat ? (
             <>
               <div className="my-1 h-px bg-line" role="separator" />
               {canArchive ? (
@@ -337,6 +335,20 @@ export function ThreadHeader({
                   <span>
                     {chat.kind === 'channel' ? t('thread.leaveChannelMenu', 'Leave Channel') : t('thread.leaveGroupMenu', 'Leave Group')}
                   </span>
+                </button>
+              ) : null}
+              {onDeleteChat && (chat.kind === 'user' || chat.kind === 'bot') ? (
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left font-medium text-danger transition-colors hover:bg-panel focus-visible:bg-panel focus-visible:outline-none"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onDeleteChat();
+                  }}
+                >
+                  <Icon name="delete" className="text-danger" />
+                  <span>{t('thread.deleteChatMenu', 'Delete Chat')}</span>
                 </button>
               ) : null}
             </>

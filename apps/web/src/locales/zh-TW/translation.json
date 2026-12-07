@@ -189,7 +189,8 @@
     "kindGroup": "群組",
     "kindSupergroup": "超級群組",
     "kindChannel": "頻道",
-    "noArchived": "沒有已封存的聊天室。"
+    "noArchived": "沒有已封存的聊天室。",
+    "deleteChat": "刪除聊天"
   },
   "thread": {
     "noChatSelected": "未選取聊天室",
@@ -265,7 +266,14 @@
     "leaveGroupConfirmBody": "你將不再看到 {{title}}。只有有人再次邀請你時才能返回。",
     "leaveChannel": "退出頻道",
     "leaveGroup": "退出群組",
-    "leaving": "退出中…"
+    "leaving": "退出中…",
+    "deleteChatMenu": "刪除聊天",
+    "deleteChatConfirmTitle": "刪除這個聊天？",
+    "deleteChatConfirmBodyUser": "這會從此帳號刪除對話。除非你也替 {{title}} 刪除，否則對方仍保留副本。",
+    "deleteChatConfirmBodyBot": "這會從此帳號刪除對話。你還可以封鎖 {{title}}。",
+    "deleteForBoth": "也替 {{title}} 刪除",
+    "blockBot": "封鎖機器人",
+    "deletingChat": "正在刪除…"
   },
   "composer": {
     "attachFiles": "附加檔案",
@@ -500,7 +508,9 @@
     "chatPinned": "已釘選聊天",
     "chatUnpinned": "已取消釘選聊天",
     "channelLeft": "已退出頻道",
-    "groupLeft": "已退出群組"
+    "groupLeft": "已退出群組",
+    "chatDeleted": "聊天已刪除",
+    "chatDeletedBlockFailed": "聊天已刪除，但無法封鎖該機器人。"
   },
   "messages": {
     "retry": "重試",

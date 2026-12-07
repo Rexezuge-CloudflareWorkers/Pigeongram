@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { dropDeletedMessages, isCacheAvailable, purgeAll } from '../cache';
+import { dropChat, dropDeletedMessages, isCacheAvailable, purgeAll } from '../cache';
 import { setCacheOwner } from '../cache/settings';
 import type { UpdateEvent } from '../types';
 
@@ -22,6 +22,17 @@ export function useShellCache() {
   }, []);
 
   /**
+  A deleted chat must not outlive its echo in any paint: the thread window,
+  its older pages, comments, pins, profile and the sidebar snapshot are all
+  dropped, best effort. Media bytes are keyed by file, not by chat.
+  */
+  const pruneChatDeleted = useCallback((update: UpdateEvent): void => {
+    if (update.type === 'chat_deleted' && isCacheAvailable()) {
+      void dropChat(update.chatId).catch(() => {});
+    }
+  }, []);
+
+  /**
   The local projections are account data too. Sign-out drops them; the
   engine's push subscription is deliberately not part of this cache.
   */
@@ -30,5 +41,5 @@ export function useShellCache() {
     setCacheOwner(null);
   }, []);
 
-  return { pruneDeleted, purge };
+  return { pruneDeleted, pruneChatDeleted, purge };
 }

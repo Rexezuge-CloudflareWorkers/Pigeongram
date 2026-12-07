@@ -7,6 +7,14 @@ and `chat-link-types.ts` to stay under the god-file cap.
 import type { EngineErrorCode } from './errors';
 import type { BotCommandDto, DialogDto, MeDto, MessageDto, PeerId, ProfileDto } from './types';
 
+export type {
+  BlockUserParams,
+  BlockUserResult,
+  DeleteChatParams,
+  DeleteChatResult,
+  LeaveChatParams,
+  LeaveChatResult,
+} from './chat-action-types';
 export type { SearchContactsParams, SearchContactsResult } from './contact-types';
 export type {
   ChatInvitePreviewDto,
@@ -87,6 +95,8 @@ export type RpcMethod =
   | 'setArchived'
   | 'setPinned'
   | 'leaveChat'
+  | 'deleteChat'
+  | 'blockUser'
   | 'getProfile'
   | 'searchContacts'
   | 'getStickerLibrary'
@@ -118,7 +128,8 @@ mutates the account's read watermark. `setArchived` is excluded because it
 moves a chat between the chat list and the archive, `setPinned` because it
 changes the dialog's pinned block, and `setMessagePinned` because it changes
 which message a chat holds pinned. `leaveChat` removes a chat from the
-account altogether.
+account altogether, as does `deleteChat` (a private chat's history) and its
+optional follow-up `blockUser`.
 */
 export type BatchableRpcMethod =
   | 'getMe'
@@ -195,13 +206,6 @@ export interface SetArchivedParams {
 /**
 Pins a chat in its list, or unpins it.
 */
-/**
-Leaves a group or channel the account has joined.
-*/
-export interface LeaveChatParams {
-  chatId: PeerId;
-}
-
 export interface SetPinnedParams {
   chatId: PeerId;
   /**
@@ -312,15 +316,6 @@ export interface SetArchivedResult {
 /**
 The state a chat was left in: `true` when it is pinned in its list.
 */
-/**
-The chat the account left. The flag lets the engine's echo builder and the SPA
-tell this result apart from the other chat writes without matching prose.
-*/
-export interface LeaveChatResult {
-  chatId: PeerId;
-  left: true;
-}
-
 export interface SetPinnedResult {
   chatId: PeerId;
   pinned: boolean;

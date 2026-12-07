@@ -156,6 +156,11 @@ export interface ThreadViewProps {
   */
   onLeaveChat: () => Promise<void>;
   /**
+  Asks for the open private chat's history to be deleted. Absent for groups,
+  channels and previews, which have no such write.
+  */
+  onDeleteChat?: () => void;
+  /**
   Moves the open chat into the archive, or back out of it. The promise
   settles when the move is done.
   */

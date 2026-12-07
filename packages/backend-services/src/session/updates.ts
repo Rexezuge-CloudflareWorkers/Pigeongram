@@ -220,6 +220,21 @@ function leftEvent(result: unknown): UpdateEvent | null {
 }
 
 /**
+The `chat_deleted` event a successful `deleteChat` RPC implies.
+
+`messages.deleteHistory` answers with a quiet pts step, so the raw-update
+listener never sees a deletion the account's other tabs could fold. The
+requesting tab folds the same echo again, and dropping a row by id twice is
+free.
+*/
+function chatDeletedEvent(result: unknown): UpdateEvent | null {
+  if (typeof result !== 'object' || result === null) return null;
+  const { chatId, deleted } = result as { chatId?: unknown; deleted?: unknown };
+  if (typeof chatId !== 'number' || deleted !== true) return null;
+  return { type: 'chat_deleted', chatId };
+}
+
+/**
 The `edit_message` event a successful `editMessage` RPC implies.
 
 Whether mtcute dispatches the edit's own update depends on the quiet pts path
@@ -313,6 +328,7 @@ export function echoEvent(method: string, result: unknown): UpdateEvent | null {
   if (method === 'editMessage') return scheduledEditEvent(result) ?? editedEvent(result);
   if (method === 'setMessagePinned') return messagePinnedEvent(result);
   if (method === 'leaveChat') return leftEvent(result);
+  if (method === 'deleteChat') return chatDeletedEvent(result);
   if (method === 'deleteScheduledMessages' || method === 'sendScheduled') return scheduledDeletedEvent(result);
   return null;
 }

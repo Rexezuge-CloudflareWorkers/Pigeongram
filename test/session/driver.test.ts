@@ -146,7 +146,9 @@ function fakeBundle(options: { authorized?: boolean; destroyed?: boolean; pts?: 
     sendCode: vi.fn(async () => ({ type: 'app', phoneCodeHash: 'code-hash' })),
     signIn: vi.fn(async () => signedInUser()),
     checkPassword: vi.fn(async () => signedInUser()),
-    call: vi.fn(async () => ({})),
+    call: vi.fn(async () => ({ pts: 10, ptsCount: 1 })),
+    resolvePeer: vi.fn(async (id: number) => ({ _: 'inputPeerUser', userId: id, accessHash: 1n })),
+    handleClientUpdate: vi.fn(),
     deleteMessagesById: vi.fn(async () => {}),
     logOut: vi.fn(async () => {}),
   };
@@ -359,6 +361,23 @@ describe('TelegramDriver', () => {
     // tabs that did not ask.
     expect(harness.client.deleteMessagesById).toHaveBeenCalledWith(1, [8, 9], { revoke: true });
     expect(seen).toContainEqual({ type: 'deleted', chatId: 1, messageIds: [8, 9] });
+  });
+
+  it('broadcasts the chat removal its own delete RPC implies', async () => {
+    const harness = fakeBundle();
+    const seen: unknown[] = [];
+    harness.driver.onEvent((event) => seen.push(event));
+
+    await harness.driver.rpc('deleteChat', { chatId: 2, revoke: false });
+
+    expect(harness.client.call).toHaveBeenCalledWith({
+      _: 'messages.deleteHistory',
+      justClear: false,
+      revoke: false,
+      peer: { _: 'inputPeerUser', userId: 2, accessHash: 1n },
+      maxId: 0,
+    });
+    expect(seen).toContainEqual({ type: 'chat_deleted', chatId: 2 });
   });
 
   it('relays a signalling packet to a call the update stream announced', async () => {

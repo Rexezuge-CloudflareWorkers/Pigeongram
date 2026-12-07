@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from './Button';
 import { Dialog } from './Dialog';
@@ -22,6 +23,11 @@ only the message content and the two actions.
 interface ConfirmDialogProps {
   title: string;
   message: string;
+  /**
+  Optional content under the message, such as a checkbox that changes what a
+  destructive action does. `Dialog`'s focus trap already includes inputs.
+  */
+  extra?: ReactNode;
   confirmLabel: string;
   cancelLabel?: string;
   /**
@@ -49,6 +55,7 @@ interface ConfirmDialogProps {
 export function ConfirmDialog({
   title,
   message,
+  extra = null,
   confirmLabel,
   cancelLabel,
   tone = 'danger',
@@ -83,6 +90,7 @@ export function ConfirmDialog({
       }
     >
       <p id={messageId}>{message}</p>
+      {extra}
     </Dialog>
   );
 }

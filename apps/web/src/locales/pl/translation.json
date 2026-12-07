@@ -189,7 +189,8 @@
     "kindGroup": "Grupa",
     "kindSupergroup": "Superskupina",
     "kindChannel": "Kanał",
-    "noArchived": "Brak zarchiwizowanych czatów."
+    "noArchived": "Brak zarchiwizowanych czatów.",
+    "deleteChat": "Usuń Czat"
   },
   "thread": {
     "noChatSelected": "Nie wybrano czatu",
@@ -265,7 +266,14 @@
     "leaveGroupConfirmBody": "Nie zobaczysz już {{title}}. Możesz wrócić tylko wtedy, gdy ktoś zaprosi Cię ponownie.",
     "leaveChannel": "Opuść kanał",
     "leaveGroup": "Opuść grupę",
-    "leaving": "Opuszczanie…"
+    "leaving": "Opuszczanie…",
+    "deleteChatMenu": "Usuń Czat",
+    "deleteChatConfirmTitle": "Usunąć Ten Czat?",
+    "deleteChatConfirmBodyUser": "To Usuwa Rozmowę Z Tego Konta. {{title}} Zachowa Swoją Kopię, Chyba Że Usuniesz Także U Niego.",
+    "deleteChatConfirmBodyBot": "To Usuwa Rozmowę Z Tego Konta. Możesz Także Zablokować {{title}}.",
+    "deleteForBoth": "Usuń Także Dla {{title}}",
+    "blockBot": "Zablokuj Bota",
+    "deletingChat": "Usuwanie…"
   },
   "composer": {
     "attachFiles": "Dołącz pliki",
@@ -500,7 +508,9 @@
     "chatPinned": "Czat przypięty",
     "chatUnpinned": "Czat odpięty",
     "channelLeft": "Kanał opuszczony",
-    "groupLeft": "Grupa opuszczona"
+    "groupLeft": "Grupa opuszczona",
+    "chatDeleted": "Czat Usunięty",
+    "chatDeletedBlockFailed": "Czat Usunięty, Ale Nie Można Było Zablokować Bota."
   },
   "messages": {
     "retry": "Ponów",

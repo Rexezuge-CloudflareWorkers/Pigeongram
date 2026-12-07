@@ -2,7 +2,9 @@ import type { TelegramClient } from '@mtcute/core/client.js';
 import type { Dialog } from '@mtcute/core';
 import type { DialogDto, PresenceDto } from '../types';
 import { readChatMenu } from './bot-commands';
+import { blockUserFromTelegram } from './block-user';
 import { setChatArchived } from './archive';
+import { deleteChatHistory } from './delete-chat';
 import { resolveDiscussion } from './comments';
 import { toDialogDto, toMeDto } from './dto';
 import { clampInt, optionalBoolean, optionalMessageId, requireBoolean, requirePeerId } from './params';
@@ -23,7 +25,8 @@ windows.
 
 The writes here change the account's own place in a chat: `setArchived` and
 `setPinned` move a dialog within its lists, `joinChat`/`joinInvite` add a chat,
-and `leaveChat` removes one. They all stay out of a batch. The album ledger is
+and `leaveChat` removes one. `deleteChat` removes a private chat's history and
+`blockUser` is its optional bot follow-up. They all stay out of a batch. The album ledger is
 consulted wherever a count is served, so the badge and the list agree on what
 an album is worth.
 */
@@ -78,6 +81,27 @@ export const dialogsRpcMethods = {
       const chatId = requirePeerId(params.chatId);
       await leaveChatFromTelegram(context.client, chatId);
       return { chatId, left: true as const };
+    },
+  },
+
+  deleteChat: {
+    // A private chat's history is gone after this call; it can never be part
+    // of a concurrent batch, like the other chat-removing write.
+    readOnly: false,
+    run: async (context, params) => {
+      const chatId = requirePeerId(params.chatId);
+      const revoke = requireBoolean(params.revoke, 'revoke');
+      await deleteChatHistory(context.client, chatId, revoke);
+      return { chatId, deleted: true as const, revoke };
+    },
+  },
+
+  blockUser: {
+    readOnly: false,
+    run: async (context, params) => {
+      const chatId = requirePeerId(params.chatId);
+      await blockUserFromTelegram(context.client, chatId);
+      return { chatId, blocked: true as const };
     },
   },
 

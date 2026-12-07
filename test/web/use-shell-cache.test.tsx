@@ -9,6 +9,7 @@ that a refusal never surfaces.
 */
 
 const cache = vi.hoisted(() => ({
+  dropChat: vi.fn(async (): Promise<void> => {}),
   dropDeletedMessages: vi.fn(async (): Promise<void> => {}),
   isCacheAvailable: vi.fn(() => true),
   purgeAll: vi.fn(async (): Promise<void> => {}),
@@ -16,6 +17,7 @@ const cache = vi.hoisted(() => ({
 }));
 
 vi.mock('../../apps/web/src/cache', () => ({
+  dropChat: cache.dropChat,
   dropDeletedMessages: cache.dropDeletedMessages,
   isCacheAvailable: cache.isCacheAvailable,
   purgeAll: cache.purgeAll,
@@ -43,6 +45,17 @@ describe('useShellCache', () => {
     });
 
     expect(cache.dropDeletedMessages).toHaveBeenCalledWith(7, [11, 12]);
+  });
+
+  it('drops every projection of a chat whose history was deleted', () => {
+    const { result } = renderHook(() => useShellCache());
+
+    act(() => {
+      result.current.pruneChatDeleted({ type: 'chat_deleted', chatId: 7 });
+    });
+
+    expect(cache.dropChat).toHaveBeenCalledWith(7);
+    expect(cache.dropDeletedMessages).not.toHaveBeenCalled();
   });
 
   it('ignores an account-level delete that names no peer', () => {

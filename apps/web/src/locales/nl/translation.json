@@ -189,7 +189,8 @@
     "kindGroup": "Groep",
     "kindSupergroup": "Supergroep",
     "kindChannel": "Kanaal",
-    "noArchived": "Geen gearchiveerde chats."
+    "noArchived": "Geen gearchiveerde chats.",
+    "deleteChat": "Chat Verwijderen"
   },
   "thread": {
     "noChatSelected": "Geen chat geselecteerd",
@@ -265,7 +266,14 @@
     "leaveGroupConfirmBody": "Je ziet {{title}} niet meer. Je kunt alleen terugkeren als iemand je opnieuw uitnodigt.",
     "leaveChannel": "Kanaal verlaten",
     "leaveGroup": "Groep verlaten",
-    "leaving": "Vertrekken…"
+    "leaving": "Vertrekken…",
+    "deleteChatMenu": "Chat Verwijderen",
+    "deleteChatConfirmTitle": "Deze Chat Verwijderen?",
+    "deleteChatConfirmBodyUser": "Hiermee Wordt Het Gesprek Van Dit Account Verwijderd. {{title}} Behoudt Een Kopie Tenzij U Ook Voor Hen Verwijdert.",
+    "deleteChatConfirmBodyBot": "Hiermee Wordt Het Gesprek Van Dit Account Verwijderd. U Kunt {{title}} Ook Blokkeren.",
+    "deleteForBoth": "Ook Verwijderen Voor {{title}}",
+    "blockBot": "Bot Blokkeren",
+    "deletingChat": "Verwijderen…"
   },
   "composer": {
     "attachFiles": "Bestanden toevoegen",
@@ -500,7 +508,9 @@
     "chatPinned": "Chat vastgemaakt",
     "chatUnpinned": "Chat losgemaakt",
     "channelLeft": "Kanaal verlaten",
-    "groupLeft": "Groep verlaten"
+    "groupLeft": "Groep verlaten",
+    "chatDeleted": "Chat Verwijderd",
+    "chatDeletedBlockFailed": "Chat Verwijderd, Maar De Bot Kon Niet Worden Geblokkeerd."
   },
   "messages": {
     "retry": "Opnieuw proberen",

@@ -250,6 +250,8 @@ an oversized total is rejected before the DO is touched; `UPLOAD_MAX_BYTES` caps
 | `setArchived`             | `{chatId, archived: boolean}`                                                     | `{chatId, archived}`                                                                                                                         |
 | `setPinned`               | `{chatId, pinned: boolean}`                                                       | `{chatId, pinned}`                                                                                                                           |
 | `leaveChat`               | `{chatId}`                                                                        | `{chatId, left: true}` (echoes a `left` update for the other tabs of the account)                                                            |
+| `deleteChat`              | `{chatId, revoke: boolean}` (private chats only)                                  | `{chatId, deleted: true, revoke}` (one `messages.deleteHistory`; echoes `chat_deleted`)                                                      |
+| `blockUser`               | `{chatId}`                                                                        | `{chatId, blocked: true}` (a separate `contacts.block` after a bot's chat was deleted; no echo)                                              |
 | `setMessagePinned`        | `{chatId, messageId, pinned: boolean}`                                            | `{chatId, messageId, pinned}` (the engine also echoes a `message_pinned` update)                                                             |
 | `getProfile`              | `{chatId}`                                                                        | `{profile: ProfileDto}`                                                                                                                      |
 | `searchContacts`          | `{query?, limit?: 1..50}`                                                         | `{people: ChatDto[], chats: ChatDto[]}` (a blank query reads the account's contacts)                                                         |
@@ -291,6 +293,19 @@ instead and a `min` peer's flags cannot be trusted. Telegram's `USER_CREATOR` re
 `USER_NOT_PARTICIPANT` to a 404, so a stale row is dropped rather than retried. mtcute feeds the leave's own update
 through `handleClientUpdate`, so the engine broadcasts a `left` event itself: another tab of the account drops the row
 and retreats from the chat at once, while the tab that asked folds the same change locally.
+
+`deleteChat` removes a **private chat's** history and dialog on this account: mtcute's `deleteHistory` with
+`mode: 'delete'` sends `messages.deleteHistory` with `justClear: false, revoke: false`. The optional `revoke` flag is
+on that same call — it deletes the messages for both parties — not a second request, because there is no history left
+to revoke after the first one ran. The engine resolves the peer itself and refuses a group or channel with a 400, so
+the private-only rule does not depend on the SPA hiding the action. A creator-owned channel's `channels.deleteChannel`
+is deliberately out of scope. Blocking a bot is its own `blockUser` RPC (`contacts.block`) issued after the delete
+succeeds: a refusal there is reported as a toast, never as a failed deletion, and never rolls the chat back. Both are
+writes and stay off the batch whitelist.
+
+`deleteHistory` answers with a quiet pts step, so like `deleteMessages` the engine broadcasts a `chat_deleted` echo:
+another tab drops the row and an open thread retreats to the list, while the tab that asked folds the same drop a
+second time. Dropping by id twice is free.
 
 `getPinnedMessages` reads a page of a chat's pinned messages through Telegram's pinned search
 (`messages.search` with `inputMessagesFilterPinned`), newest first. The page's cursor is the oldest message it
@@ -640,7 +655,7 @@ Client → server: `{"type":"hello"}` (attach; engine goes live), `{"type":"ping
 call).
 Server → client: `{"type":"ready"}`, `{"type":"pong"}`, `{"type":"error","message":…,"code":…}` (the sentence is
 shown in the app as-is; `code` is the engine's coarse code, present when the failure carried one), and
-`{"type":"update","update":{"type":"new_message"|"edit_message"|"deleted"|"message_pinned"|"left"|"reactions"|"views"|"poll"|"read"|"user_status"|"call"|"call_signaling", …}}`.
+`{"type":"update","update":{"type":"new_message"|"edit_message"|"deleted"|"chat_deleted"|"message_pinned"|"left"|"reactions"|"views"|"poll"|"read"|"user_status"|"call"|"call_signaling", …}}`.
 The `deleted` update carries `{chatId, messageIds}`. A channel's deletion (`updateDeleteChannelMessages`) names its
 chat exactly. The account-level `updateDeleteMessages` carries no peer — every private chat and basic group shares
 the account's pts — so the engine sends `chatId: null` and the SPA folds it by matching the ids against the open
@@ -649,6 +664,9 @@ window; a chat's ids are its own, which makes a match proof. The engine also emi
 The `left` update carries `{chatId}` and is the engine's echo of its own `leaveChat` RPC: the row leaves every tab
 of the account, and a thread that had the chat open returns to the list. A repeated fold is free because the drop is
 keyed by id.
+The `chat_deleted` update carries `{chatId}` and is the engine's echo of its own `deleteChat` RPC: the history is gone
+with a quiet pts step, so every tab drops the row, retreats an open thread and prunes the chat's cached paints. Blocking
+a bot has no echo of its own — the delete already removed the row.
 The `edit_message` update carries the full `MessageDto` (`editDate` set), and the engine emits it after its own
 `editMessage` RPC for the same reason: the chat list's preview and every other tab follow the edit. Telegram also
 sends an edit update when a message's first reaction arrives; that one carries `edit_hide`, so the bridge reports

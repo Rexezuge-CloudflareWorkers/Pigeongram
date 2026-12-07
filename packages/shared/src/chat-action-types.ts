@@ -1,0 +1,60 @@
+/**
+The chat-removal half of the RPC contract, split from `rpc-types.ts` so the
+contract module stays under the god-file cap. `rpc-types.ts` re-exports it, so
+the method union and its parameters and results still come from one place.
+*/
+
+import type { PeerId } from './types';
+
+/**
+Leaves a group or channel the account has joined.
+*/
+export interface LeaveChatParams {
+  chatId: PeerId;
+}
+
+/**
+The chat the account left. The flag lets the engine's echo builder and the SPA
+tell this result apart from the other chat writes without matching prose.
+*/
+export interface LeaveChatResult {
+  chatId: PeerId;
+  left: true;
+}
+
+/**
+Deletes a private chat's history on this account and removes the dialog.
+
+`revoke` is Telegram's own flag on the one `messages.deleteHistory` call:
+false deletes for this account only, true deletes the messages for both
+parties. It is a flag, not a second call — there is no history left to
+revoke after the first one has run.
+*/
+export interface DeleteChatParams {
+  chatId: PeerId;
+  revoke: boolean;
+}
+
+/**
+Blocks a user after their chat has been deleted. A separate call on purpose:
+it has its own outcome, and a refusal must not undo the delete.
+*/
+export interface BlockUserParams {
+  chatId: PeerId;
+}
+
+/**
+The chat whose history was deleted. The flag names this write to the echo
+builder without matching on prose; `revoke` reports which mode Telegram
+actually applied.
+*/
+export interface DeleteChatResult {
+  chatId: PeerId;
+  deleted: true;
+  revoke: boolean;
+}
+
+export interface BlockUserResult {
+  chatId: PeerId;
+  blocked: true;
+}

@@ -1,6 +1,7 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MessageRow } from '../../apps/web/src/components/MessageRow';
+import { ServiceMessageCard } from '../../apps/web/src/components/ServiceMessage';
 import { previewOf } from '../../apps/web/src/format';
 import type { ChatDto, MessageDto, MessageServiceDto } from '../../apps/web/src/types';
 
@@ -134,6 +135,38 @@ describe('service message cards', () => {
     expect(image?.getAttribute('src')).toContain('/user/file?');
     expect(image?.getAttribute('src')).toContain('photoId=4242');
     expect(screen.getByText('Ada Lovelace Changed The Group Photo')).not.toBeNull();
+  });
+
+  it('shows a gift sticker through the file route by document id', () => {
+    const { container } = renderService(serviceAction({ kind: 'star_gift_sent', peers: [], documentId: '800' }));
+    const image = container.querySelector('img.service-media') as HTMLImageElement | null;
+    expect(image?.getAttribute('src')).toContain('documentId=800');
+  });
+
+  it('prefers the photo over the document when an action names both', () => {
+    const { container } = renderService(serviceAction({ kind: 'photo_changed', peers: [], photoId: '4242', documentId: '800' }));
+    const image = container.querySelector('img.service-media') as HTMLImageElement | null;
+    expect(image?.getAttribute('src')).toContain('photoId=4242');
+  });
+
+  it('hides media that fails to load and keeps the label', () => {
+    const { container } = renderService(serviceAction({ kind: 'photo_changed', peers: [], photoId: '4242' }));
+    const image = container.querySelector('img.service-media') as HTMLImageElement | null;
+    fireEvent.error(image as HTMLImageElement);
+    expect(container.querySelector('img.service-media')).toBeNull();
+    expect(screen.getByText('Ada Lovelace Changed The Group Photo')).not.toBeNull();
+  });
+
+  it('renders nothing without a service action', () => {
+    const { container } = render(<ServiceMessageCard message={serviceMessage(serviceAction(), { serviceAction: null })} />);
+    expect(container.firstChild).toBeNull();
+  });
+
+  it('omits empty attached text', () => {
+    const { container } = renderService(
+      serviceAction({ kind: 'premium_gifted', peers: [], days: 90, message: { text: '', entities: [] } }),
+    );
+    expect(container.querySelector('.service-attached')).toBeNull();
   });
 
   it('renders a call with its duration', () => {

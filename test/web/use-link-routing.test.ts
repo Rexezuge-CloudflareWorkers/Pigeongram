@@ -210,6 +210,152 @@ describe('useLinkRouting', () => {
 });
 
 /**
+While an async resolution is in flight the clicked href stays pending, so the
+message link never reads as a dead click. Settling is token-guarded: a stale
+answer dropped by the resolution ticket must not clear the mark a newer click
+on the same href owns.
+*/
+describe('useLinkRouting pending links', () => {
+  function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void; reject: (failure: unknown) => void } {
+    let resolve: (value: T) => void = () => {};
+    let reject: (failure: unknown) => void = () => {};
+    const promise = new Promise<T>((res, rej) => {
+      resolve = res;
+      reject = rej;
+    });
+    return { promise, resolve, reject };
+  }
+
+  function unknownLink(): void {
+    linkUtils.parseTelegramLink.mockReturnValue({
+      chat: { username: 'pub' },
+      invite: null,
+      stickerSet: null,
+      postId: 9,
+      commentId: null,
+      deepLink: 'd',
+      webUrl: 'w',
+    });
+    linkUtils.findLinkedChat.mockReturnValue(null);
+  }
+
+  it('holds an unknown chat href pending until the resolution lands', async () => {
+    unknownLink();
+    const answer = deferred<{ chat: ChatDto; member: boolean }>();
+    api.resolveChat.mockImplementationOnce(() => answer.promise);
+    const { result, openChat } = setup();
+
+    act(() => {
+      result.current.handleTelegramLink('https://t.me/pub/9');
+    });
+    expect(result.current.pendingLinkHrefs).toEqual(new Set(['https://t.me/pub/9']));
+
+    await act(async () => {
+      answer.resolve({ chat: chat(10, 'pub'), member: true });
+    });
+    await waitFor(() => expect(openChat).toHaveBeenCalled());
+    expect(result.current.pendingLinkHrefs.size).toBe(0);
+  });
+
+  it('keeps the mark when a superseded answer lands first', async () => {
+    unknownLink();
+    const first = deferred<{ chat: ChatDto; member: boolean }>();
+    const second = deferred<{ chat: ChatDto; member: boolean }>();
+    api.resolveChat.mockImplementationOnce(() => first.promise);
+    api.resolveChat.mockImplementationOnce(() => second.promise);
+    const { result, openChat } = setup();
+
+    act(() => {
+      result.current.handleTelegramLink('https://t.me/pub/9');
+      result.current.handleTelegramLink('https://t.me/pub/9');
+    });
+
+    await act(async () => {
+      first.resolve({ chat: chat(10, 'pub'), member: true });
+    });
+    expect(result.current.pendingLinkHrefs).toEqual(new Set(['https://t.me/pub/9']));
+    expect(openChat).not.toHaveBeenCalled();
+
+    await act(async () => {
+      second.resolve({ chat: chat(10, 'pub'), member: true });
+    });
+    await waitFor(() => expect(openChat).toHaveBeenCalledTimes(1));
+    expect(result.current.pendingLinkHrefs.size).toBe(0);
+  });
+
+  it('clears the mark when the resolution fails', async () => {
+    unknownLink();
+    const answer = deferred<{ chat: ChatDto; member: boolean }>();
+    api.resolveChat.mockImplementationOnce(() => answer.promise);
+    const { result, onError } = setup();
+
+    act(() => {
+      result.current.handleTelegramLink('https://t.me/pub/9');
+    });
+    expect(result.current.pendingLinkHrefs.size).toBe(1);
+
+    await act(async () => {
+      answer.reject(new Error('boom'));
+    });
+    await waitFor(() => expect(onError).toHaveBeenCalled());
+    expect(result.current.pendingLinkHrefs.size).toBe(0);
+  });
+
+  it('holds invite and sticker hrefs pending until they settle', async () => {
+    const inviteAnswer = deferred<{
+      status: string;
+      preview: { title: string; kind: string; memberCount: number; withApproval: boolean; about: null };
+    }>();
+    linkUtils.parseTelegramLink.mockReturnValue({
+      chat: null,
+      invite: 'abc',
+      postId: null,
+      commentId: null,
+      deepLink: 'tg://join?invite=abc',
+      webUrl: 'https://t.me/+abc',
+    });
+    api.resolveInvite.mockImplementationOnce(() => inviteAnswer.promise);
+    const inviteSetup = setup();
+
+    act(() => {
+      inviteSetup.result.current.handleTelegramLink('https://t.me/+abc');
+    });
+    expect(inviteSetup.result.current.pendingLinkHrefs).toEqual(new Set(['https://t.me/+abc']));
+
+    await act(async () => {
+      inviteAnswer.resolve({
+        status: 'preview',
+        preview: { title: 'T', kind: 'group', memberCount: 1, withApproval: false, about: null },
+      });
+    });
+    await waitFor(() => expect(inviteSetup.result.current.pendingLinkHrefs.size).toBe(0));
+
+    const stickerAnswer = deferred<{ id: string; title: string }>();
+    linkUtils.parseTelegramLink.mockReturnValue({
+      chat: null,
+      invite: null,
+      stickerSet: 'UtyaDuck',
+      postId: null,
+      commentId: null,
+      deepLink: 'tg://addstickers?set=UtyaDuck',
+      webUrl: 'https://t.me/addstickers/UtyaDuck',
+    });
+    api.installStickerSet.mockImplementationOnce(() => stickerAnswer.promise);
+    const stickerSetup = setup();
+
+    act(() => {
+      stickerSetup.result.current.handleTelegramLink('https://t.me/addstickers/UtyaDuck');
+    });
+    expect(stickerSetup.result.current.pendingLinkHrefs).toEqual(new Set(['https://t.me/addstickers/UtyaDuck']));
+
+    await act(async () => {
+      stickerAnswer.resolve({ id: '10', title: 'Utya Duck' });
+    });
+    await waitFor(() => expect(stickerSetup.result.current.pendingLinkHrefs.size).toBe(0));
+  });
+});
+
+/**
 The new-message picker's choice: a chat the account already has opens at
 once, a person the picker found is already addressable, and a public chat
 the account has not joined keeps the preview its join card needs.

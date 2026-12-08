@@ -118,6 +118,12 @@ export interface RichTextHandlers {
   placeholder glyph.
   */
   onImage?: (entity: MessageEntityDto) => string | null;
+  /**
+  Hrefs whose router-side resolution is still in flight (an unknown chat, an
+  invite, a sticker install). A matching anchor renders pending instead of
+  looking unclicked while the bridge answers.
+  */
+  pendingHrefs?: ReadonlySet<string>;
 }
 
 function renderSpans(text: string, spans: Span[], handlers?: RichTextHandlers): ReactNode[] {
@@ -168,9 +174,17 @@ function wrapSpan(span: Span, spanText: string, children: ReactNode[], key: numb
         : (event: { preventDefault: () => void }): void => {
             if (onLinkClick(href)) event.preventDefault();
           };
+    const pending = handlers?.pendingHrefs?.has(href) ?? false;
     return createElement(
       'a',
-      { href, key, target: '_blank', rel: 'noopener noreferrer', ...(onClick !== undefined && { onClick }) },
+      {
+        href,
+        key,
+        target: '_blank',
+        rel: 'noopener noreferrer',
+        ...(onClick !== undefined && { onClick }),
+        ...(pending && { className: 'link-pending', 'aria-busy': true }),
+      },
       children,
     );
   }

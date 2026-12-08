@@ -68,6 +68,22 @@ describe('renderMessageText', () => {
     expect(handler).toHaveBeenCalledWith('https://example.com');
   });
 
+  it('marks only the resolving anchor pending', () => {
+    const container = body(
+      'see example.com or other.org',
+      [
+        { offset: 4, length: 11, kind: 'url' },
+        { offset: 19, length: 9, kind: 'url' },
+      ],
+      { pendingHrefs: new Set(['https://example.com']) },
+    );
+    const [pending, settled] = [...container.querySelectorAll('a')];
+    expect(pending?.classList.contains('link-pending')).toBe(true);
+    expect(pending?.getAttribute('aria-busy')).toBe('true');
+    expect(settled?.classList.contains('link-pending')).toBe(false);
+    expect(settled?.getAttribute('aria-busy')).toBeNull();
+  });
+
   it('keeps the default navigation when the router declines the link', () => {
     const handler = vi.fn(() => false);
     const container = body('see example.com', [{ offset: 4, length: 11, kind: 'url' }], { onLinkClick: handler });

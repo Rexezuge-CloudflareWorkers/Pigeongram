@@ -37,11 +37,17 @@ interface UseInviteNavigationOptions {
   reload: () => Promise<void>;
   onError: (failure: unknown) => void;
   onNotice: (text: string) => void;
+  /**
+  Marks the clicked link pending while its invite resolves, and clears the
+  mark when the answer lands (or is dropped as stale). Absent when the
+  caller has no link to mark (a programmatic open).
+  */
+  onLinkPending?: (href: string, ticket: number, pending: boolean) => void;
 }
 
 interface InviteNavigation {
   invite: PendingInvite | null;
-  open: (link: TelegramLink) => void;
+  open: (link: TelegramLink, href?: string) => void;
   join: () => void;
   dismiss: () => void;
 }
@@ -53,6 +59,7 @@ export function useInviteNavigation({
   reload,
   onError,
   onNotice,
+  onLinkPending,
 }: UseInviteNavigationOptions): InviteNavigation {
   const [invite, setInvite] = useState<PendingInvite | null>(null);
 
@@ -63,11 +70,16 @@ export function useInviteNavigation({
   the installed app would not help, because it is dead in every client.
   */
   const open = useCallback(
-    (link: TelegramLink): void => {
+    (link: TelegramLink, href?: string): void => {
       if (link.invite === null) return;
       const ticket = ++resolutionRef.current;
+      if (href !== undefined) onLinkPending?.(href, ticket, true);
+      const settle = (): void => {
+        if (href !== undefined) onLinkPending?.(href, ticket, false);
+      };
       void resolveInvite({ invite: link.invite })
         .then((result) => {
+          settle();
           if (ticket !== resolutionRef.current) return;
           if (result.status === 'joined') {
             registerChat(result.chat);
@@ -77,6 +89,7 @@ export function useInviteNavigation({
           setInvite({ preview: result.preview, link, joining: false, requested: false });
         })
         .catch((failure: unknown) => {
+          settle();
           if (ticket !== resolutionRef.current) return;
           const notice = inviteFailureNotice(failure);
           if (notice !== null) {
@@ -86,7 +99,7 @@ export function useInviteNavigation({
           onError(failure);
         });
     },
-    [onError, onNotice, openChat, registerChat, resolutionRef],
+    [onError, onLinkPending, onNotice, openChat, registerChat, resolutionRef],
   );
 
   /**

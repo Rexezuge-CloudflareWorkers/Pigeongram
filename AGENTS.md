@@ -128,7 +128,11 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
   (t.me URLs and `tg://` deep links normalized to one target) plus the native-app handoff, `telegram-links.tsx` the
   context that routes link clicks from message bodies (`components/MessageText.tsx`) — known chats open in the thread,
   a public chat the list does not carry is resolved through `resolveChat` and opens as a **transient preview**, and
-  everything else Telegram goes to the installed app — and `richtext.tsx` the formatting/entity renderer. A preview is
+  everything else Telegram goes to the installed app — and `richtext.tsx` the formatting/entity renderer. While an
+  async resolution (an unlisted chat, an invite, a sticker install) is in flight its href stays in the router's
+  pending set, which the same context carries to `MessageText`, so the clicked link itself renders pending (a held
+  accent pill, pulsing after a 200ms delay) instead of reading as a dead click; the press pill on `:active` is the
+  instant half of the same feedback, and both collapse to a static pill under reduced motion. A preview is
   a chat the account has not joined: `useSignedInNavigation.ts` keeps it memory-only beside the search transients,
   `ThreadView` puts Join where the composer would be, the write affordances (reply, reactions, votes, callback
   buttons, comments) are withheld, and its scroll position never sends a read receipt. `joinChat` folds the joined

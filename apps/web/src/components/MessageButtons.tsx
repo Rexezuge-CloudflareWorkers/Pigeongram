@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { miniAppDeepLink, launchTelegramApp } from '../links';
 import { safeHref } from '../safe-url';
-import { useTelegramLinkHandler } from '../telegram-links';
+import { usePendingLinkHrefs, useTelegramLinkHandler } from '../telegram-links';
 import type { MessageButtonDto, MessageDto, MessageMarkupDto } from '../types';
 import { Spinner } from './Spinner';
 
@@ -66,6 +66,7 @@ function MessageButton({
 }) {
   const { t } = useTranslation();
   const handleLink = useTelegramLinkHandler();
+  const pendingHrefs = usePendingLinkHrefs();
   const className = `button${button.style === null ? '' : ` ${button.style}`}${button.link === true ? ' link' : ''}`;
   // The bot chose this URL. An unsafe scheme becomes an inert label rather
   // than a live anchor; the button's text is still shown to the reader.
@@ -73,17 +74,23 @@ function MessageButton({
 
   if (button.kind === 'url') {
     if (href === null) return <span className={className}>{button.text}</span>;
+    // A Telegram URL button resolves like a message link: while its chat is
+    // being resolved the button shows the same busy spinner a callback press
+    // does, instead of looking unclicked.
+    const pending = pendingHrefs.has(href);
     return (
       <a
         className={className}
         href={href}
         target="_blank"
         rel="noopener noreferrer"
+        aria-busy={pending || undefined}
         onClick={(event) => {
           if (handleLink?.(href)) event.preventDefault();
         }}
       >
         {button.text}
+        {pending ? <Spinner inline size={12} color="currentColor" /> : null}
       </a>
     );
   }

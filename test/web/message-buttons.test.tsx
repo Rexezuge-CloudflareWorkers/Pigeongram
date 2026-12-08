@@ -56,10 +56,11 @@ function renderButtons(
     pressing?: boolean;
     onPress?: (message: MessageDto, button: MessageButtonDto) => void;
     handler?: (url: string) => boolean;
+    pendingHrefs?: ReadonlySet<string>;
   } = {},
 ): void {
   render(
-    <TelegramLinkProvider handler={options.handler ?? (() => false)}>
+    <TelegramLinkProvider handler={options.handler ?? (() => false)} pendingHrefs={options.pendingHrefs}>
       <MessageButtons message={message()} markup={markup(rows)} pressing={options.pressing} onPress={options.onPress} />
     </TelegramLinkProvider>,
   );
@@ -74,6 +75,15 @@ describe('MessageButtons', () => {
     expect(link.getAttribute('target')).toBe('_blank');
     expect(fireEvent.click(link)).toBe(false);
     expect(handler).toHaveBeenCalledWith('https://t.me/bob');
+  });
+
+  it('marks a URL button busy while its link resolves', () => {
+    renderButtons([[{ kind: 'url', url: 'https://t.me/bob', text: 'Open', style: null }]], {
+      pendingHrefs: new Set(['https://t.me/bob']),
+    });
+
+    const link = screen.getByRole('link', { name: /Open/ });
+    expect(link.getAttribute('aria-busy')).toBe('true');
   });
 
   it('leaves an ordinary web link to the browser', () => {

@@ -32,6 +32,7 @@
 @import './viewer.css' layer(components);
 @import './motion.css' layer(components);
 @import './motion-overlay.css' layer(components);
+@import './motion-entrances.css' layer(components);
 
 /* Scan the SPA sources explicitly; the CSS lives one directory below `src/`. */
 @source '../**/*.{ts,tsx}';

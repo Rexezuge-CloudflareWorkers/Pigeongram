@@ -163,6 +163,7 @@
 }
 
 .message .audio-toggle {
+  position: relative;
   display: inline-flex;
   flex: none;
   align-items: center;
@@ -174,6 +175,20 @@
   background: var(--accent);
   color: var(--md-sys-color-on-primary);
   cursor: pointer;
+}
+
+/* The play/pause glyphs crossfade around a quarter turn, the way the
+ * composer's mic↔send pair does, instead of swapping in place. */
+.message .audio-toggle .audio-icon {
+  position: absolute;
+  transition:
+    opacity 140ms var(--ease-out),
+    transform 160ms var(--spring);
+}
+
+.message .audio-toggle .audio-icon-off {
+  opacity: 0;
+  transform: rotate(-40deg) scale(0.8);
 }
 
 .message .audio-toggle:focus-visible {
@@ -211,6 +226,9 @@
   height: 100%;
   border-radius: inherit;
   background: var(--accent);
+  /* `timeupdate` fires a few times a second; the short linear glide between
+   * updates keeps the fill from stepping. */
+  transition: width 200ms linear;
 }
 
 .message .audio-time {

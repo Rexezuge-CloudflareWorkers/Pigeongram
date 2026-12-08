@@ -74,7 +74,8 @@ export function AudioPlayer({ src, media, message }: AudioPlayerProps) {
         aria-pressed={playing}
         aria-label={t('a11y.playMedia', 'Play {{name}}', { name: label })}
       >
-        <Icon name={playing ? 'pause' : 'play'} size={18} />
+        <Icon name="pause" size={18} className={`audio-icon${playing ? '' : ' audio-icon-off'}`} />
+        <Icon name="play" size={18} className={`audio-icon${playing ? ' audio-icon-off' : ''}`} />
       </button>
       <span className="audio-body">
         <span className="audio-label">{label}</span>

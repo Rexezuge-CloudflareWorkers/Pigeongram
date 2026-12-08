@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { albumCaption, isVisualAlbum } from '../groups';
-import { isBareMediaMessage } from '../message-layout';
+import { messageBubbleLayout } from '../message-layout';
 import { isDownloadable } from '../media-download';
 import type { MessageRun } from '../message-runs';
 import { useTranslation } from 'react-i18next';
@@ -13,6 +13,7 @@ import { MessageMeta } from './MessageMeta';
 import { MessageAlbum, MessageMedia } from './Media';
 import { MessageButtons } from './MessageButtons';
 import { MessageMenu } from './MessageMenu';
+import { Presence } from './Presence';
 import { MessagePoll } from './Poll';
 import { MessageReactions } from './MessageReactions';
 import { RichMessage } from './RichMessage';
@@ -58,6 +59,11 @@ interface MessageRowProps {
   history, a cache paint and a re-mount render without motion.
   */
   isNew?: boolean;
+  /**
+  Whether this group is playing its delete exit beat; the bubble fades in
+  place until the fold removes it.
+  */
+  isExiting?: boolean;
   /**
   Where the bubble sits in its sender's run (`message-runs.ts`), which shapes its corners.
   */
@@ -156,6 +162,7 @@ export function MessageRow({
   chat,
   original,
   isNew = false,
+  isExiting = false,
   run,
   showQuote = true,
   showAvatar = false,
@@ -237,32 +244,13 @@ export function MessageRow({
     return true;
   };
 
-  // A plain single media/file message renders without the bubble chrome; the time/read check is revealed on
-  // hover/focus instead. Anything that adds context (caption, reply, forward, sender, reactions, buttons, web
-  // page) or needs the avatar gutter keeps the bubble. Polls and albums stay bubbled.
-  const hasCaption = !album && message.text.length > 0;
-  // A payload the engine could not read has no bytes or caption; the labelled
-  // card keeps the message visible. A rich post has content of its own.
-  const unsupported = message.media?.kind === 'unsupported';
-  // A message with nothing at all to draw is the same hole without a media DTO: name it the same, not an empty bubble.
-  const emptyBody =
-    !message.service &&
-    !album &&
-    message.poll === null &&
-    message.media == null &&
-    message.webPage === null &&
-    message.text.length === 0 &&
-    (message.rich ?? null) === null &&
-    (buttonMessage?.markup ?? null) === null;
-  const hasExtras =
-    message.forward !== null ||
-    (showSender && message.senderName !== null) ||
-    (showQuote && message.reply !== null) ||
-    avatar !== null ||
-    message.reactions.length > 0 ||
-    (buttonMessage?.markup ?? null) !== null ||
-    message.webPage !== null;
-  const bare = isBareMediaMessage(message, { album, unsupported, hasCaption, hasExtras });
+  const { bare, unsupported, emptyBody } = messageBubbleLayout(message, {
+    album,
+    showSender,
+    showQuote,
+    hasAvatar: avatar !== null,
+    hasButtons: buttonMessage?.markup != null,
+  });
 
   const meta = <MessageMeta message={message} showStatus={showStatus} read={read} />;
 
@@ -270,7 +258,7 @@ export function MessageRow({
 
   const bubble = (
     <div
-      className={`message${own ? ' own' : ''}${message.service ? ' service' : ''}${bare ? ' bare' : ''}`}
+      className={`message${own ? ' own' : ''}${message.service ? ' service' : ''}${bare ? ' bare' : ''}${isExiting ? ' is-exiting' : ''}`}
       data-message-id={message.id}
       data-new={isNew ? 'true' : 'false'}
       data-run={run}
@@ -366,22 +354,24 @@ export function MessageRow({
           ) : null}
         </>
       )}
-      {menu ? (
-        <MessageMenu
-          messages={group}
-          x={menu.x}
-          y={menu.y}
-          onReply={onReply}
-          onEdit={canEdit ? onEdit : undefined}
-          onPin={canPin ? onPin : undefined}
-          onForward={onForward}
-          onReact={onReact}
-          onDelete={canDelete ? onDelete : undefined}
-          reacting={reacting}
-          link={link}
-          onClose={() => setMenu(null)}
-        />
-      ) : null}
+      <Presence visible={menu !== null}>
+        {menu ? (
+          <MessageMenu
+            messages={group}
+            x={menu.x}
+            y={menu.y}
+            onReply={onReply}
+            onEdit={canEdit ? onEdit : undefined}
+            onPin={canPin ? onPin : undefined}
+            onForward={onForward}
+            onReact={onReact}
+            onDelete={canDelete ? onDelete : undefined}
+            reacting={reacting}
+            link={link}
+            onClose={() => setMenu(null)}
+          />
+        ) : null}
+      </Presence>
     </div>
   );
   if (!avatar) return bubble;

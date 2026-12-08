@@ -132,7 +132,7 @@ describe('ThreadHeader', () => {
     fireEvent.click(within(menu).getByRole('menuitem', { name: 'View Profile' }));
 
     expect(await screen.findByRole('dialog')).toBeDefined();
-    expect(screen.queryByRole('menu')).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
   });
 
   it('offers the handle actions only for a chat with a handle', () => {
@@ -307,7 +307,7 @@ describe('ThreadHeader', () => {
     await waitFor(() => expect(onSetArchived).toHaveBeenCalledWith(false));
   });
 
-  it('asks the shell to leave a channel, which owns the confirmation', () => {
+  it('asks the shell to leave a channel, which owns the confirmation', async () => {
     installProfileFetch();
     const onLeaveChat = vi.fn();
     const channel: ChatDto = { ...chat, id: 3, kind: 'channel', title: 'News', username: null, canLeave: true };
@@ -318,7 +318,7 @@ describe('ThreadHeader', () => {
 
     expect(onLeaveChat).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(screen.queryByRole('menu', { name: 'Menu For News' })).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('menu', { name: 'Menu For News' })).toBeNull());
   });
 
   it('offers Leave Group for a supergroup and withholds leave where it is not allowed', () => {

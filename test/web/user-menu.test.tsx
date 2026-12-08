@@ -71,7 +71,7 @@ describe('UserMenu', () => {
     expect(onSignOut).not.toHaveBeenCalled();
   });
 
-  it('opens the settings screen from the account menu and closes the menu', () => {
+  it('opens the settings screen from the account menu and closes the menu', async () => {
     const onOpenSettings = vi.fn();
     const trigger = renderMenu(async () => {}, onOpenSettings);
 
@@ -79,7 +79,7 @@ describe('UserMenu', () => {
     fireEvent.click(within(menu).getByRole('menuitem', { name: 'Settings' }));
 
     expect(onOpenSettings).toHaveBeenCalledTimes(1);
-    expect(screen.queryByRole('menu')).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
   });
 
   it('shows the phone handle with a plus when the account has no username', () => {
@@ -100,7 +100,7 @@ describe('UserMenu', () => {
     expect(within(menu).getByText('+15551234567')).toBeDefined();
   });
 
-  it('opens the archive from the profile menu and closes the menu', () => {
+  it('opens the archive from the profile menu and closes the menu', async () => {
     const onOpenArchive = vi.fn();
     render(<UserMenu me={me} connected pwa={pwa} onSignOut={async () => {}} onOpenArchive={onOpenArchive} onOpenSettings={() => {}} />);
     const trigger = screen.getByRole('button', { name: 'Account menu for Ada Lovelace' }) as HTMLButtonElement;
@@ -109,10 +109,10 @@ describe('UserMenu', () => {
     fireEvent.click(within(menu).getByRole('menuitem', { name: 'Archived Chats' }));
 
     expect(onOpenArchive).toHaveBeenCalledTimes(1);
-    expect(screen.queryByRole('menu')).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
   });
 
-  it('offers the install only while the browser raised the prompt', () => {
+  it('offers the install only while the browser raised the prompt', async () => {
     const install = vi.fn();
     render(
       <UserMenu
@@ -130,7 +130,7 @@ describe('UserMenu', () => {
     fireEvent.click(within(menu).getByRole('menuitem', { name: 'Install App' }));
 
     expect(install).toHaveBeenCalledTimes(1);
-    expect(screen.queryByRole('menu')).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
   });
 
   it('keeps the install out of the menu when there is no offer', () => {
@@ -146,7 +146,7 @@ describe('UserMenu', () => {
 
     const dialog = requestSignOut(trigger);
 
-    expect(screen.queryByRole('menu')).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
     expect(within(dialog).getByText(/ends the session on this client/i)).toBeDefined();
     expect(document.activeElement).toBe(within(dialog).getByRole('button', { name: 'Cancel' }));
     expect(onSignOut).not.toHaveBeenCalled();
@@ -187,7 +187,7 @@ describe('UserMenu', () => {
 
     fireEvent.keyDown(openMenu(trigger), { key: 'Escape' });
 
-    expect(screen.queryByRole('menu')).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
     expect(document.activeElement).toBe(trigger);
 
     const dialog = requestSignOut(trigger);

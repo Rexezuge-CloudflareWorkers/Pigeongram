@@ -31,9 +31,14 @@ interface StickerPickerProps {
   */
   onPickEmoji: (char: string) => void;
   onSendSticker: (sticker: StickerDto, set: { id: string; accessHash: string } | null) => void;
+  /**
+  Whether the picker is animating out; the composer keeps it mounted (through
+  `Presence`) for the exit beat.
+  */
+  exiting?: boolean;
 }
 
-export function StickerPicker({ stickersEnabled, onClose, onPickEmoji, onSendSticker }: StickerPickerProps) {
+export function StickerPicker({ stickersEnabled, onClose, onPickEmoji, onSendSticker, exiting = false }: StickerPickerProps) {
   const { t } = useTranslation();
   const panelRef = useRef<HTMLDivElement>(null);
   const [tab, setTab] = useState<'sticker' | 'emoji'>(stickersEnabled ? 'sticker' : 'emoji');
@@ -146,7 +151,7 @@ export function StickerPicker({ stickersEnabled, onClose, onPickEmoji, onSendSti
       ref={panelRef}
       role="dialog"
       aria-label={t('a11y.stickersAndEmojiPanel', 'Stickers and emoji')}
-      className="absolute bottom-[calc(100%+8px)] left-3 right-3 z-30 flex h-[360px] max-h-[70vh] flex-col gap-2 rounded-xl border border-line bg-panel-2 p-3 shadow-2xl sm:right-auto sm:w-[380px]"
+      className={`popover-panel absolute bottom-[calc(100%+8px)] left-3 right-3 z-30 flex h-[360px] max-h-[70vh] flex-col gap-2 rounded-xl border border-line bg-panel-2 p-3 shadow-2xl sm:right-auto sm:w-[380px]${exiting ? ' is-exiting' : ''}`}
     >
       <div className="flex shrink-0 items-center gap-1">
         {stickersEnabled ? (
@@ -194,7 +199,7 @@ export function StickerPicker({ stickersEnabled, onClose, onPickEmoji, onSendSti
             {openSet === null ? (
               <StickerOverview library={library} packs={packs} onPick={pickSticker} onOpenPack={openPack} />
             ) : (
-              <div className="flex flex-col gap-2">
+              <div className="anim-fade flex flex-col gap-2">
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
@@ -240,7 +245,7 @@ function StickerOverview({ library, packs, onPick, onOpenPack }: StickerOverview
     );
   }
   return (
-    <div className="flex flex-col gap-3">
+    <div className="anim-fade flex flex-col gap-3">
       {library.recent.length > 0 ? (
         <StickerSection title={t('stickers.recent', 'Recent')} stickers={library.recent} onPick={onPick} />
       ) : null}
@@ -255,7 +260,7 @@ function StickerOverview({ library, packs, onPick, onOpenPack }: StickerOverview
               <button
                 key={set.id}
                 type="button"
-                className="flex flex-col items-center gap-1 rounded-lg p-1.5 hover:bg-panel focus-visible:bg-panel focus-visible:outline-none"
+                className="flex flex-col items-center gap-1 rounded-lg p-1.5 transition-transform hover:bg-panel focus-visible:bg-panel focus-visible:outline-none active:scale-90"
                 aria-label={set.title}
                 title={set.title}
                 onClick={() => onOpenPack(set)}
@@ -315,7 +320,7 @@ function StickerGrid({
         <button
           key={sticker.id}
           type="button"
-          className="flex items-center justify-center rounded-lg p-1 hover:bg-panel focus-visible:bg-panel focus-visible:outline-none"
+          className="flex items-center justify-center rounded-lg p-1 transition-transform hover:bg-panel focus-visible:bg-panel focus-visible:outline-none active:scale-90"
           aria-label={
             sticker.emoji === null
               ? t('a11y.stickerLabel', '{{label}} sticker', { label })

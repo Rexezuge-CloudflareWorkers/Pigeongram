@@ -131,18 +131,21 @@ describe('useCallHost', () => {
     host.findChat.mockReturnValue({ id: 9, title: 'Alice' } as never);
 
     const { result } = renderHook(() => useCallHost(host));
-    const element = result.current.overlay as { props: { chat: unknown; onDismiss: () => void } } | null;
+    // The overlay is a `Presence` wrapper (so the call can animate out); the
+    // call element it holds is the child.
+    const element = result.current.overlay as { props: { children: { props: { chat: unknown; onDismiss: () => void } } | null } } | null;
 
     expect(host.findChat).toHaveBeenCalledWith(9);
-    expect(element?.props.chat).toEqual({ id: 9, title: 'Alice' });
+    expect(element?.props.children?.props.chat).toEqual({ id: 9, title: 'Alice' });
 
-    act(() => element?.props.onDismiss());
+    act(() => element?.props.children?.props.onDismiss());
 
     expect(calls.dismiss).toHaveBeenCalledTimes(1);
   });
 
   it('does not offer a dismiss when no call is up', () => {
     const { result } = renderHook(() => useCallHost(options()));
-    expect(result.current.overlay).toBeNull();
+    const element = result.current.overlay as { props: { children: unknown } } | null;
+    expect(element?.props.children ?? null).toBeNull();
   });
 });

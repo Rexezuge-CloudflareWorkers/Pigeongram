@@ -15,12 +15,22 @@ interface CommandMenuProps {
   active: number;
   onActive: (index: number) => void;
   onPick: (command: BotCommandDto) => void;
+  /**
+  Whether the menu is animating out; the composer keeps it mounted (through
+  `Presence`) for the exit beat.
+  */
+  exiting?: boolean;
 }
 
-export function CommandMenu({ id, commands, active, onActive, onPick }: CommandMenuProps) {
+export function CommandMenu({ id, commands, active, onActive, onPick, exiting = false }: CommandMenuProps) {
   const { t } = useTranslation();
   return (
-    <div className="command-menu" id={id} role="listbox" aria-label={t('a11y.botCommands', 'Bot Commands')}>
+    <div
+      className={`command-menu popover-panel${exiting ? ' is-exiting' : ''}`}
+      id={id}
+      role="listbox"
+      aria-label={t('a11y.botCommands', 'Bot Commands')}
+    >
       {commands.map((command, index) => (
         <button
           key={command.command}

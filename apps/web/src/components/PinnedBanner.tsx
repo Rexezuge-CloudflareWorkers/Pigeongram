@@ -24,7 +24,7 @@ export function PinnedBanner({ chat, message, onOpen }: PinnedBannerProps) {
   return (
     <button
       type="button"
-      className="flex w-full shrink-0 items-center gap-2.5 border-b border-outline-variant bg-surface-container px-4 py-2 text-left transition-colors hover:bg-surface-container-high focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent"
+      className="anim-banner-in flex w-full shrink-0 items-center gap-2.5 border-b border-outline-variant bg-surface-container px-4 py-2 text-left transition-colors hover:bg-surface-container-high focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent"
       onClick={onOpen}
       aria-label={t('a11y.pinnedMessages', 'Pinned messages')}
     >

@@ -16,7 +16,7 @@ interface ThreadUnavailableProps {
 export function ThreadUnavailable({ onBack }: ThreadUnavailableProps) {
   const { t } = useTranslation();
   return (
-    <section className="thread empty" aria-labelledby="thread-unavailable-title">
+    <section className="thread empty anim-fade-in" aria-labelledby="thread-unavailable-title">
       <span className="thread-empty-mark" aria-hidden="true">
         <Icon name="info" size={44} />
       </span>

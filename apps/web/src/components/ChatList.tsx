@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { formatListStamp, previewOf } from '../format';
 import { mediaIcon } from '../media-icons';
 import type { PendingMessage } from '../outbox';
@@ -9,6 +9,7 @@ import { Avatar } from './Avatar';
 import { Badge } from './Badge';
 import { ChatMenu } from './ChatMenu';
 import { Icon } from './Icon';
+import { Presence } from './Presence';
 
 /**
 How long a touch must hold a chat row before its context menu opens, and how
@@ -104,6 +105,11 @@ export function ChatList({
   const [swipedId, setSwipedId] = useState<PeerId | null>(null);
   const [swipeOffset, setSwipeOffset] = useState(0);
   const press = useRef<{ x: number; y: number; timer: ReturnType<typeof setTimeout> } | null>(null);
+  // FLIP bookkeeping (below): each row's last layout top and the cleanup
+  // timers of any glide still running.
+  const rowNodes = useRef(new Map<PeerId, HTMLLIElement>());
+  const previousTops = useRef(new Map<PeerId, number>());
+  const flipTimers = useRef(new Map<PeerId, ReturnType<typeof setTimeout>>());
   /**
   A long press that matured already opened the menu; the click the browser
   dispatches when the finger lifts must not also open the chat.
@@ -114,9 +120,55 @@ export function ChatList({
   useEffect(
     () => () => {
       if (press.current !== null) clearTimeout(press.current.timer);
+      for (const timer of flipTimers.current.values()) clearTimeout(timer);
+      flipTimers.current.clear();
     },
     [],
   );
+
+  const rows = pending.length === 0 ? dialogs : withPendingDialogs(dialogs, pending, activeChatId);
+
+  // Reorder FLIP: a pin move or a fresher message re-sorts the list, and the
+  // rows glide to their new places instead of jumping. Each row's previous
+  // layout top is remembered; a moved row is inverted by the delta on its
+  // inner `.chat-row` (never the `li`, whose entrance fill would override the
+  // inline transform, and never the swipe-transformed button) and played
+  // back to rest. New rows have no previous top and keep their entrance;
+  // the archive/main swap shares no ids, so nothing glides across lists.
+  // `offsetTop` ignores transforms and scroll, so the deltas stay layout-true.
+  useLayoutEffect(() => {
+    const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const previous = previousTops.current;
+    const next = new Map<PeerId, number>();
+    for (const dialog of rows) {
+      const row = rowNodes.current.get(dialog.chat.id);
+      if (row === undefined) continue;
+      const top = row.offsetTop;
+      next.set(dialog.chat.id, top);
+      if (reduced) continue;
+      const previousTop = previous.get(dialog.chat.id);
+      if (previousTop === undefined || previousTop === top) continue;
+      const target = row.firstElementChild instanceof HTMLElement ? row.firstElementChild : null;
+      if (target === null) continue;
+      const running = flipTimers.current.get(dialog.chat.id);
+      if (running !== undefined) clearTimeout(running);
+      target.style.transition = 'none';
+      target.style.transform = `translateY(${String(previousTop - top)}px)`;
+      void target.offsetHeight;
+      const play = (): void => {
+        target.style.transition = 'transform var(--dur-base) var(--ease-out)';
+        target.style.transform = '';
+        const timer = setTimeout(() => {
+          target.style.transition = '';
+          flipTimers.current.delete(dialog.chat.id);
+        }, 250);
+        flipTimers.current.set(dialog.chat.id, timer);
+      };
+      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(play);
+      else play();
+    }
+    previousTops.current = next;
+  }, [rows]);
 
   if (loading && dialogs.length === 0) {
     // The official clients shimmer placeholder rows rather than spin: the
@@ -141,7 +193,6 @@ export function ChatList({
       </>
     );
   }
-  const rows = pending.length === 0 ? dialogs : withPendingDialogs(dialogs, pending, activeChatId);
   if (rows.length === 0) {
     return <p className="muted pad">{emptyText}</p>;
   }
@@ -162,7 +213,15 @@ export function ChatList({
           const last = dialog.lastMessage;
           const isSwiped = swipedId === dialog.chat.id;
           return (
-            <li key={dialog.chat.id} className="row-enter" style={{ ['--row-index' as string]: Math.min(index, 8) }}>
+            <li
+              key={dialog.chat.id}
+              ref={(element) => {
+                if (element === null) rowNodes.current.delete(dialog.chat.id);
+                else rowNodes.current.set(dialog.chat.id, element);
+              }}
+              className="row-enter"
+              style={{ ['--row-index' as string]: Math.min(index, 8) }}
+            >
               <div className="chat-row">
                 {isSwiped && dialog.unread > 0 ? (
                   <div className="chat-swipe-actions">
@@ -289,18 +348,20 @@ export function ChatList({
           );
         })}
       </ul>
-      {menu && menuDialog ? (
-        <ChatMenu
-          dialog={menuDialog}
-          x={menu.x}
-          y={menu.y}
-          onMarkRead={(chatId) => onMarkRead?.(chatId)}
-          onSetPinned={onSetPinned}
-          onLeaveChat={onLeaveChat}
-          onDeleteChat={onDeleteChat}
-          onClose={() => setMenu(null)}
-        />
-      ) : null}
+      <Presence visible={menu !== null}>
+        {menu && menuDialog ? (
+          <ChatMenu
+            dialog={menuDialog}
+            x={menu.x}
+            y={menu.y}
+            onMarkRead={(chatId) => onMarkRead?.(chatId)}
+            onSetPinned={onSetPinned}
+            onLeaveChat={onLeaveChat}
+            onDeleteChat={onDeleteChat}
+            onClose={() => setMenu(null)}
+          />
+        ) : null}
+      </Presence>
     </>
   );
 }

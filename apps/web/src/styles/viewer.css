@@ -238,8 +238,28 @@
   background: rgba(14, 22, 33, 0.55);
 }
 
+.media-viewer-nav {
+  transition:
+    background-color 140ms var(--ease-out),
+    transform 140ms var(--ease-out);
+}
+
 .media-viewer-nav:hover:not(:disabled) {
   background: rgba(14, 22, 33, 0.9);
+}
+
+.media-viewer-nav:active:not(:disabled) {
+  transform: translateY(-50%) scale(0.94);
+}
+
+.media-viewer-tool {
+  transition:
+    background-color 140ms var(--ease-out),
+    transform 140ms var(--ease-out);
+}
+
+.media-viewer-tool:active:not(:disabled) {
+  transform: scale(0.94);
 }
 
 .media-viewer-nav:disabled {

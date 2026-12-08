@@ -59,6 +59,17 @@ export function autoQualityIndex(qualities: readonly VideoQualityDto[], targetHe
   return covering[0]?.index ?? largestQuality(known);
 }
 
+/**
+The dimension part of a variant's picker label (`720p`, `1280w`), or null
+when Telegram sent no dimensions — the caller supplies its own fallback copy
+for that case.
+*/
+export function qualityDimensionLabel(quality: VideoQualityDto): string | null {
+  if (quality.height) return `${String(quality.height)}p`;
+  if (quality.width) return `${String(quality.width)}w`;
+  return null;
+}
+
 function heightOf(quality: VideoQualityDto): number | null {
   return quality.height !== null && quality.height > 0 ? quality.height : null;
 }

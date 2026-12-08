@@ -84,6 +84,11 @@ interface MessageMenuProps {
   */
   link?: string | null;
   onClose: () => void;
+  /**
+  Whether the menu is animating out; the parent keeps it mounted (through
+  `Presence`) for the exit beat.
+  */
+  exiting?: boolean;
 }
 
 export function MessageMenu({
@@ -99,6 +104,7 @@ export function MessageMenu({
   reacting = false,
   link = null,
   onClose,
+  exiting = false,
 }: MessageMenuProps) {
   const { t } = useTranslation();
   const [expanded, setExpanded] = useState(false);
@@ -153,6 +159,7 @@ export function MessageMenu({
       position={position}
       onKeyDown={onKeyDown}
       className="message-menu"
+      exiting={exiting}
       label={t('a11y.messageActions', 'Message actions')}
       onContextMenu={(event) => {
         // A right-click inside the open menu must not reopen it through the

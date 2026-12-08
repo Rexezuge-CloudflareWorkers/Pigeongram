@@ -22,7 +22,7 @@ export function Select({ className = '', children, ...rest }: SelectProps) {
   return (
     <span className={`relative inline-flex w-full items-center${className ? ` ${className}` : ''}`}>
       <select
-        className="h-14 w-full appearance-none rounded-xs border border-outline bg-surface px-4 pr-10 text-base text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/30 focus:outline-none disabled:cursor-not-allowed disabled:opacity-40"
+        className="h-14 w-full appearance-none rounded-xs border border-outline bg-surface px-4 pr-10 text-base text-on-surface transition-[border-color,box-shadow] focus:border-primary focus:ring-2 focus:ring-primary/30 focus:outline-none disabled:cursor-not-allowed disabled:opacity-40"
         {...rest}
       >
         {children}

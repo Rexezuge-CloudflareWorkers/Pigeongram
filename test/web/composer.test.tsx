@@ -102,7 +102,7 @@ function textarea(): HTMLTextAreaElement {
 }
 
 describe('Composer bot commands', () => {
-  it('opens the full menu from the slash button and sends a picked command', () => {
+  it('opens the full menu from the slash button and sends a picked command', async () => {
     const { onSend } = renderComposer();
 
     fireEvent.click(screen.getByRole('button', { name: 'Bot Commands' }));
@@ -114,10 +114,10 @@ describe('Composer bot commands', () => {
     expect(onSend).toHaveBeenCalledWith('/help', undefined);
     expect(textarea().value).toBe('');
     expect(textarea()).toBe(document.activeElement);
-    expect(screen.queryByRole('listbox')).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
   });
 
-  it('filters while typing and sends the highlighted command with Enter', () => {
+  it('filters while typing and sends the highlighted command with Enter', async () => {
     const { onSend } = renderComposer();
 
     fireEvent.change(textarea(), { target: { value: '/hel' } });
@@ -133,10 +133,10 @@ describe('Composer bot commands', () => {
 
     expect(onSend).toHaveBeenCalledWith('/hello', undefined);
     expect(textarea().value).toBe('');
-    expect(screen.queryByRole('listbox')).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
   });
 
-  it('completes the highlighted command on Tab without sending it', () => {
+  it('completes the highlighted command on Tab without sending it', async () => {
     const { onSend } = renderComposer();
 
     fireEvent.change(textarea(), { target: { value: '/hel' } });
@@ -145,7 +145,7 @@ describe('Composer bot commands', () => {
     expect(textarea().value).toBe('/help ');
     expect(textarea().selectionStart).toBe('/help '.length);
     expect(onSend).not.toHaveBeenCalled();
-    expect(screen.queryByRole('listbox')).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
   });
 
   it('sends an already exact command on Enter instead of completing it again', async () => {
@@ -162,12 +162,12 @@ describe('Composer bot commands', () => {
     expect(textarea().value).toBe('');
   });
 
-  it('closes the menu with Escape and hides the button without commands', () => {
+  it('closes the menu with Escape and hides the button without commands', async () => {
     renderComposer();
 
     fireEvent.click(screen.getByRole('button', { name: 'Bot Commands' }));
     fireEvent.keyDown(textarea(), { key: 'Escape' });
-    expect(screen.queryByRole('listbox')).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
 
     cleanup();
     renderComposer([]);

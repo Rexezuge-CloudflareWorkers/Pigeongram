@@ -88,14 +88,7 @@
   border: 1px solid var(--border);
   border-radius: var(--md-sys-shape-corner-large);
   box-shadow: var(--md-sys-elevation-3);
-  animation: menu-pop 160ms var(--ease-out);
-}
-
-@keyframes menu-pop {
-  from {
-    opacity: 0;
-    transform: translateY(6px) scale(0.98);
-  }
+  /* The entrance/exit is the shared `.popover-panel` surface (motion-overlay.css). */
 }
 
 .composer .command-menu button {

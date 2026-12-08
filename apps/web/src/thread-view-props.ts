@@ -74,6 +74,11 @@ export interface ThreadViewProps {
   */
   newMessageIds: ReadonlySet<number>;
   /**
+  Ids of messages playing their delete exit beat; their rows fade in place
+  until the deletion fold removes them.
+  */
+  exitingIds: ReadonlySet<number>;
+  /**
   Messages still on their way to Telegram, in submission order. The view
   filters them to the open chat and renders them after the loaded list.
   */

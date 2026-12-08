@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import type { SettingsSection } from '../routes';
@@ -47,7 +47,14 @@ interface SettingsScreenProps {
   Shows an outcome (a cleared cache) in the app's notice toast.
   */
   onNotice: (text: string) => void;
+  /**
+  Whether the screen is animating out; the shell keeps it mounted (through
+  `Presence`) for the exit beat, which mirrors the last travel direction.
+  */
+  exiting?: boolean;
 }
+
+type SettingsDirection = 'forward' | 'back' | 'tab';
 
 export function SettingsScreen({
   section,
@@ -61,11 +68,29 @@ export function SettingsScreen({
   onClose,
   onError,
   onNotice,
+  exiting = false,
 }: SettingsScreenProps) {
   const { t } = useTranslation();
   const desktop = useMediaQuery(DESKTOP_QUERY);
   // The desktop rail never sits on the index: its default is the first section.
   const active: SettingsSection | null = desktop ? (section ?? 'appearance') : section;
+  // Travel direction for the entrance/exit choreography (motion-overlay.css):
+  // the narrow layout pushes a section in (`forward`) and pops back to the
+  // index (`back`); the wide rail only ever switches tabs. A breakpoint
+  // crossing changes `active` without the reader travelling anywhere, so it
+  // reads as a tab switch. Tracked during render, like `Presence`, so the
+  // class is right on the first paint of the new level.
+  const [tracked, setTracked] = useState<{ active: SettingsSection | null; desktop: boolean; direction: SettingsDirection }>({
+    active,
+    desktop,
+    direction: 'forward',
+  });
+  if (tracked.active !== active || tracked.desktop !== desktop) {
+    const direction: SettingsDirection =
+      tracked.desktop !== desktop || desktop ? 'tab' : tracked.active === null ? 'forward' : active === null ? 'back' : 'tab';
+    setTracked({ active, desktop, direction });
+  }
+  const direction = tracked.direction;
 
   const headingRef = useRef<HTMLHeadingElement>(null);
   const rowRefs = useRef(new Map<SettingsSection, HTMLButtonElement>());
@@ -115,7 +140,8 @@ export function SettingsScreen({
       role="region"
       aria-label={t('settings.title', 'Settings')}
       data-testid="settings-screen"
-      className="fixed inset-x-0 top-0 z-30 flex h-[100dvh] max-h-[var(--app-height,100dvh)] flex-col bg-surface text-on-surface"
+      data-direction={direction}
+      className={`settings-screen fixed inset-x-0 top-0 z-30 flex h-[100dvh] max-h-[var(--app-height,100dvh)] flex-col bg-surface text-on-surface${exiting ? ' is-exiting' : ''}`}
     >
       <div className={`flex min-h-0 flex-1 ${desktop ? 'flex-row' : 'flex-col'}`}>
         {desktop ? (
@@ -129,7 +155,12 @@ export function SettingsScreen({
             }}
           />
         ) : null}
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        {/* Keyed by level so each navigation replays its directional entrance;
+            remounting the column also resettles its scroll at the new level's top. */}
+        <div
+          key={`${desktop ? 'desktop' : 'mobile'}:${active ?? 'index'}`}
+          className={`settings-nav-${direction} flex min-h-0 min-w-0 flex-1 flex-col`}
+        >
           {desktop ? null : <MobileHeader title={settingsLabel(t, active)} onClose={onClose} headingRef={headingRef} />}
           <main className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
             <div className="mx-auto flex w-full max-w-[640px] flex-col gap-4 p-4">

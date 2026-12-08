@@ -146,6 +146,23 @@ describe('PinnedMessagesDialog', () => {
     render(<PinnedMessagesDialog chat={CHAT} controller={controller({ isOpen: false })} onOpenPost={vi.fn()} />);
     expect(screen.queryByRole('dialog')).toBeNull();
   });
+
+  it('plays the dialog exit beat before unmounting', () => {
+    vi.useFakeTimers();
+    const { rerender } = render(<PinnedMessagesDialog chat={CHAT} controller={controller()} onOpenPost={vi.fn()} />);
+    expect(screen.getByRole('dialog')).toBeDefined();
+
+    rerender(<PinnedMessagesDialog chat={CHAT} controller={controller({ isOpen: false })} onOpenPost={vi.fn()} />);
+
+    const leaving = screen.getByRole('dialog');
+    expect(leaving.classList.contains('is-exiting')).toBe(true);
+
+    act(() => {
+      vi.advanceTimersByTime(150);
+    });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    vi.useRealTimers();
+  });
 });
 
 describe('usePinnedMessages', () => {

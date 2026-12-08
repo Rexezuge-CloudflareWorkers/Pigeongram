@@ -38,7 +38,7 @@ export function ToggleSwitch({ checked, indeterminate = false, label, onChange }
     >
       <span
         aria-hidden="true"
-        className={`flex size-5 items-center justify-center rounded-full transition-transform ${
+        className={`flex size-5 items-center justify-center rounded-full transition-all ${
           on ? 'translate-x-[22px] bg-on-primary' : 'translate-x-0.5 bg-outline'
         }`}
       >

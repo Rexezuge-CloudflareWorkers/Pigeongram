@@ -1,16 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import type { TFunction } from 'i18next';
 import { fileUrl } from '../api';
 import { useDataSaver } from '../data-saver';
 import { formatBytes, mediaPreview } from '../format';
 import { downloadFileName } from '../media-download';
-import type { MessageDto, VideoQualityDto } from '../types';
+import type { MessageDto } from '../types';
 import { useGallerySwipe } from '../useGallerySwipe';
 import { usePhotoZoom } from '../usePhotoZoom';
 import { useVideoPlayback } from '../useVideoPlayback';
-import { autoQualityIndex, targetVideoHeight } from '../video-quality';
+import { autoQualityIndex, qualityDimensionLabel, targetVideoHeight } from '../video-quality';
 import { Icon } from './Icon';
 import { isPhotoLike, isViewableMedia } from './Media';
 import { MessageText } from './MessageText';
@@ -216,9 +215,11 @@ export function MediaViewer({ messages, initialMessageId, exiting = false, onClo
     >
       <header className="media-viewer-head">
         <div className="media-viewer-title">
-          <span className="media-viewer-name">{title}</span>
+          <span key={current.id} className="media-viewer-name anim-fade">
+            {title}
+          </span>
           {itemCount > 1 ? (
-            <span className="media-viewer-count">
+            <span key={index} className="media-viewer-count anim-fade">
               {index + 1} / {itemCount}
             </span>
           ) : null}
@@ -244,7 +245,7 @@ export function MediaViewer({ messages, initialMessageId, exiting = false, onClo
                 <option value="auto">{t('media.qualityAuto', 'Auto')}</option>
                 {qualities.map((quality) => (
                   <option key={quality.index} value={String(quality.index)}>
-                    {qualityLabel(t, quality)}
+                    {qualityDimensionLabel(quality) ?? t('media.qualityNumber', 'Quality {{number}}', { number: quality.index + 1 })}
                   </option>
                 ))}
               </Select>
@@ -382,17 +383,11 @@ export function MediaViewer({ messages, initialMessageId, exiting = false, onClo
         ) : null}
       </div>
       {current.text.length > 0 ? (
-        <div className="media-viewer-caption">
+        <div key={current.id} className="media-viewer-caption anim-fade">
           <MessageText text={current.text} entities={current.entities} />
         </div>
       ) : null}
     </div>,
     document.body,
   );
-}
-
-function qualityLabel(t: TFunction, quality: VideoQualityDto): string {
-  if (quality.height) return `${quality.height}p`;
-  if (quality.width) return `${quality.width}w`;
-  return t('media.qualityNumber', 'Quality {{number}}', { number: quality.index + 1 });
 }

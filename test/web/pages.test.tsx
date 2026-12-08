@@ -2285,7 +2285,7 @@ describe('App', () => {
 
       clickMenuItem('Copy Text');
       expect(clipboard.writeText).toHaveBeenCalledWith('see you');
-      expect(screen.queryByRole('menu')).toBeNull();
+      await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
     });
 
     it('copies a channel post link from the menu', async () => {
@@ -2337,7 +2337,7 @@ describe('App', () => {
 
       clickMenuItem('Copy Link');
       expect(clipboard.writeText).toHaveBeenCalledWith('https://t.me/announce/7');
-      expect(screen.queryByRole('menu')).toBeNull();
+      await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
     });
 
     it('reacts from the right-click strip and clears the reaction again', async () => {
@@ -2360,7 +2360,7 @@ describe('App', () => {
       fireEvent.click(thumbs);
 
       await waitFor(() => expect(sent).toHaveLength(1));
-      expect(screen.queryByRole('menu')).toBeNull();
+      await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
       await waitFor(() => {
         expect((screen.getByRole('button', { name: 'React 👍 (2)' }) as HTMLButtonElement).disabled).toBe(false);
       });
@@ -2406,7 +2406,7 @@ describe('App', () => {
 
       await waitFor(() => expect(sent).toHaveLength(1));
       expect(sent).toEqual([{ method: 'sendReaction', params: { chatId: 2, messageId: 10, emoji: '🦄', customEmojiId: null } }]);
-      expect(screen.queryByRole('menu')).toBeNull();
+      await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
     });
 
     it('closes on Escape and on a press outside', async () => {
@@ -2418,11 +2418,11 @@ describe('App', () => {
 
       openMessageMenu(10);
       fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
-      expect(screen.queryByRole('menu')).toBeNull();
+      await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
 
       openMessageMenu(10);
       fireEvent.pointerDown(document.body);
-      expect(screen.queryByRole('menu')).toBeNull();
+      await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
     });
 
     it('opens no message menu on service messages', async () => {
@@ -2438,7 +2438,7 @@ describe('App', () => {
       if (!row) throw new Error('The service message is not rendered');
       // The row has nothing to offer; the global guard cancels the browser's menu.
       fireEvent.contextMenu(row);
-      expect(screen.queryByRole('menu')).toBeNull();
+      await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
     });
 
     it('keeps the double-click reply shortcut', async () => {
@@ -2767,7 +2767,7 @@ describe('App', () => {
       const menu = screen.getByRole('menu', { name: 'Chat actions' });
       fireEvent.click(within(menu).getByRole('menuitem', { name: 'Mark As Read' }));
 
-      expect(screen.queryByRole('menu', { name: 'Chat actions' })).toBeNull();
+      await waitFor(() => expect(screen.queryByRole('menu', { name: 'Chat actions' })).toBeNull());
       expect(document.querySelector('[data-badge]')).toBeNull();
       await waitFor(() => {
         expect(calls.filter((call) => call.body?.method === 'readHistory').map((call) => call.body?.params)).toEqual([{ chatId: 2 }]);
@@ -3938,7 +3938,7 @@ describe('App', () => {
         openMessageMenu(ROOT + 1);
         clickMenuItem('Copy Link');
         expect(writeText).toHaveBeenCalledWith('https://t.me/announce/7?comment=11');
-        expect(screen.queryByRole('menu')).toBeNull();
+        await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
       } finally {
         Reflect.deleteProperty(navigator, 'clipboard');
       }

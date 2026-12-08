@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import type { BotCommandDto } from '../types';
 import { CommandMenu } from './CommandMenu';
 import { Icon } from './Icon';
+import { Presence } from './Presence';
 
 /**
 The composer's left-hand actions: the slash-command menu, the sticker and emoji
@@ -92,15 +93,17 @@ export function ComposerActions({
           <Icon name="attach" size={18} />
         </button>
       ) : null}
-      {commands.showMenu ? (
-        <CommandMenu
-          id={commands.listId}
-          commands={commands.matches}
-          active={commands.active}
-          onActive={commands.setActiveCommand}
-          onPick={commands.pick}
-        />
-      ) : null}
+      <Presence visible={commands.showMenu}>
+        {commands.showMenu ? (
+          <CommandMenu
+            id={commands.listId}
+            commands={commands.matches}
+            active={commands.active}
+            onActive={commands.setActiveCommand}
+            onPick={commands.pick}
+          />
+        ) : null}
+      </Presence>
     </>
   );
 }

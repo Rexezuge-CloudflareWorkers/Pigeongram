@@ -29,11 +29,17 @@ export function JumpToLatestButton({
   disabled = false,
   busy = false,
   className = '',
+  exiting = false,
 }: {
   onClick: () => void;
   disabled?: boolean;
   busy?: boolean;
   className?: string;
+  /**
+  Whether the button is animating out; the caller keeps it mounted (through
+  `Presence`) for the exit beat.
+  */
+  exiting?: boolean;
 }) {
   const { t } = useTranslation();
   const [clicked, setClicked] = useState(false);
@@ -65,7 +71,7 @@ export function JumpToLatestButton({
       aria-busy={spinning}
       aria-label={spinning ? t('a11y.jumpInProgress', 'Jump In Progress') : t('a11y.jumpToLatest', 'Jump To Latest And Mark As Read')}
       data-icon-only
-      className={`fab-jump inline-flex size-10 items-center justify-center rounded-full border border-outline-variant bg-surface-container-high text-on-surface shadow-lg transition-colors hover:bg-surface-container-highest focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-default disabled:opacity-50${className ? ` ${className}` : ''}`}
+      className={`fab-jump inline-flex size-10 items-center justify-center rounded-full border border-outline-variant bg-surface-container-high text-on-surface shadow-lg transition-colors hover:bg-surface-container-highest focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-default disabled:opacity-50${exiting ? ' is-exiting' : ''}${className ? ` ${className}` : ''}`}
     >
       {spinning ? <Spinner inline size={20} color="currentColor" /> : <Icon name="arrow-down" />}
     </button>

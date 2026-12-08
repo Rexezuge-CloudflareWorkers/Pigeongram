@@ -15,7 +15,7 @@ type ButtonTone = 'primary' | 'danger' | 'accent';
 
 const SHAPE = 'rounded-full';
 const BASE =
-  'inline-flex min-h-10 items-center justify-center gap-2 px-6 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-40';
+  'inline-flex min-h-10 items-center justify-center gap-2 px-6 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40';
 
 const FILLED_TONES: Record<ButtonTone, string> = {
   primary: 'bg-primary text-on-primary hover:bg-primary/90 focus-visible:bg-primary/90',

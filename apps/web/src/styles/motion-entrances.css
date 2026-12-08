@@ -1,0 +1,203 @@
+/* Entrance/state motion split out of motion-overlay.css to keep both sheets
+ * under the god-file cap: composer popovers, the small generic entrance
+ * classes, the message delete exit, and the settings travel choreography.
+ * Same rules as the overlay sheet: transform/opacity only, entrances ~200-250ms
+ * emphasized-decelerate, exits ~150ms emphasized-accelerate. */
+
+/* Composer popovers (the sticker/emoji picker, the bot command list): they
+ * rise from the composer they belong to, anchored to its bottom edge. Same
+ * 250ms-in / 150ms-out pairing as the menus above. */
+@keyframes popover-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes popover-out {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+
+  to {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+}
+
+.popover-panel {
+  animation: popover-in 250ms var(--md-sys-motion-easing-emphasized-decelerate);
+  transform-origin: bottom left;
+}
+
+.popover-panel.is-exiting {
+  animation: popover-out 150ms var(--md-sys-motion-easing-emphasized-accelerate) forwards;
+  pointer-events: none;
+}
+
+/* Small generic entrances shared by banners and swap-in-place content: a
+ * banner resting on the composer or under the header settles down into its
+ * place; content that replaces a sibling in the same slot crossfades. */
+@keyframes banner-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.anim-banner-in {
+  animation: banner-in 200ms var(--ease-out-strong) both;
+}
+
+@keyframes fade-only {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+.anim-fade {
+  animation: fade-only 200ms var(--ease-out) both;
+}
+
+.anim-fade-in {
+  animation: fade-in-up 240ms var(--ease-out-strong) both;
+}
+
+.anim-badge-pop {
+  animation: badge-pop 300ms var(--spring);
+}
+
+/* A message on its way out after a confirmed delete: the bubble fades and
+ * shrinks in place for one beat before the fold removes it, so the removal
+ * reads as an answer to the tap rather than a jump. */
+@keyframes message-out {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+
+  to {
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+  }
+}
+
+.message.is-exiting {
+  animation: message-out 180ms var(--ease-out) forwards;
+}
+
+/* Settings travel: the narrow layout pushes a section in from the edge it
+ * came from (and pops back the same way); the wide rail is a tab switch, so
+ * it only crossfades. The exit mirrors the last travel direction, and the
+ * whole screen leaves together. */
+@keyframes settings-in-forward {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes settings-in-back {
+  from {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes settings-in-tab {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.settings-nav-forward {
+  animation: settings-in-forward 250ms var(--md-sys-motion-easing-emphasized-decelerate) both;
+}
+
+.settings-nav-back {
+  animation: settings-in-back 250ms var(--md-sys-motion-easing-emphasized-decelerate) both;
+}
+
+.settings-nav-tab {
+  animation: settings-in-tab 200ms var(--ease-out-strong) both;
+}
+
+@keyframes settings-out-forward {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+
+  to {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+
+@keyframes settings-out-back {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+
+  to {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+}
+
+@keyframes settings-out-tab {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+
+  to {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.settings-screen.is-exiting[data-direction='forward'] {
+  animation: settings-out-forward 150ms var(--md-sys-motion-easing-emphasized-accelerate) forwards;
+}
+
+.settings-screen.is-exiting[data-direction='back'],
+.settings-screen.is-exiting[data-direction='tab'] {
+  animation: settings-out-back 150ms var(--md-sys-motion-easing-emphasized-accelerate) forwards;
+}
+
+.settings-screen.is-exiting[data-direction='tab'] {
+  animation-name: settings-out-tab;
+}

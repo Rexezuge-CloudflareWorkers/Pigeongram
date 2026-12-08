@@ -53,6 +53,9 @@
   border-left: 3px solid var(--accent);
   padding: 2px 0 2px 8px;
   min-width: 0;
+  /* The banner settles in above the field (and replays per target, keyed by
+   * the caller) instead of pushing the composer down in one step. */
+  animation: banner-in 200ms var(--ease-out-strong) both;
 }
 
 .composer-reply-body {

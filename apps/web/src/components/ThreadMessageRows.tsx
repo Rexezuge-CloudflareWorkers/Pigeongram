@@ -27,6 +27,10 @@ interface ThreadMessageRowsProps {
   */
   messageById: ReadonlyMap<number, MessageDto>;
   newMessageIds: ReadonlySet<number>;
+  /**
+  Ids playing their delete exit beat; their rows fade until the fold lands.
+  */
+  exitingIds: ReadonlySet<number>;
   reactingIds: ReadonlySet<number>;
   votingIds: ReadonlySet<number>;
   pressingButtonIds: ReadonlySet<number>;
@@ -66,6 +70,7 @@ export function ThreadMessageRows({
   groups,
   messageById,
   newMessageIds,
+  exitingIds,
   reactingIds,
   votingIds,
   pressingButtonIds,
@@ -112,6 +117,7 @@ export function ThreadMessageRows({
                   : null
               }
               isNew={group.some((message) => newMessageIds.has(message.id))}
+              isExiting={group.some((message) => exitingIds.has(message.id))}
               reacting={reactingIds.has(anchor.id)}
               onReact={preview === null ? onReact : undefined}
               voting={votingIds.has(anchor.id)}

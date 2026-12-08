@@ -229,7 +229,7 @@ describe('the composer picker button', () => {
     fireEvent.click(await screen.findByRole('button', { name: '🙂 sticker' }));
 
     expect(onSendSticker).toHaveBeenCalledWith(expect.objectContaining({ id: '1' }), null, undefined);
-    expect(screen.queryByRole('dialog', { name: 'Stickers and emoji' })).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Stickers and emoji' })).toBeNull());
   });
 
   it('offers no sticker tab while a message is being edited', async () => {

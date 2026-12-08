@@ -23,7 +23,7 @@ interface VoiceRecordingStripProps {
 export function VoiceRecordingStrip({ state, seconds, onCancel, onStop }: VoiceRecordingStripProps) {
   const { t } = useTranslation();
   return (
-    <div className="recording-strip" role="group" aria-label={t('a11y.voiceRecording', 'Voice Recording')}>
+    <div className="recording-strip anim-banner-in" role="group" aria-label={t('a11y.voiceRecording', 'Voice Recording')}>
       <span className="recording-dot" aria-hidden="true" />
       <span className="recording-time" aria-hidden="true">
         {state === 'starting' ? '0:00' : elapsedLabel(seconds)}

@@ -42,6 +42,11 @@ interface ChatListProps {
   */
   onSetPinned?: (chatId: PeerId, pinned: boolean) => void;
   /**
+  Asks to leave a group or channel from its row's context menu. Absent where
+  the list cannot write.
+  */
+  onLeaveChat?: (chatId: PeerId) => void;
+  /**
   Deletes a private chat from its row's context menu. Absent where the list
   cannot write.
   */
@@ -84,6 +89,7 @@ export function ChatList({
   onSelect,
   onMarkRead,
   onSetPinned,
+  onLeaveChat,
   onDeleteChat,
   emptyLabel,
 }: ChatListProps) {
@@ -290,6 +296,7 @@ export function ChatList({
           y={menu.y}
           onMarkRead={(chatId) => onMarkRead?.(chatId)}
           onSetPinned={onSetPinned}
+          onLeaveChat={onLeaveChat}
           onDeleteChat={onDeleteChat}
           onClose={() => setMenu(null)}
         />

@@ -294,7 +294,13 @@ describe('ChatList media preview glyph', () => {
 describe('ChatList context menu', () => {
   function renderWithHandlers(
     dialogs: DialogDto[],
-    handlers: { onSelect?: () => void; onMarkRead?: () => void; onSetPinned?: (chatId: number, pinned: boolean) => void } = {},
+    handlers: {
+      onSelect?: () => void;
+      onMarkRead?: () => void;
+      onSetPinned?: (chatId: number, pinned: boolean) => void;
+      onLeaveChat?: (chatId: number) => void;
+      onDeleteChat?: (chatId: number) => void;
+    } = {},
   ): void {
     render(
       <ChatList
@@ -304,6 +310,8 @@ describe('ChatList context menu', () => {
         onSelect={handlers.onSelect ?? (() => {})}
         onMarkRead={handlers.onMarkRead}
         onSetPinned={handlers.onSetPinned}
+        onLeaveChat={handlers.onLeaveChat}
+        onDeleteChat={handlers.onDeleteChat}
       />,
     );
   }
@@ -355,6 +363,32 @@ describe('ChatList context menu', () => {
     fireEvent.click(item);
 
     expect(onMarkRead).not.toHaveBeenCalled();
+  });
+
+  it('offers Leave Channel from a channel row and reports its id', () => {
+    const onLeaveChat = vi.fn();
+    const channel = chat(3, { kind: 'channel', title: 'News', canSendMessages: false, canLeave: true });
+    renderWithHandlers([dialog(channel)], { onLeaveChat });
+
+    fireEvent.contextMenu(rowIn('News'), { clientX: 20, clientY: 30 });
+    fireEvent.click(within(screen.getByRole('menu', { name: 'Chat actions' })).getByRole('menuitem', { name: 'Leave Channel' }));
+
+    expect(onLeaveChat).toHaveBeenCalledWith(3);
+    expect(screen.queryByRole('menu', { name: 'Chat actions' })).toBeNull();
+  });
+
+  it('withholds Leave from a private chat', () => {
+    renderWithHandlers([dialog(chat(1, { title: 'Bob' }))]);
+    fireEvent.contextMenu(rowIn('Bob'), { clientX: 20, clientY: 30 });
+
+    expect(within(screen.getByRole('menu', { name: 'Chat actions' })).queryByRole('menuitem', { name: /^Leave/ })).toBeNull();
+  });
+
+  it('withholds Leave from a channel the account cannot leave', () => {
+    renderWithHandlers([dialog(chat(3, { kind: 'channel', title: 'News' }))]);
+    fireEvent.contextMenu(rowIn('News'), { clientX: 20, clientY: 30 });
+
+    expect(within(screen.getByRole('menu', { name: 'Chat actions' })).queryByRole('menuitem', { name: /^Leave/ })).toBeNull();
   });
 
   it('opens the same menu with a 500 ms touch long press', () => {

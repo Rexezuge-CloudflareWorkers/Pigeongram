@@ -5010,6 +5010,37 @@ describe('App', () => {
       expect(await screen.findByText('Channel Left')).toBeDefined();
     });
 
+    it('leaves a channel from the chat row menu without closing another open thread', async () => {
+      const channelDialog: DialogDto = {
+        ...dialogs[0],
+        chat: { ...dialogs[0].chat, id: 3, kind: 'channel', title: 'News', username: null, canSendMessages: false, canLeave: true },
+      };
+      const calls = installSignedInFetch({
+        dialogs: [dialogs[0], channelDialog],
+        rpc: (call) => {
+          if (call.body?.method !== 'leaveChat') return;
+          return json({ chatId: (call.body?.params as { chatId: number }).chatId, left: true });
+        },
+      });
+
+      render(<App />);
+      fireEvent.click(await screen.findByText('Bob'));
+      expect(await screen.findByRole('button', { name: 'Menu For Bob' })).toBeDefined();
+      const row = (await within(sidebar()).findByText('News')).closest('button');
+      if (!row) throw new Error('News has no chat row');
+      fireEvent.contextMenu(row, { clientX: 20, clientY: 30 });
+      fireEvent.click(within(screen.getByRole('menu', { name: 'Chat actions' })).getByRole('menuitem', { name: 'Leave Channel' }));
+
+      const dialog = await screen.findByRole('dialog');
+      expect(within(dialog).getByText('Leave This Channel?')).toBeDefined();
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Leave Channel' }));
+
+      await waitFor(() => expect(within(sidebar()).queryByText('News')).toBeNull());
+      expect(bridgeCall(calls, 'leaveChat')?.body?.params).toEqual({ chatId: 3 });
+      expect(await screen.findByText('Channel Left')).toBeDefined();
+      expect(location.pathname).toBe('/chat/2');
+    });
+
     it('deletes the open private chat from the header menu and returns to the list', async () => {
       const calls = installSignedInFetch({
         rpc: (call) => {

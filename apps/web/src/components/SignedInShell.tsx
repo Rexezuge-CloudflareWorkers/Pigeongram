@@ -8,16 +8,17 @@ import { useComments } from '../useComments';
 import { useDialogs } from '../useDialogs';
 import { useForwarding } from '../useForwarding';
 import { useShellChatDeletion } from '../useShellChatDeletion';
+import { useShellChatLeaving } from '../useShellChatLeaving';
 import { useMessageFolds } from '../useMessageFolds';
 import { useShellOverlays } from '../useShellOverlays';
 import { useShellBoot } from '../useShellBoot';
 import { useShellUpdateHandler } from '../useShellUpdateHandler';
 import { useSignedInNavigation } from '../useSignedInNavigation';
 import { useThread } from '../useThread';
-import { useLeaveChat } from '../useLeaveChat';
 import { ArchiveBar } from './ArchiveBar';
 import { ChatList } from './ChatList';
 import { DeleteChatDialog } from './DeleteChatDialog';
+import { LeaveChatDialog } from './LeaveChatDialog';
 import { MediaViewer } from './MediaViewer';
 import { ReceivingBanner } from './ReceivingBanner';
 import { ShellOverlays } from './ShellOverlays';
@@ -170,8 +171,9 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
     markAllRead,
   } = useSignedInNavigation({ dialogs, threads, comments, onArchiveContext: setArchiveContext, onError, onNotice: notify });
 
-  const leaving = useLeaveChat({
-    selectedId: selected?.id ?? null,
+  const leaving = useShellChatLeaving({
+    selected,
+    findDialog,
     drop: dropDialog,
     closeThread,
     replaceTo: router.replaceTo,
@@ -224,7 +226,7 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
     applyUpdate,
     pruneDeleted,
     pruneChatDeleted,
-    applyLeft: leaving.applyLeft,
+    applyLeft: leaving.applyEcho,
     applyDeletedChat: deleting.applyEcho,
     selectedRef,
   });
@@ -294,6 +296,7 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
             onSelect={openChat}
             onMarkRead={markAllRead}
             onSetPinned={(chatId, pinned) => void setPinned(chatId, pinned)}
+            onLeaveChat={leaving.requestFromList}
             onDeleteChat={deleting.requestFromList}
             emptyLabel={showArchive ? t('chats.noArchived', 'No Archived Chats.') : undefined}
           />
@@ -311,9 +314,7 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
           onJoin={joinPreview}
           canArchive={selected !== null && findDialog(selected.id) !== undefined}
           canLeave={selected?.canLeave ?? false}
-          onLeaveChat={async () => {
-            if (selected) await leaving.leave(selected.id, selected.kind);
-          }}
+          onLeaveChat={leaving.requestFromThread}
           onDeleteChat={deleting.requestFromThread}
           onSetArchived={async (archived) => {
             if (!selected) return;
@@ -381,6 +382,7 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
         />
       )}
       <DeleteChatDialog {...deleting.dialogProps} returnFocus={() => {}} />
+      <LeaveChatDialog {...leaving.dialogProps} returnFocus={() => {}} />
       {calls.overlay}
       <Toasts error={error} notice={notice} onDismissError={onDismissError} onDismissNotice={clearNotice} />
     </div>

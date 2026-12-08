@@ -8,8 +8,9 @@ The chat list's context menu: right-click a row, or hold it on touch, for the
 actions that belong to the whole chat. Pin moves the chat into the pinned
 block (or Unpin drops it back into the activity order); Mark As Read clears
 an unread badge without opening the chat, and an already-read chat greys it
-out because the action would have nothing left to settle. Private chats also
-offer Delete, which asks for confirmation in the shell.
+out because the action would have nothing left to settle. Groups and channels
+the account can leave offer Leave; private chats offer Delete. Both ask for
+confirmation in the shell.
 */
 
 interface ChatMenuProps {
@@ -28,6 +29,11 @@ interface ChatMenuProps {
   */
   onSetPinned?: (chatId: PeerId, pinned: boolean) => void;
   /**
+  Asks to leave a group or channel the account has joined. Absent for private
+  chats, for a creator and in places that cannot write.
+  */
+  onLeaveChat?: (chatId: PeerId) => void;
+  /**
   Deletes a private chat. Absent for groups and channels, whose list
   management is Archive and Leave, and in places that cannot write.
   */
@@ -35,7 +41,7 @@ interface ChatMenuProps {
   onClose: () => void;
 }
 
-export function ChatMenu({ dialog, x, y, onMarkRead, onSetPinned, onDeleteChat, onClose }: ChatMenuProps) {
+export function ChatMenu({ dialog, x, y, onMarkRead, onSetPinned, onLeaveChat, onDeleteChat, onClose }: ChatMenuProps) {
   const { t } = useTranslation();
   const { menuRef, position, onKeyDown } = useAnchoredMenu({
     open: true,
@@ -45,6 +51,9 @@ export function ChatMenu({ dialog, x, y, onMarkRead, onSetPinned, onDeleteChat, 
   });
   const read = dialog.unread === 0;
   const privateChat = dialog.chat.kind === 'user' || dialog.chat.kind === 'bot';
+  const groupChat = dialog.chat.kind === 'group' || dialog.chat.kind === 'supergroup' || dialog.chat.kind === 'channel';
+  const leaveAction = onLeaveChat !== undefined && groupChat && dialog.chat.canLeave;
+  const deleteAction = onDeleteChat !== undefined && privateChat;
 
   return (
     <AnchoredMenu
@@ -91,22 +100,41 @@ export function ChatMenu({ dialog, x, y, onMarkRead, onSetPinned, onDeleteChat, 
         <Icon name="done-all" className="text-muted" size={18} />
         <span>{t('chats.markAsRead', 'Mark As Read')}</span>
       </button>
-      {onDeleteChat && privateChat ? (
+      {leaveAction || deleteAction ? (
         <>
           <div className="my-1 h-px bg-line" role="separator" />
-          <button
-            type="button"
-            role="menuitem"
-            className="flex min-h-10 w-full items-center gap-3 rounded-lg px-3 text-left text-sm font-medium text-danger transition-colors hover:bg-panel focus-visible:bg-panel focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            data-chat-menu-item
-            onClick={() => {
-              onDeleteChat(dialog.chat.id);
-              onClose();
-            }}
-          >
-            <Icon name="delete" className="text-danger" size={18} />
-            <span>{t('chats.deleteChat', 'Delete Chat')}</span>
-          </button>
+          {leaveAction ? (
+            <button
+              type="button"
+              role="menuitem"
+              className="flex min-h-10 w-full items-center gap-3 rounded-lg px-3 text-left text-sm font-medium text-danger transition-colors hover:bg-panel focus-visible:bg-panel focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              data-chat-menu-item
+              onClick={() => {
+                onLeaveChat?.(dialog.chat.id);
+                onClose();
+              }}
+            >
+              <Icon name="logout" className="text-danger" size={18} />
+              <span>
+                {dialog.chat.kind === 'channel' ? t('thread.leaveChannelMenu', 'Leave Channel') : t('thread.leaveGroupMenu', 'Leave Group')}
+              </span>
+            </button>
+          ) : null}
+          {deleteAction ? (
+            <button
+              type="button"
+              role="menuitem"
+              className="flex min-h-10 w-full items-center gap-3 rounded-lg px-3 text-left text-sm font-medium text-danger transition-colors hover:bg-panel focus-visible:bg-panel focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              data-chat-menu-item
+              onClick={() => {
+                onDeleteChat?.(dialog.chat.id);
+                onClose();
+              }}
+            >
+              <Icon name="delete" className="text-danger" size={18} />
+              <span>{t('chats.deleteChat', 'Delete Chat')}</span>
+            </button>
+          ) : null}
         </>
       ) : null}
     </AnchoredMenu>

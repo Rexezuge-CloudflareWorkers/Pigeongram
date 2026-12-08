@@ -151,10 +151,9 @@ export interface ThreadViewProps {
   positions: ThreadPositionMemory;
   onBack: () => void;
   /**
-  Leaves the open chat. The promise settles when the bridge has answered, so
-  the confirmation can wait for it.
+  Asks to leave the open chat. The shell owns the confirmation and the write.
   */
-  onLeaveChat: () => Promise<void>;
+  onLeaveChat: () => void;
   /**
   Asks for the open private chat's history to be deleted. Absent for groups,
   channels and previews, which have no such write.

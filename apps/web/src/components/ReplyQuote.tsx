@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import type { ReactNode } from 'react';
 import { mediaPreview, pollPreview, previewOf } from '../format';
+import { richTextOfMessage } from '../rich-flatten';
 import type { MessageDto, MessageReplyDto } from '../types';
 import { MessageText } from './MessageText';
 
@@ -38,10 +39,14 @@ export function MessageReplyQuote({
       ? t('thread.you', 'You')
       : reply.senderName;
   let body: ReactNode;
+  const richOriginal = original ? richTextOfMessage(original) : null;
   if (reply.quote && reply.text) {
     body = <MessageText text={reply.text} entities={reply.entities} />;
   } else if (original?.text) {
     body = <MessageText text={original.text} entities={original.entities} />;
+  } else if (richOriginal !== null && richOriginal.text.length > 0) {
+    // A rich original has no text of its own: its flattened blocks are the quote.
+    body = <MessageText text={richOriginal.text} entities={richOriginal.entities} />;
   } else if (original?.poll) {
     body = pollPreview(original.poll);
   } else if (original?.media) {
@@ -80,11 +85,14 @@ export function MessageReplyQuote({
 export function ComposerReply({ message, onCancel }: { message: MessageDto; onCancel: () => void }) {
   const { t } = useTranslation();
   const name = message.outgoing ? t('thread.you', 'You') : (message.senderName ?? t('search.messageFallback', 'Message'));
+  const richPreview = richTextOfMessage(message)?.text;
   return (
     <div className="composer-reply">
       <div className="composer-reply-body">
         <span className="reply-name">{t('thread.replyToName', 'Reply To {{name}}', { name })}</span>
-        <span className="reply-text">{previewOf(message.text, message.media, message.poll)}</span>
+        <span className="reply-text">
+          {richPreview && richPreview.length > 0 ? richPreview : previewOf(message.text, message.media, message.poll)}
+        </span>
       </div>
       <button
         type="button"

@@ -199,7 +199,14 @@ export function MessageRow({
   // and a media caption, a poll and a link preview are separate slices. The menu also needs a single message,
   // which is why the album gate is here rather than only in the menu.
   const canEdit =
-    onEdit !== undefined && !message.service && own && !album && message.media === null && message.poll === null && message.text.length > 0;
+    onEdit !== undefined &&
+    !message.service &&
+    own &&
+    !album &&
+    message.media === null &&
+    message.poll === null &&
+    (message.rich ?? null) === null &&
+    message.text.length > 0;
   const canPin = onPin !== undefined && !message.service && !album && chat.canPinMessages;
   const caption = album && isVisualAlbum(group) ? albumCaption(group) : null;
   // The caller enables avatars for group threads and comments; service messages and anonymous senders have none.

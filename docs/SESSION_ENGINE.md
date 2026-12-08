@@ -472,7 +472,14 @@ A message's media arrives as `media` only for the kinds the UI can draw (`photo`
 `webPage`. A payload this client's MTProto layer cannot read — Telegram substitutes `messageMediaUnsupported` for a
 media type newer than the layer we advertise, **and blanks the caption** — is carried as `kind: 'unsupported'` with
 every other field null, so the SPA renders a labelled card with an _Open In Telegram_ link instead of an empty bubble.
-A layer-233 widget is carried as `kind: 'widget'` with its zlib payload (base64) and the server's flags in `widget`;
+A rich post carries `rich` instead: every `pageBlock*` constructor the pinned layer names (headings, paragraphs and
+their variants, preformatted, divider, details, quotes, lists, tables, photo/video/audio/document, collage, slideshow,
+embed, embed-post, button row, math, author-date, channel, related articles and map) maps to a typed `RichBlockDto`, and a
+constructor the layer does not know yet stays an `unsupported` block carrying its TL name. Inline rich text is flattened to
+the text/entities shape — including subscript/superscript/marked spans, diffs and inline images (an `image` span over one
+placeholder character, resolved through `documentId`) — and bot-supplied embed HTML never crosses the bridge. Rich media
+streams through `GET /user/file` with `photoId` (photos) or `documentId` (documents), resolved server-side from the rich
+message's own lists. A widget (since layer 233) is carried as `kind: 'widget'` with its zlib payload (base64) and the server's flags in `widget`;
 the SPA inflates it and renders it read-only in the official sandbox. There is no file route for it — the document is
 inside the message — and it is never downloadable. See [TELEGRAM_WIDGETS.md](TELEGRAM_WIDGETS.md). Geo points, contacts,
 games, stories, paid media and todo lists stay text-only (`media` null) until they get a UI of their own.

@@ -122,7 +122,8 @@
     "widget": "Widget",
     "cacheSize": "Maximale cachegrootte",
     "cacheFreshness": "Maximale cacheleeftijd",
-    "cacheMessages": "Berichten per chat"
+    "cacheMessages": "Berichten per chat",
+    "showSpoilerPhoto": "Spoilerfoto weergeven"
   },
   "landing": {
     "title": "Jouw Telegram, op Cloudflare Workers",

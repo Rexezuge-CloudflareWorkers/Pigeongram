@@ -122,7 +122,8 @@
     "widget": "위젯",
     "cacheSize": "최대 캐시 크기",
     "cacheFreshness": "최대 캐시 보관 기간",
-    "cacheMessages": "채팅당 메시지 수"
+    "cacheMessages": "채팅당 메시지 수",
+    "showSpoilerPhoto": "스포일러 사진 표시"
   },
   "landing": {
     "title": "Cloudflare Workers에서 만나는 Telegram",

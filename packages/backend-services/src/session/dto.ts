@@ -283,7 +283,7 @@ with nothing to render. The engine keeps it addressable instead: the DTO
 names the kind `unsupported`, and the UI shows a labelled card with a link
 to the post in Telegram rather than an empty bubble.
 
-At layer 233 a widget is its own media kind (mapped above), so this marker is
+Since layer 233 a widget is its own media kind (mapped above), so this marker is
 now a fallback for payloads newer than the client advertises.
 */
 function unsupportedMediaDto(message: Message): MessageMediaDto | null {

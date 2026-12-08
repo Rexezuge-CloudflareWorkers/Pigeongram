@@ -10,7 +10,7 @@ Telegram answers a message whose media type the client's layer does not know
 with `messageMediaUnsupported` and blanks its caption, so the bubble would
 otherwise be a hole in the thread. Naming the gap and offering the post in
 Telegram keeps the message readable as a placeholder — `docs/TELEGRAM_WIDGETS.md`
-records why (Telegram Widgets, layer 233) and what a real implementation needs.
+records why (Telegram Widgets, since layer 233) and what a real implementation needs.
 */
 export function MessageUnsupported({ link, reason = null }: { link: string | null; reason?: string | null }) {
   const { t } = useTranslation();

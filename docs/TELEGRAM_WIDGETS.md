@@ -1,4 +1,4 @@
-# Telegram Widgets (layer 233 media)
+# Telegram Widgets (layer 236 media)
 
 **Status: read-only rendering in the official sandbox.** A widget post is a real media kind in the bridge and a
 sandboxed bubble in the SPA. Bot queries, widget state edits, shared-state polling, widget Web Storage and sending
@@ -10,7 +10,7 @@ the content.
 
 ## What was wrong
 
-- `@mtcute/core@0.32.8` (pinned here) advertises MTProto **layer 233** and decodes `messageMediaWidget` into a `Widget`
+- `@mtcute/core@0.32.9` (pinned here) advertises MTProto **layer 236** (widgets arrived at layer 233) and decodes `messageMediaWidget` into a `Widget`
   with a zlib `payload`, size anchors, the server's flags and the two state strings. The old runbook's layer-232 symptom —
   `messageMediaUnsupported` with a blank caption — no longer applies to widgets.
 - The engine used to drop that media kind, so a widget reached the SPA as a caption-only bubble. The `unsupported` card
@@ -21,7 +21,7 @@ the content.
 
 A card can come from the engine (`media.kind === 'unsupported'`) or from the SPA (a widget media whose payload or host failed). The SPA's card now carries `data-unsupported-reason` (`inflate:*`, `load:*`, `dead:*`, `missing-widget`), so the branch is visible in DevTools without a debugger.
 
-When the bridge answers `media: null` with a blank `text`, the post is often **not** a widget at all: mtcute says `text`, `media` and `richMessage` are mutually exclusive, and a rich post keeps everything in `richMessage.blocks`. Look for `data-rich-message` in the DOM — rich messages now render as typed blocks (`packages/backend-services/src/session/dto-rich.ts`, `apps/web/src/components/RichMessage.tsx`), with inline rich text flattened to the ordinary text/entities shape. A `pageBlockPhoto` carries its photo id; the engine streams it through `/user/file?photoId=…`. Bot-supplied embed HTML is never rendered — only the link. A `pageBlockButtonRow` rides the inline-keyboard renderer (`MessageButtons.tsx`), so its buttons press, copy and route links exactly as a message's own keyboard does, and `richButtonStyle.link` only changes how one is drawn. `pageBlockCover` is unwrapped by the engine into the block it wraps, and an unknown block's card carries the constructor in `data-rich-block-type`.
+When the bridge answers `media: null` with a blank `text`, the post is often **not** a widget at all: mtcute says `text`, `media` and `richMessage` are mutually exclusive, and a rich post keeps everything in `richMessage.blocks`. Look for `data-rich-message` in the DOM — rich messages render as typed blocks (`packages/backend-services/src/session/dto-rich.ts`, `apps/web/src/components/RichMessage.tsx`), with inline rich text flattened to the ordinary text/entities shape (subscript/superscript/marked spans, diffs and inline images included; an inline image is an `image` entity over one placeholder character, streamed like any rich document). Every `pageBlock*` constructor at the advertised layer (236, via `@mtcute/core@0.32.9`) maps to a block kind: headings, paragraph variants, preformatted, divider, details, quotes (including the nested-blocks form), lists, tables, photo/video/audio/document, collage, slideshow, embed, embed-post, button row, math, author-date, channel, related articles and map. A `pageBlockPhoto` carries its photo id and a video/audio/document block its document id; the engine streams them through `/user/file?photoId=…` / `/user/file?documentId=…`, resolved from the rich message's own photo/document lists. Bot-supplied embed HTML is never rendered — only the link (and its poster photo). A `pageBlockButtonRow` rides the inline-keyboard renderer (`MessageButtons.tsx`), so its buttons press, copy and route links exactly as a message's own keyboard does, and `richButtonStyle.link` only changes how one is drawn. `pageBlockCover` is unwrapped by the engine into the block it wraps, and a constructor newer than the advertised layer keeps the labelled card with its name in `data-rich-block-type`.
 
 Widgets still arrive only as `messageMediaWidget`. `dto-widget.ts` also maps a widget-shaped raw object structurally when both high-level mappings miss (a zlib `payload` plus `width`/`height`, with state fields as text or bytes), so a constructor newer than mtcute's switch still renders.
 

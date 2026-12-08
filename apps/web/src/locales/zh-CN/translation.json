@@ -122,7 +122,8 @@
     "widget": "小组件",
     "cacheSize": "最大缓存大小",
     "cacheFreshness": "最长缓存时间",
-    "cacheMessages": "每个聊天的消息数"
+    "cacheMessages": "每个聊天的消息数",
+    "showSpoilerPhoto": "显示剧透照片"
   },
   "landing": {
     "title": "你的 Telegram，运行于 Cloudflare Workers",

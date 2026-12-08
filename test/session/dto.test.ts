@@ -877,7 +877,7 @@ describe('toMessageDto', () => {
   it('names a payload newer than the client layer as unsupported media', () => {
     // A media type newer than the advertised layer arrives as
     // `messageMediaUnsupported` with its caption blanked, so the DTO must
-    // keep the message addressable. Widgets are mapped at layer 233 above;
+    // keep the message addressable. Widgets are mapped since layer 233 above;
     // this marker is the fallback for the next unknown type.
     const widget = message({ message: '', media: { _: 'messageMediaUnsupported' } });
     expect(toMessageDto(widget).media).toEqual({
@@ -892,8 +892,8 @@ describe('toMessageDto', () => {
     expect(toDialogMessageDto(widget).media?.kind).toBe('unsupported');
   });
 
-  it('maps a layer-233 widget with its compressed payload, flags and state', () => {
-    // mtcute decodes `messageMediaWidget` at layer 233; the caption arrives
+  it('maps a (since layer 233) widget with its compressed payload, flags and state', () => {
+    // mtcute decodes `messageMediaWidget` since layer 233; the caption arrives
     // with it, and no file route is involved — the HTML is inside the message.
     const widget = message({
       message: 'A caption',

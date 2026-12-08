@@ -122,7 +122,8 @@
     "widget": "ウィジェット",
     "cacheSize": "最大キャッシュサイズ",
     "cacheFreshness": "キャッシュの最大保持期間",
-    "cacheMessages": "チャットごとのメッセージ数"
+    "cacheMessages": "チャットごとのメッセージ数",
+    "showSpoilerPhoto": "スポイラーの写真を表示"
   },
   "landing": {
     "title": "Cloudflare Workers 上の Telegram",

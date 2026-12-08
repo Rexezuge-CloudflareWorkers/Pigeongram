@@ -122,7 +122,8 @@
     "widget": "小工具",
     "cacheSize": "最大快取大小",
     "cacheFreshness": "最長快取時間",
-    "cacheMessages": "每個聊天室的訊息數"
+    "cacheMessages": "每個聊天室的訊息數",
+    "showSpoilerPhoto": "顯示劇透照片"
   },
   "landing": {
     "title": "你的 Telegram，運行於 Cloudflare Workers",

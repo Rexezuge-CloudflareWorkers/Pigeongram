@@ -397,6 +397,21 @@ describe('streamMessageMedia', () => {
     });
   });
 
+  it('streams a rich-message document by id without using the message media cache', async () => {
+    const document = { ...VIDEO, raw: { id: Long.fromNumber(43) } };
+    const richMessage = { documents: { values: () => [document] } };
+    const { client } = fakeClient(null);
+    vi.spyOn(client, 'getMessages').mockResolvedValue([{ media: null, richMessage }] as never);
+    const cache = new MediaTargetCache();
+
+    const download = await streamMessageMedia(client, 1, 2, { documentId: '43' }, MEDIA_WINDOW_BYTES, cache);
+    expect(await body(download)).toEqual(bytesAt(0, SIZE));
+    expect(cache.get(1, 2)).toBeNull();
+    await expect(streamMessageMedia(client, 1, 2, { documentId: '44' }, MEDIA_WINDOW_BYTES, cache)).rejects.toMatchObject({
+      status: 404,
+    });
+  });
+
   it('forgets a cached message when the download fails', async () => {
     const { client } = fakeClient(VIDEO);
     const getMessages = vi.spyOn(client, 'getMessages');

@@ -111,4 +111,16 @@ describe('useShellCache', () => {
     }).not.toThrow();
     await Promise.resolve();
   });
+
+  it('keeps a failed chat prune from surfacing', async () => {
+    cache.dropChat.mockRejectedValueOnce(new Error('quota'));
+    const { result } = renderHook(() => useShellCache());
+
+    expect(() => {
+      act(() => {
+        result.current.pruneChatDeleted({ type: 'chat_deleted', chatId: 7 });
+      });
+    }).not.toThrow();
+    await Promise.resolve();
+  });
 });

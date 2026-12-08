@@ -5009,6 +5009,93 @@ describe('App', () => {
       expect(leave?.body?.params).toEqual({ chatId: 2 });
       expect(await screen.findByText('Channel Left')).toBeDefined();
     });
+
+    it('deletes the open private chat from the header menu and returns to the list', async () => {
+      const calls = installSignedInFetch({
+        rpc: (call) => {
+          if (call.body?.method !== 'deleteChat') return;
+          const params = call.body?.params as { chatId: number; revoke: boolean };
+          return json({ chatId: params.chatId, deleted: true, revoke: params.revoke });
+        },
+      });
+
+      render(<App />);
+      fireEvent.click(await screen.findByText('Bob'));
+      expect(await screen.findByRole('button', { name: 'Menu For Bob' })).toBeDefined();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Menu For Bob' }));
+      fireEvent.click(within(screen.getByRole('menu', { name: 'Menu For Bob' })).getByRole('menuitem', { name: 'Delete Chat' }));
+      const dialog = await screen.findByRole('dialog');
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Delete Chat' }));
+
+      await waitFor(() => expect(location.pathname).toBe('/'));
+      expect(within(sidebar()).queryByText('Bob')).toBeNull();
+      expect(bridgeCall(calls, 'deleteChat')?.body?.params).toEqual({ chatId: 2, revoke: false });
+      expect(await screen.findByText('Chat Deleted')).toBeDefined();
+    });
+
+    it('deletes for both from the chat row menu when the reader ticks the box', async () => {
+      const calls = installSignedInFetch({
+        rpc: (call) => {
+          if (call.body?.method !== 'deleteChat') return;
+          const params = call.body?.params as { chatId: number; revoke: boolean };
+          return json({ chatId: params.chatId, deleted: true, revoke: params.revoke });
+        },
+      });
+
+      render(<App />);
+      const row = (await screen.findByText('Bob')).closest('button');
+      if (!row) throw new Error('Bob has no chat row');
+      fireEvent.contextMenu(row, { clientX: 20, clientY: 30 });
+      fireEvent.click(within(screen.getByRole('menu', { name: 'Chat actions' })).getByRole('menuitem', { name: 'Delete Chat' }));
+
+      const dialog = await screen.findByRole('dialog');
+      fireEvent.click(within(dialog).getByRole('checkbox', { name: 'Also Delete For Bob' }));
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Delete Chat' }));
+
+      await waitFor(() => expect(within(sidebar()).queryByText('Bob')).toBeNull());
+      expect(bridgeCall(calls, 'deleteChat')?.body?.params).toEqual({ chatId: 2, revoke: true });
+      expect(bridgeCall(calls, 'blockUser')).toBeUndefined();
+    });
+
+    it('blocks a deleted bot in a separate call after the delete', async () => {
+      const bot: DialogDto = {
+        ...dialogs[0],
+        chat: { ...dialogs[0].chat, id: 5, kind: 'bot', title: 'Bot', username: 'bot' },
+      };
+      const calls = installSignedInFetch({
+        dialogs: [bot],
+        rpc: (call) => {
+          if (call.body?.method === 'deleteChat') return json({ chatId: 5, deleted: true, revoke: false });
+          if (call.body?.method === 'blockUser') return json({ chatId: 5, blocked: true });
+        },
+      });
+
+      render(<App />);
+      const row = (await screen.findByText('Bot')).closest('button');
+      if (!row) throw new Error('Bot has no chat row');
+      fireEvent.contextMenu(row, { clientX: 20, clientY: 30 });
+      fireEvent.click(within(screen.getByRole('menu', { name: 'Chat actions' })).getByRole('menuitem', { name: 'Delete Chat' }));
+
+      const dialog = await screen.findByRole('dialog');
+      fireEvent.click(within(dialog).getByRole('checkbox', { name: 'Block Bot' }));
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Delete Chat' }));
+
+      await waitFor(() => expect(within(sidebar()).queryByText('Bot')).toBeNull());
+      expect(bridgeCall(calls, 'deleteChat')?.body?.params).toEqual({ chatId: 5, revoke: false });
+      expect(bridgeCall(calls, 'blockUser')?.body?.params).toEqual({ chatId: 5 });
+    });
+
+    it('drops the chat from another tab without a toast on the delete echo', async () => {
+      installSignedInFetch();
+      render(<App />);
+      expect(await screen.findByText('Bob')).toBeDefined();
+
+      deliver({ type: 'chat_deleted', chatId: 2 });
+
+      await waitFor(() => expect(within(sidebar()).queryByText('Bob')).toBeNull());
+      expect(screen.queryByText('Chat Deleted')).toBeNull();
+    });
   });
 
   describe('optimistic sends', () => {

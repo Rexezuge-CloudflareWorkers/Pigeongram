@@ -189,7 +189,8 @@
     "kindGroup": "群组",
     "kindSupergroup": "超级群组",
     "kindChannel": "频道",
-    "noArchived": "没有已归档的聊天。"
+    "noArchived": "没有已归档的聊天。",
+    "deleteChat": "删除聊天"
   },
   "thread": {
     "noChatSelected": "未选择聊天",
@@ -265,7 +266,14 @@
     "leaveGroupConfirmBody": "你将不再看到 {{title}}。只有有人再次邀请你时才能返回。",
     "leaveChannel": "退出频道",
     "leaveGroup": "退出群组",
-    "leaving": "退出中…"
+    "leaving": "退出中…",
+    "deleteChatMenu": "删除聊天",
+    "deleteChatConfirmTitle": "删除此聊天？",
+    "deleteChatConfirmBodyUser": "这会从此账号删除对话。除非你也替 {{title}} 删除，否则对方仍保留副本。",
+    "deleteChatConfirmBodyBot": "这会从此账号删除对话。你还可以屏蔽 {{title}}。",
+    "deleteForBoth": "也替 {{title}} 删除",
+    "blockBot": "屏蔽机器人",
+    "deletingChat": "正在删除…"
   },
   "composer": {
     "attachFiles": "附加文件",
@@ -500,7 +508,9 @@
     "chatPinned": "已置顶聊天",
     "chatUnpinned": "已取消置顶聊天",
     "channelLeft": "已退出频道",
-    "groupLeft": "已退出群组"
+    "groupLeft": "已退出群组",
+    "chatDeleted": "聊天已删除",
+    "chatDeletedBlockFailed": "聊天已删除，但无法屏蔽该机器人。"
   },
   "messages": {
     "retry": "重试",

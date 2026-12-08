@@ -11,6 +11,8 @@ about a second calling convention.
 */
 
 export {
+  blockUser,
+  deleteChat,
   fetchArchivedDialogs,
   fetchBootstrap,
   fetchDialogs,

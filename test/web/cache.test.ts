@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  dropChat,
   dropComments,
   dropDeletedMessages,
   dropPinned,
@@ -620,6 +621,37 @@ describe('expanded cache projections', () => {
     await writePage({ chatId: 2, anchorId: 4, messages: [message(1), message(2)], hasMoreOlder: false });
     await dropDeletedMessages(2, [2]);
     expect((await readPage(2, 4))?.messages.map((entry) => entry.id)).toEqual([1]);
+  });
+
+  it('drops every projection of a chat whose history was deleted', async () => {
+    await writeThread(thread());
+    await writePage({ chatId: 2, anchorId: 1, messages: [message(1)], hasMoreOlder: false });
+    await writeComments({
+      chatId: 2,
+      postId: 9,
+      comments: [message(1)],
+      count: 1,
+      nextOffset: null,
+      discussionChatId: null,
+      discussionMessageId: null,
+      commands: [],
+    });
+    await writePinned({ chatId: 2, messages: [message(1)], nextOffsetId: null });
+    await writeScheduled(2, [message(1)]);
+    await writeProfile(profile());
+    await writeDialogs([dialog()], [], ME);
+    await writeContacts([CHAT]);
+
+    await dropChat(2);
+
+    expect(await readThread(2)).toBeNull();
+    expect(await readPage(2, 1)).toBeNull();
+    expect(await readComments(2, 9)).toBeNull();
+    expect(await readPinned(2)).toBeNull();
+    expect(await readScheduled(2)).toBeNull();
+    expect(await readProfile(2)).toBeNull();
+    expect((await readDialogs())?.dialogs).toEqual([]);
+    expect(await readContacts()).toEqual([]);
   });
 });
 

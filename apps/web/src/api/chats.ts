@@ -1,4 +1,8 @@
 import type {
+  BlockUserParams,
+  BlockUserResult,
+  DeleteChatParams,
+  DeleteChatResult,
   DialogDto,
   GetDialogsResult,
   GetMeResult,
@@ -54,6 +58,19 @@ Leaves a group or channel the account has joined. Telegram does not let a
 creator leave their own chat, so the refusal is reported rather than hidden.
 */
 export const leaveChat = (params: LeaveChatParams): Promise<LeaveChatResult> => rpc('leaveChat', { ...params });
+
+/**
+Deletes a private chat's history on this account. `revoke` is the checkbox
+that deletes the messages for the other party too; it is one Telegram call,
+not a second request after the first delete.
+*/
+export const deleteChat = (params: DeleteChatParams): Promise<DeleteChatResult> => rpc('deleteChat', { ...params });
+
+/**
+Blocks a bot after its chat was deleted. Its own bridge call so a refusal
+has its own outcome and cannot look like a failed deletion.
+*/
+export const blockUser = (params: BlockUserParams): Promise<BlockUserResult> => rpc('blockUser', { ...params });
 
 /**
 The signed-in shell's first read: who the account is and the chat list.

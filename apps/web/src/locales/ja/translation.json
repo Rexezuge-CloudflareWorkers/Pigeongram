@@ -189,7 +189,8 @@
     "kindGroup": "グループ",
     "kindSupergroup": "スーパーグループ",
     "kindChannel": "チャンネル",
-    "noArchived": "アーカイブ済みのチャットはありません。"
+    "noArchived": "アーカイブ済みのチャットはありません。",
+    "deleteChat": "チャットを削除"
   },
   "thread": {
     "noChatSelected": "チャットが選択されていません",
@@ -265,7 +266,14 @@
     "leaveGroupConfirmBody": "{{title}} は表示されなくなります。再度招待された場合のみ戻れます。",
     "leaveChannel": "チャンネルを退出",
     "leaveGroup": "グループを退出",
-    "leaving": "退出中…"
+    "leaving": "退出中…",
+    "deleteChatMenu": "チャットを削除",
+    "deleteChatConfirmTitle": "このチャットを削除しますか？",
+    "deleteChatConfirmBodyUser": "このアカウントから会話を削除します。{{title}} は、相手側も削除しない限りコピーを保持します。",
+    "deleteChatConfirmBodyBot": "このアカウントから会話を削除します。{{title}} をブロックすることもできます。",
+    "deleteForBoth": "{{title}} 側も削除",
+    "blockBot": "ボットをブロック",
+    "deletingChat": "削除中…"
   },
   "composer": {
     "attachFiles": "ファイルを添付",
@@ -500,7 +508,9 @@
     "chatPinned": "チャットをピン留めしました",
     "chatUnpinned": "チャットのピン留めを解除しました",
     "channelLeft": "チャンネルを退出しました",
-    "groupLeft": "グループを退出しました"
+    "groupLeft": "グループを退出しました",
+    "chatDeleted": "チャットを削除しました",
+    "chatDeletedBlockFailed": "チャットを削除しましたが、ボットをブロックできませんでした。"
   },
   "messages": {
     "retry": "再試行",

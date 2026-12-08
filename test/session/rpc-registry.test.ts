@@ -42,6 +42,8 @@ const CONTRACT_METHODS: readonly RpcMethod[] = [
   'setArchived',
   'setPinned',
   'leaveChat',
+  'deleteChat',
+  'blockUser',
   'getProfile',
   'searchContacts',
   'getStickerLibrary',
@@ -117,6 +119,8 @@ describe('RPC method registry', () => {
     expect(BATCHABLE_METHODS).not.toContain('joinChat');
     expect(BATCHABLE_METHODS).not.toContain('joinInvite');
     expect(BATCHABLE_METHODS).not.toContain('leaveChat');
+    expect(BATCHABLE_METHODS).not.toContain('deleteChat');
+    expect(BATCHABLE_METHODS).not.toContain('blockUser');
   });
 
   it('refuses a batch that carries a write', async () => {
@@ -129,6 +133,8 @@ describe('RPC method registry', () => {
       'joinChat',
       'joinInvite',
       'leaveChat',
+      'deleteChat',
+      'blockUser',
       'requestCall',
       'batch',
     ]) {

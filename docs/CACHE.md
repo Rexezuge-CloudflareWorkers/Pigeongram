@@ -26,6 +26,8 @@ A thread entry keeps at most the reader's chosen number of messages (200 by defa
 
 The comment, pinned and scheduled windows are read on demand and folded beside the thread; they never enter `ChatThread.messages` or `DialogDto.lastMessage`. Their live events invalidate the stored copy, so the next open re-reads the bridge.
 
+A `chat_deleted` echo drops the whole chat from the cache, not just one message: `dropChat()` forgets its window, older pages, comments, pins, scheduled queue and profile, and filters it out of the dialog snapshot and the address book. Deleted messages inside a surviving chat use the narrower `dropDeletedMessages()` instead. Media bytes are keyed by file, not by chat, so they stay under their own cap and freshness window.
+
 ## Read and write path
 
 - **Boot** (`SignedInShell`): when the cached snapshot's `me.id` matches the account the Access probe named, the sidebar paints from it first. `fetchBootstrap()` then runs in the background and replaces it. A mismatch drops the snapshot, so a second Access identity never sees the first one's chats. `claimCacheOwner` runs before any cached read and purges every store a different account wrote, because threads and profiles are keyed by chat alone.

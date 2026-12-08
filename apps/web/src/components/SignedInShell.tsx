@@ -3,18 +3,21 @@ import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { logout } from '../api';
 import { useCallHost } from '../calls/host';
 import { TelegramLinkProvider } from '../telegram-links';
-import type { MeDto, MessageDto, PeerId, UpdateEvent } from '../types';
+import type { MeDto, MessageDto, PeerId } from '../types';
 import { useComments } from '../useComments';
 import { useDialogs } from '../useDialogs';
 import { useForwarding } from '../useForwarding';
+import { useShellChatDeletion } from '../useShellChatDeletion';
 import { useMessageFolds } from '../useMessageFolds';
 import { useShellOverlays } from '../useShellOverlays';
 import { useShellBoot } from '../useShellBoot';
+import { useShellUpdateHandler } from '../useShellUpdateHandler';
 import { useSignedInNavigation } from '../useSignedInNavigation';
 import { useThread } from '../useThread';
 import { useLeaveChat } from '../useLeaveChat';
 import { ArchiveBar } from './ArchiveBar';
 import { ChatList } from './ChatList';
+import { DeleteChatDialog } from './DeleteChatDialog';
 import { MediaViewer } from './MediaViewer';
 import { ReceivingBanner } from './ReceivingBanner';
 import { ShellOverlays } from './ShellOverlays';
@@ -44,7 +47,7 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
   const { notice, notify, clearNotice } = useDropNotice();
   const { theme, setTheme } = useTheme();
   const { seed, setSeed, contrast, setContrast } = useDynamicColor();
-  const { pruneDeleted, purge } = useShellCache();
+  const { pruneDeleted, pruneChatDeleted, purge } = useShellCache();
   /**
   Whether the sidebar is browsing the archive. The route owns the archive
   screen (`/archived`), and a chat opened from it keeps the context: the list
@@ -79,13 +82,8 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
   } = dialogs;
 
   const { onSent: handleSentFold, onEdited: handleEdited, onDeleted: handleDeleted } = useMessageFolds(applyUpdate, applyDeleted);
-  /**
-  A send that created a chat rather than continuing one: the new-message
-  picker opens a transient thread for a chat the account has never messaged,
-  and the list stays the truth about which chats exist. The first message is
-  what makes the dialog, so the list is read once when it lands — a chat that
-  was already there needs nothing, which keeps this off the ordinary send path.
-  */
+  // A first message can create a chat the list does not carry yet; the list
+  // stays the truth, so only that case pays for a read.
   const handleSent = useCallback(
     (message: MessageDto): void => {
       handleSentFold(message);
@@ -94,11 +92,7 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
     [handleSentFold, findDialog, loadDialogs],
   );
 
-  /**
-  A chat Telegram no longer offers to this account: its thread says so, and the
-  row leaves the sidebar. Dropping it is local — the next list read is the
-  truth, and a chat the account still holds comes back.
-  */
+  // A 404 thread read drops the row locally; the next list read is the truth.
   const handleUnavailable = useCallback(
     (chatId: PeerId): void => {
       dropDialog(chatId);
@@ -121,13 +115,8 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
   const clearThreadPending = threads.clearPending;
   const bumpCommentCount = threads.bumpCommentCount;
 
-  /**
-  A comment the caller sent was accepted: bump the post's count in the open
-  channel thread, and fold the comment into the dialogs when it landed in the
-  discussion group. The channel is the right target only for the first comment
-  (Telegram mirrors it into the group but the send response may describe it in
-  the channel), so that case is left to the dialogs' own update.
-  */
+  // A comment sent into a discussion group folds into the dialogs too; the
+  // channel is the right target only for the first comment.
   const handleCommentSent = useCallback(
     (chatId: PeerId, postId: number, comment: MessageDto): void => {
       bumpCommentCount(chatId, postId);
@@ -150,11 +139,7 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
   // Whether the open chat sits in the archive: the thread header offers the
   // move in the direction the chat is not in.
   const selectedArchived = selected ? (findDialog(selected.id)?.archived ?? false) : false;
-  // What the sidebar lists: the archive exactly while the reader asked for it.
-  // An archived chat being open does not make the archive show by itself, so
-  // "Back To Chats" can leave the thread open and hand the sidebar back to the
-  // chat list. Opening an archived chat sets the context (the route apply
-  // does), and moving a chat in or out of the archive follows it.
+  // The sidebar follows the reader's archive choice, not the open chat's.
   const showArchive = archiveContext;
 
   const {
@@ -193,6 +178,15 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
     notify,
     onError,
   });
+  const deleting = useShellChatDeletion({
+    selected,
+    findDialog,
+    drop: dropDialog,
+    closeThread,
+    replaceTo: router.replaceTo,
+    notify,
+    onError,
+  });
 
   const selectedPreview = selected !== null && preview?.chatId === selected.id ? preview : null;
 
@@ -224,23 +218,16 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
     onArchiveContext: setArchiveContext,
   });
 
-  const handleUpdate = useCallback(
-    (update: UpdateEvent): void => {
-      // A membership loss removes the chat itself, so it owns the event: the
-      // row goes and an open thread retreats to the list in every tab.
-      if (update.type === 'left') {
-        leaving.applyLeft(update.chatId);
-        return;
-      }
-      // The comments screen and the open thread listen to the same stream:
-      // each folds in what belongs to it and lets everything else pass.
-      applyCommentUpdate(update);
-      applyThreadUpdate(update);
-      applyUpdate(update, selectedRef.current);
-      pruneDeleted(update);
-    },
-    [applyCommentUpdate, applyThreadUpdate, applyUpdate, leaving.applyLeft, pruneDeleted],
-  );
+  const handleUpdate = useShellUpdateHandler({
+    applyCommentUpdate,
+    applyThreadUpdate,
+    applyUpdate,
+    pruneDeleted,
+    pruneChatDeleted,
+    applyLeft: leaving.applyLeft,
+    applyDeletedChat: deleting.applyEcho,
+    selectedRef,
+  });
 
   /**
   The calls own the updates socket: a call's signalling rides it, and a
@@ -307,6 +294,7 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
             onSelect={openChat}
             onMarkRead={markAllRead}
             onSetPinned={(chatId, pinned) => void setPinned(chatId, pinned)}
+            onDeleteChat={deleting.requestFromList}
             emptyLabel={showArchive ? t('chats.noArchived', 'No Archived Chats.') : undefined}
           />
           <ReceivingBanner visible={dialogsReceiving} />
@@ -326,6 +314,7 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
           onLeaveChat={async () => {
             if (selected) await leaving.leave(selected.id, selected.kind);
           }}
+          onDeleteChat={deleting.requestFromThread}
           onSetArchived={async (archived) => {
             if (!selected) return;
             await setArchived(selected.id, archived);
@@ -391,6 +380,7 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
           onNotice={notify}
         />
       )}
+      <DeleteChatDialog {...deleting.dialogProps} returnFocus={() => {}} />
       {calls.overlay}
       <Toasts error={error} notice={notice} onDismissError={onDismissError} onDismissNotice={clearNotice} />
     </div>

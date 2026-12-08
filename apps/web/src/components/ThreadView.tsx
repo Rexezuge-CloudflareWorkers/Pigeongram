@@ -50,6 +50,7 @@ export function ThreadView({
   canArchive,
   canLeave,
   onLeaveChat,
+  onDeleteChat,
   onSearch,
   onCall,
   callActive,
@@ -242,6 +243,7 @@ export function ThreadView({
         canArchive={canArchive}
         canLeave={canLeave}
         onLeaveChat={onLeaveChat}
+        onDeleteChat={onDeleteChat}
         onSearch={onSearch}
         onCall={onCall}
         callActive={callActive}

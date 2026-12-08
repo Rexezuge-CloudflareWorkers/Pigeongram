@@ -189,7 +189,8 @@
     "kindGroup": "Grupo",
     "kindSupergroup": "Supergrupo",
     "kindChannel": "Canal",
-    "noArchived": "Não há conversas arquivadas."
+    "noArchived": "Não há conversas arquivadas.",
+    "deleteChat": "Excluir Chat"
   },
   "thread": {
     "noChatSelected": "Nenhuma conversa selecionada",
@@ -265,7 +266,14 @@
     "leaveGroupConfirmBody": "Você não verá mais {{title}}. Só poderá voltar se alguém convidá-lo novamente.",
     "leaveChannel": "Sair do canal",
     "leaveGroup": "Sair do grupo",
-    "leaving": "Saindo…"
+    "leaving": "Saindo…",
+    "deleteChatMenu": "Excluir Chat",
+    "deleteChatConfirmTitle": "Excluir Este Chat?",
+    "deleteChatConfirmBodyUser": "Isso Exclui A Conversa Desta Conta. {{title}} Mantém A Cópia A Menos Que Você Também Exclua Para Ele.",
+    "deleteChatConfirmBodyBot": "Isso Exclui A Conversa Desta Conta. Você Também Pode Bloquear {{title}}.",
+    "deleteForBoth": "Excluir Também Para {{title}}",
+    "blockBot": "Bloquear Bot",
+    "deletingChat": "Excluindo…"
   },
   "composer": {
     "attachFiles": "Anexar ficheiros",
@@ -500,7 +508,9 @@
     "chatPinned": "Conversa fixada",
     "chatUnpinned": "Conversa desafixada",
     "channelLeft": "Canal abandonado",
-    "groupLeft": "Grupo abandonado"
+    "groupLeft": "Grupo abandonado",
+    "chatDeleted": "Chat Excluído",
+    "chatDeletedBlockFailed": "Chat Excluído, Mas Não Foi Possível Bloquear O Bot."
   },
   "messages": {
     "retry": "Tentar novamente",

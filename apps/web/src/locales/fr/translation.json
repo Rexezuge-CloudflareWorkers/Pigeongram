@@ -189,7 +189,8 @@
     "kindGroup": "Groupe",
     "kindSupergroup": "Supergroupe",
     "kindChannel": "Canal",
-    "noArchived": "Aucune discussion archivée."
+    "noArchived": "Aucune discussion archivée.",
+    "deleteChat": "Supprimer Le Chat"
   },
   "thread": {
     "noChatSelected": "Aucune discussion sélectionnée",
@@ -265,7 +266,14 @@
     "leaveGroupConfirmBody": "Vous ne verrez plus {{title}}. Vous ne pourrez revenir que si quelqu'un vous invite à nouveau.",
     "leaveChannel": "Quitter le canal",
     "leaveGroup": "Quitter le groupe",
-    "leaving": "Départ…"
+    "leaving": "Départ…",
+    "deleteChatMenu": "Supprimer Le Chat",
+    "deleteChatConfirmTitle": "Supprimer Ce Chat ?",
+    "deleteChatConfirmBodyUser": "Cela Supprime La Conversation De Ce Compte. {{title}} Conserve Sa Copie Sauf Si Vous Supprimez Aussi Pour Lui.",
+    "deleteChatConfirmBodyBot": "Cela Supprime La Conversation De Ce Compte. Vous Pouvez Aussi Bloquer {{title}}.",
+    "deleteForBoth": "Supprimer Aussi Pour {{title}}",
+    "blockBot": "Bloquer Le Bot",
+    "deletingChat": "Suppression…"
   },
   "composer": {
     "attachFiles": "Joindre des fichiers",
@@ -500,7 +508,9 @@
     "chatPinned": "Discussion épinglée",
     "chatUnpinned": "Discussion désépinglée",
     "channelLeft": "Canal quitté",
-    "groupLeft": "Groupe quitté"
+    "groupLeft": "Groupe quitté",
+    "chatDeleted": "Chat Supprimé",
+    "chatDeletedBlockFailed": "Chat Supprimé, Mais Le Bot N'a Pas Pu Être Bloqué."
   },
   "messages": {
     "retry": "Réessayer",

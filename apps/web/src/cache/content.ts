@@ -2,7 +2,7 @@ import type { ChatThread } from '../thread-state';
 import type { BotCommandDto, ChatDto, MessageDto, PeerId, StickerSetDto } from '../types';
 import { cacheAll, cacheGet } from './db';
 import { isCommentsSnapshot, isMessageList, isMessageWindow, isPinnedSnapshot, isStickerSet } from './policy';
-import { forget, read, write } from './store';
+import { forget, read, readDialogs, write, writeDialogs } from './store';
 import { threadMessageLimit } from './settings';
 
 /**
@@ -133,6 +133,36 @@ export async function dropDeletedMessages(chatId: PeerId, messageIds: readonly n
     const messages = window.messages.filter((message) => !removed.has(message.id));
     if (messages.length === 0) await forget('pages', record.key);
     else await write('pages', record.key, { ...window, messages }, isMessageWindow);
+  }
+}
+
+/**
+Drops every projection of a chat whose history was deleted. A stale thread
+or contact would otherwise paint a conversation Telegram no longer has; the
+bridge read on the next open is the authority. Media bytes are keyed by file
+rather than by chat, so they stay under their own cap and freshness window.
+*/
+export async function dropChat(chatId: PeerId): Promise<void> {
+  const key = String(chatId);
+  for (const store of ['threads', 'pinned', 'scheduled', 'profiles'] as const) {
+    await forget(store, key);
+  }
+  for (const store of ['pages', 'comments'] as const) {
+    for (const record of await cacheAll(store)) {
+      if (record.key.startsWith(`${key}:`)) await forget(store, record.key);
+    }
+  }
+  const snapshot = await readDialogs();
+  if (snapshot !== null) {
+    const dialogs = snapshot.dialogs.filter((dialog) => dialog.chat.id !== chatId);
+    const archived = snapshot.archived.filter((dialog) => dialog.chat.id !== chatId);
+    if (dialogs.length !== snapshot.dialogs.length || archived.length !== snapshot.archived.length) {
+      await writeDialogs(dialogs, archived, snapshot.me);
+    }
+  }
+  const contacts = await readContacts();
+  if (contacts !== null) {
+    await writeContacts(contacts.filter((contact) => contact.id !== chatId));
   }
 }
 

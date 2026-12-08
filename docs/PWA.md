@@ -57,6 +57,26 @@ video streams instead of being pulled whole. `/user/login`, `/user/state`, `/use
   for a pathname route. The offline app therefore boots exactly like the online one — the same reason the repo has no
   `404.html`.
 
+Route order is load-bearing here: the `NavigationRoute` is registered **before** the precache route, because Workbox
+matches routes in registration order and the precache route's directory-index handling would otherwise claim `/`
+itself, answering navigations from whichever build installed the active worker instead of from the network.
+
+## Precache integrity
+
+A hashed asset that misses on Pages is answered by the SPA fallback — `index.html`, status 200, and under `/assets/*`
+a year of `immutable` HTTP caching. If such a response is ever stored under a `.js` or `.css` key (an install fetch
+that finds it in the HTTP cache, or a fetch inside a deploy window), every later load serves HTML as a module script,
+the browser refuses it, and the page is a blank root that only a hard reload escapes. Unregistering the worker does
+not cure it: the caches survive, and the reinstall trusts the stored entry.
+
+The precache therefore validates by destination (`isUsablePrecacheResponse` in `./routes.ts`, asserted in
+`test/pwa/routes.test.ts`): install and fallback fetches bypass the HTTP cache (`cache: 'reload'`), a response is
+stored only when its content type matches its URL, a stored response whose type does not match is treated as a cache
+miss and fetched from the network, and activation deletes any invalid entries outright. The page half is in
+`src/pwa/register.ts`: `registration.update()` (which bypasses the HTTP cache for `/sw.js`) runs on load and whenever
+the tab becomes visible again, and a page that already had a controlling worker reloads itself once when control
+changes — never on a first install, where claiming the page needs no reload.
+
 ## Notifications
 
 The account engine sends a Web Push message when it sees an incoming message with no browser socket attached — that is,
@@ -101,7 +121,9 @@ repository variables of the same names; a local build sets them in the environme
 `pnpm --filter @pigeongram/web build`.
 
 `apps/web/public/_headers` gives the worker `Cache-Control: no-cache` (it decides which build the browser runs) and the
-hashed assets a year of `immutable`.
+hashed assets a year of `immutable`. Verify that live: `/sw.js` has been observed answering `max-age=14400` despite the
+rule, which means a zone cache rule is overriding the origin header — remove the override rather than trusting the
+file, though `registration.update()` bypassing the HTTP cache (above) keeps update discovery working either way.
 
 ## The offline screen
 
@@ -123,12 +145,15 @@ hot reloading. The dev server still serves the manifest and the icons, so the do
    secure context: `localhost` counts, a plain-HTTP host does not).
 2. Chrome DevTools → Application: **Manifest** shows the name, the icons and "Installable"; **Service Workers** shows
    the worker and the precached entries.
-3. Application → Service Workers → **Offline** (or DevTools → Network → Offline) and reload: the app shell boots and
+3. The deploy swap: replace the served `dist/` with a different build (one changed hashed asset is enough) and
+   plain-reload twice — never a hard reload. Both loads must boot the new build with no module MIME error in the
+   console; a blank page here is the precache-poisoning failure the guard in `sw.ts` exists to prevent.
+4. Application → Service Workers → **Offline** (or DevTools → Network → Offline) and reload: the app shell boots and
    the offline screen appears, because the account API is not reachable.
-4. Put the browser back online: the screen retries itself on the `online` event.
-5. Install it (the account menu offers "Install App" when the browser raised the prompt) and open the installed app:
+5. Put the browser back online: the screen retries itself on the `online` event.
+6. Install it (the account menu offers "Install App" when the browser raised the prompt) and open the installed app:
    it starts at `/`, which is public, and decides between the intro and the chat list by itself.
-6. Turn on Settings → Notifications, close every tab, send a message to the account from Telegram, and wait for one
+7. Turn on Settings → Notifications, close every tab, send a message to the account from Telegram, and wait for one
    wake interval: a notification arrives and clicking it opens the chat. A second message before the wake is coalesced
    into one notification.
 
@@ -141,4 +166,6 @@ hot reloading. The dev server still serves the manifest and the icons, so the do
   standalone web app, and it is not fixable from here.
 - **The worker does not call `skipWaiting`.** A new build's worker waits until the last client of the old one is gone,
   so the update lands on the next fresh load. Skipping the wait would purge the old hashed assets while the open tab
-  still runs the old JavaScript.
+  still runs the old JavaScript. Activation does `clients.claim()` (a first install takes control of its page at
+  once), and a page that already had a controller reloads itself once when control changes, so taking control of a
+  live page lands it on the new build rather than stranding it between generations.

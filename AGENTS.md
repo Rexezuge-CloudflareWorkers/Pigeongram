@@ -275,7 +275,17 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
   path while `test/pwa/media.test.ts` pins its range responses. The navigation case matters most: `/user/login` is where
   Access runs its login flow, so a navigation to it must reach the edge — answering it with the precached shell would
   swallow the redirect and the sign-in would never happen. Every other navigation falls back to the precached
-  `index.html`, which is the document Pages serves for a pathname route anyway.
+  `index.html`, which is the document Pages serves for a pathname route anyway. Route order is load-bearing: the
+  `NavigationRoute` is registered before the `PrecacheRoute` (Workbox matches in registration order), or the precache
+  route's directory-index handling claims `/` itself and answers navigations from the previous build. The precache is
+  also validated by destination (`isUsablePrecacheResponse` in `apps/web/sw/routes.ts`, guard plugin in
+  `apps/web/sw/sw.ts`): install and fallback fetches bypass the HTTP cache with `cache: 'reload'`, a response is stored
+  only when its content type matches its URL, and a mismatched stored response is treated as a miss — a hashed asset
+  that misses on Pages is answered with the SPA fallback `index.html` at 200 (under `/assets/*`, with a year of
+  `immutable` caching), and serving that body as a module script is the blank-page failure this prevents. Activation
+  purges any invalid entries and claims uncontrolled clients; `src/pwa/register.ts` runs `registration.update()` (an
+  HTTP-cache-bypassing check) on load and on becoming visible and reloads a once-controlled page once on
+  `controllerchange`.
 - **Browser push fills the gap when no tab is attached.** Web Push is optional and per deployment: the VAPID private key
   is a worker secret (`VAPID_PRIVATE_KEY`) and its public point is the build-time `VITE_VAPID_PUBLIC_KEY`; neither is in
   the wrangler template, and changing one invalidates every subscription. The Settings toggle subscribes through the
@@ -289,7 +299,8 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
   `docs/SESSION_ENGINE.md` hold the runbooks.
 - **The worker does not call `skipWaiting`.** A new build's worker waits until the last client of the old one is gone,
   so the update lands on the next fresh load. Skipping the wait would purge the old hashed assets while an open tab
-  still runs the old JavaScript.
+  still runs the old JavaScript. Activation claims uncontrolled clients (a first install takes control at once) and
+  the page's guarded `controllerchange` reload covers a live page taken over by an update.
 - **The worker is not registered in development.** `import.meta.env.PROD` gates the registration and
   `devOptions.enabled` is off: a worker in the dev server would serve a stale shell over Vite's own modules and break
   hot reloading. The dev server still serves the manifest and the icons, so the document's manifest link is not a 404.

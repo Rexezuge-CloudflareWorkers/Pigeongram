@@ -433,9 +433,11 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
   marker in the row stays a render of `DialogDto.pinned`, never a local-only flag.
 - **Leaving is a membership write, and the row leaves every tab.** `leaveChat` calls mtcute's high-level `leaveChat`
   (`channels.leaveChannel` or `messages.deleteChatUser`) and stays off the batch whitelist. `ChatDto.canLeave` gates
-  the thread header's ⋮ menu: a joined group or channel the account did not create; a creator, a chat already left
-  and a `min` peer say no. The action asks in a `ConfirmDialog` and the row goes only after the bridge answers — a
-  leave cannot be rolled back the way an archive move can. Leaving the open chat closes its thread and routes back to
+  both the thread header's ⋮ menu and the chat-list row's context menu, through `useShellChatLeaving`: a joined group
+  or channel the account did not create; a creator, a chat already left and a `min` peer say no. Both menus share one
+  controller (`useLeaveChat`) and one `LeaveChatDialog`, as the delete-chat flow does. The action asks in a
+  `ConfirmDialog` and the row goes only after the bridge answers — a leave cannot be rolled back the way an archive
+  move can. Leaving the open chat closes its thread and routes back to
   the list explicitly, because the 404 `unavailable` fold only drops the row. mtcute swallows the leave's own update,
   so the engine echoes a `left` event; another tab drops the row and retreats from that chat too, while the tab that
   asked folds the same change twice by id. `USER_NOT_PARTICIPANT` maps to `404` and `USER_CREATOR` to `403`.

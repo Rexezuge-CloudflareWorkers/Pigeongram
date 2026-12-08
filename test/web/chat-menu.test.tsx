@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ChatMenu } from '../../apps/web/src/components/ChatMenu';
-import type { DialogDto } from '../../apps/web/src/types';
+import type { ChatDto, DialogDto } from '../../apps/web/src/types';
 
 /**
 The chat list's context menu. Mark As Read clears an unread badge; an
@@ -41,24 +41,28 @@ function renderMenu(
   handlers: {
     onMarkRead?: (chatId: number) => void;
     onSetPinned?: (chatId: number, pinned: boolean) => void;
+    onLeaveChat?: (chatId: number) => void;
     onClose?: () => void;
     pinned?: boolean;
+    chat?: Partial<ChatDto>;
   } = {},
 ) {
   const onMarkRead = handlers.onMarkRead ?? vi.fn();
   const onSetPinned = handlers.onSetPinned ?? vi.fn();
+  const onLeaveChat = handlers.onLeaveChat ?? vi.fn();
   const onClose = handlers.onClose ?? vi.fn();
   render(
     <ChatMenu
-      dialog={dialog(unread, { pinned: handlers.pinned ?? false })}
+      dialog={dialog(unread, { pinned: handlers.pinned ?? false, chat: { ...dialog(unread).chat, ...handlers.chat } })}
       x={20}
       y={30}
       onMarkRead={onMarkRead}
       onSetPinned={onSetPinned}
+      onLeaveChat={onLeaveChat}
       onClose={onClose}
     />,
   );
-  return { onMarkRead, onSetPinned, onClose };
+  return { onMarkRead, onSetPinned, onLeaveChat, onClose };
 }
 
 describe('ChatMenu', () => {
@@ -108,5 +112,31 @@ describe('ChatMenu', () => {
 
     const menu = screen.getByRole('menu', { name: 'Chat actions' });
     expect(fireEvent.contextMenu(menu)).toBe(false);
+  });
+
+  it('offers Leave Channel for a joined channel and closes the menu', () => {
+    const { onLeaveChat, onClose } = renderMenu(0, {
+      chat: { kind: 'channel', title: 'News', canSendMessages: false, canLeave: true },
+    });
+
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Leave Channel' }));
+
+    expect(onLeaveChat).toHaveBeenCalledWith(2);
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it('offers Leave Group for a supergroup', () => {
+    renderMenu(0, { chat: { kind: 'supergroup', title: 'Team', canLeave: true } });
+
+    expect(screen.getByRole('menuitem', { name: 'Leave Group' })).toBeDefined();
+  });
+
+  it('withholds Leave from a private chat, a creator and a min peer', () => {
+    renderMenu(0);
+    expect(screen.queryByRole('menuitem', { name: /^Leave/ })).toBeNull();
+    cleanup();
+
+    renderMenu(0, { chat: { kind: 'channel', canLeave: false } });
+    expect(screen.queryByRole('menuitem', { name: /^Leave/ })).toBeNull();
   });
 });

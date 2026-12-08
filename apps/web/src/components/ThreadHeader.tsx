@@ -10,7 +10,7 @@ import { Icon } from './Icon';
 import { IconButton } from './IconButton';
 import { Presence } from './Presence';
 import { ProfilePopup } from './ProfilePopup';
-import { ArchiveConfirmDialog, LeaveConfirmDialog } from './ThreadHeaderDialogs';
+import { ArchiveConfirmDialog } from './ThreadHeaderDialogs';
 import { AnchoredMenu, useAnchoredMenu } from './useAnchoredMenu';
 
 /**
@@ -41,9 +41,9 @@ interface ThreadHeaderProps {
   */
   canLeave: boolean;
   /**
-  Leaves this chat. The promise settles when the bridge has answered.
+  Asks to leave this chat. The shell owns the confirmation and the write.
   */
-  onLeaveChat: () => Promise<void>;
+  onLeaveChat: () => void;
   /**
   Deletes a private chat; absent for groups, channels and previews.
   */
@@ -95,8 +95,6 @@ export function ThreadHeader({
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
   const [archiveConfirmOpen, setArchiveConfirmOpen] = useState(false);
   const [archiving, setArchiving] = useState(false);
-  const [leaveConfirmOpen, setLeaveConfirmOpen] = useState(false);
-  const [leaving, setLeaving] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
   const menuId = useId();
@@ -168,25 +166,6 @@ export function ThreadHeader({
       setArchiving(false);
     }
   }, [archived, onSetArchived]);
-
-  /**
-  Leaving takes the chat away for good, so the menu asks first. The promise
-  resolves after the bridge answers; a refusal keeps the chat where it is.
-  */
-  const requestLeave = (): void => {
-    setMenuOpen(false);
-    setLeaveConfirmOpen(true);
-  };
-
-  const confirmLeave = useCallback(async (): Promise<void> => {
-    setLeaving(true);
-    try {
-      await onLeaveChat();
-      setLeaveConfirmOpen(false);
-    } finally {
-      setLeaving(false);
-    }
-  }, [onLeaveChat]);
 
   return (
     <>
@@ -329,7 +308,10 @@ export function ThreadHeader({
                   type="button"
                   role="menuitem"
                   className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left font-medium text-danger transition-colors hover:bg-panel focus-visible:bg-panel focus-visible:outline-none"
-                  onClick={requestLeave}
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onLeaveChat();
+                  }}
                 >
                   <Icon name="logout" className="text-danger" />
                   <span>
@@ -376,15 +358,6 @@ export function ThreadHeader({
         busy={archiving}
         onConfirm={() => void confirmArchive()}
         onCancel={() => setArchiveConfirmOpen(false)}
-        returnFocus={() => triggerRef.current?.focus()}
-      />
-      <LeaveConfirmDialog
-        open={leaveConfirmOpen}
-        kind={chat.kind}
-        title={chat.title}
-        busy={leaving}
-        onConfirm={() => void confirmLeave()}
-        onCancel={() => setLeaveConfirmOpen(false)}
         returnFocus={() => triggerRef.current?.focus()}
       />
     </>

@@ -8,8 +8,9 @@ const { useLeaveChat } = await import('../../apps/web/src/useLeaveChat');
 
 /**
 Leaving removes a chat from the account, so the row goes only after the
-bridge answers, and the open thread retreats to the list. The engine's echo
-folds the same change in another tab.
+bridge answers, and the open thread retreats to the list. The confirmation
+is shared by the row menu and the header menu; the engine's echo folds the
+same change in another tab.
 */
 function setup(selectedId: number | null = 7) {
   const callbacks = {
@@ -29,12 +30,27 @@ afterEach(() => {
 });
 
 describe('useLeaveChat', () => {
+  it('waits for confirmation before calling the bridge', () => {
+    bridge.leaveChat.mockResolvedValueOnce({ chatId: 7, left: true });
+    const { hook, callbacks } = setup();
+
+    act(() => hook.result.current.request(7, 'channel', 'News'));
+    expect(hook.result.current.target).toEqual({ chatId: 7, kind: 'channel', title: 'News' });
+    expect(bridge.leaveChat).not.toHaveBeenCalled();
+
+    act(() => hook.result.current.cancel());
+    expect(hook.result.current.target).toBeNull();
+    expect(bridge.leaveChat).not.toHaveBeenCalled();
+    expect(callbacks.drop).not.toHaveBeenCalled();
+  });
+
   it('drops the chat, toasts and leaves the route once the bridge answers', async () => {
     bridge.leaveChat.mockResolvedValueOnce({ chatId: 7, left: true });
     const { hook, callbacks } = setup();
 
+    act(() => hook.result.current.request(7, 'channel', 'News'));
     await act(async () => {
-      await hook.result.current.leave(7, 'channel');
+      await hook.result.current.confirm();
     });
 
     expect(bridge.leaveChat).toHaveBeenCalledWith({ chatId: 7 });
@@ -43,6 +59,8 @@ describe('useLeaveChat', () => {
     expect(callbacks.closeThread).toHaveBeenCalledTimes(1);
     expect(callbacks.replaceTo).toHaveBeenCalledWith({ view: 'list' });
     expect(callbacks.onError).not.toHaveBeenCalled();
+    expect(hook.result.current.target).toBeNull();
+    expect(hook.result.current.busy).toBe(false);
   });
 
   it('keeps the chat when Telegram refuses the leave', async () => {
@@ -50,8 +68,9 @@ describe('useLeaveChat', () => {
     bridge.leaveChat.mockRejectedValueOnce(failure);
     const { hook, callbacks } = setup();
 
+    act(() => hook.result.current.request(7, 'group', 'Team'));
     await act(async () => {
-      await hook.result.current.leave(7, 'group');
+      await hook.result.current.confirm();
     });
 
     expect(callbacks.onError).toHaveBeenCalledWith(failure);
@@ -63,8 +82,9 @@ describe('useLeaveChat', () => {
   it('labels a group leave for a group', async () => {
     bridge.leaveChat.mockResolvedValueOnce({ chatId: 7, left: true });
     const { hook, callbacks } = setup(9);
+    act(() => hook.result.current.request(7, 'supergroup', 'Team'));
     await act(async () => {
-      await hook.result.current.leave(7, 'supergroup');
+      await hook.result.current.confirm();
     });
     expect(callbacks.notify).toHaveBeenCalledWith('Group Left');
     // A different chat was open, so its thread and route stay put.

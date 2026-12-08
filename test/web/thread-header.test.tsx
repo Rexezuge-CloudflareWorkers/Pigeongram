@@ -63,7 +63,7 @@ function renderHeader(
     archived?: boolean;
     canArchive?: boolean;
     canLeave?: boolean;
-    onLeaveChat?: () => Promise<void>;
+    onLeaveChat?: () => void;
     onSetArchived?: (archived: boolean) => Promise<void>;
     onSearch?: () => void;
     onCall?: () => void;
@@ -80,7 +80,7 @@ function renderHeader(
       onSetArchived={options.onSetArchived ?? (async () => {})}
       canArchive={options.canArchive ?? true}
       canLeave={options.canLeave ?? peer.canLeave}
-      onLeaveChat={options.onLeaveChat ?? (async () => {})}
+      onLeaveChat={options.onLeaveChat ?? (() => {})}
       onSearch={options.onSearch ?? (() => {})}
       onCall={options.onCall ?? (() => {})}
       callActive={options.callActive ?? false}
@@ -307,29 +307,18 @@ describe('ThreadHeader', () => {
     await waitFor(() => expect(onSetArchived).toHaveBeenCalledWith(false));
   });
 
-  it('asks before leaving a channel and only leaves on confirmation', async () => {
+  it('asks the shell to leave a channel, which owns the confirmation', () => {
     installProfileFetch();
-    const onLeaveChat = vi.fn(async () => {});
+    const onLeaveChat = vi.fn();
     const channel: ChatDto = { ...chat, id: 3, kind: 'channel', title: 'News', username: null, canLeave: true };
     renderHeader(channel, { onLeaveChat });
 
     const menu = openMenu('News');
     fireEvent.click(within(menu).getByRole('menuitem', { name: 'Leave Channel' }));
 
-    const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByText('Leave This Channel?')).toBeDefined();
-    expect(within(dialog).getByText('You Will No Longer See News. You Can Only Return If Someone Invites You Back.')).toBeDefined();
-
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    expect(onLeaveChat).not.toHaveBeenCalled();
-
-    const again = openMenu('News');
-    fireEvent.click(within(again).getByRole('menuitem', { name: 'Leave Channel' }));
-    const confirmed = await screen.findByRole('dialog');
-    fireEvent.click(within(confirmed).getByRole('button', { name: 'Leave Channel' }));
-    await waitFor(() => expect(onLeaveChat).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(onLeaveChat).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByRole('menu', { name: 'Menu For News' })).toBeNull();
   });
 
   it('offers Leave Group for a supergroup and withholds leave where it is not allowed', () => {

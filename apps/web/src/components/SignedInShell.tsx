@@ -163,6 +163,7 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
     openSettingsSection,
     closeSettings,
     handleTelegramLink,
+    pendingLinkHrefs,
     preview,
     invite,
     joinInvite,
@@ -304,7 +305,12 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
           <ReceivingBanner visible={dialogsReceiving} />
         </div>
       </aside>
-      <TelegramLinkProvider handler={handleTelegramLink} onHashtag={overlays.searchHashtag} onOpenForward={openForwardOrigin}>
+      <TelegramLinkProvider
+        handler={handleTelegramLink}
+        pendingHrefs={pendingLinkHrefs}
+        onHashtag={overlays.searchHashtag}
+        onOpenForward={openForwardOrigin}
+      >
         <ThreadPane
           threads={threads}
           comments={comments}

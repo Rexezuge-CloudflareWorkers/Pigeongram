@@ -19,32 +19,54 @@ all thread handlers through their props.
 
 type ForwardOriginHandler = (forward: MessageForwardDto) => void;
 
+/**
+The shared empty pending set: no link is resolving, so renders stay memo-stable.
+*/
+const NO_PENDING_LINKS: ReadonlySet<string> = new Set();
+
 const TelegramLinkContext = createContext<LinkClickHandler | null>(null);
 const HashtagContext = createContext<HashtagClickHandler | null>(null);
 const ForwardOriginContext = createContext<ForwardOriginHandler | null>(null);
+const PendingLinksContext = createContext<ReadonlySet<string>>(NO_PENDING_LINKS);
 
 export function TelegramLinkProvider({
   handler,
+  pendingHrefs,
   onHashtag,
   onOpenForward,
   children,
 }: {
   handler: LinkClickHandler;
+  /**
+  Hrefs whose resolution is in flight; message links matching one render
+  pending while the bridge answers.
+  */
+  pendingHrefs?: ReadonlySet<string>;
   onHashtag?: HashtagClickHandler;
   onOpenForward?: ForwardOriginHandler;
   children: ReactNode;
 }) {
   return (
     <TelegramLinkContext.Provider value={handler}>
-      <HashtagContext.Provider value={onHashtag ?? null}>
-        <ForwardOriginContext.Provider value={onOpenForward ?? null}>{children}</ForwardOriginContext.Provider>
-      </HashtagContext.Provider>
+      <PendingLinksContext.Provider value={pendingHrefs ?? NO_PENDING_LINKS}>
+        <HashtagContext.Provider value={onHashtag ?? null}>
+          <ForwardOriginContext.Provider value={onOpenForward ?? null}>{children}</ForwardOriginContext.Provider>
+        </HashtagContext.Provider>
+      </PendingLinksContext.Provider>
     </TelegramLinkContext.Provider>
   );
 }
 
 export function useTelegramLinkHandler(): LinkClickHandler | null {
   return useContext(TelegramLinkContext);
+}
+
+/**
+The hrefs with a router-side resolution in flight (empty when idle). A
+message link whose href is in the set renders its pending treatment.
+*/
+export function usePendingLinkHrefs(): ReadonlySet<string> {
+  return useContext(PendingLinksContext);
 }
 
 export function useHashtagHandler(): HashtagClickHandler | null {

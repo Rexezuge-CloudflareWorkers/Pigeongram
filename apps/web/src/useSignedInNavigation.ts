@@ -182,7 +182,7 @@ export function useSignedInNavigation({
     [openChat, registerTransient],
   );
 
-  const { openForwardOrigin, handleTelegramLink, openFoundChat, invite, joinInvite, dismissInvite } = useLinkRouting({
+  const { openForwardOrigin, handleTelegramLink, pendingLinkHrefs, openFoundChat, invite, joinInvite, dismissInvite } = useLinkRouting({
     dialogs: dialogs.all,
     resolutionRef: resolution,
     openChat,
@@ -343,6 +343,7 @@ export function useSignedInNavigation({
     openSettingsSection,
     closeSettings,
     handleTelegramLink,
+    pendingLinkHrefs,
     preview: activePreview,
     invite,
     joinInvite,

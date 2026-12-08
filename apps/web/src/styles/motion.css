@@ -90,6 +90,20 @@
   }
 }
 
+/* A message link whose resolution is still in flight (rich-text.css): the
+   pill holds from the click, and this pulse only starts after the delay in
+   the shorthand, so a fast answer never flashes. Opacity only — the text
+   stays put. Reduced motion stops it; the static pill still answers. */
+@keyframes link-pending-pulse {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0.55;
+  }
+}
+
 /* Read ticks warm from grey to accent when a message becomes read. */
 @keyframes read-tick-pop {
   0% {
@@ -297,7 +311,8 @@
   .message .reaction.burst,
   .thread-pane-in,
   .archive-bar,
-  .receiving-pill {
+  .receiving-pill,
+  a.link-pending {
     animation: none;
   }
 

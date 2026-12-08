@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import type { MutableRefObject } from 'react';
 import { ServiceError } from '@rexezuge/errors';
 import { installStickerSet, resolveChat } from './api';
@@ -21,7 +21,17 @@ target to the installed app. Split from `useSignedInNavigation` so the routing
 hook stays under the god-file cap; the resolution ticket is shared with it, so
 a slow answer cannot take the reader away from a screen they moved to after
 the click.
+
+While an async resolution is in flight the clicked href stays in
+`pendingLinkHrefs`, so the message link renders pending instead of looking
+unclicked. Each mark carries a token: settling a superseded click never
+clears the mark a newer click on the same href owns.
 */
+
+/**
+The shared empty pending set, so an idle router re-renders nothing.
+*/
+const NO_PENDING_LINKS: ReadonlySet<string> = new Set();
 
 interface UseLinkRoutingOptions {
   /**
@@ -55,6 +65,10 @@ interface LinkRouting {
   openForwardOrigin: (forward: MessageForwardDto) => void;
   handleTelegramLink: (url: string) => boolean;
   /**
+  Hrefs a claimed link is still resolving. Empty when nothing is in flight.
+  */
+  pendingLinkHrefs: ReadonlySet<string>;
+  /**
   Opens a chat the new-message picker found. A chat already in the list is
   that chat; anyone else is opened the way a Telegram link resolves one,
   including the preview the account has not joined yet.
@@ -75,6 +89,24 @@ export function useLinkRouting({
   onError,
   onNotice,
 }: UseLinkRoutingOptions): LinkRouting {
+  const [pendingLinkHrefs, setPendingLinkHrefs] = useState<ReadonlySet<string>>(NO_PENDING_LINKS);
+  /**
+  The token owning each pending href. A second click on the same href replaces
+  the token, so the first click's late settle can no longer clear the mark.
+  */
+  const pendingTokens = useRef(new Map<string, string>());
+  const stickerSequence = useRef(0);
+
+  const setLinkPending = useCallback((href: string, token: string, pending: boolean): void => {
+    if (pending) {
+      pendingTokens.current.set(href, token);
+    } else {
+      if (pendingTokens.current.get(href) !== token) return;
+      pendingTokens.current.delete(href);
+    }
+    setPendingLinkHrefs(new Set(pendingTokens.current.keys()));
+  }, []);
+
   /**
   Turns a resolved chat into a thread: a member opens normally, a public chat
   the account is not in opens as a preview. A target with no public username
@@ -111,14 +143,21 @@ export function useLinkRouting({
   other failure is reported.
   */
   const resolveTarget = useCallback(
-    (target: TelegramChatTarget, request: ResolveRequest = {}): void => {
+    (target: TelegramChatTarget, request: ResolveRequest = {}, href?: string): void => {
       const ticket = ++resolutionRef.current;
+      const token = `resolution-${String(ticket)}`;
+      if (href !== undefined) setLinkPending(href, token, true);
+      const settle = (): void => {
+        if (href !== undefined) setLinkPending(href, token, false);
+      };
       void resolveChat(target)
         .then((result) => {
+          settle();
           if (ticket !== resolutionRef.current) return;
           showResolved(result.chat, result.member, target, request);
         })
         .catch((failure: unknown) => {
+          settle();
           if (ticket !== resolutionRef.current) return;
           if (failure instanceof ServiceError && failure.status === 404) {
             handOffTarget(target, request.link);
@@ -127,7 +166,7 @@ export function useLinkRouting({
           onError(failure);
         });
     },
-    [onError, resolutionRef, showResolved],
+    [onError, resolutionRef, setLinkPending, showResolved],
   );
 
   const {
@@ -135,7 +174,15 @@ export function useLinkRouting({
     open: openInvite,
     join: joinInvite,
     dismiss: dismissInvite,
-  } = useInviteNavigation({ resolutionRef, registerChat, openChat, reload, onError, onNotice });
+  } = useInviteNavigation({
+    resolutionRef,
+    registerChat,
+    openChat,
+    reload,
+    onError,
+    onNotice,
+    onLinkPending: (href, ticket, pending) => setLinkPending(href, `resolution-${String(ticket)}`, pending),
+  });
 
   const openForwardOrigin = useForwardOrigin(dialogs, openChat, resolveTarget);
 
@@ -188,19 +235,25 @@ export function useLinkRouting({
       // A private invite names no peer until Telegram answers: the engine
       // resolves the hash, and the card decides whether the account joins.
       if (link.invite !== null) {
-        openInvite(link);
+        openInvite(link, url);
         return true;
       }
       // A sticker pack names no peer: installing it is the whole action, and
       // the toast names what was added.
       if (link.stickerSet !== null) {
         const shortName = link.stickerSet;
+        const token = `sticker-${String(++stickerSequence.current)}`;
+        setLinkPending(url, token, true);
         void installStickerSet(shortName)
           .then((set) => {
+            setLinkPending(url, token, false);
             if (isCacheAvailable()) void writePack(set).catch(() => {});
             onNotice(t('stickers.packInstalled', 'Sticker Pack Installed: {{title}}', { title: set.title }));
           })
-          .catch(onError);
+          .catch((failure: unknown) => {
+            setLinkPending(url, token, false);
+            onError(failure);
+          });
         return true;
       }
       if (link.chat === null) {
@@ -216,15 +269,19 @@ export function useLinkRouting({
         });
         return true;
       }
-      resolveTarget(target, {
-        ...(link.postId !== null && { postId: link.postId }),
-        ...(link.commentId !== null && { commentId: link.commentId }),
-        link,
-      });
+      resolveTarget(
+        target,
+        {
+          ...(link.postId !== null && { postId: link.postId }),
+          ...(link.commentId !== null && { commentId: link.commentId }),
+          link,
+        },
+        url,
+      );
       return true;
     },
-    [dialogs, onError, onNotice, openChat, openInvite, resolveTarget],
+    [dialogs, onError, onNotice, openChat, openInvite, resolveTarget, setLinkPending],
   );
 
-  return { openForwardOrigin, handleTelegramLink, openFoundChat, invite, joinInvite, dismissInvite };
+  return { openForwardOrigin, handleTelegramLink, pendingLinkHrefs, openFoundChat, invite, joinInvite, dismissInvite };
 }

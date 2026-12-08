@@ -7,12 +7,49 @@
   --rich-recess-strong: var(--md-sys-color-tint-on-container-strong);
 }
 
+/* A link answers the press itself before any navigation: the accent pill
+   paints behind the span's own glyphs (no padding, so wrapped lines and the
+   reflow around them never move), cloned per line fragment. The official
+   clients highlight the pressed span the same way. */
 :is(.message .text, .media-viewer-caption) a {
   color: var(--accent);
   text-decoration: none;
+  border-radius: 4px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  transition:
+    background-color 120ms var(--ease-out),
+    color 120ms var(--ease-out);
 }
 
 :is(.message .text, .media-viewer-caption) a:hover {
+  text-decoration: underline;
+}
+
+:is(.message .text, .media-viewer-caption) a:active {
+  background-color: color-mix(in oklab, var(--accent) 20%, transparent);
+  text-decoration: underline;
+}
+
+/* A claimed link whose resolution is still in flight (an unlisted chat, an
+   invite, a sticker install) holds the pill and pulses after a short delay,
+   so a fast answer never flashes: the pulse keyframe lives in motion.css and
+   stays static under reduced motion. */
+:is(.message .text, .media-viewer-caption) a.link-pending {
+  background-color: color-mix(in oklab, var(--accent) 20%, transparent);
+  text-decoration: underline;
+  animation: link-pending-pulse 900ms var(--ease-out) 200ms infinite alternate;
+}
+
+/* A hashtag is a button that reads like a link, so it takes the same press
+   pill; thread.css owns its base paint. */
+:is(.message .text, .media-viewer-caption) .hashtag {
+  border-radius: 4px;
+  transition: background-color 120ms var(--ease-out);
+}
+
+:is(.message .text, .media-viewer-caption) .hashtag:active {
+  background-color: color-mix(in oklab, var(--accent) 20%, transparent);
   text-decoration: underline;
 }
 

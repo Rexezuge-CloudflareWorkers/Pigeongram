@@ -139,6 +139,12 @@ export interface SignedInNavigation {
   closeSettings: () => void;
   handleTelegramLink: (url: string) => boolean;
   /**
+  The hrefs a claimed link is still resolving (an unknown chat, an invite,
+  a sticker install). Message links matching one render pending; the set is
+  empty the moment every resolution settles.
+  */
+  pendingLinkHrefs: ReadonlySet<string>;
+  /**
   The open chat as a preview, or null when it is in the account's list. The
   thread renders Join instead of a composer then.
   */

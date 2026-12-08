@@ -446,7 +446,7 @@
     "cacheFreshness90": "90 dni",
     "cacheMessages": "Wiadomości na czat",
     "cacheMessagesHint": "Ile wiadomości z każdego czatu jest zachowywanych",
-    "cacheContent": "Zawartość w pamięci podręcznej",
+    "cacheContent": "Zaawansowane ustawienia pamięci podręcznej",
     "cacheContentHint": "Wybierz, co przeglądarka może zapisać",
     "cacheKindDialogs": "Lista czatów",
     "cacheKindThreads": "Okna wiadomości",

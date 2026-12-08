@@ -153,15 +153,29 @@ describe('SettingsScreen', () => {
     expect(select.value).toBe('100');
   });
 
-  it('exposes freshness, the per-chat message limit and the content switches', () => {
+  it('exposes freshness and the per-chat message limit, with the content switches behind Advanced Cache Settings', () => {
     renderSettings({ section: 'storage' });
 
     expect(screen.getByRole('combobox', { name: 'Maximum cache age' })).toBeDefined();
     expect(screen.getByRole('combobox', { name: 'Messages per chat' })).toBeDefined();
+    expect(screen.getByText(/Items Cached/)).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Clear Cache' })).toBeDefined();
+
+    const expander = screen.getByRole('button', { name: /Advanced Cache Settings/ });
+    expect(expander.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByRole('switch', { name: 'Chat List' })).toBeNull();
+    expect(screen.queryByRole('switch', { name: 'Older Messages' })).toBeNull();
+    expect(screen.queryByRole('switch', { name: 'Media' })).toBeNull();
+
+    fireEvent.click(expander);
+    expect(expander.getAttribute('aria-expanded')).toBe('true');
     expect(screen.getByRole('switch', { name: 'Chat List' })).toBeDefined();
     expect(screen.getByRole('switch', { name: 'Older Messages' })).toBeDefined();
     expect(screen.getByRole('switch', { name: 'Media' })).toBeDefined();
-    expect(screen.getByText(/Items Cached/)).toBeDefined();
+
+    fireEvent.click(expander);
+    expect(expander.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByRole('switch', { name: 'Media' })).toBeNull();
   });
 
   it('changes freshness and the message limit', () => {
@@ -177,6 +191,8 @@ describe('SettingsScreen', () => {
 
   it('turns a cached content kind off and back on', () => {
     renderSettings({ section: 'storage' });
+
+    fireEvent.click(screen.getByRole('button', { name: /Advanced Cache Settings/ }));
     const media = screen.getByRole('switch', { name: 'Media' });
 
     expect(media.getAttribute('aria-checked')).toBe('true');

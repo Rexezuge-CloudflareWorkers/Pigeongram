@@ -446,7 +446,7 @@
     "cacheFreshness90": "90 日",
     "cacheMessages": "チャットごとのメッセージ数",
     "cacheMessagesHint": "各チャットで保持するメッセージ数",
-    "cacheContent": "キャッシュされたコンテンツ",
+    "cacheContent": "キャッシュの詳細設定",
     "cacheContentHint": "ブラウザに保存する内容を選択",
     "cacheKindDialogs": "チャット一覧",
     "cacheKindThreads": "メッセージウィンドウ",

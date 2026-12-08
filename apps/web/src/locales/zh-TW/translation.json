@@ -446,7 +446,7 @@
     "cacheFreshness90": "90 天",
     "cacheMessages": "每個聊天室的訊息數",
     "cacheMessagesHint": "每個聊天室保留多少則訊息",
-    "cacheContent": "快取內容",
+    "cacheContent": "快取進階設定",
     "cacheContentHint": "選擇瀏覽器可以保留的內容",
     "cacheKindDialogs": "聊天清單",
     "cacheKindThreads": "訊息視窗",

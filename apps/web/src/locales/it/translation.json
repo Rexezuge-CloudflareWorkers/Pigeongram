@@ -446,7 +446,7 @@
     "cacheFreshness90": "90 giorni",
     "cacheMessages": "Messaggi per chat",
     "cacheMessagesHint": "Quanti messaggi di ogni chat vengono conservati",
-    "cacheContent": "Contenuto memorizzato nella cache",
+    "cacheContent": "Impostazioni avanzate della cache",
     "cacheContentHint": "Scegli cosa il browser può conservare",
     "cacheKindDialogs": "Elenco chat",
     "cacheKindThreads": "Finestre dei messaggi",

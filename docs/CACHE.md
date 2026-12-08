@@ -50,7 +50,7 @@ The reader chooses in **Settings → Storage**:
 - **Cache Size**: Off, 25, 50, 100, 250 or 500 MB, default 100 MB.
 - **Cache Freshness**: 1, 7, 30 or 90 days, default 7. An entry older than this is dropped at read time.
 - **Messages Per Chat**: 50, 100, 200, 500 or 1000, default 200.
-- **Cached Content**: one switch per store above. Turning one off clears that store at once.
+- **Advanced Cache Settings**: one switch per store above, behind a disclosure that starts collapsed and resets on every visit to the section. Turning one off clears that store at once.
 - **Cache stats**: bytes used against the cap, item counts by kind and the browser's own quota when `navigator.storage.estimate()` is available.
 
 The choices are a device preference in `localStorage`, like the theme and data-saver switches; the older size-only key is still read and written. Off disables persistence entirely; the in-memory thread cache still works because it uses no disk. A schema bump drops every projection, so a shape change never has to be interpreted.

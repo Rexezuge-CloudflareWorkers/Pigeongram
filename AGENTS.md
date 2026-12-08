@@ -258,8 +258,10 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
   account wrote is purged at boot by `claimCacheOwner` before anything paints from it (the dialog snapshot checks its
   owner, but threads, profiles and contacts are keyed by chat alone). There is no offline read mode, and logout
   purges the cache without touching the engine's push subscriptions. Settings → Storage (`/settings/storage`) holds a
-  size cap, a freshness window, a messages-per-chat limit, one switch per cached kind and usage stats; all of them are
-  device preferences in `localStorage` and none reach the engine. `docs/CACHE.md` is the runbook.
+  size cap, a freshness window, a messages-per-chat limit, one switch per cached kind and usage stats; the per-kind
+  switches are advanced configuration behind an “Advanced Cache Settings” disclosure that starts collapsed and resets
+  on every visit. All of them are device preferences in `localStorage` and none reach the engine. `docs/CACHE.md` is
+  the runbook.
 - **The service worker never caches the account API — with one narrow exception.** The worker is registered at the root
   (`/sw.js`, scope `/`), so it sees every request the page makes. `/user/*` carries the account's data and the Cloudflare
   Access session, and a cached account response would put one account's chats where the next reader could reach them.

@@ -154,7 +154,7 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
   troubleshooting. `PWA.md`: the service worker's rules, the install build, the offline state, and how to verify it.
   `ANDROID.md`: the per-deployment WebView shell build, signing, Play notes and trust model. `DEPLOYMENT.md`: deployment config,
   secrets/variables and required checks. `TELEGRAM_WIDGETS.md`: why a widget
-  post arrives with no content, what the placeholder card is, and the layer-233 upgrade path. `I18N.md`: the copy
+  post arrives with no content, what the placeholder card is, and the layer-236 upgrade path. `I18N.md`: the copy
   catalogue, the Title Case / `a11y.*` split, how to add a language, and the validator. `CACHE.md`: the IndexedDB
   projections, their preferences and the purge rules.
 - `test/` — a **workspace package**, deliberately: an unhooked out-of-workspace `test/` cannot resolve workspace
@@ -210,7 +210,7 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
   replaces the payload and the text for a media type the advertised layer cannot read, so mtcute reports no media and no
   text; the message would reach the SPA with nothing to render. The engine names it `MessageMediaDto.kind: 'unsupported'`
   and never `null`, the SPA renders `MessageUnsupported` (a labelled card with an _Open In Telegram_ link built from
-  `messageWebLink`), and a message with no media, text, poll or preview gets the same card. Layer 233 Widgets are a media
+  `messageWebLink`), and a message with no media, text, poll or preview gets the same card. Widgets (introduced at layer 233) are a media
   kind of their own now: the engine carries the zlib payload as base64 and the server's flags in `MessageMediaDto.widget`,
   and the SPA inflates it and renders it read-only in the official `@telegram/widget-sandbox` (strict policy, no
   `onRequest`, no state or storage callbacks). Never render bot-supplied widget HTML in a hand-rolled iframe: the
@@ -219,6 +219,17 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
   them the bubble falls back to the labelled card. The sandbox is a pinned Git dependency whose bundles are prebuilt by
   `apps/web/build/widget-sandbox-bundles.ts` and served by `widget-sandbox-plugin.ts`; `docs/TELEGRAM_WIDGETS.md` holds
   the runbook and the interactive follow-up.
+- **Rich posts are typed blocks end to end, at the pinned mtcute layer (0.32.9 / layer 236).** `dto-rich.ts` maps every
+  `pageBlock*` the layer names — headings, paragraph variants, preformatted, divider, details, quotes (both forms),
+  lists, tables, photo/video/audio/document, collage, slideshow, embed, embed-post, button row, math, author-date,
+  channel, related articles, map — and a constructor newer than the layer stays an `unsupported` block carrying its TL
+  name for the labelled card. Inline rich text is flattened by the engine's own walker (mtcute's drops inline images and
+  flattens subscript/superscript/marked/diff spans): an `image` entity sits over one placeholder character and resolves
+  through `/user/file?documentId=…`, exactly as rich photos resolve through `photoId` and rich documents through
+  `documentId`, always server-side from the rich message's own lists. Embed HTML still never crosses the bridge (link +
+  poster only). Previews flatten blocks on every surface — chat list (`richPreviewText`), reply quotes (engine-filled and
+  loaded-original alike) and push snippets — with image placeholders stripped; `MessageDto.text` stays empty for rich
+  posts so the bubble never double-renders, and rich posts are not editable (`canEdit` excludes them).
 - **Bridge failures carry a stable code, and the engine logs one JSON line per event.** `EngineError` derives a coarse
   `code` from its status (`validation`, `not_found`, `conflict`, `access`, `rate_limited`, `upstream`, `unavailable`,
   `internal`) and a call site may name a more specific one; `errorResponse` sends the canonical
@@ -499,7 +510,7 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
 - **A min peer in mtcute's cache turns a valid chat into `PEER_ID_INVALID`.** Telegram's `min` user/channel carries a
   reduced access hash that only works inside an `inputPeer*FromMessage`, and mtcute's in-memory peer cache hands a
   cached peer back from `storage.peers.getById` without the `isMin` check its SQLite branch has
-  (`@mtcute/core@0.32.8`, `highlevel/storage/service/peers.js`), so `resolvePeer` can pass a min hash to a regular call.
+  (`@mtcute/core@0.32.9`, `highlevel/storage/service/peers.js`), so `resolvePeer` can pass a min hash to a regular call.
   A chat that is a dialog — a full peer in storage — starts failing that way after a min copy of it arrives from a
   group's or channel's message list, which is why the official app still opens it and a reload sometimes does.
   `session/peers.ts` is the guard: `withPeerRetry` wraps every peer-addressed bridge call (the batch's per-call dispatch,
@@ -512,7 +523,7 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
   and the step; `via: none` means no step found the peer, so the chat really is gone from the account. A rejected peer was
   never acted on, so the retry is safe for writes too. Uploads use `withPeerHeal`: their body cannot be replayed, so the
   peer is healed and the refusal returned, and the outbox's Retry (same `randomId`) sends again. Do not try to solve this
-  by upgrading mtcute (0.32.8 has the same cache) or by guarding the peers repository alone — mtcute's `PeersService`
+  by upgrading mtcute (0.32.9 has the same cache) or by guarding the peers repository alone — mtcute's `PeersService`
   caches the min input peer independently.
 - **The replay of the missed updates runs outside the input gate.** `session/lifecycle.ts` owns the wake and live modes;
   `startLive` connects and then hands the `getDifference` catch-up to `state.waitUntil`, because it is the longest event
@@ -639,7 +650,7 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
 - **pnpm's release-age wait exempts only the kit.** `pnpm-workspace.yaml` keeps the 24-hour `minimumReleaseAge` (pnpm 11
   reads settings from there, not `.npmrc`) as the defence against a freshly published, compromised version, and
   `minimumReleaseAgeExclude: ['@rexezuge/*']` lets a just-published kit release install the day it lands. Dependabot never
-  bumps `@mtcute/*` (`.github/dependabot.yml`): the min-peer workaround is written against 0.32.8, so an upgrade is a
+  bumps `@mtcute/*` (`.github/dependabot.yml`): the min-peer workaround is written against 0.32.9, so an upgrade is a
   deliberate, hand-run migration.
 
 ## Workflows

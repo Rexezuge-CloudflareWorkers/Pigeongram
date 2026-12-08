@@ -32,7 +32,9 @@ const USERNAME = /^\w{3,}$/i;
 Entity kinds that map straight onto a formatting tag; everything else is
 either a link (`linkHref`) or plain text.
 */
-const FORMAT_TAG: Partial<Record<MessageEntityDto['kind'], 'b' | 'i' | 'u' | 's' | 'span' | 'code' | 'pre' | 'blockquote'>> = {
+const FORMAT_TAG: Partial<
+  Record<MessageEntityDto['kind'], 'b' | 'i' | 'u' | 's' | 'span' | 'code' | 'pre' | 'blockquote' | 'sub' | 'sup' | 'mark'>
+> = {
   bold: 'b',
   italic: 'i',
   underline: 'u',
@@ -41,6 +43,9 @@ const FORMAT_TAG: Partial<Record<MessageEntityDto['kind'], 'b' | 'i' | 'u' | 's'
   code: 'code',
   pre: 'pre',
   blockquote: 'blockquote',
+  subscript: 'sub',
+  superscript: 'sup',
+  marked: 'mark',
 };
 
 function urlHref(text: string): string | null {
@@ -107,6 +112,12 @@ link) or stays inert (a hashtag).
 export interface RichTextHandlers {
   onLinkClick?: LinkClickHandler;
   onHashtagClick?: HashtagClickHandler;
+  /**
+  Resolves an inline image entity (rich text only) to a URL, or null when the
+  view cannot serve it — the span then renders nothing rather than a broken
+  placeholder glyph.
+  */
+  onImage?: (entity: MessageEntityDto) => string | null;
 }
 
 function renderSpans(text: string, spans: Span[], handlers?: RichTextHandlers): ReactNode[] {
@@ -163,6 +174,22 @@ function wrapSpan(span: Span, spanText: string, children: ReactNode[], key: numb
       children,
     );
   }
+  if (entity.kind === 'image') {
+    const src = handlers?.onImage?.(entity) ?? null;
+    if (src === null) return createElement('span', { key, 'aria-hidden': true });
+    return createElement('img', {
+      src,
+      key,
+      alt: '',
+      loading: 'lazy',
+      className: 'rich-inline-image',
+      ...(entity.width !== undefined && { width: entity.width }),
+      ...(entity.height !== undefined && { height: entity.height }),
+      onError: (event: { currentTarget: HTMLImageElement }) => {
+        event.currentTarget.style.display = 'none';
+      },
+    });
+  }
   if (entity.kind === 'hashtag') {
     // Telegram's own search takes the tag with its `#`; the entity text is
     // exactly that, so the handler gets it verbatim.
@@ -177,7 +204,7 @@ function wrapSpan(span: Span, spanText: string, children: ReactNode[], key: numb
   if (!tag) {
     // Not styled (bot command, cashtag, custom emoji, unknown kinds…):
     // render the plain text so nothing is ever lost.
-    return createElement('span', { key }, children);
+    return createElement('span', { key, ...(entity.kind === 'diff_insert' && { className: 'diff-insert' }) }, children);
   }
   return createElement(tag, { key, className: entity.kind === 'spoiler' ? 'spoiler' : undefined }, children);
 }

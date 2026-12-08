@@ -149,6 +149,35 @@ describe('resolveReplyPreviews', () => {
     expect(resolved.reply).toMatchObject({ text: '', mediaKind: 'document', senderName: 'Ada Lovelace' });
   });
 
+  it('flattens a rich original into the quote snippet', async () => {
+    const richOriginal = message(5, {
+      message: '',
+      richMessage: {
+        _: 'richMessage',
+        blocks: [
+          {
+            _: 'pageBlockParagraph',
+            text: {
+              _: 'textConcat',
+              texts: [
+                { _: 'textPlain', text: 'Rich ' },
+                { _: 'textBold', text: { _: 'textPlain', text: 'body' } },
+              ],
+            },
+          },
+        ],
+        photos: [],
+        documents: [],
+      },
+    });
+    const { client } = fakeClient(new Map([[5, richOriginal]]));
+
+    const [resolved] = await resolveReplyPreviews(client, [reply(12, 5)]);
+
+    expect(resolved.reply).toMatchObject({ text: 'Rich body', senderName: 'Ada Lovelace' });
+    expect(resolved.reply?.entities).toEqual([{ offset: 5, length: 4, kind: 'bold' }]);
+  });
+
   it('leaves a quote whose original is on the page alone', async () => {
     const { client, calls } = fakeClient(new Map());
 

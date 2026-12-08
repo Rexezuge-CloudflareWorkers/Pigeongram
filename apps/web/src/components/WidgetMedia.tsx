@@ -10,7 +10,7 @@ import { MessageUnsupported } from './UnsupportedMedia';
 import { useTheme } from './useTheme';
 
 /**
-A layer-233 widget, rendered read-only in the official sandbox.
+A widget (since layer 233), rendered read-only in the official sandbox.
 
 The sandbox is the security boundary: widget HTML is bot-supplied, so a
 plain iframe would give a runaway widget neither CPU/memory limits nor a

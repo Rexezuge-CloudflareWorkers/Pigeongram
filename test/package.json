@@ -6,7 +6,7 @@
     "typecheck": "NODE_OPTIONS=--max-old-space-size=3072 tsc --noEmit"
   },
   "dependencies": {
-    "@mtcute/core": "0.32.8",
+    "@mtcute/core": "0.32.9",
     "@pigeongram/api": "workspace:*",
     "@rexezuge/errors": "catalog:",
     "@rexezuge/http": "catalog:",

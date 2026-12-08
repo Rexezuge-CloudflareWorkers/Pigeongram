@@ -22,11 +22,13 @@ export async function fileResponse(driver: TelegramDriver, request: Request, url
   const quality = parseQuality(url.searchParams.get('quality'));
   const isDownload = url.searchParams.get('download') === '1';
   const photoId = parsePhotoId(url.searchParams.get('photoId'));
+  const documentId = parseDocumentId(url.searchParams.get('documentId'));
   const options = {
     ...(url.searchParams.get('thumb') === '1' && { thumb: true }),
     ...(range && { range }),
     ...(quality !== null && { quality }),
     ...(photoId !== null && { photoId }),
+    ...(documentId !== null && { documentId }),
   };
   let media: MediaDownload;
   try {
@@ -318,8 +320,21 @@ function parseNumber(value: string | null): number {
 }
 
 function parsePhotoId(value: string | null): string | null {
+  return parseRichMediaId(value, 'photoId');
+}
+
+function parseDocumentId(value: string | null): string | null {
+  return parseRichMediaId(value, 'documentId');
+}
+
+/**
+A decimal id inside a rich message, named by `photoId` (its photos) or
+`documentId` (its documents). Both are bare digits: a file reference never
+crosses the bridge, so nothing else is a valid spelling.
+*/
+function parseRichMediaId(value: string | null, param: 'photoId' | 'documentId'): string | null {
   if (value === null) return null;
-  if (!/^\d+$/.test(value)) throw new EngineError('photoId query parameter is invalid', 400);
+  if (!/^\d+$/.test(value)) throw new EngineError(`${param} query parameter is invalid`, 400);
   return value;
 }
 

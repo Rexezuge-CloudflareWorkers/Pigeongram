@@ -1,4 +1,4 @@
-import type { Audio, Document, FileLocation, MessageMedia, Photo, Sticker, Thumbnail, Video, Voice } from '@mtcute/core';
+import type { Audio, Document, FileLocation, MessageMedia, Photo, Sticker, Video, Voice } from '@mtcute/core';
 import type { TelegramClient } from '@mtcute/core/client.js';
 import { MEDIA_WINDOW_BYTES } from './config';
 import { EngineError } from './errors';
@@ -8,6 +8,7 @@ import type { MediaTargetCache } from './media-targets';
 import { DOWNLOAD_BUFFER_BYTES, RANGE_BUFFER_BYTES, windowedStream } from './media-stream';
 import type { StickerRegistry } from './sticker-registry';
 import { resolveQuality } from './media-quality';
+import { pickThumbnail } from './media-thumbnail';
 import { webPagePhoto } from './web-page';
 
 /**
@@ -65,6 +66,13 @@ export interface MessageMediaOptions {
   `pageBlockPhoto` names. Ignored for ordinary media.
   */
   photoId?: string;
+  /**
+  Decimal id of a document inside a rich message's `documents` list — the
+  file a `pageBlockVideo`/`pageBlockAudio`/`pageBlockDocument` (or an inline
+  rich-text image) names. Resolved the same way `photoId` resolves photos;
+  when both ids are given, `photoId` wins.
+  */
+  documentId?: string;
 }
 
 /**
@@ -93,9 +101,10 @@ export async function streamMessageMedia(
   mediaWindowBytes = MEDIA_WINDOW_BYTES,
   cache?: MediaTargetCache,
 ): Promise<MediaDownload> {
-  // A rich photo is not the message's single media: several blocks may name
-  // different photos, so the (chat, message) cache key cannot hold them.
-  const cacheable = options.photoId === undefined;
+  // A rich photo or document is not the message's single media: several
+  // blocks may name different files, so the (chat, message) cache key cannot
+  // hold them.
+  const cacheable = options.photoId === undefined && options.documentId === undefined;
   const cached = cacheable ? (cache?.get(chatId, messageId) ?? null) : null;
   const file = cached ?? (await resolveMessageMedia(client, chatId, messageId, options));
   if (!cached && cacheable) cache?.set(chatId, messageId, file);
@@ -123,6 +132,20 @@ async function resolveMessageMedia(
       if (photo.id.toString() === options.photoId) return photo;
     }
     throw new EngineError('Rich message photo not found', 404);
+  }
+  if (options.documentId !== undefined) {
+    const rich = message.richMessage;
+    if (rich === null) throw new EngineError('Message has no rich media', 400);
+    try {
+      for (const document of rich.documents.values()) {
+        // A parsed document carries no `id` getter of its own; the raw TL
+        // document it was parsed from does.
+        if (document.raw.id.toString() === options.documentId) return document;
+      }
+    } catch {
+      // A document mtcute cannot parse names no file to stream.
+    }
+    throw new EngineError('Rich message document not found', 404);
   }
   const file = downloadableMedia(message.media);
   if (!file) {
@@ -351,29 +374,4 @@ function downloadableMedia(media: MessageMedia): DownloadableMedia | null {
       return null;
     }
   }
-}
-
-/**
-The largest edge a bubble preview may have. A photo's thumbnail list also
-carries its full-size image, so `thumb: true` picks the largest entry that
-still fits a bubble; the viewer is what asks for the original.
-*/
-const PREVIEW_MAX_EDGE = 800;
-
-function previewEdge(thumb: Thumbnail): number {
-  return Math.max(thumb.width, thumb.height);
-}
-
-function pickThumbnail(thumbnails: ReadonlyArray<Thumbnail>): Thumbnail | null {
-  let largest: Thumbnail | null = null;
-  let preview: Thumbnail | null = null;
-  for (const thumb of thumbnails) {
-    // Video thumbnails (animated profile previews) cannot be served as a poster.
-    if (thumb.isVideo) continue;
-    // The last static entry is the largest.
-    largest = thumb;
-    if (!Number.isFinite(thumb.width) || !Number.isFinite(thumb.height) || previewEdge(thumb) > PREVIEW_MAX_EDGE) continue;
-    if (preview === null || previewEdge(thumb) > previewEdge(preview)) preview = thumb;
-  }
-  return preview ?? largest ?? thumbnails.at(-1) ?? null;
 }

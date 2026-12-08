@@ -219,6 +219,13 @@ describe('browser push notifier', () => {
       { options: { text: '', poll: { id: '1' } as MessageDto['poll'] }, expected: 'Poll' },
       { options: { text: '', webPage: { siteName: 'Site' } as MessageDto['webPage'] }, expected: 'Link Preview' },
       { options: { text: '', service: true }, expected: 'Service Message' },
+      {
+        options: {
+          text: '',
+          rich: { rtl: false, part: false, blocks: [{ kind: 'paragraph', text: { text: 'Rich body', entities: [] } }] },
+        },
+        expected: 'Rich body',
+      },
     ];
     for (const [index, entry] of cases.entries()) {
       const run = harness();

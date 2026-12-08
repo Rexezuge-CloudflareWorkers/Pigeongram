@@ -122,7 +122,8 @@
     "widget": "Widget",
     "cacheSize": "Maximum cache size",
     "cacheFreshness": "Maximum cache age",
-    "cacheMessages": "Messages per chat"
+    "cacheMessages": "Messages per chat",
+    "showSpoilerPhoto": "Show spoiler photo"
   },
   "landing": {
     "title": "Your Telegram, On Cloudflare Workers",

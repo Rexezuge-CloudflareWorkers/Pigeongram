@@ -4,7 +4,7 @@ import { encodeBase64 } from './base64';
 import { idText } from './dto-id';
 
 /**
-Widget-specific DTO fallback. mtcute names `messageMediaWidget` at layer 233,
+Widget-specific DTO fallback. mtcute names `messageMediaWidget` since layer 233,
 but a media constructor it cannot name still parses as a raw TL object; keeping
 that shape handling here keeps `dto.ts` under the god-file cap.
 

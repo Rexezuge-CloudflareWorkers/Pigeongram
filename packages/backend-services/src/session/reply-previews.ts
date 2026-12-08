@@ -1,6 +1,7 @@
 import type { TelegramClient } from '@mtcute/core/client.js';
 import type { MessageDto, MessageReplyDto } from '../types';
 import { toMessageDto } from './dto';
+import { richTextOfBlocks } from './dto-rich-preview';
 import { log } from './log';
 
 /**
@@ -55,6 +56,9 @@ export async function resolveReplyPreviews(
     if (!needsPreview(reply, loadedIds, ignoredIds)) return message;
     const preview = previews.get(previewKey(message.chatId, reply.messageId));
     if (!preview) return message;
+    // A rich original has no text of its own: its flattened block text is the
+    // snippet, with inline-image placeholders already stripped by the helper.
+    const richPreview = preview.rich ? richTextOfBlocks(preview.rich.blocks) : null;
     return {
       ...message,
       reply: {
@@ -62,8 +66,8 @@ export async function resolveReplyPreviews(
         senderName: preview.senderName,
         outgoing: preview.outgoing,
         date: preview.date,
-        text: preview.text,
-        entities: preview.entities,
+        text: richPreview !== null && richPreview.text.length > 0 ? richPreview.text : preview.text,
+        entities: richPreview !== null && richPreview.text.length > 0 ? richPreview.entities : preview.entities,
         mediaKind: preview.media?.kind ?? null,
       },
     };

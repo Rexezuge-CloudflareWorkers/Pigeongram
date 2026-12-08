@@ -12,10 +12,11 @@ export { uploadFile, uploadGroup } from '../upload-api';
 export function fileUrl(
   chatId: PeerId,
   messageId: number,
-  options: { thumb?: boolean; version?: string; quality?: number | 'max'; download?: boolean; photoId?: string } = {},
+  options: { thumb?: boolean; version?: string; quality?: number | 'max'; download?: boolean; photoId?: string; documentId?: string } = {},
 ): string {
   const params = new URLSearchParams({ chatId: String(chatId), messageId: String(messageId) });
   if (options.photoId !== undefined) params.set('photoId', options.photoId);
+  if (options.documentId !== undefined) params.set('documentId', options.documentId);
   if (options.thumb) params.set('thumb', '1');
   // A cache-buster only: the route resolves the bytes from the message itself,
   // so a changed preview photo gets a new URL instead of a stale cache entry.

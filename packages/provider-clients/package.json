@@ -13,9 +13,9 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@fuman/net": "0.0.23",
-    "@mtcute/core": "0.32.8",
-    "@mtcute/wasm": "0.32.8",
+    "@fuman/net": "0.0.24",
+    "@mtcute/core": "0.32.9",
+    "@mtcute/wasm": "0.32.9",
     "@rexezuge/errors": "catalog:",
     "@rexezuge/runtime": "catalog:",
     "@rexezuge/shared": "catalog:"

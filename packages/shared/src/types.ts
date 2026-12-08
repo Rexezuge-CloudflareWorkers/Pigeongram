@@ -164,6 +164,10 @@ export type MessageEntityKind =
   | 'diff_insert'
   | 'diff_delete'
   | 'diff_replace'
+  | 'subscript'
+  | 'superscript'
+  | 'marked'
+  | 'image'
   | 'unknown';
 
 /**
@@ -188,6 +192,18 @@ export interface MessageEntityDto {
   `text_mention` only: the mentioned user's id.
   */
   userId?: PeerId;
+  /**
+  `image` only (a rich-text inline image): the decimal document id the engine
+  resolved inside the rich message, streamed through `/user/file` like any
+  other rich document. The span covers one placeholder character, which the
+  SPA swaps for the image when it can resolve this id.
+  */
+  documentId?: string;
+  /**
+  `image` only: the inline image's size anchors in CSS pixels, when known.
+  */
+  width?: number;
+  height?: number;
 }
 
 /**
@@ -586,7 +602,7 @@ export interface MessageDto {
 Kinds of user-visible media the bridge carries. `animation` is Telegram's
 GIF-style silent video.
 
-`widget` is a layer-233 mini-HTML document: the engine carries its compressed
+`widget` is a mini-HTML document (since layer 233): the engine carries its compressed
 payload and flags, and the SPA inflates and renders it in the official sandbox.
 It has no file of its own, so `/user/file` does not serve it.
 

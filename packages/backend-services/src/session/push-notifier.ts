@@ -14,6 +14,7 @@ Durable Object restart only covers messages that were never notified.
 */
 
 import type { MessageDto, MessageMediaKind, PushNotificationPayload, UpdateEvent } from '../types';
+import { richTextOfBlocks } from './dto-rich-preview';
 import { encryptPushPayload, loadVapidKeys, vapidAuthorization } from './push-crypto';
 import type { VapidKeys } from './push-crypto';
 import { log } from './log';
@@ -210,7 +211,10 @@ The snippet authored from a message. Text is data and keeps its own casing;
 the fallback labels are visible copy, so they are Title Case like the SPA's.
 */
 function snippetOf(message: MessageDto): string {
-  const text = message.text.trim();
+  // A rich post's text is empty by construction: its flattened blocks are the
+  // snippet, so the notification says something about the post.
+  const richText = message.rich ? richTextOfBlocks(message.rich.blocks).text.trim() : '';
+  const text = message.text.trim() || richText;
   if (text) return text.length > MAX_SNIPPET ? `${text.slice(0, MAX_SNIPPET - 1)}…` : text;
   if (message.media) return mediaLabel(message.media.kind);
   if (message.poll) return 'Poll';

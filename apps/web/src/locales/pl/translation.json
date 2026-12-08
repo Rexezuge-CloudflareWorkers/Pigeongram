@@ -122,7 +122,8 @@
     "widget": "Widget",
     "cacheSize": "Maksymalny rozmiar pamięci podręcznej",
     "cacheFreshness": "Maksymalny wiek pamięci podręcznej",
-    "cacheMessages": "Wiadomości na czat"
+    "cacheMessages": "Wiadomości na czat",
+    "showSpoilerPhoto": "Pokaż zdjęcie ze spoilerem"
   },
   "landing": {
     "title": "Twój Telegram na Cloudflare Workers",

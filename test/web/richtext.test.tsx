@@ -121,6 +121,30 @@ describe('renderMessageText', () => {
     expect(container.textContent).toBe('abcdef');
   });
 
+  it('renders subscript, superscript and marked spans', () => {
+    const container = body('H2O x3 note', [
+      { offset: 1, length: 1, kind: 'subscript' },
+      { offset: 5, length: 1, kind: 'superscript' },
+      { offset: 7, length: 4, kind: 'marked' },
+    ]);
+    expect(container.querySelector('sub')?.textContent).toBe('2');
+    expect(container.querySelector('sup')?.textContent).toBe('3');
+    expect(container.querySelector('mark')?.textContent).toBe('note');
+  });
+
+  it('renders an inline image through the handler and nothing without one', () => {
+    const entities: MessageEntityDto[] = [{ offset: 1, length: 1, kind: 'image', documentId: '99', width: 16, height: 8 }];
+    const withHandler = body('a￼b', entities, { onImage: (entity) => `/user/file?documentId=${entity.documentId}` });
+    const image = withHandler.querySelector('img.rich-inline-image');
+    expect(image?.getAttribute('src')).toContain('documentId=99');
+    expect(image?.getAttribute('width')).toBe('16');
+
+    cleanup();
+    const without = body('a￼b', entities);
+    expect(without.querySelector('img')).toBeNull();
+    expect(without.textContent).toBe('ab');
+  });
+
   it('escapes markup in message text', () => {
     const container = body('<img src=x onerror="boom">', []);
     expect(container.querySelector('img')).toBeNull();

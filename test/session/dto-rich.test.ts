@@ -1,6 +1,7 @@
 import type { Message } from '@mtcute/core';
 import { describe, expect, it } from 'vitest';
 import { richPreviewText, toRichMessage } from '../../packages/backend-services/src/session/dto-rich';
+import { richTextOfBlocks } from '../../packages/backend-services/src/session/dto-rich-preview';
 
 /**
 Every rich block variant the bridge can name, plus the shapes that fall back.
@@ -63,6 +64,8 @@ function allBlocks(): unknown[] {
     },
     {
       _: 'pageBlockOrderedList',
+      start: 3,
+      reversed: true,
       items: [
         { _: 'pageListOrderedItemText', text: plain('First'), checkbox: false },
         {
@@ -74,6 +77,9 @@ function allBlocks(): unknown[] {
     },
     {
       _: 'pageBlockTable',
+      title: plain('Facts'),
+      bordered: true,
+      striped: true,
       rows: [
         {
           cells: [
@@ -89,6 +95,60 @@ function allBlocks(): unknown[] {
     { _: 'pageBlockPhoto', caption: undefined },
     { _: 'pageBlockParagraph', text: undefined },
     { _: 'pageBlockTomorrow' },
+    { _: 'pageBlockVideo', videoId: 42, autoplay: true, loop: true, spoiler: true, caption: caption('Clip') },
+    { _: 'pageBlockAudio', audioId: '43', caption: caption('Song') },
+    { _: 'pageBlockDocument', documentId: 44, caption: caption('File') },
+    {
+      _: 'pageBlockCollage',
+      items: [{ _: 'pageBlockPhoto', photoId: 5, caption: caption('In collage') }],
+      caption: caption('Collage caption'),
+    },
+    {
+      _: 'pageBlockSlideshow',
+      items: [{ _: 'pageBlockParagraph', text: plain('Slide text') }],
+      caption: caption('Slideshow caption'),
+    },
+    {
+      _: 'pageBlockEmbedPost',
+      url: 'https://example.com/post',
+      author: 'Ann',
+      date: 1_700_000_000,
+      blocks: [{ _: 'pageBlockParagraph', text: plain('Embedded body') }],
+      caption: caption('Post caption'),
+    },
+    {
+      _: 'pageBlockBlockquoteBlocks',
+      collapsed: true,
+      blocks: [{ _: 'pageBlockParagraph', text: plain('Nested quote') }],
+      caption: plain('Quote credit'),
+    },
+    { _: 'pageBlockAuthorDate', author: plain('Jane'), publishedDate: 1_700_000_000 },
+    { _: 'pageBlockChannel', channel: { _: 'channel', id: 555, title: 'News', username: 'news' } },
+    {
+      _: 'pageBlockRelatedArticles',
+      title: plain('Read Next'),
+      articles: [
+        {
+          _: 'pageRelatedArticle',
+          url: 'https://example.com/a',
+          title: 'Article',
+          description: 'Desc',
+          author: 'Bob',
+          publishedDate: 1_700_000_000,
+        },
+      ],
+    },
+    {
+      _: 'pageBlockMap',
+      geo: { _: 'geoPoint', lat: 1.5, long: 2.5 },
+      zoom: 17,
+      w: 100,
+      h: 80,
+      caption: caption('Here'),
+    },
+    { _: 'pageBlockMap', geo: { _: 'geoPointEmpty' }, zoom: 13, w: 100, h: 80, caption: caption('Nowhere') },
+    { _: 'pageBlockMath', source: 'x^2 + y^2' },
+    { _: 'pageBlockUnsupported' },
   ];
 }
 
@@ -111,7 +171,7 @@ describe('dto-rich', () => {
       'divider',
       'details',
       'quote',
-      'quote',
+      'pullquote',
       'list',
       'list',
       'table',
@@ -127,6 +187,20 @@ describe('dto-rich', () => {
       'photo',
       'paragraph',
       'unsupported',
+      'video',
+      'audio',
+      'document',
+      'collage',
+      'slideshow',
+      'embed_post',
+      'quote_blocks',
+      'author_date',
+      'channel',
+      'related_articles',
+      'map',
+      'map',
+      'math',
+      'unsupported',
     ]);
   });
 
@@ -136,7 +210,7 @@ describe('dto-rich', () => {
     expect(blocks.slice(21, 28).map((block) => block.photoId)).toEqual(['7', '8', '9', null, null, null, '10']);
     expect(blocks[15]).toMatchObject({ open: true, title: { text: 'More' } });
     expect(blocks[16]).toMatchObject({ collapsed: true, caption: { text: 'By author' } });
-    expect(blocks[17]).toMatchObject({ collapsed: false });
+    expect(blocks[17]).toMatchObject({ kind: 'pullquote' });
     expect(blocks[18]).toMatchObject({
       items: [
         { checked: true, text: { text: 'Done' } },
@@ -144,6 +218,9 @@ describe('dto-rich', () => {
       ],
     });
     expect((blocks[20].rows as unknown[])[0]).toMatchObject([{ header: true }, { header: false }]);
+    expect(blocks[6]).toMatchObject({ kind: 'paragraph', variant: 'title' });
+    expect(blocks[19]).toMatchObject({ kind: 'list', ordered: true, start: 3, reversed: true });
+    expect(blocks[20]).toMatchObject({ kind: 'table', bordered: true, striped: true, compact: false });
     expect(blocks[28]).toMatchObject({ url: 'https://example.com', caption: { text: 'Embed' } });
     expect(blocks[29]).toMatchObject({ url: null, caption: { text: '' } });
     expect(blocks[30]).toMatchObject({ photoId: null, caption: { text: '' } });
@@ -160,9 +237,174 @@ describe('dto-rich', () => {
 
   it('flattens the text of every nested block for previews', () => {
     const preview = richPreviewText(message({ blocks: allBlocks() }));
-    for (const text of ['One', 'Nested', 'Quoted', 'Second', 'Head', 'Photo', 'Embed', 'By author']) {
+    for (const text of [
+      'One',
+      'Nested',
+      'Quoted',
+      'Second',
+      'Head',
+      'Photo',
+      'Embed',
+      'By author',
+      'Clip',
+      'Song',
+      'File',
+      'In collage',
+      'Slide text',
+      'Embedded body',
+      'Nested quote',
+      'Jane',
+      'Article',
+      'x^2 + y^2',
+    ]) {
       expect(preview).toContain(text);
     }
+  });
+
+  it('names the flags and payloads of the media and reference blocks', () => {
+    const rich = toRichMessage(message({ blocks: allBlocks() }));
+    const blocks = rich?.blocks as unknown as Array<Record<string, unknown>>;
+    expect(blocks[33]).toMatchObject({ kind: 'video', documentId: '42', autoplay: true, loop: true, spoiler: true });
+    expect(blocks[34]).toMatchObject({ kind: 'audio', documentId: '43' });
+    expect(blocks[35]).toMatchObject({ kind: 'document', documentId: '44' });
+    expect(blocks[38]).toMatchObject({ kind: 'embed_post', url: 'https://example.com/post', author: 'Ann', date: 1_700_000_000_000 });
+    expect(blocks[39]).toMatchObject({ kind: 'quote_blocks', collapsed: true });
+    expect(blocks[40]).toMatchObject({ kind: 'author_date', publishedDate: 1_700_000_000_000 });
+    expect(blocks[41]).toMatchObject({ kind: 'channel', title: 'News', username: 'news' });
+    expect(blocks[41].channelId).toEqual(expect.any(Number));
+    expect(blocks[42]).toMatchObject({ kind: 'related_articles' });
+    expect(blocks[43]).toMatchObject({ kind: 'map', latitude: 1.5, longitude: 2.5, zoom: 17 });
+    expect(blocks[44]).toMatchObject({ kind: 'map', latitude: null, longitude: null });
+    expect(blocks[45]).toMatchObject({ kind: 'math', source: 'x^2 + y^2' });
+    expect(blocks[46]).toMatchObject({ kind: 'unsupported', type: 'pageBlockUnsupported' });
+  });
+
+  it('enriches a media block from the rich message document list', () => {
+    const doc = { id: 42, fileName: 'clip.mp4', mimeType: 'video/mp4', fileSize: 1234, width: 640, height: 360, duration: 12 };
+    const rich = toRichMessage(
+      message({
+        blocks: [{ _: 'pageBlockVideo', videoId: 42, caption: caption('Clip') }],
+        documents: new Map([[42, doc]]) as unknown as unknown[],
+      }),
+    );
+    expect(rich?.blocks[0]).toMatchObject({
+      kind: 'video',
+      documentId: '42',
+      fileName: 'clip.mp4',
+      mime: 'video/mp4',
+      size: 1234,
+      width: 640,
+      height: 360,
+      duration: 12,
+    });
+  });
+
+  it('keeps subscript, superscript, marked, diff and image spans the plain walker drops', () => {
+    const rich = toRichMessage(
+      message({
+        blocks: [
+          {
+            _: 'pageBlockParagraph',
+            text: {
+              _: 'textConcat',
+              texts: [
+                plain('H'),
+                { _: 'textSubscript', text: plain('2') },
+                plain(' and X'),
+                { _: 'textSuperscript', text: plain('3') },
+                { _: 'textMarked', text: plain(' note') },
+                { _: 'textDiff', text: plain(' new'), oldText: plain(' old') },
+                { _: 'textImage', documentId: 99, w: 16, h: 8 },
+                { _: 'textAnchor', text: plain('end'), name: 'anchor' },
+              ],
+            },
+          },
+        ],
+      }),
+    );
+    const block = rich?.blocks[0] as unknown as { kind: string; text: { text: string; entities: Array<Record<string, unknown>> } };
+    expect(block.kind).toBe('paragraph');
+    expect(block.text.text).toContain('￼');
+    expect(block.text.text).toContain(' new');
+    expect(block.text.text).not.toContain(' old');
+    expect(block.text.entities).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ kind: 'subscript', offset: 1, length: 1 }),
+        expect.objectContaining({ kind: 'superscript' }),
+        expect.objectContaining({ kind: 'marked' }),
+        expect.objectContaining({ kind: 'diff_insert' }),
+        expect.objectContaining({ kind: 'image', documentId: '99', width: 16, height: 8 }),
+      ]),
+    );
+  });
+
+  it('strips inline-image placeholders out of previews', () => {
+    const blocks = [
+      {
+        _: 'pageBlockParagraph',
+        text: {
+          _: 'textConcat',
+          texts: [plain('before'), { _: 'textImage', documentId: 7, w: 1, h: 1 }, { _: 'textBold', text: plain('after') }],
+        },
+      },
+    ];
+    expect(richPreviewText(message({ blocks }))).toBe('beforeafter');
+    const rich = toRichMessage(message({ blocks }));
+    expect(richTextOfBlocks(rich?.blocks ?? [])).toEqual({
+      text: 'beforeafter',
+      entities: [{ offset: 6, length: 5, kind: 'bold' }],
+    });
+  });
+
+  it('finds document facts by scanning a values-only map and tolerates a miss', () => {
+    const doc = { id: 42, fileName: 'clip.mp4', mimeType: 'video/mp4' };
+    const video = { _: 'pageBlockVideo', videoId: 42, caption: caption('Clip') };
+    const scanned = toRichMessage(message({ blocks: [video], documents: { values: () => [doc] } as unknown as unknown[] }));
+    expect(scanned?.blocks[0]).toMatchObject({ kind: 'video', fileName: 'clip.mp4', mime: 'video/mp4' });
+
+    const missing = toRichMessage(message({ blocks: [video], documents: { values: () => [] } as unknown as unknown[] }));
+    expect(missing?.blocks[0]).toMatchObject({ kind: 'video', documentId: '42' });
+    expect(missing?.blocks[0]).not.toHaveProperty('fileName');
+  });
+
+  it('survives a document map whose lookup throws, and enriches photos', () => {
+    const doc = { id: 42, fileName: 'clip.mp4' };
+    const throwing = {
+      get: () => {
+        throw new Error('bad map');
+      },
+      values: () => [doc],
+    };
+    const video = toRichMessage(
+      message({ blocks: [{ _: 'pageBlockVideo', videoId: 42, caption: caption('Clip') }], documents: throwing as unknown as unknown[] }),
+    );
+    expect(video?.blocks[0]).toMatchObject({ kind: 'video', fileName: 'clip.mp4' });
+
+    const photo = { id: 7, width: 800, height: 600 };
+    const withPhoto = toRichMessage(
+      message({
+        blocks: [{ _: 'pageBlockPhoto', photoId: 7, caption: caption('Pic') }],
+        photos: new Map([[7, photo]]) as unknown as unknown[],
+      }),
+    );
+    expect(withPhoto?.blocks[0]).toMatchObject({ kind: 'photo', photoId: '7', width: 800, height: 600 });
+  });
+
+  it('names user, chat and unknown channel-block variants', () => {
+    const rich = toRichMessage(
+      message({
+        blocks: [
+          { _: 'pageBlockChannel', channel: { _: 'user', id: 31, firstName: 'Ada', lastName: 'Byron', username: 'ada' } },
+          { _: 'pageBlockChannel', channel: { _: 'chat', id: 32, title: 'Group' } },
+          { _: 'pageBlockChannel', channel: { _: 'channelEmpty', id: 33 } },
+        ],
+      }),
+    );
+    expect(rich?.blocks).toMatchObject([
+      { kind: 'channel', title: 'Ada Byron', username: 'ada' },
+      { kind: 'channel', title: 'Group', username: null },
+      { kind: 'channel', title: null, username: null, channelId: null },
+    ]);
   });
 
   it('maps a rich button row onto the inline keyboard shape', () => {

@@ -23,7 +23,7 @@ such a message falls to the unsupported card rather than an empty bare row.
 */
 export interface MessageBubbleLayout {
   /**
-  Whether the row renders without bubble chrome (see {@link isBareMediaMessage}).
+  Whether the row renders without bubble chrome.
   */
   bare: boolean;
   /**
@@ -75,7 +75,7 @@ export function messageBubbleLayout(
   };
 }
 
-export function isBareMediaMessage(
+function isBareMediaMessage(
   message: MessageDto,
   options: { album: boolean; unsupported: boolean; hasCaption: boolean; hasExtras: boolean },
 ): boolean {

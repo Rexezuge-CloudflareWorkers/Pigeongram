@@ -25,7 +25,7 @@ export function ReplyKeyboard({ keyboard, onPress }: ReplyKeyboardProps) {
   const { t } = useTranslation();
   return (
     <div
-      className="reply-keyboard flex flex-col gap-1.5 border-t border-line bg-panel px-3 py-2"
+      className="reply-keyboard anim-banner-in flex flex-col gap-1.5 border-t border-line bg-panel px-3 py-2"
       role="group"
       aria-label={t('a11y.botKeyboard', 'Bot keyboard')}
     >

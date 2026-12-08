@@ -150,6 +150,7 @@ export function ThreadPane({
           loadingOlder={comments.loadingOlder}
           pending={comments.pending}
           error={comments.error}
+          exitingIds={comments.deletion.exitingIds}
           reactingIds={comments.reactingIds}
           votingIds={comments.votingIds}
           pressingButtonIds={comments.pressingButtonIds}
@@ -188,6 +189,7 @@ export function ThreadPane({
         loadingNewer={threads.loadingNewer}
         hasMoreOlder={threads.thread?.hasMoreOlder ?? false}
         newMessageIds={threads.thread?.newMessageIds ?? NO_NEW_MESSAGE_IDS}
+        exitingIds={threads.deletion.exitingIds}
         pending={threads.pending}
         error={threads.error}
         unavailable={threads.unavailable}

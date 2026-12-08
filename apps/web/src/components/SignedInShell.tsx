@@ -20,6 +20,7 @@ import { ChatList } from './ChatList';
 import { DeleteChatDialog } from './DeleteChatDialog';
 import { LeaveChatDialog } from './LeaveChatDialog';
 import { MediaViewer } from './MediaViewer';
+import { Presence } from './Presence';
 import { ReceivingBanner } from './ReceivingBanner';
 import { ShellOverlays } from './ShellOverlays';
 import { SidebarHeader } from './SidebarHeader';
@@ -366,21 +367,23 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
         Settings layers over the shell: the chat list and the thread behind it
         stay mounted (and loaded) while it is up.
       */}
-      {settings === null ? null : (
-        <SettingsScreen
-          section={settings.section}
-          theme={theme}
-          onSetTheme={setTheme}
-          seed={seed}
-          onSetSeed={setSeed}
-          contrast={contrast}
-          onSetContrast={setContrast}
-          onOpenSection={openSettingsSection}
-          onClose={closeSettings}
-          onError={(message) => onError(message)}
-          onNotice={notify}
-        />
-      )}
+      <Presence visible={settings !== null}>
+        {settings === null ? null : (
+          <SettingsScreen
+            section={settings.section}
+            theme={theme}
+            onSetTheme={setTheme}
+            seed={seed}
+            onSetSeed={setSeed}
+            contrast={contrast}
+            onSetContrast={setContrast}
+            onOpenSection={openSettingsSection}
+            onClose={closeSettings}
+            onError={(message) => onError(message)}
+            onNotice={notify}
+          />
+        )}
+      </Presence>
       <DeleteChatDialog {...deleting.dialogProps} returnFocus={() => {}} />
       <LeaveChatDialog {...leaving.dialogProps} returnFocus={() => {}} />
       {calls.overlay}

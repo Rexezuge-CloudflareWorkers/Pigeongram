@@ -5,6 +5,7 @@ import { DEFAULT_PREFERENCES } from '../../apps/web/src/cache/preferences';
 import { setCachePreferences } from '../../apps/web/src/cache/settings';
 import { DataSaverProvider } from '../../apps/web/src/data-saver';
 import type { DataSaverControls, DataSaverSettings } from '../../apps/web/src/data-saver';
+import type { SettingsSection } from '../../apps/web/src/routes';
 
 /**
 The settings screen: one route and two navigations. Under 900px the index is
@@ -70,6 +71,24 @@ function renderSettings(
   return render(dataSaver ? <DataSaverProvider value={dataSaver}>{screenBody}</DataSaverProvider> : screenBody);
 }
 
+function settingsElement(section: SettingsSection | null) {
+  return (
+    <SettingsScreen
+      section={section}
+      theme="dark"
+      onSetTheme={() => {}}
+      seed="telegram"
+      onSetSeed={() => {}}
+      contrast="standard"
+      onSetContrast={() => {}}
+      onOpenSection={() => {}}
+      onClose={() => {}}
+      onError={() => {}}
+      onNotice={() => {}}
+    />
+  );
+}
+
 function dataSaverControls(settings: Partial<DataSaverSettings> = {}): DataSaverControls {
   return { settings: { ...ALL_ON, ...settings }, setSetting: vi.fn() };
 }
@@ -90,6 +109,29 @@ describe('SettingsScreen', () => {
     expect(screen.getByRole('button', { name: 'Notifications' })).toBeDefined();
     expect(screen.getByRole('button', { name: 'Data Saver' })).toBeDefined();
     expect(screen.getByRole('button', { name: 'Storage' })).toBeDefined();
+  });
+
+  it('marks travel direction for the entrance choreography', () => {
+    const { container, rerender } = render(settingsElement(null));
+    const root = screen.getByTestId('settings-screen');
+    expect(root.dataset.direction).toBe('forward');
+    expect(container.querySelector('.settings-nav-forward')).not.toBeNull();
+
+    // Narrow layout: index -> section pushes forward, back returns.
+    rerender(settingsElement('appearance'));
+    expect(container.querySelector('.settings-nav-forward')).not.toBeNull();
+    rerender(settingsElement(null));
+    expect(container.querySelector('.settings-nav-back')).not.toBeNull();
+    expect(root.dataset.direction).toBe('back');
+  });
+
+  it('reads rail switches as tab travel on the wide layout', () => {
+    stubWide();
+    const { container, rerender } = render(settingsElement('appearance'));
+    rerender(settingsElement('notifications'));
+
+    expect(screen.getByTestId('settings-screen').dataset.direction).toBe('tab');
+    expect(container.querySelector('.settings-nav-tab')).not.toBeNull();
   });
 
   it('shows the local-data budget in the storage section', () => {

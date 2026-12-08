@@ -29,6 +29,10 @@ interface CommentsViewProps {
   pending: readonly PendingMessage[];
   error: string | null;
   /**
+  Comment ids playing their delete exit beat; their rows fade until the fold lands.
+  */
+  exitingIds: ReadonlySet<number>;
+  /**
   Comment (or pinned post) ids with a reaction request in flight; their chips
   are disabled.
   */
@@ -94,6 +98,7 @@ export function CommentsView({
   loadingOlder,
   pending,
   error,
+  exitingIds,
   reactingIds,
   votingIds,
   pressingButtonIds,
@@ -184,7 +189,7 @@ export function CommentsView({
   };
 
   return (
-    <section className="thread comments">
+    <section className="thread comments anim-fade">
       <header className="thread-head">
         <button type="button" className="back" onClick={onBack} aria-label={t('a11y.backToChannel', 'Back To The Channel')}>
           <Icon name="arrow-left" />
@@ -238,7 +243,7 @@ export function CommentsView({
           ) : null}
           {loading && comments.length === 0 ? <MessageSkeleton label={t('thread.loadingComments', 'Loading Comments…')} avatars /> : null}
           {!loading && comments.length === 0 ? (
-            <p className="muted pad">
+            <p className="muted pad anim-fade-in">
               {thread.count === 0
                 ? t('thread.noComments', 'No Comments Yet — Be The First.')
                 : t('thread.noCommentsLoaded', 'No Comments Loaded.')}
@@ -265,6 +270,7 @@ export function CommentsView({
                   }
                   showQuote={quoteVisible(anchor, thread, commentById)}
                   isNew={group.some((message) => thread.newMessageIds.has(message.id))}
+                  isExiting={group.some((message) => exitingIds.has(message.id))}
                   reacting={reactingIds.has(anchor.id)}
                   onReact={onReact}
                   voting={votingIds.has(anchor.id)}

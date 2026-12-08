@@ -16,9 +16,9 @@ interface CheckboxProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'typ
 export function Checkbox({ checked, disabled, className = '', ...rest }: CheckboxProps) {
   return (
     <span
-      className={`relative inline-flex size-5 shrink-0 items-center justify-center rounded-xs border ${checked ? 'border-primary bg-primary text-on-primary' : 'border-outline text-transparent'} disabled:cursor-not-allowed disabled:opacity-40${className ? ` ${className}` : ''}`}
+      className={`relative inline-flex size-5 shrink-0 items-center justify-center rounded-xs border transition-colors ${checked ? 'border-primary bg-primary text-on-primary' : 'border-outline text-transparent'} disabled:cursor-not-allowed disabled:opacity-40${className ? ` ${className}` : ''}`}
     >
-      <Icon name="check" size={16} />
+      <Icon name="check" size={16} className={`transition-transform ${checked ? 'scale-100' : 'scale-50'}`} />
       <input
         type="checkbox"
         className="absolute inset-0 h-full w-full cursor-pointer opacity-0"

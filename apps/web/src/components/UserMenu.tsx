@@ -144,61 +144,63 @@ export function UserMenu({ me, connected, pwa, onSignOut, onOpenArchive, onOpenS
         <Icon name="chevron-down" size={16} className={`text-muted transition-transform${menuOpen ? ' rotate-180' : ''}`} />
       </button>
 
-      {menuOpen ? (
-        <AnchoredMenu
-          menuRef={menuRef}
-          position={position}
-          onKeyDown={onKeyDown}
-          id={menuId}
-          className="w-[280px] max-w-[calc(100vw-16px)] p-2"
-          label={t('a11y.accountMenu', 'Account menu')}
-        >
-          <div className="flex min-w-0 flex-col gap-0.5 px-3 pt-2 pb-3">
-            <strong className="truncate font-semibold">{displayName}</strong>
-            {handle ? <span className="truncate text-xs text-muted">{handle}</span> : null}
-          </div>
-          <div className="my-1 h-px bg-line" role="separator" />
-          <button
-            type="button"
-            role="menuitem"
-            className="flex min-h-12 w-full items-center gap-3 rounded-lg px-3 text-left font-medium transition-colors hover:bg-panel-2 focus-visible:bg-panel-2 focus-visible:outline-none"
-            onClick={requestArchive}
+      <Presence visible={menuOpen}>
+        {menuOpen ? (
+          <AnchoredMenu
+            menuRef={menuRef}
+            position={position}
+            onKeyDown={onKeyDown}
+            id={menuId}
+            className="w-[280px] max-w-[calc(100vw-16px)] p-2"
+            label={t('a11y.accountMenu', 'Account menu')}
           >
-            <Icon name="archive" className="text-muted" />
-            <span>{t('account.archivedChats', 'Archived Chats')}</span>
-          </button>
-          {pwa.canInstall ? (
+            <div className="flex min-w-0 flex-col gap-0.5 px-3 pt-2 pb-3">
+              <strong className="truncate font-semibold">{displayName}</strong>
+              {handle ? <span className="truncate text-xs text-muted">{handle}</span> : null}
+            </div>
+            <div className="my-1 h-px bg-line" role="separator" />
             <button
               type="button"
               role="menuitem"
               className="flex min-h-12 w-full items-center gap-3 rounded-lg px-3 text-left font-medium transition-colors hover:bg-panel-2 focus-visible:bg-panel-2 focus-visible:outline-none"
-              onClick={requestInstall}
+              onClick={requestArchive}
             >
-              <Icon name="download" className="text-muted" />
-              <span>{t('account.installApp', 'Install App')}</span>
+              <Icon name="archive" className="text-muted" />
+              <span>{t('account.archivedChats', 'Archived Chats')}</span>
             </button>
-          ) : null}
-          <div className="my-1 h-px bg-line" role="separator" />
-          <button
-            type="button"
-            role="menuitem"
-            className="flex min-h-12 w-full items-center gap-3 rounded-lg px-3 text-left font-medium transition-colors hover:bg-panel-2 focus-visible:bg-panel-2 focus-visible:outline-none"
-            onClick={requestSettings}
-          >
-            <Icon name="settings" className="text-muted" />
-            <span>{t('account.settings', 'Settings')}</span>
-          </button>
-          <button
-            type="button"
-            role="menuitem"
-            className="flex min-h-12 w-full items-center gap-3 rounded-lg px-3 text-left font-medium text-danger transition-colors hover:bg-danger/10 focus-visible:bg-danger/10 focus-visible:outline-none"
-            onClick={requestSignOut}
-          >
-            <Icon name="logout" />
-            <span>{t('account.signOut', 'Sign Out')}</span>
-          </button>
-        </AnchoredMenu>
-      ) : null}
+            {pwa.canInstall ? (
+              <button
+                type="button"
+                role="menuitem"
+                className="flex min-h-12 w-full items-center gap-3 rounded-lg px-3 text-left font-medium transition-colors hover:bg-panel-2 focus-visible:bg-panel-2 focus-visible:outline-none"
+                onClick={requestInstall}
+              >
+                <Icon name="download" className="text-muted" />
+                <span>{t('account.installApp', 'Install App')}</span>
+              </button>
+            ) : null}
+            <div className="my-1 h-px bg-line" role="separator" />
+            <button
+              type="button"
+              role="menuitem"
+              className="flex min-h-12 w-full items-center gap-3 rounded-lg px-3 text-left font-medium transition-colors hover:bg-panel-2 focus-visible:bg-panel-2 focus-visible:outline-none"
+              onClick={requestSettings}
+            >
+              <Icon name="settings" className="text-muted" />
+              <span>{t('account.settings', 'Settings')}</span>
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              className="flex min-h-12 w-full items-center gap-3 rounded-lg px-3 text-left font-medium text-danger transition-colors hover:bg-danger/10 focus-visible:bg-danger/10 focus-visible:outline-none"
+              onClick={requestSignOut}
+            >
+              <Icon name="logout" />
+              <span>{t('account.signOut', 'Sign Out')}</span>
+            </button>
+          </AnchoredMenu>
+        ) : null}
+      </Presence>
 
       <Presence visible={confirmOpen}>
         {confirmOpen ? (

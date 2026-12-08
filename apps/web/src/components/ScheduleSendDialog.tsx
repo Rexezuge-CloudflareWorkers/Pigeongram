@@ -18,6 +18,11 @@ interface ScheduleSendDialogProps {
   write was accepted or cancelled.
   */
   returnFocus: () => void;
+  /**
+  Whether the dialog is animating out; the parent keeps it mounted for the
+  exit beat.
+  */
+  exiting?: boolean;
 }
 
 function localInputValue(date: Date): string {
@@ -31,7 +36,7 @@ function defaultTime(): string {
   return localInputValue(next);
 }
 
-export function ScheduleSendDialog({ onClose, onConfirm, returnFocus }: ScheduleSendDialogProps) {
+export function ScheduleSendDialog({ onClose, onConfirm, returnFocus, exiting = false }: ScheduleSendDialogProps) {
   const { t } = useTranslation();
   const [value, setValue] = useState(defaultTime);
   const [error, setError] = useState<string | null>(null);
@@ -53,6 +58,7 @@ export function ScheduleSendDialog({ onClose, onConfirm, returnFocus }: Schedule
       className="max-w-[420px]"
       onClose={onClose}
       returnFocus={returnFocus}
+      exiting={exiting}
       actions={
         <>
           <Button variant="text" onClick={onClose} data-dialog-cancel>

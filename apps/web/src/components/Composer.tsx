@@ -208,10 +208,10 @@ export function Composer({
       >
         {editTarget === null ? (
           replyTarget ? (
-            <ComposerReply message={replyTarget} onCancel={onCancelReply} />
+            <ComposerReply key={replyTarget.id} message={replyTarget} onCancel={onCancelReply} />
           ) : null
         ) : (
-          <ComposerEdit message={editTarget} onCancel={() => onCancelEdit?.()} />
+          <ComposerEdit key={editTarget.id} message={editTarget} onCancel={() => onCancelEdit?.()} />
         )}
         <input
           ref={fileRef}
@@ -225,7 +225,7 @@ export function Composer({
           }}
         />
         {recordingError === null ? null : (
-          <p className="composer-error" role="alert">
+          <p className="composer-error anim-fade-in" role="alert">
             {recordingError}
           </p>
         )}
@@ -341,14 +341,16 @@ export function Composer({
         ) : (
           <VoiceRecordingStrip state={voice.state} seconds={voice.seconds} onCancel={voice.cancel} onStop={voice.stop} />
         )}
-        {picker.open && onSendSticker !== undefined ? (
-          <StickerPicker
-            stickersEnabled={editTarget === null}
-            onClose={picker.close}
-            onPickEmoji={picker.insertEmoji}
-            onSendSticker={picker.sendSticker}
-          />
-        ) : null}
+        <Presence visible={picker.open}>
+          {picker.open && onSendSticker !== undefined ? (
+            <StickerPicker
+              stickersEnabled={editTarget === null}
+              onClose={picker.close}
+              onPickEmoji={picker.insertEmoji}
+              onSendSticker={picker.sendSticker}
+            />
+          ) : null}
+        </Presence>
       </form>
       <Presence visible={pendingFiles !== null}>
         {pendingFiles ? <UploadDialog initialFiles={pendingFiles} onCancel={() => setPendingFiles(null)} onSend={attach} /> : null}

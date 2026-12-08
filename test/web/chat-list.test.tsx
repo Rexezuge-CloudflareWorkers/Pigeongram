@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ChatList } from '../../apps/web/src/components/ChatList';
 import type { ChatDto, DialogDto, DialogMessageDto, MessageDto, MessageMediaDto, PresenceDto } from '../../apps/web/src/types';
@@ -316,7 +316,7 @@ describe('ChatList context menu', () => {
     );
   }
 
-  it('offers Pin and reports the chat from the menu', () => {
+  it('offers Pin and reports the chat from the menu', async () => {
     const onSetPinned = vi.fn();
     renderWithHandlers([dialog(chat(1, { title: 'Bob' }))], { onSetPinned });
 
@@ -324,7 +324,7 @@ describe('ChatList context menu', () => {
     fireEvent.click(within(screen.getByRole('menu', { name: 'Chat actions' })).getByRole('menuitem', { name: 'Pin' }));
 
     expect(onSetPinned).toHaveBeenCalledWith(1, true);
-    expect(screen.queryByRole('menu', { name: 'Chat actions' })).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('menu', { name: 'Chat actions' })).toBeNull());
   });
 
   it('offers Unpin for a pinned chat', () => {
@@ -337,7 +337,7 @@ describe('ChatList context menu', () => {
     expect(onSetPinned).toHaveBeenCalledWith(1, false);
   });
 
-  it('opens Chat actions on a right-click and marks the chat read', () => {
+  it('opens Chat actions on a right-click and marks the chat read', async () => {
     const onMarkRead = vi.fn();
     renderWithHandlers([dialog(chat(1, { title: 'Bob' }), { unread: 3 })], { onMarkRead });
 
@@ -349,7 +349,7 @@ describe('ChatList context menu', () => {
     fireEvent.click(item);
 
     expect(onMarkRead).toHaveBeenCalledWith(1);
-    expect(screen.queryByRole('menu', { name: 'Chat actions' })).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('menu', { name: 'Chat actions' })).toBeNull());
   });
 
   it('offers Mark As Read disabled for a chat with nothing unread', () => {
@@ -365,7 +365,7 @@ describe('ChatList context menu', () => {
     expect(onMarkRead).not.toHaveBeenCalled();
   });
 
-  it('offers Leave Channel from a channel row and reports its id', () => {
+  it('offers Leave Channel from a channel row and reports its id', async () => {
     const onLeaveChat = vi.fn();
     const channel = chat(3, { kind: 'channel', title: 'News', canSendMessages: false, canLeave: true });
     renderWithHandlers([dialog(channel)], { onLeaveChat });
@@ -374,7 +374,7 @@ describe('ChatList context menu', () => {
     fireEvent.click(within(screen.getByRole('menu', { name: 'Chat actions' })).getByRole('menuitem', { name: 'Leave Channel' }));
 
     expect(onLeaveChat).toHaveBeenCalledWith(3);
-    expect(screen.queryByRole('menu', { name: 'Chat actions' })).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('menu', { name: 'Chat actions' })).toBeNull());
   });
 
   it('withholds Leave from a private chat', () => {

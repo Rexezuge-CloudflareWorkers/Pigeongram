@@ -3,6 +3,7 @@ import type { PointerEvent as ReactPointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { capturePointer, releasePointer } from '../pointer';
 import { Icon } from './Icon';
+import { Presence } from './Presence';
 import { ScheduleSendDialog } from './ScheduleSendDialog';
 import { AnchoredMenu, useAnchoredMenu } from './useAnchoredMenu';
 
@@ -153,44 +154,48 @@ export function SendButton({ canRecord, editing, disabled, scheduleEnabled, onSt
         <Icon name={editing ? 'check' : 'send'} size={18} className="is-send" />
         <Icon name="mic" size={18} className="is-mic" />
       </button>
-      {menuOpen ? (
-        <AnchoredMenu
-          menuRef={menuRef}
-          position={position}
-          onKeyDown={onKeyDown}
-          id={menuId}
-          className="w-[220px] max-w-[calc(100vw-16px)] p-2"
-          label={t('a11y.scheduleMessage', 'Schedule message')}
-        >
-          <button
-            type="button"
-            role="menuitem"
-            className="flex min-h-12 w-full items-center gap-3 rounded-lg px-3 text-left font-medium transition-colors hover:bg-panel-2 focus-visible:bg-panel-2 focus-visible:outline-none"
-            onClick={() => {
-              suppressClick.current = false;
-              setMenuOpen(false);
-              setDialogOpen(true);
-            }}
+      <Presence visible={menuOpen}>
+        {menuOpen ? (
+          <AnchoredMenu
+            menuRef={menuRef}
+            position={position}
+            onKeyDown={onKeyDown}
+            id={menuId}
+            className="w-[220px] max-w-[calc(100vw-16px)] p-2"
+            label={t('a11y.scheduleMessage', 'Schedule message')}
           >
-            <Icon name="schedule" className="text-muted" />
-            <span>{t('scheduled.schedule', 'Schedule Message')}</span>
-          </button>
-        </AnchoredMenu>
-      ) : null}
-      {dialogOpen ? (
-        <ScheduleSendDialog
-          onClose={() => {
-            suppressClick.current = false;
-            setDialogOpen(false);
-          }}
-          onConfirm={(scheduleDate) => {
-            suppressClick.current = false;
-            setDialogOpen(false);
-            onScheduleDate(scheduleDate);
-          }}
-          returnFocus={focusTrigger}
-        />
-      ) : null}
+            <button
+              type="button"
+              role="menuitem"
+              className="flex min-h-12 w-full items-center gap-3 rounded-lg px-3 text-left font-medium transition-colors hover:bg-panel-2 focus-visible:bg-panel-2 focus-visible:outline-none"
+              onClick={() => {
+                suppressClick.current = false;
+                setMenuOpen(false);
+                setDialogOpen(true);
+              }}
+            >
+              <Icon name="schedule" className="text-muted" />
+              <span>{t('scheduled.schedule', 'Schedule Message')}</span>
+            </button>
+          </AnchoredMenu>
+        ) : null}
+      </Presence>
+      <Presence visible={dialogOpen}>
+        {dialogOpen ? (
+          <ScheduleSendDialog
+            onClose={() => {
+              suppressClick.current = false;
+              setDialogOpen(false);
+            }}
+            onConfirm={(scheduleDate) => {
+              suppressClick.current = false;
+              setDialogOpen(false);
+              onScheduleDate(scheduleDate);
+            }}
+            returnFocus={focusTrigger}
+          />
+        ) : null}
+      </Presence>
     </>
   );
 }

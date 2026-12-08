@@ -39,9 +39,14 @@ interface ChatMenuProps {
   */
   onDeleteChat?: (chatId: PeerId) => void;
   onClose: () => void;
+  /**
+  Whether the menu is animating out; the list keeps it mounted (through
+  `Presence`) for the exit beat.
+  */
+  exiting?: boolean;
 }
 
-export function ChatMenu({ dialog, x, y, onMarkRead, onSetPinned, onLeaveChat, onDeleteChat, onClose }: ChatMenuProps) {
+export function ChatMenu({ dialog, x, y, onMarkRead, onSetPinned, onLeaveChat, onDeleteChat, onClose, exiting = false }: ChatMenuProps) {
   const { t } = useTranslation();
   const { menuRef, position, onKeyDown } = useAnchoredMenu({
     open: true,
@@ -61,6 +66,7 @@ export function ChatMenu({ dialog, x, y, onMarkRead, onSetPinned, onLeaveChat, o
       position={position}
       onKeyDown={onKeyDown}
       className="min-w-[180px] p-1"
+      exiting={exiting}
       label={t('a11y.chatActions', 'Chat actions')}
       onContextMenu={(event) => {
         // A right-click inside the open menu must not reopen it through the

@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { JumpToLatestButton } from '../../apps/web/src/components/Fab';
+import { JumpToLatest } from '../../apps/web/src/components/JumpToLatest';
 
 afterEach(() => {
   cleanup();
@@ -50,6 +51,23 @@ describe('JumpToLatestButton', () => {
     fireEvent.click(button);
 
     expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  it('plays its exit beat when the jump target goes away', () => {
+    vi.useFakeTimers();
+    const { rerender } = render(<JumpToLatest visible busy={false} onJump={() => {}} />);
+    const button = screen.getByRole('button', { name: 'Jump To Latest And Mark As Read' });
+    expect(button.classList.contains('is-exiting')).toBe(false);
+
+    rerender(<JumpToLatest visible={false} busy={false} onJump={() => {}} />);
+
+    const leaving = screen.getByRole('button', { name: 'Jump To Latest And Mark As Read' });
+    expect(leaving.classList.contains('is-exiting')).toBe(true);
+
+    act(() => {
+      vi.advanceTimersByTime(150);
+    });
+    expect(screen.queryByRole('button')).toBeNull();
   });
 
   it('clears its timer when unmounted mid-spin', () => {

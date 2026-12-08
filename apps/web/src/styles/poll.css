@@ -86,6 +86,8 @@
 
 .message .poll-mark {
   position: relative;
+  /* The mark mounts when the answer resolves, so it pops once on arrival. */
+  animation: badge-pop 300ms var(--spring);
 }
 
 .message .poll-mark.correct {

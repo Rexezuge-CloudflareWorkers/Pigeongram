@@ -44,7 +44,11 @@ export function LoginScreen({ state, error, onPhone, onCode, onPassword, onRetry
         {phoneForm ? <PhoneForm onSubmit={onPhone} onBack={() => setUsePhone(false)} /> : null}
         {awaitingCode ? <CodeForm state={state} onSubmit={onCode} onRetry={onRetry} /> : null}
         {phase === 'password' ? <PasswordForm invalid={state?.passwordInvalid === true} onSubmit={onPassword} /> : null}
-        {error ? <p className="error">{error}</p> : null}
+        {error ? (
+          <p key={error} className="error anim-fade-in">
+            {error}
+          </p>
+        ) : null}
         {phase === 'error' || error ? (
           <button type="button" className="ghost" onClick={onRetry}>
             {t('login.startOver', 'Start Over')}
@@ -108,7 +112,7 @@ function QrPanel({ state }: { state: EngineStateDto | null }) {
   return (
     <>
       {dataUrl ? (
-        <img className="qr" src={dataUrl} alt={t('a11y.loginQrCode', 'Telegram login QR code')} width={256} height={256} />
+        <img className="qr anim-fade" src={dataUrl} alt={t('a11y.loginQrCode', 'Telegram login QR code')} width={256} height={256} />
       ) : (
         <div className="qr placeholder grid place-items-center" aria-hidden="true">
           <Spinner size={32} />
@@ -132,7 +136,7 @@ function PhoneForm({ onSubmit, onBack }: { onSubmit: (phone: string) => Promise<
 
   return (
     <form
-      className="column"
+      className="column anim-fade-in"
       onSubmit={(event) => {
         event.preventDefault();
         setSubmitting(true);
@@ -179,7 +183,7 @@ function CodeForm({
 
   return (
     <form
-      className="column"
+      className="column anim-fade-in"
       onSubmit={(event) => {
         event.preventDefault();
         setSubmitting(true);
@@ -224,7 +228,7 @@ function PasswordForm({ invalid, onSubmit }: { invalid: boolean; onSubmit: (pass
 
   return (
     <form
-      className="column"
+      className="column anim-fade-in"
       onSubmit={(event) => {
         event.preventDefault();
         setSubmitting(true);

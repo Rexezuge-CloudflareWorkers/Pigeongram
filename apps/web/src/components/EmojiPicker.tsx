@@ -28,7 +28,7 @@ export function EmojiPicker({ onPick }: EmojiPickerProps) {
   };
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-2">
+    <div className="anim-fade flex min-h-0 flex-1 flex-col gap-2">
       <input
         type="search"
         value={query}
@@ -45,7 +45,7 @@ export function EmojiPicker({ onPick }: EmojiPickerProps) {
               <button
                 key={`recent-${char}`}
                 type="button"
-                className="flex h-8 w-8 items-center justify-center rounded-md text-xl hover:bg-panel-2 focus-visible:bg-panel-2 focus-visible:outline-none"
+                className="flex h-8 w-8 items-center justify-center rounded-md text-xl transition-transform hover:bg-panel-2 focus-visible:bg-panel-2 focus-visible:outline-none active:scale-90"
                 aria-label={t('a11y.emojiLabel', 'Emoji {{emoji}}', { emoji: char })}
                 onClick={() => pick(char)}
               >
@@ -77,12 +77,12 @@ export function EmojiPicker({ onPick }: EmojiPickerProps) {
         {query.trim() !== '' && results.length === 0 ? (
           <p className="py-6 text-center text-sm text-muted">{t('stickers.noEmoji', 'No Emoji Found.')}</p>
         ) : (
-          <div className="grid grid-cols-8 gap-0.5">
+          <div key={query.trim() === '' ? `category-${category}` : 'search'} className="anim-fade grid grid-cols-8 gap-0.5">
             {(query.trim() === '' ? (EMOJI_CATEGORIES[category]?.emoji ?? []) : results).map((entry) => (
               <button
                 key={`${entry.char}-${entry.name}`}
                 type="button"
-                className="flex h-9 w-9 items-center justify-center rounded-md text-2xl hover:bg-panel-2 focus-visible:bg-panel-2 focus-visible:outline-none"
+                className="flex h-9 w-9 items-center justify-center rounded-md text-2xl transition-transform hover:bg-panel-2 focus-visible:bg-panel-2 focus-visible:outline-none active:scale-90"
                 aria-label={entry.name}
                 title={entry.name}
                 onClick={() => pick(entry.char)}

@@ -35,6 +35,7 @@ export function ThreadView({
   loadingNewer,
   hasMoreOlder,
   newMessageIds,
+  exitingIds,
   pending,
   error,
   unavailable,
@@ -233,7 +234,7 @@ export function ThreadView({
   };
 
   return (
-    <section className="thread">
+    <section className="thread anim-fade">
       <ThreadHeader
         chat={chat}
         presence={presence}
@@ -250,7 +251,7 @@ export function ThreadView({
         onOpenScheduled={onOpenScheduled}
       />
       {unavailable || !loadPinnedMessages || pinnedMessage === null ? null : (
-        <PinnedBanner chat={chat} message={pinnedMessage} onOpen={onOpenPinned} />
+        <PinnedBanner key={pinnedMessage.id} chat={chat} message={pinnedMessage} onOpen={onOpenPinned} />
       )}
       {unavailable ? <ThreadUnavailable onBack={onBack} /> : null}
       {unavailable ? null : (
@@ -296,6 +297,7 @@ export function ThreadView({
               groups={groups}
               messageById={messageById}
               newMessageIds={newMessageIds}
+              exitingIds={exitingIds}
               reactingIds={reactingIds}
               votingIds={votingIds}
               pressingButtonIds={pressingButtonIds}

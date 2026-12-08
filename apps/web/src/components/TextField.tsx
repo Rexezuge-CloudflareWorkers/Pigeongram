@@ -24,7 +24,7 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(({ classNa
   return (
     <input
       ref={ref}
-      className={`h-14 w-full rounded-xs border border-outline bg-surface px-4 text-base text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-2 focus:ring-primary/30 focus:outline-none disabled:cursor-not-allowed disabled:opacity-40${className ? ` ${className}` : ''}`}
+      className={`h-14 w-full rounded-xs border border-outline bg-surface px-4 text-base text-on-surface transition-[border-color,box-shadow] placeholder:text-on-surface-variant focus:border-primary focus:ring-2 focus:ring-primary/30 focus:outline-none disabled:cursor-not-allowed disabled:opacity-40${className ? ` ${className}` : ''}`}
       {...rest}
     />
   );

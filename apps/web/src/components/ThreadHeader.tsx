@@ -223,120 +223,122 @@ export function ThreadHeader({
         </div>
       </header>
 
-      {menuOpen ? (
-        <AnchoredMenu
-          menuRef={menuRef}
-          position={position}
-          onKeyDown={onKeyDown}
-          id={menuId}
-          className="w-[220px] max-w-[calc(100vw-16px)] p-2"
-          label={t('thread.menuFor', 'Menu For {{title}}', { title: chat.title })}
-        >
-          <button
-            type="button"
-            role="menuitem"
-            className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left font-medium transition-colors hover:bg-panel focus-visible:bg-panel focus-visible:outline-none"
-            onClick={() => {
-              setMenuOpen(false);
-              openProfile(triggerRef.current);
-            }}
+      <Presence visible={menuOpen}>
+        {menuOpen ? (
+          <AnchoredMenu
+            menuRef={menuRef}
+            position={position}
+            onKeyDown={onKeyDown}
+            id={menuId}
+            className="w-[220px] max-w-[calc(100vw-16px)] p-2"
+            label={t('thread.menuFor', 'Menu For {{title}}', { title: chat.title })}
           >
-            <Icon name="person" className="text-muted" />
-            <span>{t('thread.viewProfile', 'View Profile')}</span>
-          </button>
-          <button
-            type="button"
-            role="menuitem"
-            className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left font-medium transition-colors hover:bg-panel focus-visible:bg-panel focus-visible:outline-none"
-            onClick={() => {
-              setMenuOpen(false);
-              onOpenScheduled();
-            }}
-          >
-            <Icon name="schedule" className="text-muted" />
-            <span>{t('thread.scheduledMessages', 'Scheduled Messages')}</span>
-          </button>
-          {username ? (
             <button
               type="button"
               role="menuitem"
               className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left font-medium transition-colors hover:bg-panel focus-visible:bg-panel focus-visible:outline-none"
-              onClick={() => void copyUsername()}
+              onClick={() => {
+                setMenuOpen(false);
+                openProfile(triggerRef.current);
+              }}
             >
-              <Icon name="copy" className="text-muted" />
-              <span>
-                {copyState === 'copied'
-                  ? t('thread.copied', 'Copied')
-                  : copyState === 'failed'
-                    ? t('thread.copyFailed', 'Copy Failed')
-                    : t('thread.copyUsername', 'Copy @{{username}}', { username })}
-              </span>
+              <Icon name="person" className="text-muted" />
+              <span>{t('thread.viewProfile', 'View Profile')}</span>
             </button>
-          ) : null}
-          {username ? (
             <button
               type="button"
               role="menuitem"
               className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left font-medium transition-colors hover:bg-panel focus-visible:bg-panel focus-visible:outline-none"
-              onClick={openInTelegram}
+              onClick={() => {
+                setMenuOpen(false);
+                onOpenScheduled();
+              }}
             >
-              <Icon name="open-in-new" className="text-muted" />
-              <span>{t('thread.openInTelegram', 'Open In Telegram')}</span>
+              <Icon name="schedule" className="text-muted" />
+              <span>{t('thread.scheduledMessages', 'Scheduled Messages')}</span>
             </button>
-          ) : null}
-          {canArchive || canLeave || onDeleteChat ? (
-            <>
-              <div className="my-1 h-px bg-line" role="separator" />
-              {canArchive ? (
-                <>
-                  {/* The archive is Telegram's own place for the chats that are
+            {username ? (
+              <button
+                type="button"
+                role="menuitem"
+                className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left font-medium transition-colors hover:bg-panel focus-visible:bg-panel focus-visible:outline-none"
+                onClick={() => void copyUsername()}
+              >
+                <Icon name="copy" className="text-muted" />
+                <span>
+                  {copyState === 'copied'
+                    ? t('thread.copied', 'Copied')
+                    : copyState === 'failed'
+                      ? t('thread.copyFailed', 'Copy Failed')
+                      : t('thread.copyUsername', 'Copy @{{username}}', { username })}
+                </span>
+              </button>
+            ) : null}
+            {username ? (
+              <button
+                type="button"
+                role="menuitem"
+                className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left font-medium transition-colors hover:bg-panel focus-visible:bg-panel focus-visible:outline-none"
+                onClick={openInTelegram}
+              >
+                <Icon name="open-in-new" className="text-muted" />
+                <span>{t('thread.openInTelegram', 'Open In Telegram')}</span>
+              </button>
+            ) : null}
+            {canArchive || canLeave || onDeleteChat ? (
+              <>
+                <div className="my-1 h-px bg-line" role="separator" />
+                {canArchive ? (
+                  <>
+                    {/* The archive is Telegram's own place for the chats that are
                       put away; the item offers the move in the direction the
                       chat is not in, and the move asks first. */}
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left font-medium transition-colors hover:bg-panel focus-visible:bg-panel focus-visible:outline-none"
+                      onClick={requestArchive}
+                    >
+                      <Icon name={archived ? 'unarchive' : 'archive'} className="text-muted" />
+                      <span>{archived ? t('thread.unarchiveChat', 'Unarchive Chat') : t('thread.archiveChatMenu', 'Archive Chat')}</span>
+                    </button>
+                  </>
+                ) : null}
+                {canLeave ? (
                   <button
                     type="button"
                     role="menuitem"
-                    className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left font-medium transition-colors hover:bg-panel focus-visible:bg-panel focus-visible:outline-none"
-                    onClick={requestArchive}
+                    className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left font-medium text-danger transition-colors hover:bg-panel focus-visible:bg-panel focus-visible:outline-none"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      onLeaveChat();
+                    }}
                   >
-                    <Icon name={archived ? 'unarchive' : 'archive'} className="text-muted" />
-                    <span>{archived ? t('thread.unarchiveChat', 'Unarchive Chat') : t('thread.archiveChatMenu', 'Archive Chat')}</span>
+                    <Icon name="logout" className="text-danger" />
+                    <span>
+                      {chat.kind === 'channel' ? t('thread.leaveChannelMenu', 'Leave Channel') : t('thread.leaveGroupMenu', 'Leave Group')}
+                    </span>
                   </button>
-                </>
-              ) : null}
-              {canLeave ? (
-                <button
-                  type="button"
-                  role="menuitem"
-                  className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left font-medium text-danger transition-colors hover:bg-panel focus-visible:bg-panel focus-visible:outline-none"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    onLeaveChat();
-                  }}
-                >
-                  <Icon name="logout" className="text-danger" />
-                  <span>
-                    {chat.kind === 'channel' ? t('thread.leaveChannelMenu', 'Leave Channel') : t('thread.leaveGroupMenu', 'Leave Group')}
-                  </span>
-                </button>
-              ) : null}
-              {onDeleteChat && (chat.kind === 'user' || chat.kind === 'bot') ? (
-                <button
-                  type="button"
-                  role="menuitem"
-                  className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left font-medium text-danger transition-colors hover:bg-panel focus-visible:bg-panel focus-visible:outline-none"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    onDeleteChat();
-                  }}
-                >
-                  <Icon name="delete" className="text-danger" />
-                  <span>{t('thread.deleteChatMenu', 'Delete Chat')}</span>
-                </button>
-              ) : null}
-            </>
-          ) : null}
-        </AnchoredMenu>
-      ) : null}
+                ) : null}
+                {onDeleteChat && (chat.kind === 'user' || chat.kind === 'bot') ? (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left font-medium text-danger transition-colors hover:bg-panel focus-visible:bg-panel focus-visible:outline-none"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      onDeleteChat();
+                    }}
+                  >
+                    <Icon name="delete" className="text-danger" />
+                    <span>{t('thread.deleteChatMenu', 'Delete Chat')}</span>
+                  </button>
+                ) : null}
+              </>
+            ) : null}
+          </AnchoredMenu>
+        ) : null}
+      </Presence>
 
       <Presence visible={profileOpen}>
         {profileOpen ? (

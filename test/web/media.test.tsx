@@ -448,14 +448,19 @@ describe('audio and voice players', () => {
     fireEvent.click(button);
     expect(play).toHaveBeenCalledTimes(1);
 
-    // The element reports its own state; the icon follows it.
+    // The element reports its own state; the stacked glyphs crossfade with
+    // it (the shown one carries no `audio-icon-off`).
+    const icon = (name: string): SVGElement =>
+      container.querySelector(`:scope .audio-toggle svg[data-icon="${CSS.escape(name)}"]`) as SVGElement;
     fireEvent.play(audio);
-    expect((container.querySelector(':scope .audio-toggle svg') as SVGElement).dataset.icon).toBe('pause');
+    expect(icon('pause').classList.contains('audio-icon-off')).toBe(false);
+    expect(icon('play').classList.contains('audio-icon-off')).toBe(true);
 
     fireEvent.click(button);
     expect(pause).toHaveBeenCalledTimes(1);
     fireEvent.pause(audio);
-    expect((container.querySelector(':scope .audio-toggle svg') as SVGElement).dataset.icon).toBe('play');
+    expect(icon('pause').classList.contains('audio-icon-off')).toBe(true);
+    expect(icon('play').classList.contains('audio-icon-off')).toBe(false);
 
     play.mockRestore();
     pause.mockRestore();

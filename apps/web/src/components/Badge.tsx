@@ -10,8 +10,10 @@ export function Badge({ count, label, className = '' }: { count?: number; label?
   if (text === null) return null;
   return (
     <span
+      // Keyed by the count so each change replays the pop instead of snapping.
+      key={text}
       data-badge="unread"
-      className={`inline-flex min-w-5 items-center justify-center rounded-full bg-primary px-1.5 py-0.5 text-label-md font-bold text-on-primary tabular-nums${className ? ` ${className}` : ''}`}
+      className={`anim-badge-pop inline-flex min-w-5 items-center justify-center rounded-full bg-primary px-1.5 py-0.5 text-label-md font-bold text-on-primary tabular-nums${className ? ` ${className}` : ''}`}
     >
       {text}
     </span>

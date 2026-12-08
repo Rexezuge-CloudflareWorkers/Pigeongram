@@ -1,6 +1,7 @@
 import { useCallback, useLayoutEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { CallOverlay } from '../components/CallOverlay';
+import { Presence } from '../components/Presence';
 import { useUpdatesSocket } from '../hooks';
 import { useLatest } from '../useLatest';
 import type { ChatDto, ClientSocketMessage, UpdateEvent } from '../types';
@@ -118,18 +119,22 @@ export function useCallHost({ enabled, onUpdate, onResync, findChat, onError }: 
     calls.dismiss();
   }, [calls.dismiss, calls.view]);
 
-  const overlay = calls.view ? (
-    <CallOverlay
-      view={calls.view}
-      chat={findChat(calls.view.chatId)}
-      remoteStream={calls.remoteStream}
-      onAccept={calls.accept}
-      onDecline={calls.decline}
-      onHangUp={calls.hangUp}
-      onToggleMute={calls.toggleMute}
-      onDismiss={dismiss}
-    />
-  ) : null;
+  const overlay = (
+    <Presence visible={calls.view !== null}>
+      {calls.view ? (
+        <CallOverlay
+          view={calls.view}
+          chat={findChat(calls.view.chatId)}
+          remoteStream={calls.remoteStream}
+          onAccept={calls.accept}
+          onDecline={calls.decline}
+          onHangUp={calls.hangUp}
+          onToggleMute={calls.toggleMute}
+          onDismiss={dismiss}
+        />
+      ) : null}
+    </Presence>
+  );
 
   return { connected, startCall: calls.startCall, callActive: calls.view !== null, overlay };
 }

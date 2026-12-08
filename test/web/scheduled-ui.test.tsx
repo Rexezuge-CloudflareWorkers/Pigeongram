@@ -156,6 +156,10 @@ describe('SendButton scheduling option', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: 'Schedule Message' }));
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }));
 
+    // The dialog plays its exit beat before unmounting.
+    act(() => {
+      vi.advanceTimersByTime(150);
+    });
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(button.hasAttribute('disabled')).toBe(false);
     fireEvent.click(button);

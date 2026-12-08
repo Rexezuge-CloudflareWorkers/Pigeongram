@@ -44,6 +44,7 @@ corner, the way the official clients mark it.
 export function Avatar({ chatId, photo, title, kind, small, big, presence }: AvatarProps) {
   const { loadAvatars } = useDataSaver();
   const [failedFor, setFailedFor] = useState<string | null>(null);
+  const [loadedFor, setLoadedFor] = useState<string | null>(null);
   // Without an observer there is no viewport to wait for: ask at once.
   const [nearby, setNearby] = useState(() => typeof IntersectionObserver === 'undefined');
   const holder = useRef<HTMLSpanElement>(null);
@@ -66,8 +67,15 @@ export function Avatar({ chatId, photo, title, kind, small, big, presence }: Ava
   const showImage = loadAvatars && photo !== null && failedFor !== photo && nearby;
   const avatar = (
     <span ref={holder} className={`avatar${small ? ' small' : ''}${big ? ' size-28 text-4xl' : ''}${kind ? ` kind-${kind}` : ''}`}>
-      {showImage ? (
-        <img src={avatarUrl(chatId, photo, big ? 'big' : 'small')} alt="" loading="lazy" onError={() => setFailedFor(photo)} />
+      {showImage && photo !== null ? (
+        <img
+          src={avatarUrl(chatId, photo, big ? 'big' : 'small')}
+          alt=""
+          loading="lazy"
+          style={{ opacity: loadedFor === photo ? 1 : 0 }}
+          onLoad={() => setLoadedFor(photo)}
+          onError={() => setFailedFor(photo)}
+        />
       ) : (
         initials(title)
       )}

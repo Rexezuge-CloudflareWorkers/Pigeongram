@@ -98,6 +98,8 @@
 
 .anchored-menu.is-exiting {
   animation: menu-out 150ms var(--md-sys-motion-easing-emphasized-accelerate) forwards;
+  /* A menu on its way out must not swallow the press that dismissed it. */
+  pointer-events: none;
 }
 
 @keyframes fab-in {

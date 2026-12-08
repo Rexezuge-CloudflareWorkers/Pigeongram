@@ -24,7 +24,7 @@ export function MessageSkeleton({ label, rows = 5, avatars = false }: MessageSke
       <span role="status" className="sr-only">
         {label}
       </span>
-      <ul className={`thread-skeleton${avatars ? ' with-avatars' : ''}`} aria-hidden="true">
+      <ul className={`thread-skeleton anim-fade${avatars ? ' with-avatars' : ''}`} aria-hidden="true">
         {Array.from({ length: rows }, (_, index) => (
           <li
             key={index}

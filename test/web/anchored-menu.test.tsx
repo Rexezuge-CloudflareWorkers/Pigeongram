@@ -1,5 +1,6 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useRef, useState } from 'react';
+import { Presence } from '../../apps/web/src/components/Presence';
 import type { MenuAnchor, UseAnchoredMenuOptions } from '../../apps/web/src/components/useAnchoredMenu';
 import { AnchoredMenu, useAnchoredMenu } from '../../apps/web/src/components/useAnchoredMenu';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -85,7 +86,40 @@ function rect(left: number, top: number, width: number, height: number): DOMRect
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.useRealTimers();
 });
+
+/**
+A menu kept mounted through `Presence`, the way the app's menus close: the
+exit keyframe needs the element alive one beat past the state flip.
+*/
+function PresenceHarness() {
+  const [open, setOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const { menuRef, position, onKeyDown } = useAnchoredMenu({
+    open,
+    onClose: () => setOpen(false),
+    anchor: (): MenuAnchor | null => ({ kind: 'point', x: 100, y: 120 }),
+    trigger: triggerRef,
+  });
+
+  return (
+    <>
+      <button ref={triggerRef} type="button" onClick={() => setOpen((current) => !current)}>
+        trigger
+      </button>
+      <Presence visible={open}>
+        {open ? (
+          <AnchoredMenu menuRef={menuRef} position={position} onKeyDown={onKeyDown} label="Test menu">
+            <button type="button" role="menuitem">
+              First
+            </button>
+          </AnchoredMenu>
+        ) : null}
+      </Presence>
+    </>
+  );
+}
 
 describe('useAnchoredMenu', () => {
   it('portals the menu to the body and focuses its first enabled item', () => {
@@ -177,5 +211,23 @@ describe('useAnchoredMenu', () => {
     rerender(<Harness remeasureOn />);
 
     expect(document.activeElement).toBe(second);
+  });
+
+  it('stays mounted for the exit beat when closed through Presence', () => {
+    vi.useFakeTimers();
+    render(<PresenceHarness />);
+    const trigger = screen.getByRole('button', { name: 'trigger' });
+
+    fireEvent.click(trigger);
+    expect(screen.getByRole('menu', { name: 'Test menu' }).classList.contains('is-exiting')).toBe(false);
+
+    fireEvent.click(trigger);
+    const leaving = screen.getByRole('menu', { name: 'Test menu' });
+    expect(leaving.classList.contains('is-exiting')).toBe(true);
+
+    act(() => {
+      vi.advanceTimersByTime(150);
+    });
+    expect(screen.queryByRole('menu')).toBeNull();
   });
 });

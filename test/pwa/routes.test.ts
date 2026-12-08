@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SHELL_URL, isCacheableMediaUrl, isPassthroughPath } from '../../apps/web/sw/routes';
+import { SHELL_URL, isCacheableMediaUrl, isPassthroughPath, isUsablePrecacheResponse } from '../../apps/web/sw/routes';
 
 /**
 The service worker's routing rules.
@@ -46,5 +46,32 @@ describe('the service worker routes', () => {
 
   it('falls back to the document Pages serves', () => {
     expect(SHELL_URL).toBe('/index.html');
+  });
+
+  it('accepts a precached response whose type matches its URL', () => {
+    expect(isUsablePrecacheResponse('https://example.test/assets/index-abc123.js', 'application/javascript')).toBe(true);
+    expect(isUsablePrecacheResponse('https://example.test/assets/index-abc123.js', 'text/javascript; charset=utf-8')).toBe(true);
+    expect(isUsablePrecacheResponse('https://example.test/assets/index-abc123.css', 'text/css; charset=utf-8')).toBe(true);
+    expect(isUsablePrecacheResponse('https://example.test/index.html', 'text/html; charset=utf-8')).toBe(true);
+    expect(isUsablePrecacheResponse('https://example.test/icon-192.png', 'image/png')).toBe(true);
+    expect(isUsablePrecacheResponse('https://example.test/manifest.webmanifest', 'application/manifest+json')).toBe(true);
+  });
+
+  it('rejects the SPA fallback HTML stored under an asset URL', () => {
+    // The blank-page failure: Pages answers a missing hashed asset with the
+    // shell document, and serving that body as a module script is refused.
+    expect(isUsablePrecacheResponse('https://example.test/assets/index-abc123.js', 'text/html; charset=utf-8')).toBe(false);
+    expect(isUsablePrecacheResponse('https://example.test/assets/index-abc123.js', null)).toBe(false);
+    expect(isUsablePrecacheResponse('https://example.test/assets/index-abc123.css', 'text/html; charset=utf-8')).toBe(false);
+    expect(isUsablePrecacheResponse('https://example.test/icon-192.png', 'text/html; charset=utf-8')).toBe(false);
+    expect(isUsablePrecacheResponse('https://example.test/manifest.webmanifest', 'text/html; charset=utf-8')).toBe(false);
+  });
+
+  it('classifies by pathname, so revision parameters and navigations are safe', () => {
+    expect(isUsablePrecacheResponse('https://example.test/assets/index-abc123.js?__WB_REVISION__=1', 'text/html')).toBe(false);
+    expect(isUsablePrecacheResponse('https://example.test/index.html?__WB_REVISION__=1', 'text/html')).toBe(true);
+    // An extensionless navigation URL promises no type: the shell is welcome.
+    expect(isUsablePrecacheResponse('https://example.test/chat/123', 'text/html')).toBe(true);
+    expect(isUsablePrecacheResponse('https://example.test/', 'text/html')).toBe(true);
   });
 });

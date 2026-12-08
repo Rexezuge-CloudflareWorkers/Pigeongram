@@ -17,7 +17,10 @@ function Probe() {
 }
 
 function fakeServiceWorker(register: () => void): void {
-  Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: { register } });
+  Object.defineProperty(navigator, 'serviceWorker', {
+    configurable: true,
+    value: { register, controller: null, addEventListener: vi.fn() },
+  });
 }
 
 describe('the progressive web app', () => {
@@ -44,12 +47,18 @@ describe('the progressive web app', () => {
     expect(prompt).toHaveBeenCalled();
   });
 
-  it('registers the worker in a production build', () => {
-    const register = vi.fn().mockResolvedValue(undefined);
+  it('registers the worker in a production build', async () => {
+    const update = vi.fn().mockResolvedValue(undefined);
+    const register = vi.fn().mockResolvedValue({ update });
     fakeServiceWorker(register);
     vi.stubEnv('PROD', true);
     render(<Probe />);
     expect(register).toHaveBeenCalledWith('/sw.js', { scope: '/', type: 'classic' });
+    // The registration immediately checks for a newer worker, bypassing the
+    // HTTP cache for `/sw.js` (see `register.ts`).
+    await vi.waitFor(() => {
+      expect(update).toHaveBeenCalled();
+    });
   });
 
   it('leaves the worker out of the development build', () => {

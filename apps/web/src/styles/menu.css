@@ -2,6 +2,10 @@
    The entrance and exit come from the shared `.anchored-menu` surface in
    motion-overlay.css, so this sheet only owns the menu's own layout. */
 .message-menu {
+  /* The menu renders inside a selectable bubble; its own text is not message
+     text, so it stays unselectable. */
+  -webkit-user-select: none;
+  user-select: none;
   position: fixed;
   z-index: 40;
   min-width: 180px;

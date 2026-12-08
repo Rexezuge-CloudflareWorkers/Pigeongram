@@ -446,7 +446,7 @@
     "cacheFreshness90": "90 dias",
     "cacheMessages": "Mensagens por conversa",
     "cacheMessagesHint": "Quantas mensagens de cada conversa são guardadas",
-    "cacheContent": "Conteúdo em cache",
+    "cacheContent": "Configurações avançadas do cache",
     "cacheContentHint": "Escolha o que o navegador pode guardar",
     "cacheKindDialogs": "Lista de conversas",
     "cacheKindThreads": "Janelas de mensagens",

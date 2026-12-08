@@ -446,7 +446,7 @@
     "cacheFreshness90": "90일",
     "cacheMessages": "채팅당 메시지 수",
     "cacheMessagesHint": "각 채팅에서 보관할 메시지 수",
-    "cacheContent": "캐시된 콘텐츠",
+    "cacheContent": "캐시 고급 설정",
     "cacheContentHint": "브라우저가 보관할 항목 선택",
     "cacheKindDialogs": "채팅 목록",
     "cacheKindThreads": "메시지 창",

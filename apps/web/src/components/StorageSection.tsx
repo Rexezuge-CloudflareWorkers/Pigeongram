@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getCacheStats, purgeAll, pruneToLimit, purgeKind, useCacheUsage } from '../cache';
 import type { CacheStats } from '../cache';
@@ -15,6 +15,7 @@ import {
 } from '../cache/settings';
 import type { CacheKind, CacheMessagesOption, CacheSizeOption, CacheTtlOption } from '../cache/settings';
 import { Button } from './Button';
+import { Icon } from './Icon';
 import type { IconName } from './Icon';
 import { Select } from './Select';
 import { SettingsRow, SettingsSwitchRow } from './SettingsRow';
@@ -24,7 +25,9 @@ The device's local-data choices, beside the other device choices in
 Settings. Every switch takes effect at once: zero drops every stored
 projection, a smaller cap evicts the cheapest entries, and switching a kind
 off clears only that kind. Clearing this cache does not sign out, drop the
-push subscription or touch the browser's media cache.
+push subscription or touch the browser's media cache. The per-kind switches
+are advanced configuration: they sit behind a disclosure that starts
+collapsed and resets on every visit to this section.
 */
 
 interface StorageSectionProps {
@@ -43,6 +46,8 @@ export function StorageSection({ onNotice }: StorageSectionProps) {
   const bytes = useCacheUsage();
   const [stats, setStats] = useState<CacheStats | null>(null);
   const [quota, setQuota] = useState<number | null>(null);
+  const [advancedOpen, setAdvancedOpen] = useState(false);
+  const advancedRegionId = useId();
 
   const refresh = useCallback((): void => {
     void getCacheStats()
@@ -169,18 +174,32 @@ export function StorageSection({ onNotice }: StorageSectionProps) {
         </div>
       </SettingsRow>
 
-      <p className="mt-4 px-2 pb-1 text-xs font-medium text-muted">
-        {t('settings.cacheContent', 'Cached Content')} · {t('settings.cacheContentHint', 'Choose What The Browser May Keep')}
-      </p>
-      {kindRows.map((row) => (
-        <SettingsSwitchRow
-          key={row.kind}
-          icon={row.icon}
-          label={row.label}
-          checked={preferences.kinds[row.kind]}
-          onChange={(enabled) => toggle(row, enabled)}
-        />
-      ))}
+      <button
+        type="button"
+        aria-expanded={advancedOpen}
+        aria-controls={advancedRegionId}
+        onClick={() => setAdvancedOpen((open) => !open)}
+        className="mt-4 flex min-h-14 w-full items-center justify-between gap-4 rounded-lg px-2 py-2 text-left transition-colors hover:bg-panel-2 focus-visible:bg-panel-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      >
+        <span className="flex min-w-0 flex-col">
+          <span className="text-sm font-medium text-fg">{t('settings.cacheContent', 'Advanced Cache Settings')}</span>
+          <span className="text-xs text-muted">{t('settings.cacheContentHint', 'Choose What The Browser May Keep')}</span>
+        </span>
+        <Icon name="chevron-down" size={20} className={`shrink-0 text-muted transition-transform${advancedOpen ? ' rotate-180' : ''}`} />
+      </button>
+      {advancedOpen ? (
+        <div id={advancedRegionId} className="flex flex-col">
+          {kindRows.map((row) => (
+            <SettingsSwitchRow
+              key={row.kind}
+              icon={row.icon}
+              label={row.label}
+              checked={preferences.kinds[row.kind]}
+              onChange={(enabled) => toggle(row, enabled)}
+            />
+          ))}
+        </div>
+      ) : null}
 
       <div className="mt-3 flex min-h-14 flex-col justify-center gap-1 border-t border-outline-variant py-2">
         <span className="text-xs text-muted">

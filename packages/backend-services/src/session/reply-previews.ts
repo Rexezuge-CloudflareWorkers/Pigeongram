@@ -1,7 +1,7 @@
 import type { TelegramClient } from '@mtcute/core/client.js';
 import type { MessageDto, MessageReplyDto } from '../types';
 import { toMessageDto } from './dto';
-import { richTextOfBlocks } from './dto-rich';
+import { richTextOfBlocks } from './dto-rich-preview';
 import { log } from './log';
 
 /**

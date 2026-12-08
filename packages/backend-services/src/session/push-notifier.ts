@@ -14,7 +14,7 @@ Durable Object restart only covers messages that were never notified.
 */
 
 import type { MessageDto, MessageMediaKind, PushNotificationPayload, UpdateEvent } from '../types';
-import { richTextOfBlocks } from './dto-rich';
+import { richTextOfBlocks } from './dto-rich-preview';
 import { encryptPushPayload, loadVapidKeys, vapidAuthorization } from './push-crypto';
 import type { VapidKeys } from './push-crypto';
 import { log } from './log';

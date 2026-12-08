@@ -1,6 +1,7 @@
 import type { Message } from '@mtcute/core';
 import { describe, expect, it } from 'vitest';
-import { richPreviewText, richTextOfBlocks, toRichMessage } from '../../packages/backend-services/src/session/dto-rich';
+import { richPreviewText, toRichMessage } from '../../packages/backend-services/src/session/dto-rich';
+import { richTextOfBlocks } from '../../packages/backend-services/src/session/dto-rich-preview';
 
 /**
 Every rich block variant the bridge can name, plus the shapes that fall back.

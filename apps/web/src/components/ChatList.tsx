@@ -77,7 +77,7 @@ function ChatPreviewBody({ message }: { message: DialogMessageDto }) {
   return (
     <>
       {icon === null ? null : <Icon name={icon} size={14} />}
-      {previewOf(message.text, message.media, message.poll)}
+      {previewOf(message.text, message.media, message.poll, message.serviceAction ?? null, message.outgoing)}
     </>
   );
 }

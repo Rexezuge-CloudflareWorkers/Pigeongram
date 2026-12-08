@@ -143,6 +143,7 @@ function dialogMessage(source: MessageDto): DialogMessageDto {
     poll: source.poll,
     outgoing: source.outgoing,
     service: source.service,
+    serviceAction: source.serviceAction ?? null,
     groupedId: source.groupedId,
   };
 }

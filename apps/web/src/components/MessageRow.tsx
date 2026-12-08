@@ -16,6 +16,7 @@ import { MessageMenu } from './MessageMenu';
 import { Presence } from './Presence';
 import { MessagePoll } from './Poll';
 import { MessageReactions } from './MessageReactions';
+import { ServiceMessageCard } from './ServiceMessage';
 import { RichMessage } from './RichMessage';
 import { MessageReplyQuote } from './ReplyQuote';
 import { MessageText } from './MessageText';
@@ -326,7 +327,9 @@ export function MessageRow({
           {message.forward ? <ForwardOrigin forward={message.forward} /> : null}
           {showSender && message.senderName ? <span className="sender">{message.senderName}</span> : null}
           {showQuote && message.reply ? <MessageReplyQuote reply={message.reply} original={original} onJump={onJump} /> : null}
-          {album ? (
+          {message.service && message.serviceAction ? (
+            <ServiceMessageCard message={message} />
+          ) : album ? (
             <MessageAlbum messages={group} onOpenMedia={(target) => onOpenMedia(target.id)} />
           ) : message.poll ? (
             <MessagePoll message={message} poll={message.poll} onVote={onVote} voting={voting} />
@@ -341,7 +344,7 @@ export function MessageRow({
             <div className="text">
               <MessageText text={caption.text} entities={caption.entities} />
             </div>
-          ) : !album && message.text ? (
+          ) : !album && message.text && !message.serviceAction ? (
             <div className="text">
               <MessageText text={message.text} entities={message.entities} />
             </div>

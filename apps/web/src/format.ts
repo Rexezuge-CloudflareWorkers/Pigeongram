@@ -1,5 +1,6 @@
 import { i18n, t } from './i18n';
-import type { MessageMediaDto, MessagePollDto, PresenceDto } from './types';
+import { serviceActionLabel } from './service-label';
+import type { MessageMediaDto, MessagePollDto, MessageServiceDto, PresenceDto } from './types';
 
 /**
 The language the display helpers format in.
@@ -131,7 +132,16 @@ beside the document glyph; the kind's label is only the fallback for a document
 Telegram sent without a name. Every other kind falls back to its label, and a
 caption outranks both — the caption is the text the peer wrote.
 */
-export function previewOf(text: string, media: MessageMediaDto | null, poll: MessagePollDto | null = null): string {
+export function previewOf(
+  text: string,
+  media: MessageMediaDto | null,
+  poll: MessagePollDto | null = null,
+  serviceAction: MessageServiceDto | null = null,
+  outgoing = false,
+): string {
+  // A service message's text is the engine's English fallback; the DTO
+  // renders the same sentence in the reader's language.
+  if (serviceAction !== null) return serviceActionLabel(t, serviceAction, outgoing);
   if (text) return text;
   if (poll) return pollPreview(poll);
   if (media) return media.kind === 'document' && media.fileName ? media.fileName : mediaPreview(media.kind, media.emoji);

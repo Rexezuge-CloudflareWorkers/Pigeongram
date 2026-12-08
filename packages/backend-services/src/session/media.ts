@@ -127,25 +127,40 @@ async function resolveMessageMedia(
   if (!message) throw new EngineError('Message not found', 404);
   if (options.photoId !== undefined) {
     const rich = message.richMessage;
-    if (rich === null) throw new EngineError('Message has no rich media', 400);
-    for (const photo of rich.photos.values()) {
-      if (photo.id.toString() === options.photoId) return photo;
+    if (rich !== null) {
+      for (const photo of rich.photos.values()) {
+        if (photo.id.toString() === options.photoId) return photo;
+      }
     }
-    throw new EngineError('Rich message photo not found', 404);
+    // A service message names its photo in the action instead: the new group
+    // photo, or the profile photo someone suggested. The card streams it
+    // through this same route, addressed by the photo's id.
+    const action = message.action;
+    if ((action?.type === 'photo_changed' || action?.type === 'photo_suggested') && action.photo.id.toString() === options.photoId)
+      return action.photo;
+    throw new EngineError('Message photo not found', 404);
   }
   if (options.documentId !== undefined) {
     const rich = message.richMessage;
-    if (rich === null) throw new EngineError('Message has no rich media', 400);
-    try {
-      for (const document of rich.documents.values()) {
-        // A parsed document carries no `id` getter of its own; the raw TL
-        // document it was parsed from does.
-        if (document.raw.id.toString() === options.documentId) return document;
+    if (rich !== null) {
+      try {
+        for (const document of rich.documents.values()) {
+          // A parsed document carries no `id` getter of its own; the raw TL
+          // document it was parsed from does.
+          if (document.raw.id.toString() === options.documentId) return document;
+        }
+      } catch {
+        // A document mtcute cannot parse names no file to stream.
       }
-    } catch {
-      // A document mtcute cannot parse names no file to stream.
     }
-    throw new EngineError('Rich message document not found', 404);
+    // A star-gift service card shows the gift's sticker the same way.
+    const action = message.action;
+    if (
+      (action?.type === 'star_gift_sent' || action?.type === 'star_gift_upgrade_paid') &&
+      action.gift.sticker.raw.id.toString() === options.documentId
+    )
+      return action.gift.sticker;
+    throw new EngineError('Message document not found', 404);
   }
   const file = downloadableMedia(message.media);
   if (!file) {

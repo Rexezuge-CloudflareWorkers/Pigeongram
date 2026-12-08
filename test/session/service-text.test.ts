@@ -98,8 +98,8 @@ describe('serviceText', () => {
     }
   });
 
-  it('leaves other service actions and regular messages without service text', () => {
-    expect(serviceText(serviceMessage({ _: 'messageActionPinMessage' }), 'Ada Lovelace')).toBe('');
+  it('labels other service actions and leaves regular messages without service text', () => {
+    expect(serviceText(serviceMessage({ _: 'messageActionPinMessage' }), 'Ada Lovelace')).toBe('Ada Lovelace pinned a message');
     const plain = new Message(
       {
         _: 'message',

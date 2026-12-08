@@ -172,7 +172,10 @@ export function SearchOverlay({ chat, initialScope, initialQuery = '', onOpenRes
                         <span className="ml-auto shrink-0 text-xs text-muted">{formatListStamp(message.date)}</span>
                       </span>
                       <span className="line-clamp-2 text-sm text-muted">
-                        <HighlightedText text={previewOf(message.text, message.media, message.poll)} query={query} />
+                        <HighlightedText
+                          text={previewOf(message.text, message.media, message.poll, message.serviceAction ?? null, message.outgoing)}
+                          query={query}
+                        />
                       </span>
                     </button>
                   </li>

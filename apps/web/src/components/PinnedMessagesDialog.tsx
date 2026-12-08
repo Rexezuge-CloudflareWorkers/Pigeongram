@@ -64,7 +64,7 @@ export function PinnedMessagesDialog({ chat, controller, onOpenPost }: PinnedMes
                       <span className="shrink-0 text-xs text-on-surface-variant">{formatListStamp(message.date)}</span>
                     </span>
                     <span className="mt-0.5 line-clamp-2 block text-sm text-on-surface-variant">
-                      {previewOf(message.text, message.media, message.poll)}
+                      {previewOf(message.text, message.media, message.poll, message.serviceAction ?? null, message.outgoing)}
                     </span>
                   </button>
                 </li>

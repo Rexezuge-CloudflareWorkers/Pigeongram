@@ -9,10 +9,12 @@ bridge without a manual mirror.
 */
 
 import type { RichMessageDto } from './rich-types';
+import type { MessageServiceDto } from './service-types';
 import type { UpdateEvent } from './update-types';
 
 export type { CallDto, CallConnectionDto, CallProtocolDto, CallState } from './call-types';
 export type { RichMessageDto } from './rich-types';
+export type { MessageServiceDto, ServiceActionKind, ServiceAttachedTextDto, ServicePeerRefDto } from './service-types';
 
 /**
 Marked Telegram peer id: users are positive, chats negative, channels `-100…`.
@@ -534,19 +536,19 @@ export interface MessageDto {
   */
   editDate: number | null;
   /**
-  The message's text or media caption. Service messages carry no text of
-  their own; the bridge fills this with the label the UI renders (currently
-  the auto-delete timer change) and leaves it empty for other actions.
+  The message's text or media caption. Service messages carry no text of their own; the bridge fills this with an English fallback label and the SPA renders the service action localised instead.
   */
   text: string;
+  /**
+  The service action this message records, or null otherwise. Optional so older bridges, fixtures and cache paints stay valid; the engine always names it explicitly.
+  */
+  serviceAction?: MessageServiceDto | null;
   /**
   Rich-text spans of `text` (empty when the message has none).
   */
   entities: MessageEntityDto[];
   /**
-  Telegram rich-message content, when the post carried `richMessage` instead
-  of text or media. Optional so older bridges and fixtures stay valid; the
-  engine always names it explicitly.
+  Telegram rich-message content, when the post carried `richMessage` instead of text or media. Optional like the service action above.
   */
   rich?: RichMessageDto | null;
   /**
@@ -555,14 +557,11 @@ export interface MessageDto {
   reactions: MessageReactionDto[];
   service: boolean;
   /**
-  The message's downloadable media, or null for text/service messages and
-  non-file media such as polls and link previews (which ride in `webPage`).
+  The message's downloadable media, or null for text/service messages and non-file media (polls and link previews ride beside it).
   */
   media: MessageMediaDto | null;
   /**
-  The message's link preview (Telegram's `messageMediaWebPage`), or null when
-  it has none. The preview's photo is served through `/user/file`, like any
-  other media.
+  The message's link preview (`messageMediaWebPage`), or null when it has none. Its photo is served through `/user/file`, like any other media.
   */
   webPage: MessageWebPageDto | null;
   /**
@@ -574,9 +573,7 @@ export interface MessageDto {
   */
   markup: MessageMarkupDto | null;
   /**
-  The reply keyboard (or its removal) this message carries, or null when it
-  carries none. The chat's active keyboard is the newest message's, so the SPA
-  derives it from the thread rather than rendering it under the bubble.
+  The reply keyboard (or its removal) this message carries, or null when it carries none. The chat's active keyboard is the newest message's, so the SPA derives it from the thread.
   */
   replyKeyboard: MessageReplyKeyboardDto | null;
   /**
@@ -837,9 +834,11 @@ export interface DialogMessageDto {
   outgoing: boolean;
   service: boolean;
   /**
-  Album membership: messages sharing a non-null `groupedId` are one album
-  and count once towards the unread badge. Decimal string of Telegram's
-  64-bit group id.
+  The service action, when the previewed message is a service message, so the chat list can preview it localised. Optional like the full message's.
+  */
+  serviceAction?: MessageServiceDto | null;
+  /**
+  Album membership: messages sharing a non-null `groupedId` are one album and count once towards the unread badge. Decimal string of Telegram's 64-bit group id.
   */
   groupedId: string | null;
 }

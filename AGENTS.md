@@ -342,7 +342,13 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
   JavaScript is deliberately enabled: the deployed origin is a React SPA and a WebView with JS disabled would be blank.
   CodeQL's `java/android/websettings-javascript-enabled` alert is suppressed at the call with that justification; the
   shell exposes no `addJavascriptInterface` bridge, refuses cleartext, file and `content://` access, and keeps the account
-  API behind Access, which is what makes the exception safe. Ordinary web links can still load in the WebView.
+  API behind Access, which is what makes the exception safe. Main-frame navigations are scoped to the hosting host and
+  any `*.cloudflareaccess.com` host, plus — transiently, from `/user/login` until the round trip lands back on the
+  hosting host — the Access identity provider's hosts, so the login completes in this WebView with its cookies; every
+  other http(s) link (same-tab, `target="_blank"` or `window.open()`, the latter routed through `onCreateWindow`'s
+  throwaway child window) opens in a Chrome Custom Tab over the app (AndroidX Browser), and a server redirect that
+  bypasses `shouldOverrideUrlLoading` is caught in `onPageStarted` and handed out the same way. Subframe loads are not
+  scoped.
 - **The signed-in shell fits above the keyboard and the browser chrome.** `.app` is `height: 100dvh` capped by
   `--app-height` through a **`max-height`**. `dvh` is the dynamic viewport: it follows Chrome Android's auto-hiding URL
   bar, which the layout viewport (`100%`) deliberately does not (it stays at the URL-bar-shown height), and under

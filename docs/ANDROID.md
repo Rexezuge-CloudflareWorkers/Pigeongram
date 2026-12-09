@@ -1,9 +1,11 @@
 # The Android app
 
 The SPA can also be shipped as a **native WebView shell**: a thin Android activity that renders the deployed origin
-inside the app. There is no bundled web code and no browser hand-off — the PWA, its service worker and its updates socket
-all run in the app's own WebView, whatever the reader's default browser is. This is the runbook for building one **per
-deployment**.
+inside the app. There is no bundled web code — the PWA, its service worker and its updates socket all run in the
+app's own WebView, whatever the reader's default browser is. The WebView is scoped to the deployed origin and to
+Cloudflare Access (including the identity-provider round trip of an Access login): a link to any other http(s) host
+opens in a Chrome Custom Tab over the app instead of navigating the WebView away from the SPA. This is the runbook
+for building one **per deployment**.
 
 ## Why every deployment builds its own
 
@@ -99,7 +101,9 @@ Set these in the fork that deploys the site (Settings → Secrets and variables 
 
 `ANDROID_CERT_SHA256` is public: it is checked against the keystore and the built artifacts. The keystore and its
 passwords are secrets; never commit them, share them, or reuse another deployment's key. There is no Digital Asset Links
-variable — the shell does not use browser verification.
+variable — the shell does not use browser verification. There is likewise no Access-domain variable: the shell scopes
+its WebView to the hosting host, any `*.cloudflareaccess.com` host, and (only while an Access login is in progress)
+the identity provider's hosts, so no IdP host needs to be configured.
 
 ### 4. Deploy Pages before building Android
 
@@ -151,8 +155,10 @@ adb install -r app-release-signed.apk
 ```
 
 Open the app. The first paint is the deployment's splash, then the chat list or the intro — all inside the app, with no
-address bar and no browser switch. Sign in through Cloudflare Access; the login completes in the WebView. Then check a
-thread, an image, a video, the live updates socket, an attachment upload and a voice note.
+address bar and no browser switch. Sign in through Cloudflare Access; the login completes in the WebView, identity
+provider included. Then check a thread, an image, a video, the live updates socket, an attachment upload and a voice
+note, and open an external (non-Telegram) link from a message: it opens in a Custom Tab over the app, and Back
+returns to the unchanged thread.
 
 Nothing about the app depends on the default browser: set it to any browser you like and the app still renders the PWA
 itself.
@@ -190,8 +196,14 @@ The first build of a new package id has no previous code to beat; the default ru
 
 ## Troubleshooting
 
+**An outside link opens in a browser tab instead of inside the app.** That is by design for links that leave the
+hosting domain: the main WebView is scoped to the hosting host, `*.cloudflareaccess.com`, and the identity provider
+only while an Access login is in progress. Every other http(s) link — same-tab, `target="_blank"` or `window.open()`
+— opens in a Chrome Custom Tab over the app, and Back returns to the unchanged thread. The Custom Tab has the
+browser's cookies, not the WebView's, so a link that needs the Access session (or any other sign-in) asks again there.
+
 **The app opens the browser instead of the PWA.** That is the old Trusted Web Activity fallback (or an APK from another
-deployment). This shell has no browser hand-off for `http(s)` navigation; install the current run's APK and confirm the
+deployment). This shell has no browser hand-off for the app itself; install the current run's APK and confirm the
 package id with `adb shell dumpsys package <package-id> | grep versionCode`.
 
 **The app shows a blank page.** The preflight only proves the origin was up at build time. Check the current deployment
@@ -254,5 +266,11 @@ reset; otherwise you need a new package id and a fresh install.
   nothing. CodeQL's `java/android/websettings-javascript-enabled` alert is suppressed at the call with that justification.
   The controls in this section bound it: the shell starts on the compiled-in HTTPS origin, cleartext traffic is refused,
   file and `content://` access are off, no `addJavascriptInterface` bridge is exposed, and the account API is Access-gated
-  with no token in the URL. Ordinary web links keep their default behaviour and can load in the WebView, so never add a
-  privileged bridge or put an account token in a URL.
+  with no token in the URL. Main-frame navigations are scoped in `MainActivity`: only the hosting host, any
+  `*.cloudflareaccess.com` host, and — transiently, from `/user/login` until the round trip lands back on the hosting
+  host — the Access identity provider's hosts may load in the WebView, so the login completes here with its cookies.
+  Every other http(s) link, including `target="_blank"` and `window.open()` requests (routed through `onCreateWindow`'s
+  throwaway child window), opens in a Chrome Custom Tab over the app (the AndroidX Browser library), a server redirect
+  that bypasses `shouldOverrideUrlLoading` is caught in `onPageStarted` and handed out the same way, and non-http(s)
+  schemes go to the system handler for the scheme. Subframe loads are not scoped. Never add a privileged bridge or put
+  an account token in a URL.

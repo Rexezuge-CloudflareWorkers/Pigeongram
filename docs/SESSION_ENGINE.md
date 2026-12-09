@@ -45,7 +45,9 @@ stays observable in `/user/stats`) and connects nothing.
 ### Browser push
 
 A wake sees missed messages through `getDifference` even with no tab attached, so `SessionEngine.handleEvent` offers
-every `new_message` to `PushNotifier` when the engine is **not** live. Outgoing messages are ignored, ids are deduplicated
+every `new_message` to `PushNotifier` when the engine is **not** live. Outgoing messages and messages in muted chats
+are ignored — the driver remembers the muted chats in memory, seeded from every dialog read and folded from every
+`muted` event, so a first wake after a restart and before any list read can still notify a muted chat once — ids are deduplicated
 in memory, and a short coalescing window turns a replay of forty messages into one notification per device. The batch is
 flushed through `SessionLifecycle.background`, so signing a JWT and calling a push service never hold the input gate;
 an invalid VAPID key or an empty subscription table is a no-op.
@@ -252,6 +254,7 @@ an oversized total is rejected before the DO is touched; `UPLOAD_MAX_BYTES` caps
 | `getBotCommands`          | `{chatId, messageId?}`                                                            | `{commands: BotCommandDto[]}`                                                                                                                |
 | `setArchived`             | `{chatId, archived: boolean}`                                                     | `{chatId, archived}`                                                                                                                         |
 | `setPinned`               | `{chatId, pinned: boolean}`                                                       | `{chatId, pinned}`                                                                                                                           |
+| `setMuted`                | `{chatId, muted: boolean}`                                                        | `{chatId, muted}` (permanent mute; echoes a `muted` update for the other tabs of the account)                                                |
 | `leaveChat`               | `{chatId}`                                                                        | `{chatId, left: true}` (echoes a `left` update for the other tabs of the account)                                                            |
 | `deleteChat`              | `{chatId, revoke: boolean}` (private chats only)                                  | `{chatId, deleted: true, revoke}` (one `messages.deleteHistory`; echoes `chat_deleted`)                                                      |
 | `blockUser`               | `{chatId}`                                                                        | `{chatId, blocked: true}` (a separate `contacts.block` after a bot's chat was deleted; no echo)                                              |
@@ -287,6 +290,14 @@ clients make. The peer is resolved server-side, and the method is a write: it is
 the archive each pin independently; the engine resolves the peer server-side and calls `messages.toggleDialogPin` with
 the requested `pinned` flag, which makes a retried call a set rather than a toggle. It is a write like `setArchived`, and
 the SPA folds the `pinned` update into whichever list already holds the chat.
+
+`setMuted` mutes a chat's notifications permanently or unmutes them. The engine resolves the peer server-side and calls
+`account.updateNotifySettings` with `muteUntil` set to the far-future sentinel the official clients send for "forever"
+(`0` clears it), leaving the peer's other notification choices untouched. It is a write like `setArchived`, and because
+the call answers a bare boolean the engine echoes a `muted` event itself; the raw `updateNotifySettings` maps onto the
+same event, considering only a single peer's settings. A muted chat's messages never reach the push notifier: the driver
+remembers the muted chats — seeded from every dialog read, folded from every `muted` event, memory-only — and offers
+the notifier nothing for them.
 
 `leaveChat` calls mtcute's high-level `leaveChat(chatId)` with a marked id — `channels.leaveChannel` for a channel or
 supergroup, `messages.deleteChatUser` for a basic group — and answers `{chatId, left: true}`. It is a write and stays off
@@ -352,7 +363,7 @@ cursor opaque and sends it back verbatim for "load more".
 write is a 400, because a batch runs its calls concurrently and a write would have no defined completion order.
 `readHistory` is excluded for the same reason it stays a single call: it moves the account's read watermark,
 `setArchived` because it moves a chat between the chat list and the archive, `setPinned` because it changes the dialog's
-pinned block, `setMessagePinned` because it changes which message a chat holds pinned, and `joinChat`/`joinInvite`/
+pinned block, `setMuted` because it changes the dialog's notification state, `setMessagePinned` because it changes which message a chat holds pinned, and `joinChat`/`joinInvite`/
 `leaveChat` because they change the account's membership. Each call reports its own outcome, so
 one broken read (a post without a comments section) never takes the reads beside it down with it.
 
@@ -665,7 +676,7 @@ Client → server: `{"type":"hello"}` (attach; engine goes live), `{"type":"ping
 call).
 Server → client: `{"type":"ready"}`, `{"type":"pong"}`, `{"type":"error","message":…,"code":…}` (the sentence is
 shown in the app as-is; `code` is the engine's coarse code, present when the failure carried one), and
-`{"type":"update","update":{"type":"new_message"|"edit_message"|"deleted"|"chat_deleted"|"message_pinned"|"left"|"reactions"|"views"|"poll"|"read"|"user_status"|"call"|"call_signaling", …}}`.
+`{"type":"update","update":{"type":"new_message"|"edit_message"|"deleted"|"chat_deleted"|"message_pinned"|"pinned"|"muted"|"left"|"reactions"|"views"|"poll"|"read"|"user_status"|"call"|"call_signaling", …}}`.
 The `deleted` update carries `{chatId, messageIds}`. A channel's deletion (`updateDeleteChannelMessages`) names its
 chat exactly. The account-level `updateDeleteMessages` carries no peer — every private chat and basic group shares
 the account's pts — so the engine sends `chatId: null` and the SPA folds it by matching the ids against the open
@@ -687,6 +698,9 @@ account-level `updatePinnedMessages` shares the account's pts, so the engine sen
 and the SPA otherwise folds by matching the ids. The event names ids only, which is enough: a tab that shows the chat
 re-reads the first pinned page for the banner's body. The engine also emits it after its own `setMessagePinned` RPC,
 because mtcute can swallow the call's own update.
+The `muted` update carries `{chatId, muted}` and is the chat-list notification state, distinct from the message-level
+pin above. The engine maps a single peer's `updateNotifySettings` onto it (the account-wide scopes name no chat) and
+also emits it after its own `setMuted` RPC, whose answer is a bare boolean.
 The `reactions` update carries `{chatId, messageId, reactions}` (no full message) whenever anyone reacts.
 The `views` update carries `{chatId, messageId, views}` (again no full message), mapped from Telegram's
 `updateChannelMessageViews`, so a channel post's counter ticks live for as long as the thread is loaded.

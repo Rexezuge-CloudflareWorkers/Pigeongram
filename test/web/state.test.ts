@@ -41,6 +41,7 @@ import {
   updateThread,
   updateThreadPoll,
 } from '../../apps/web/src/state';
+import { applyMutedDialog } from '../../apps/web/src/state/muted';
 import { applyPinnedDialog } from '../../apps/web/src/state/pinned';
 import { firstUnread, readWatermark } from '../../apps/web/src/reading';
 import type { ChatDto, DialogDto, DialogMessageDto, MessageDto, MessageMediaDto, MessagePollDto } from '../../apps/web/src/types';
@@ -187,6 +188,25 @@ describe('chat-list state', () => {
     expect(applyPinnedDialog(dialogs, 99, true)).toBe(dialogs);
     expect(applyPinnedDialog(dialogs, 1, true)).toBe(dialogs);
     expect(applyPinnedDialog(dialogs, 2, false)).toBe(dialogs);
+  });
+
+  it('mutes a chat in place, without moving its row', () => {
+    const dialogs = [dialog(1), dialog(2), dialog(3)];
+    const next = applyMutedDialog(dialogs, 2, true);
+
+    expect(next.map((entry) => entry.chat.id)).toEqual([1, 2, 3]);
+    expect(next[1].muted).toBe(true);
+    expect(dialogs[1].muted).toBe(false);
+    expect(next[0]).toBe(dialogs[0]);
+    expect(next[2]).toBe(dialogs[2]);
+  });
+
+  it('leaves an unknown chat or an unchanged mute state alone', () => {
+    const dialogs = [dialog(1, { muted: true }), dialog(2)];
+
+    expect(applyMutedDialog(dialogs, 99, true)).toBe(dialogs);
+    expect(applyMutedDialog(dialogs, 1, true)).toBe(dialogs);
+    expect(applyMutedDialog(dialogs, 2, false)).toBe(dialogs);
   });
 
   it('counts an album once, however many of its members arrive', () => {

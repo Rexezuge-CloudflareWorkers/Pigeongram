@@ -1,5 +1,11 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { fetchArchivedDialogs, fetchDialogs, setArchived as setArchivedRpc, setPinned as setPinnedRpc } from './api';
+import {
+  fetchArchivedDialogs,
+  fetchDialogs,
+  setArchived as setArchivedRpc,
+  setMuted as setMutedRpc,
+  setPinned as setPinnedRpc,
+} from './api';
 import { useDialogCache } from './useDialogCache';
 import { t } from './i18n';
 import {
@@ -12,6 +18,7 @@ import {
   applyUserStatus,
   moveDialog,
 } from './state';
+import { applyMutedDialog } from './state/muted';
 import { applyPinnedDialog } from './state/pinned';
 import type { DialogDto, MeDto, MessageDto, PeerId, UpdateEvent } from './types';
 
@@ -99,6 +106,10 @@ export interface DialogsController {
   Pins a chat in its list, or unpins it.
   */
   setPinned: (chatId: PeerId, pinned: boolean) => Promise<void>;
+  /**
+  Mutes a chat's notifications permanently, or unmutes them.
+  */
+  setMuted: (chatId: PeerId, muted: boolean) => Promise<void>;
   /**
   Drops a chat from both lists without asking the server.
   *
@@ -247,6 +258,10 @@ export function useDialogs({ onError, onNotice, me = null }: DialogsOptions): Di
           commit(applyPinnedDialog(current, update.chatId, update.pinned), applyPinnedDialog(currentArchive, update.chatId, update.pinned));
           return;
         }
+        case 'muted': {
+          commit(applyMutedDialog(current, update.chatId, update.muted), applyMutedDialog(currentArchive, update.chatId, update.muted));
+          return;
+        }
         default: {
           // The other updates (reactions, views, polls) belong to the open
           // thread, not to the chat list.
@@ -345,6 +360,31 @@ export function useDialogs({ onError, onNotice, me = null }: DialogsOptions): Di
     [commit, onError, onNotice],
   );
 
+  /**
+  Mutes a chat, or unmutes it.
+
+  Like the pin, the change is optimistic and a refused call puts the row's
+  state back; the outcome is announced only once the bridge has answered.
+  The row never moves: a mute changes the badge's colours, not the order.
+  */
+  const setMuted = useCallback(
+    async (chatId: PeerId, muted: boolean): Promise<void> => {
+      const current = ref.current.find((dialog) => dialog.chat.id === chatId);
+      if (!current || current.muted === muted) return;
+      commit(applyMutedDialog(mainRef.current, chatId, muted), applyMutedDialog(archivedRef.current, chatId, muted));
+      try {
+        await setMutedRpc(chatId, muted);
+        onNotice(muted ? t('dialogs.chatMuted', 'Chat Muted') : t('dialogs.chatUnmuted', 'Chat Unmuted'));
+      } catch (failure) {
+        // Re-apply the inverse state to the current lists, so an unrelated
+        // update folded during the call is not thrown away with the snapshot.
+        commit(applyMutedDialog(mainRef.current, chatId, !muted), applyMutedDialog(archivedRef.current, chatId, !muted));
+        onError(failure);
+      }
+    },
+    [commit, onError, onNotice],
+  );
+
   const find = useCallback((chatId: PeerId): DialogDto | undefined => {
     return ref.current.find((dialog) => dialog.chat.id === chatId);
   }, []);
@@ -387,6 +427,7 @@ export function useDialogs({ onError, onNotice, me = null }: DialogsOptions): Di
     applyDeleted,
     setArchived,
     setPinned,
+    setMuted,
     drop,
   };
 }

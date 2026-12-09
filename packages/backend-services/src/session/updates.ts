@@ -142,6 +142,15 @@ export function mapRawUpdate(info: RawUpdateInfo, calls?: CallRegistry): UpdateE
       if (update.peer._ !== 'dialogPeer') return null;
       return { type: 'pinned', chatId: getMarkedPeerId(update.peer.peer), pinned: update.pinned === true };
     }
+    case 'updateNotifySettings': {
+      // Only a single peer's settings name a chat the list can fold: the
+      // account-wide scopes (all users, all chats, all broadcasts) say
+      // nothing about one row. The muted reading mirrors mtcute's own
+      // `Dialog.isMuted`: a `muteUntil` in the future mutes, and without one
+      // the `silent` flag decides.
+      if (update.peer._ !== 'notifyPeer') return null;
+      return { type: 'muted', chatId: getMarkedPeerId(update.peer.peer), muted: isMutedSettings(update.notifySettings) };
+    }
     case 'updatePinnedMessages': {
       // The account-level pin step: private chats and basic groups share it, so
       // the SPA folds a null chat by matching the ids against what it shows.
@@ -185,6 +194,16 @@ export function mapRawUpdate(info: RawUpdateInfo, calls?: CallRegistry): UpdateE
       return null;
     }
   }
+}
+
+/**
+Whether peer notification settings read as muted, the same reading mtcute's
+`Dialog.isMuted` applies: `muteUntil` wins when present, else `silent`.
+*/
+function isMutedSettings(settings: { _: string; muteUntil?: number; silent?: boolean }): boolean {
+  if (settings._ !== 'peerNotifySettings') return false;
+  if (settings.muteUntil !== undefined) return settings.muteUntil > Date.now() / 1000;
+  return settings.silent === true;
 }
 
 /**
@@ -267,6 +286,20 @@ export function messagePinnedEvent(result: unknown): UpdateEvent | null {
 }
 
 /**
+The `muted` event a successful `setMuted` RPC implies.
+
+`account.updateNotifySettings` answers a bare boolean, so the state change
+reaches other tabs only if the engine broadcasts it itself — the raw update
+may also arrive, and folding it twice by chat id is free.
+*/
+function mutedEvent(result: unknown): UpdateEvent | null {
+  if (typeof result !== 'object' || result === null) return null;
+  const { chatId, muted } = result as { chatId?: unknown; muted?: unknown };
+  if (typeof chatId !== 'number' || typeof muted !== 'boolean') return null;
+  return { type: 'muted', chatId, muted };
+}
+
+/**
 The `scheduled_new` event a successful scheduled send implies. The result
 carries the flag because a plain send's message can also carry a future date
 when Telegram's clock is ahead of the worker's.
@@ -327,6 +360,7 @@ export function echoEvent(method: string, result: unknown): UpdateEvent | null {
   if (method === 'sendMessage') return scheduledNewEvent(result);
   if (method === 'editMessage') return scheduledEditEvent(result) ?? editedEvent(result);
   if (method === 'setMessagePinned') return messagePinnedEvent(result);
+  if (method === 'setMuted') return mutedEvent(result);
   if (method === 'leaveChat') return leftEvent(result);
   if (method === 'deleteChat') return chatDeletedEvent(result);
   if (method === 'deleteScheduledMessages' || method === 'sendScheduled') return scheduledDeletedEvent(result);

@@ -68,6 +68,16 @@ export class TelegramDriver {
   The calls that are up, by id.
   */
   #activeCalls = new Set<string>();
+  /**
+  The muted chats of this session, by marked id: the push notifier's memory
+  of which chats must not notify. Memory-only by design — the free-tier write
+  budget has no room for a table the chat list already answers. Seeded from
+  every `getDialogs` read (direct or batched) and folded from each `muted`
+  event, so it self-heals on the first list read after a restart; a wake that
+  replays missed messages before any list read can still notify a muted chat
+  once. That is the documented cold-start gap.
+  */
+  readonly #mutedChats = new Set<number>();
 
   constructor(
     private readonly env: CloudflareEnv,
@@ -83,6 +93,14 @@ export class TelegramDriver {
   */
   get hasActiveCall(): boolean {
     return this.#activeCalls.size > 0;
+  }
+
+  /**
+  Whether the chat is muted as far as this session knows. The push notifier
+  asks before it spends a notification; an unknown chat reads as unmuted.
+  */
+  isMuted(chatId: number): boolean {
+    return this.#mutedChats.has(chatId);
   }
 
   /**
@@ -141,6 +159,13 @@ export class TelegramDriver {
         // Keep the uncorrected event rather than dropping it, and report why
         // the album ledger could not be applied.
         log.warn('update.ledger_failed', { error });
+      }
+    }
+    if (corrected?.type === 'muted') {
+      if (corrected.muted) {
+        this.#mutedChats.add(corrected.chatId);
+      } else {
+        this.#mutedChats.delete(corrected.chatId);
       }
     }
     for (const listener of this.#listeners) {
@@ -316,6 +341,7 @@ export class TelegramDriver {
     const result = await withPeerRetry(client, peerIdsIn(params), () =>
       dispatchRpc(client, method, params, this.#albums, this.#calls, this.#stickers),
     );
+    this.#seedMutedChats(method, result);
     // mtcute can turn a write's own update into a quiet pts step, so the raw
     // update listener never sees it and the other tabs would keep the old
     // state. The engine broadcasts the event the call implies; the tab that
@@ -323,6 +349,34 @@ export class TelegramDriver {
     const echo = echoEvent(method, result);
     if (echo) this.#publish(echo);
     return result;
+  }
+
+  /**
+  Refreshes the muted-chats memory from a dialog read. The boot read rides a
+  `batch`, so both the direct `getDialogs` result and a batch outcome's
+  `result` are read; anything else is ignored. The parse is defensive
+  because the result is `unknown` here by design.
+  */
+  #seedMutedChats(method: string, result: unknown): void {
+    const lists: unknown[] = [];
+    if (method === 'getDialogs') {
+      lists.push(result);
+    } else if (method === 'batch' && isRecord(result) && Array.isArray(result.results)) {
+      for (const outcome of result.results) {
+        if (isRecord(outcome)) lists.push(outcome.result);
+      }
+    }
+    for (const list of lists) {
+      if (!isRecord(list) || !Array.isArray(list.dialogs)) continue;
+      for (const dialog of list.dialogs) {
+        if (!isRecord(dialog) || !isRecord(dialog.chat) || typeof dialog.chat.id !== 'number') continue;
+        if (dialog.muted === true) {
+          this.#mutedChats.add(dialog.chat.id);
+        } else {
+          this.#mutedChats.delete(dialog.chat.id);
+        }
+      }
+    }
   }
 
   async sendCallSignaling(callId: string, data: Uint8Array): Promise<void> {
@@ -388,6 +442,7 @@ export class TelegramDriver {
       this.#stickers.clear();
       this.#mediaTargets.clear();
       this.#activeCalls.clear();
+      this.#mutedChats.clear();
       try {
         await bundle.base.destroy();
       } catch {
@@ -395,4 +450,13 @@ export class TelegramDriver {
       }
     }
   }
+}
+
+/**
+Whether a bridge result fragment is a plain record worth reading fields
+from. The driver's `rpc` returns `unknown` on purpose, so the muted-chats
+seed parses defensively instead of trusting the shape.
+*/
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
 }

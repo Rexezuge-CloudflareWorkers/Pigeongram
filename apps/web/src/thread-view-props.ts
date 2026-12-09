@@ -50,6 +50,20 @@ export interface ThreadViewProps {
   */
   canArchive: boolean;
   /**
+  Whether the open chat's notifications are muted.
+  */
+  muted: boolean;
+  /**
+  Whether the chat is in the loaded list, so muting it is meaningful. A chat
+  reached through search is transient: it has no dialog to mute.
+  */
+  canMute: boolean;
+  /**
+  Mutes the open chat's notifications, or unmutes them. The promise settles
+  when the change is done.
+  */
+  onSetMuted: (muted: boolean) => Promise<void>;
+  /**
   Whether the open chat is one the account can leave: a joined group or
   channel it did not create.
   */

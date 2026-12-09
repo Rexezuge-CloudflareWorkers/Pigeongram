@@ -333,6 +333,63 @@ describe('mapRawUpdate', () => {
     ).toEqual({ type: 'pinned', chatId: 1, pinned: false });
   });
 
+  it('turns a notify-settings update into a muted event', () => {
+    const future = Math.floor(Date.now() / 1000) + 3600;
+    expect(
+      mapRawUpdate(
+        info({
+          _: 'updateNotifySettings',
+          peer: { _: 'notifyPeer', peer: { _: 'peerUser', userId: 1 } },
+          notifySettings: { _: 'peerNotifySettings', muteUntil: future },
+        }),
+      ),
+    ).toEqual({ type: 'muted', chatId: 1, muted: true });
+
+    // A `muteUntil` in the past reads as unmuted, whatever `silent` says:
+    // the timestamp is the one mtcute's own dialog reading trusts.
+    expect(
+      mapRawUpdate(
+        info({
+          _: 'updateNotifySettings',
+          peer: { _: 'notifyPeer', peer: { _: 'peerChannel', channelId: 20 } },
+          notifySettings: { _: 'peerNotifySettings', muteUntil: 0, silent: true },
+        }),
+      ),
+    ).toEqual({ type: 'muted', chatId: getMarkedPeerId(20, 'channel'), muted: false });
+
+    // Without a timestamp, the silent flag decides.
+    expect(
+      mapRawUpdate(
+        info({
+          _: 'updateNotifySettings',
+          peer: { _: 'notifyPeer', peer: { _: 'peerUser', userId: 1 } },
+          notifySettings: { _: 'peerNotifySettings', silent: true },
+        }),
+      ),
+    ).toEqual({ type: 'muted', chatId: 1, muted: true });
+  });
+
+  it('ignores account-wide notification scopes, which name no chat', () => {
+    expect(
+      mapRawUpdate(
+        info({
+          _: 'updateNotifySettings',
+          peer: { _: 'notifyUsers' },
+          notifySettings: { _: 'peerNotifySettings', silent: true },
+        }),
+      ),
+    ).toBeNull();
+    expect(
+      mapRawUpdate(
+        info({
+          _: 'updateNotifySettings',
+          peer: { _: 'notifyBroadcasts' },
+          notifySettings: { _: 'peerNotifySettings', silent: true },
+        }),
+      ),
+    ).toBeNull();
+  });
+
   it('ignores updates the bridge has no event for', () => {
     expect(mapRawUpdate(info({ _: 'updateUserTyping', userId: 1 }))).toBeNull();
   });

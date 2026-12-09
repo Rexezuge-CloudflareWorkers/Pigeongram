@@ -41,28 +41,36 @@ function renderMenu(
   handlers: {
     onMarkRead?: (chatId: number) => void;
     onSetPinned?: (chatId: number, pinned: boolean) => void;
+    onSetMuted?: (chatId: number, muted: boolean) => void;
     onLeaveChat?: (chatId: number) => void;
     onClose?: () => void;
     pinned?: boolean;
+    muted?: boolean;
     chat?: Partial<ChatDto>;
   } = {},
 ) {
   const onMarkRead = handlers.onMarkRead ?? vi.fn();
   const onSetPinned = handlers.onSetPinned ?? vi.fn();
+  const onSetMuted = handlers.onSetMuted ?? vi.fn();
   const onLeaveChat = handlers.onLeaveChat ?? vi.fn();
   const onClose = handlers.onClose ?? vi.fn();
   render(
     <ChatMenu
-      dialog={dialog(unread, { pinned: handlers.pinned ?? false, chat: { ...dialog(unread).chat, ...handlers.chat } })}
+      dialog={dialog(unread, {
+        pinned: handlers.pinned ?? false,
+        muted: handlers.muted ?? false,
+        chat: { ...dialog(unread).chat, ...handlers.chat },
+      })}
       x={20}
       y={30}
       onMarkRead={onMarkRead}
       onSetPinned={onSetPinned}
+      onSetMuted={onSetMuted}
       onLeaveChat={onLeaveChat}
       onClose={onClose}
     />,
   );
-  return { onMarkRead, onSetPinned, onLeaveChat, onClose };
+  return { onMarkRead, onSetPinned, onSetMuted, onLeaveChat, onClose };
 }
 
 describe('ChatMenu', () => {
@@ -80,6 +88,24 @@ describe('ChatMenu', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: 'Pin' }));
 
     expect(onSetPinned).toHaveBeenCalledWith(2, true);
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it('mutes a chat and closes the menu', () => {
+    const { onSetMuted, onClose } = renderMenu(3);
+
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Mute' }));
+
+    expect(onSetMuted).toHaveBeenCalledWith(2, true);
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it('offers Unmute for a chat that is already muted', () => {
+    const { onSetMuted, onClose } = renderMenu(0, { muted: true });
+
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Unmute' }));
+
+    expect(onSetMuted).toHaveBeenCalledWith(2, false);
     expect(onClose).toHaveBeenCalledOnce();
   });
 

@@ -6,6 +6,7 @@ const fetchDialogs = vi.fn<() => Promise<{ dialogs: DialogDto[] }>>();
 const fetchArchivedDialogs = vi.fn<() => Promise<{ dialogs: DialogDto[] }>>();
 const setArchivedRpc = vi.fn<() => Promise<unknown>>();
 const setPinnedRpc = vi.fn<() => Promise<unknown>>();
+const setMutedRpc = vi.fn<() => Promise<unknown>>();
 const isCacheAvailable = vi.hoisted(() => vi.fn(() => true));
 const readDialogs = vi.hoisted(() => vi.fn());
 
@@ -14,6 +15,7 @@ vi.mock('../../apps/web/src/api', () => ({
   fetchArchivedDialogs,
   setArchived: setArchivedRpc,
   setPinned: setPinnedRpc,
+  setMuted: setMutedRpc,
 }));
 
 vi.mock('../../apps/web/src/cache', async (importOriginal) => {
@@ -69,6 +71,7 @@ describe('useDialogs optimistic rollback', () => {
     fetchArchivedDialogs.mockReset().mockResolvedValue({ dialogs: [] });
     setArchivedRpc.mockReset();
     setPinnedRpc.mockReset();
+    setMutedRpc.mockReset();
     isCacheAvailable.mockReset().mockReturnValue(true);
     readDialogs.mockReset();
   });
@@ -126,6 +129,54 @@ describe('useDialogs optimistic rollback', () => {
 
     expect(result.current.find(1)?.pinned).toBe(false);
     expect(result.current.find(2)?.pinned).toBe(true);
+  });
+
+  it('undoes a mute without discarding a live update received meanwhile', async () => {
+    const pending = deferred();
+    setMutedRpc.mockReturnValue(pending.promise);
+    const onNotice = vi.fn();
+    const { result } = renderHook(() => useDialogs({ onError: vi.fn(), onNotice }));
+    await act(async () => {
+      await result.current.load();
+    });
+
+    let mute!: Promise<void>;
+    await act(async () => {
+      mute = result.current.setMuted(1, true);
+    });
+    expect(result.current.find(1)?.muted).toBe(true);
+    // The row never moves for a mute: the order is the activity order.
+    expect(result.current.main.map((entry) => entry.chat.id)).toEqual([1, 2]);
+
+    await act(async () => {
+      result.current.applyUpdate({ type: 'muted', chatId: 2, muted: true } satisfies UpdateEvent, null);
+    });
+
+    await act(async () => {
+      pending.fail(new Error('refused'));
+      await mute;
+    });
+
+    expect(result.current.find(1)?.muted).toBe(false);
+    expect(result.current.find(2)?.muted).toBe(true);
+    expect(onNotice).not.toHaveBeenCalled();
+  });
+
+  it('announces a mute once the bridge has answered', async () => {
+    setMutedRpc.mockResolvedValue({ chatId: 1, muted: true });
+    const onNotice = vi.fn();
+    const { result } = renderHook(() => useDialogs({ onError: vi.fn(), onNotice }));
+    await act(async () => {
+      await result.current.load();
+    });
+
+    await act(async () => {
+      await result.current.setMuted(1, true);
+    });
+
+    expect(setMutedRpc).toHaveBeenCalledWith(1, true);
+    expect(result.current.find(1)?.muted).toBe(true);
+    expect(onNotice).toHaveBeenCalledWith('Chat Muted');
   });
 });
 

@@ -77,6 +77,7 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
     applyDeleted,
     setArchived,
     setPinned,
+    setMuted,
     drop: dropDialog,
     clear: clearDialogs,
   } = dialogs;
@@ -142,6 +143,7 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
   const selectedPresence = selected ? (findDialog(selected.id)?.chat.presence ?? null) : null;
   // Whether the open chat sits in the archive (the header offers the move the other way).
   const selectedArchived = selected ? (findDialog(selected.id)?.archived ?? false) : false;
+  const selectedMuted = selected ? (findDialog(selected.id)?.muted ?? false) : false;
   // The sidebar follows the reader's archive choice, not the open chat's.
   const showArchive = archiveContext;
 
@@ -289,6 +291,7 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
             onSelect={openChat}
             onMarkRead={markAllRead}
             onSetPinned={(chatId, pinned) => void setPinned(chatId, pinned)}
+            onSetMuted={(chatId, muted) => void setMuted(chatId, muted)}
             onLeaveChat={leaving.requestFromList}
             onDeleteChat={deleting.requestFromList}
             emptyLabel={showArchive ? t('chats.noArchived', 'No Archived Chats.') : undefined}
@@ -312,6 +315,12 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
           preview={selectedPreview}
           onJoin={joinPreview}
           canArchive={selected !== null && findDialog(selected.id) !== undefined}
+          muted={selectedMuted}
+          canMute={selected !== null && findDialog(selected.id) !== undefined}
+          onSetMuted={async (muted) => {
+            if (!selected) return;
+            await setMuted(selected.id, muted);
+          }}
           canLeave={selected?.canLeave ?? false}
           onLeaveChat={leaving.requestFromThread}
           onDeleteChat={deleting.requestFromThread}

@@ -45,12 +45,27 @@ describe('chat-list RPC writes', () => {
     });
   });
 
+  it('mutes a chat permanently, and clears the mute by unmuting', async () => {
+    const { client, call } = stubClient();
+    await expect(dispatch(client, 'setMuted', { chatId: 7, muted: true })).resolves.toEqual({ chatId: 7, muted: true });
+    expect(call).toHaveBeenCalledWith({
+      _: 'account.updateNotifySettings',
+      peer: { _: 'inputNotifyPeer', peer: { _: 'inputPeerUser', userId: 7, accessHash: 1n } },
+      settings: { _: 'inputPeerNotifySettings', muteUntil: 0x7f_ff_ff_ff },
+    });
+    await dispatch(client, 'setMuted', { chatId: 7, muted: false });
+    expect(call.mock.calls[1]?.[0]).toMatchObject({ settings: { _: 'inputPeerNotifySettings', muteUntil: 0 } });
+  });
+
   it('refuses a malformed flag before Telegram sees it', async () => {
     const { client, call } = stubClient();
     await expect(dispatch(client, 'setArchived', { chatId: 7, archived: 'yes' })).rejects.toMatchObject({
       status: 400,
     } satisfies Partial<EngineError>);
     await expect(dispatch(client, 'setPinned', { chatId: 7 })).rejects.toMatchObject({ status: 400 } satisfies Partial<EngineError>);
+    await expect(dispatch(client, 'setMuted', { chatId: 7, muted: 'yes' })).rejects.toMatchObject({
+      status: 400,
+    } satisfies Partial<EngineError>);
     expect(call).not.toHaveBeenCalled();
   });
 });

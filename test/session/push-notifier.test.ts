@@ -32,6 +32,7 @@ interface HarnessOptions {
   devices?: StoredPushSubscription[];
   privateKey?: string;
   rejectFetch?: boolean;
+  isMuted?: (chatId: number) => boolean;
 }
 
 function harness(options: HarnessOptions = {}) {
@@ -50,6 +51,7 @@ function harness(options: HarnessOptions = {}) {
     env: { VAPID_PRIVATE_KEY: privateKey, VAPID_SUBJECT: 'mailto:test@example.com' },
     subscriptions: subscriptions as never,
     now: () => 1_700_000_000_000,
+    isMuted: options.isMuted,
     schedule: (work) => {
       scheduled.push(work());
     },
@@ -150,6 +152,21 @@ describe('browser push notifier', () => {
     await settle(scheduled);
 
     expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('never notifies for a muted chat, and still notifies for the rest', async () => {
+    vi.useFakeTimers();
+    const { notifier, fetch, scheduled, privateKey } = harness({ isMuted: (chatId) => chatId === 1 });
+
+    notifier.offer(message(1));
+    notifier.offer(message(2, { chatId: 2 }));
+    await vi.advanceTimersByTimeAsync(250);
+    await settle(scheduled);
+
+    expect(fetch).toHaveBeenCalledTimes(1);
+    const [, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
+    const payload = await decryptPayload(init.body as Uint8Array, privateKey);
+    expect(payload.chatId).toBe(2);
   });
 
   it('drops a subscription whose push service expired it', async () => {

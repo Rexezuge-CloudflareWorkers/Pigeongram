@@ -87,6 +87,7 @@ interface Harness {
     signIn: ReturnType<typeof vi.fn>;
     checkPassword: ReturnType<typeof vi.fn>;
     call: ReturnType<typeof vi.fn>;
+    iterDialogs: ReturnType<typeof vi.fn>;
     deleteMessagesById: ReturnType<typeof vi.fn>;
     logOut: ReturnType<typeof vi.fn>;
   };
@@ -147,6 +148,7 @@ function fakeBundle(options: { authorized?: boolean; destroyed?: boolean; pts?: 
     signIn: vi.fn(async () => signedInUser()),
     checkPassword: vi.fn(async () => signedInUser()),
     call: vi.fn(async () => ({ pts: 10, ptsCount: 1 })),
+    iterDialogs: vi.fn(async function* () {}),
     resolvePeer: vi.fn(async (id: number) => ({ _: 'inputPeerUser', userId: id, accessHash: 1n })),
     handleClientUpdate: vi.fn(),
     deleteMessagesById: vi.fn(async () => {}),
@@ -378,6 +380,73 @@ describe('TelegramDriver', () => {
       maxId: 0,
     });
     expect(seen).toContainEqual({ type: 'chat_deleted', chatId: 2 });
+  });
+
+  it('remembers which chats are muted, from dialog reads and its own writes', async () => {
+    const harness = fakeBundle();
+    const seen: unknown[] = [];
+    harness.driver.onEvent((event) => seen.push(event));
+
+    const fakeDialog = (id: number, muted: boolean) => ({
+      peer: {
+        id,
+        displayName: `Chat ${id}`,
+        username: null,
+        photo: null,
+        type: 'channel',
+        chatType: 'channel',
+        isMember: true,
+        isMin: false,
+        isCreator: false,
+        adminRights: null,
+        defaultPermissions: null,
+      },
+      lastMessage: null,
+      unreadCount: 0,
+      lastReadIngoing: 0,
+      lastReadOutgoing: 0,
+      isPinned: false,
+      isMuted: muted,
+      isArchived: false,
+    });
+    let current = [fakeDialog(20, true), fakeDialog(21, false)];
+    harness.client.iterDialogs.mockImplementation(async function* () {
+      yield* current;
+    });
+
+    await harness.driver.rpc('getDialogs', {});
+    expect(harness.driver.isMuted(20)).toBe(true);
+    expect(harness.driver.isMuted(21)).toBe(false);
+
+    // The next read replaces the memory: a chat unmuted elsewhere clears.
+    current = [fakeDialog(20, false)];
+    await harness.driver.rpc('getDialogs', {});
+    expect(harness.driver.isMuted(20)).toBe(false);
+
+    // A batched read seeds it too — the boot read rides a batch.
+    current = [fakeDialog(20, true)];
+    await harness.driver.rpc('batch', { calls: [{ method: 'getDialogs', params: {} }] });
+    expect(harness.driver.isMuted(20)).toBe(true);
+
+    // The driver's own write folds through the echo it broadcasts.
+    await harness.driver.rpc('setMuted', { chatId: 20, muted: false });
+    expect(harness.driver.isMuted(20)).toBe(false);
+    expect(seen).toContainEqual({ type: 'muted', chatId: 20, muted: false });
+  });
+
+  it('leaves the muted memory alone when a dialog read fails or carries none', async () => {
+    const harness = fakeBundle();
+    harness.client.iterDialogs.mockImplementation(() => {
+      throw new Error('unreadable');
+    });
+
+    // A failed batched read reports per call and seeds nothing.
+    await harness.driver.rpc('batch', { calls: [{ method: 'getDialogs', params: {} }] });
+    expect(harness.driver.isMuted(20)).toBe(false);
+
+    // A batch whose outcome is not a dialog list seeds nothing either.
+    await harness.driver.rpc('batch', { calls: [{ method: 'getMe', params: {} }] });
+    expect(harness.driver.isMuted(20)).toBe(false);
   });
 
   it('relays a signalling packet to a call the update stream announced', async () => {

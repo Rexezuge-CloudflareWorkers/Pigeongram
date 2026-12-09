@@ -65,6 +65,19 @@ interface ThreadPaneProps {
   */
   canArchive: boolean;
   /**
+  Whether the open chat's notifications are muted.
+  */
+  muted: boolean;
+  /**
+  Whether the open chat is in the loaded list, so muting it is meaningful. A
+  chat reached through search is transient.
+  */
+  canMute: boolean;
+  /**
+  Mutes the open chat's notifications, or unmutes them.
+  */
+  onSetMuted: (muted: boolean) => Promise<void>;
+  /**
   Whether the open chat is one the account can leave: a joined group or
   channel it did not create. Telegram's refusal is the backstop.
   */
@@ -118,6 +131,9 @@ export function ThreadPane({
   preview,
   onJoin,
   canArchive,
+  muted,
+  canMute,
+  onSetMuted,
   canLeave,
   onLeaveChat,
   onDeleteChat,
@@ -182,6 +198,9 @@ export function ThreadPane({
         preview={preview === null ? null : { joining: preview.joining, requested: preview.requested }}
         onJoin={onJoin}
         canArchive={canArchive}
+        muted={muted}
+        canMute={canMute}
+        onSetMuted={onSetMuted}
         canLeave={canLeave}
         messages={threads.thread?.messages ?? []}
         loading={threads.loading}

@@ -49,6 +49,9 @@ export function ThreadView({
   onBack,
   onSetArchived,
   canArchive,
+  muted,
+  canMute,
+  onSetMuted,
   canLeave,
   onLeaveChat,
   onDeleteChat,
@@ -242,6 +245,9 @@ export function ThreadView({
         onBack={onBack}
         onSetArchived={onSetArchived}
         canArchive={canArchive}
+        muted={muted}
+        canMute={canMute}
+        onSetMuted={onSetMuted}
         canLeave={canLeave}
         onLeaveChat={onLeaveChat}
         onDeleteChat={onDeleteChat}

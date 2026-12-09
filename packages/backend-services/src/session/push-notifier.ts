@@ -36,6 +36,12 @@ interface PushNotifierHost {
   readonly subscriptions: PushSubscriptions;
   readonly now: () => number;
   /**
+  Whether the chat is muted, as the driver remembers it. Optional so tests
+  and older wiring keep the previous behavior; a muted chat's messages never
+  reach the pending batch.
+  */
+  readonly isMuted?: (chatId: number) => boolean;
+  /**
   Runs the delivery outside the input gate (`lifecycle.background`).
   */
   readonly schedule: (work: () => Promise<void>) => void;
@@ -82,7 +88,7 @@ export class PushNotifier {
   offer(event: UpdateEvent | null): void {
     if (!this.host.env.VAPID_PRIVATE_KEY || event?.type !== 'new_message') return;
     const message = event.message;
-    if (message.outgoing) return;
+    if (message.outgoing || this.host.isMuted?.(message.chatId)) return;
     const id = `${message.chatId}:${message.id}`;
     if (this.seen.has(id)) return;
     this.remember(id);

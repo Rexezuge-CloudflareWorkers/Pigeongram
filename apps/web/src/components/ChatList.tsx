@@ -43,6 +43,10 @@ interface ChatListProps {
   */
   onSetPinned?: (chatId: PeerId, pinned: boolean) => void;
   /**
+  Mutes the chat's notifications, or unmutes them.
+  */
+  onSetMuted?: (chatId: PeerId, muted: boolean) => void;
+  /**
   Asks to leave a group or channel from its row's context menu. Absent where
   the list cannot write.
   */
@@ -90,6 +94,7 @@ export function ChatList({
   onSelect,
   onMarkRead,
   onSetPinned,
+  onSetMuted,
   onLeaveChat,
   onDeleteChat,
   emptyLabel,
@@ -334,7 +339,7 @@ export function ChatList({
                       {/* The count and the pin share one slot: the count has priority,
                         so an unread pinned chat drops the pin. */}
                       {dialog.unread > 0 ? (
-                        <Badge count={dialog.unread} />
+                        <Badge count={dialog.unread} muted={dialog.muted} />
                       ) : dialog.pinned ? (
                         <span data-pin="pinned" aria-hidden="true" className="shrink-0 text-muted">
                           <Icon name="pin" size={14} />
@@ -356,6 +361,7 @@ export function ChatList({
             y={menu.y}
             onMarkRead={(chatId) => onMarkRead?.(chatId)}
             onSetPinned={onSetPinned}
+            onSetMuted={onSetMuted}
             onLeaveChat={onLeaveChat}
             onDeleteChat={onDeleteChat}
             onClose={() => setMenu(null)}

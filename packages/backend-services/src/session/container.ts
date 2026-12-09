@@ -131,6 +131,7 @@ export function createEngineContainer(
           env: container.get(Tokens.env),
           subscriptions: container.get(Tokens.pushSubscriptions),
           now: container.get(Tokens.now),
+          isMuted: (chatId) => container.get(Tokens.driver).isMuted(chatId),
           schedule: (work) => container.get(Tokens.lifecycle).background(work()),
         }),
     )

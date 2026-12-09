@@ -1,13 +1,7 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
-import {
-  fetchArchivedDialogs,
-  fetchDialogs,
-  setArchived as setArchivedRpc,
-  setMuted as setMutedRpc,
-  setPinned as setPinnedRpc,
-} from './api';
+import { fetchArchivedDialogs, fetchDialogs } from './api';
 import { useDialogCache } from './useDialogCache';
-import { t } from './i18n';
+import { useDialogWrites } from './useDialogWrites';
 import {
   applyDeletedMessages,
   applyEditedMessage,
@@ -16,7 +10,6 @@ import {
   applyReadThrough,
   applyReadUpdate,
   applyUserStatus,
-  moveDialog,
 } from './state';
 import { applyMutedDialog } from './state/muted';
 import { applyPinnedDialog } from './state/pinned';
@@ -301,89 +294,10 @@ export function useDialogs({ onError, onNotice, me = null }: DialogsOptions): Di
     [commit],
   );
 
-  /**
-  Moves a chat into the archive, or back out of it.
-
-  The move is optimistic — the chat leaves the list it was in at once — and a
-  failed call puts it back where it was. The outcome is announced once the
-  bridge has answered, so a toast never claims a move that did not happen.
-  */
-  const setArchived = useCallback(
-    async (chatId: PeerId, archived: boolean): Promise<void> => {
-      const current = ref.current.find((dialog) => dialog.chat.id === chatId);
-      if (!current || current.archived === archived) return;
-      const before = { main: mainRef.current, archived: archivedRef.current };
-      const moved = moveDialog(before.main, before.archived, current, archived);
-      commit(moved.main, moved.archived);
-      try {
-        await setArchivedRpc(chatId, archived);
-        onNotice(archived ? t('dialogs.chatArchived', 'Chat Archived') : t('dialogs.chatRestored', 'Chat Restored'));
-      } catch (failure) {
-        // Undo the move against the *current* lists. A live update that arrived
-        // while the bridge call was in flight must survive the rollback.
-        const moved = ref.current.find((dialog) => dialog.chat.id === chatId);
-        if (moved) {
-          const back = moveDialog(mainRef.current, archivedRef.current, moved, !archived);
-          commit(back.main, back.archived);
-        } else {
-          commit(before.main, before.archived);
-        }
-        onError(failure);
-      }
-    },
-    [commit, onError, onNotice],
-  );
-
-  /**
-  Pins a chat in its list, or unpins it.
-
-  Like the archive move, the reorder is optimistic and a refused call puts the
-  row back where it was; the outcome is announced only once the bridge has
-  answered.
-  */
-  const setPinned = useCallback(
-    async (chatId: PeerId, pinned: boolean): Promise<void> => {
-      const current = ref.current.find((dialog) => dialog.chat.id === chatId);
-      if (!current || current.pinned === pinned) return;
-      const before = { main: mainRef.current, archived: archivedRef.current };
-      commit(applyPinnedDialog(before.main, chatId, pinned), applyPinnedDialog(before.archived, chatId, pinned));
-      try {
-        await setPinnedRpc(chatId, pinned);
-        onNotice(pinned ? t('dialogs.chatPinned', 'Chat Pinned') : t('dialogs.chatUnpinned', 'Chat Unpinned'));
-      } catch (failure) {
-        // Re-apply the inverse pin to the current lists, so an unrelated
-        // update folded during the call is not thrown away with the snapshot.
-        commit(applyPinnedDialog(mainRef.current, chatId, !pinned), applyPinnedDialog(archivedRef.current, chatId, !pinned));
-        onError(failure);
-      }
-    },
-    [commit, onError, onNotice],
-  );
-
-  /**
-  Mutes a chat, or unmutes it.
-
-  Like the pin, the change is optimistic and a refused call puts the row's
-  state back; the outcome is announced only once the bridge has answered.
-  The row never moves: a mute changes the badge's colours, not the order.
-  */
-  const setMuted = useCallback(
-    async (chatId: PeerId, muted: boolean): Promise<void> => {
-      const current = ref.current.find((dialog) => dialog.chat.id === chatId);
-      if (!current || current.muted === muted) return;
-      commit(applyMutedDialog(mainRef.current, chatId, muted), applyMutedDialog(archivedRef.current, chatId, muted));
-      try {
-        await setMutedRpc(chatId, muted);
-        onNotice(muted ? t('dialogs.chatMuted', 'Chat Muted') : t('dialogs.chatUnmuted', 'Chat Unmuted'));
-      } catch (failure) {
-        // Re-apply the inverse state to the current lists, so an unrelated
-        // update folded during the call is not thrown away with the snapshot.
-        commit(applyMutedDialog(mainRef.current, chatId, !muted), applyMutedDialog(archivedRef.current, chatId, !muted));
-        onError(failure);
-      }
-    },
-    [commit, onError, onNotice],
-  );
+  // The writes live in `useDialogWrites`: this controller keeps the lists,
+  // the cache and the folds, and the archive/pin/mute callbacks are the only
+  // writes against them.
+  const { setArchived, setPinned, setMuted } = useDialogWrites({ ref, mainRef, archivedRef, commit, onError, onNotice });
 
   const find = useCallback((chatId: PeerId): DialogDto | undefined => {
     return ref.current.find((dialog) => dialog.chat.id === chatId);

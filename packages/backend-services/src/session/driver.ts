@@ -1,5 +1,4 @@
 import type { ConnectionState } from '@mtcute/core';
-import { User } from '@mtcute/core';
 import type { MeDto, MessageDto, UpdateEvent } from '../types';
 import type { EngineConfig } from './config';
 import { readEngineConfig } from './config';
@@ -18,9 +17,10 @@ import { createMtBundle } from '@pigeongram/provider-clients/mtproto/client';
 import type { MtBundle } from '@pigeongram/provider-clients/mtproto/client';
 import type { TransactionalStorageLike } from '@pigeongram/provider-clients/mtproto/sqlite';
 import { peerIdsIn, withPeerHeal, withPeerRetry } from './peers';
+import { MutedChats } from './muted-chats';
+import { signInByPhone } from './phone-login';
 import { CATCH_UP_TIMEOUT_MS } from './policy';
 import { dispatchRpc } from './rpc';
-import { rpcErrorText } from './rpc-errors';
 import { StickerRegistry } from './sticker-registry';
 import { UnreadAlbumLedger } from './unread-albums';
 import { echoEvent, mapRawUpdate } from './updates';
@@ -69,15 +69,10 @@ export class TelegramDriver {
   */
   #activeCalls = new Set<string>();
   /**
-  The muted chats of this session, by marked id: the push notifier's memory
-  of which chats must not notify. Memory-only by design — the free-tier write
-  budget has no room for a table the chat list already answers. Seeded from
-  every `getDialogs` read (direct or batched) and folded from each `muted`
-  event, so it self-heals on the first list read after a restart; a wake that
-  replays missed messages before any list read can still notify a muted chat
-  once. That is the documented cold-start gap.
+  The muted chats of this session — the push notifier's memory. Split into
+  `muted-chats.ts` with the seeding it needs.
   */
-  readonly #mutedChats = new Set<number>();
+  readonly #muted = new MutedChats();
 
   constructor(
     private readonly env: CloudflareEnv,
@@ -100,7 +95,7 @@ export class TelegramDriver {
   asks before it spends a notification; an unknown chat reads as unmuted.
   */
   isMuted(chatId: number): boolean {
-    return this.#mutedChats.has(chatId);
+    return this.#muted.isMuted(chatId);
   }
 
   /**
@@ -161,13 +156,7 @@ export class TelegramDriver {
         log.warn('update.ledger_failed', { error });
       }
     }
-    if (corrected?.type === 'muted') {
-      if (corrected.muted) {
-        this.#mutedChats.add(corrected.chatId);
-      } else {
-        this.#mutedChats.delete(corrected.chatId);
-      }
-    }
+    this.#muted.fold(corrected);
     for (const listener of this.#listeners) {
       try {
         listener(corrected);
@@ -208,52 +197,11 @@ export class TelegramDriver {
   }
 
   /**
-  The phone-number path: `auth.sendCode`, then the operator's code, with the
-  2FA leg folded in exactly the way the QR path handles it. The code loop is
-  deliberate — a mistyped code keeps the flow alive instead of ending it.
+  The phone-number path, in `phone-login.ts`: the driver owns the client
+  and delegates the code loop.
   */
   async signInPhone(callbacks: PhoneLoginCallbacks): Promise<MeDto> {
-    const { client } = this.#ensure();
-    const sent = await client.sendCode({ phone: callbacks.phone, abortSignal: callbacks.abortSignal });
-    // `sendCode` answers with the user directly when the session turned out to
-    // be authorized server-side in the meantime (`auth.sentCodeSuccess`).
-    if (sent instanceof User) return toMeDto(sent);
-    callbacks.onCodeSent(sent.type);
-    for (;;) {
-      const code = await callbacks.waitForCode();
-      try {
-        const user = await client.signIn({
-          phone: callbacks.phone,
-          phoneCodeHash: sent.phoneCodeHash,
-          phoneCode: code,
-          abortSignal: callbacks.abortSignal,
-        });
-        return toMeDto(user);
-      } catch (error) {
-        const text = rpcErrorText(error);
-        if (text === 'PHONE_CODE_INVALID') {
-          callbacks.onInvalidCode();
-          continue;
-        }
-        if (text === 'SESSION_PASSWORD_NEEDED') {
-          return await this.#signInWithPassword(callbacks);
-        }
-        throw error;
-      }
-    }
-  }
-
-  async #signInWithPassword(callbacks: PhoneLoginCallbacks): Promise<MeDto> {
-    const { client } = this.#ensure();
-    for (;;) {
-      const password = await callbacks.waitForPassword();
-      try {
-        return toMeDto(await client.checkPassword({ password, abortSignal: callbacks.abortSignal }));
-      } catch (error) {
-        if (rpcErrorText(error) !== 'PASSWORD_HASH_INVALID') throw error;
-        callbacks.onInvalidPassword();
-      }
-    }
+    return signInByPhone(this.#ensure().client, callbacks);
   }
 
   async connect(): Promise<void> {
@@ -341,7 +289,7 @@ export class TelegramDriver {
     const result = await withPeerRetry(client, peerIdsIn(params), () =>
       dispatchRpc(client, method, params, this.#albums, this.#calls, this.#stickers),
     );
-    this.#seedMutedChats(method, result);
+    this.#muted.seed(method, result);
     // mtcute can turn a write's own update into a quiet pts step, so the raw
     // update listener never sees it and the other tabs would keep the old
     // state. The engine broadcasts the event the call implies; the tab that
@@ -349,34 +297,6 @@ export class TelegramDriver {
     const echo = echoEvent(method, result);
     if (echo) this.#publish(echo);
     return result;
-  }
-
-  /**
-  Refreshes the muted-chats memory from a dialog read. The boot read rides a
-  `batch`, so both the direct `getDialogs` result and a batch outcome's
-  `result` are read; anything else is ignored. The parse is defensive
-  because the result is `unknown` here by design.
-  */
-  #seedMutedChats(method: string, result: unknown): void {
-    const lists: unknown[] = [];
-    if (method === 'getDialogs') {
-      lists.push(result);
-    } else if (method === 'batch' && isRecord(result) && Array.isArray(result.results)) {
-      for (const outcome of result.results) {
-        if (isRecord(outcome)) lists.push(outcome.result);
-      }
-    }
-    for (const list of lists) {
-      if (!isRecord(list) || !Array.isArray(list.dialogs)) continue;
-      for (const dialog of list.dialogs) {
-        if (!isRecord(dialog) || !isRecord(dialog.chat) || typeof dialog.chat.id !== 'number') continue;
-        if (dialog.muted === true) {
-          this.#mutedChats.add(dialog.chat.id);
-        } else {
-          this.#mutedChats.delete(dialog.chat.id);
-        }
-      }
-    }
   }
 
   async sendCallSignaling(callId: string, data: Uint8Array): Promise<void> {
@@ -442,7 +362,7 @@ export class TelegramDriver {
       this.#stickers.clear();
       this.#mediaTargets.clear();
       this.#activeCalls.clear();
-      this.#mutedChats.clear();
+      this.#muted.clear();
       try {
         await bundle.base.destroy();
       } catch {
@@ -450,13 +370,4 @@ export class TelegramDriver {
       }
     }
   }
-}
-
-/**
-Whether a bridge result fragment is a plain record worth reading fields
-from. The driver's `rpc` returns `unknown` on purpose, so the muted-chats
-seed parses defensively instead of trusting the shape.
-*/
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
 }

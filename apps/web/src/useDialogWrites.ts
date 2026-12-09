@@ -108,24 +108,46 @@ export function useDialogWrites({
   );
 
   /**
-  Mutes a chat, or unmutes it.
+  Mutes a chat — permanently, or until `muteUntil` (unix seconds) — or
+  unmutes it.
 
   Like the pin, the change is optimistic and a refused call puts the row's
   state back; the outcome is announced only once the bridge has answered.
   The row never moves: a mute changes the badge's colours, not the order.
+  A retimed mute (the same boolean, a new expiry) is a change too, so the
+  early return compares the expiry as well, and the rollback restores the
+  previous expiry rather than merely flipping the boolean.
   */
   const setMuted = useCallback(
-    async (chatId: PeerId, muted: boolean): Promise<void> => {
+    async (chatId: PeerId, muted: boolean, muteUntil?: number): Promise<void> => {
       const current = ref.current.find((dialog) => dialog.chat.id === chatId);
-      if (!current || current.muted === muted) return;
-      commit(applyMutedDialog(mainRef.current, chatId, muted), applyMutedDialog(archivedRef.current, chatId, muted));
+      const nextMuteUntil = muted ? (muteUntil ?? null) : null;
+      if (!current || (current.muted === muted && (current.muteUntil ?? null) === nextMuteUntil)) return;
+      const previousMuted = current.muted;
+      const previousMuteUntil = current.muteUntil ?? null;
+      // The announced duration is the one asked for, read before the round
+      // trip: after it, the remaining time is already a shorter period.
+      const timedFor = nextMuteUntil === null ? null : Math.max(0, nextMuteUntil - Math.floor(Date.now() / 1000));
+      commit(
+        applyMutedDialog(mainRef.current, chatId, muted, nextMuteUntil),
+        applyMutedDialog(archivedRef.current, chatId, muted, nextMuteUntil),
+      );
       try {
-        await setMutedRpc(chatId, muted);
-        onNotice(muted ? t('dialogs.chatMuted', 'Chat Muted') : t('dialogs.chatUnmuted', 'Chat Unmuted'));
+        await setMutedRpc(chatId, muted, muteUntil);
+        onNotice(
+          muted
+            ? nextMuteUntil === null
+              ? t('dialogs.chatMuted', 'Chat Muted')
+              : t('dialogs.chatMutedTimed', 'Chat Muted For {{period}}', { period: formatServicePeriod(t, timedFor ?? 0) })
+            : t('dialogs.chatUnmuted', 'Chat Unmuted'),
+        );
       } catch (failure) {
-        // Re-apply the inverse state to the current lists, so an unrelated
+        // Put the previous state back on the current lists, so an unrelated
         // update folded during the call is not thrown away with the snapshot.
-        commit(applyMutedDialog(mainRef.current, chatId, !muted), applyMutedDialog(archivedRef.current, chatId, !muted));
+        commit(
+          applyMutedDialog(mainRef.current, chatId, previousMuted, previousMuteUntil),
+          applyMutedDialog(archivedRef.current, chatId, previousMuted, previousMuteUntil),
+        );
         onError(failure);
       }
     },

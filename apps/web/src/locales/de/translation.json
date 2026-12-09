@@ -124,7 +124,8 @@
     "cacheFreshness": "Maximales Cache-Alter",
     "cacheMessages": "Nachrichten pro Chat",
     "showSpoilerPhoto": "Spoilerfoto anzeigen",
-    "autoDeletePeriod": "Zeitraum für automatisches Löschen"
+    "autoDeletePeriod": "Zeitraum für automatisches Löschen",
+    "mutePeriod": "Stummschaltungsdauer"
   },
   "landing": {
     "title": "Dein Telegram auf Cloudflare Workers",
@@ -559,6 +560,7 @@
     "chatPinned": "Chat angeheftet",
     "chatUnpinned": "Anheften des Chats aufgehoben",
     "chatMuted": "Chat stummgeschaltet",
+    "chatMutedTimed": "Chat für {{period}} stummgeschaltet",
     "chatUnmuted": "Stummschaltung des Chats aufgehoben",
     "channelLeft": "Kanal verlassen",
     "groupLeft": "Gruppe verlassen",
@@ -872,6 +874,11 @@
     "boostApply_other": "{{count}} Boosts Angewendet",
     "peersShared_one": "{{count}} Kontakt Mit Dem Bot Geteilt",
     "peersShared_other": "{{count}} Kontakte Mit Dem Bot Geteilt"
+  },
+  "mute": {
+    "title": "Benachrichtigungen Stummschalten",
+    "body": "Benachrichtigungen von {{title}} werden für den ausgewählten Zeitraum stummgeschaltet.",
+    "forever": "Für Immer"
   },
   "autoDelete": {
     "title": "Nachrichten Automatisch Löschen",

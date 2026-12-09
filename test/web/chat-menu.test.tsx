@@ -45,7 +45,7 @@ function renderMenu(
   handlers: {
     onMarkRead?: (chatId: number) => void;
     onSetPinned?: (chatId: number, pinned: boolean) => void;
-    onSetMuted?: (chatId: number, muted: boolean) => void;
+    onRequestMute?: (chatId: number) => void;
     onLeaveChat?: (chatId: number) => void;
     onDeleteChat?: (chatId: number) => void;
     onRequestBlock?: (chatId: number) => void;
@@ -57,7 +57,7 @@ function renderMenu(
 ) {
   const onMarkRead = handlers.onMarkRead ?? vi.fn();
   const onSetPinned = handlers.onSetPinned ?? vi.fn();
-  const onSetMuted = handlers.onSetMuted ?? vi.fn();
+  const onRequestMute = handlers.onRequestMute ?? vi.fn();
   const onLeaveChat = handlers.onLeaveChat ?? vi.fn();
   const onDeleteChat = handlers.onDeleteChat ?? vi.fn();
   const onRequestBlock = handlers.onRequestBlock ?? vi.fn();
@@ -73,14 +73,14 @@ function renderMenu(
       y={30}
       onMarkRead={onMarkRead}
       onSetPinned={onSetPinned}
-      onSetMuted={onSetMuted}
+      onRequestMute={onRequestMute}
       onLeaveChat={onLeaveChat}
       onDeleteChat={onDeleteChat}
       onRequestBlock={onRequestBlock}
       onClose={onClose}
     />,
   );
-  return { onMarkRead, onSetPinned, onSetMuted, onLeaveChat, onDeleteChat, onRequestBlock, onClose };
+  return { onMarkRead, onSetPinned, onRequestMute, onLeaveChat, onDeleteChat, onRequestBlock, onClose };
 }
 
 describe('ChatMenu', () => {
@@ -101,21 +101,21 @@ describe('ChatMenu', () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 
-  it('mutes a chat and closes the menu', () => {
-    const { onSetMuted, onClose } = renderMenu(3);
+  it('asks to mute a chat and closes the menu', () => {
+    const { onRequestMute, onClose } = renderMenu(3);
 
     fireEvent.click(screen.getByRole('menuitem', { name: 'Mute' }));
 
-    expect(onSetMuted).toHaveBeenCalledWith(2, true);
+    expect(onRequestMute).toHaveBeenCalledWith(2);
     expect(onClose).toHaveBeenCalledOnce();
   });
 
-  it('offers Unmute for a chat that is already muted', () => {
-    const { onSetMuted, onClose } = renderMenu(0, { muted: true });
+  it('asks to unmute a chat that is already muted', () => {
+    const { onRequestMute, onClose } = renderMenu(0, { muted: true });
 
     fireEvent.click(screen.getByRole('menuitem', { name: 'Unmute' }));
 
-    expect(onSetMuted).toHaveBeenCalledWith(2, false);
+    expect(onRequestMute).toHaveBeenCalledWith(2);
     expect(onClose).toHaveBeenCalledOnce();
   });
 

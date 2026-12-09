@@ -481,15 +481,20 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
   drops it at the top of the unpinned one, with the same rollback on a refused call as `setArchived`. The engine maps
   `updateDialogPinned` onto a `pinned` event and the SPA folds it into whichever list already holds the chat; the pin
   marker in the row stays a render of `DialogDto.pinned`, never a local-only flag.
-- **Muting is permanent-only, optimistic, and silences push.** `setMuted` calls `account.updateNotifySettings` with
-  `muteUntil` set to the far-future sentinel the official clients send for "forever" (`0` unmutes); timed mutes would
-  need the expiry on `DialogDto`, which carries the boolean only. Both menus offer it (the chat-list context menu and
-  the thread header's ⋮, withheld for a transient preview with no dialog), optimistic with the pin's rollback. The
-  engine maps a single peer's `updateNotifySettings` onto a `muted` event and echoes it after its own write (the call
-  answers a bare boolean); the SPA folds it in place — a mute never moves the row, it only greys the unread badge.
-  The driver remembers the muted chats in memory (seeded from every dialog read, direct or batched; folded from every
-  `muted` event; cleared on logout) and the push notifier offers those chats nothing: memory-only, so a first wake
-  after a restart and before any list read can still notify a muted chat once, and the next read self-heals it.
+- **Muting can be timed, is optimistic, and silences push.** `setMuted` calls `account.updateNotifySettings` with the
+  requested `muteUntil` (unix seconds: a future time mutes until then, absent is the far-future sentinel the official
+  clients send for "forever", `0` unmutes), validated at the bridge to a future time at most up to the sentinel. The
+  picker (both menus, one shell dialog) offers only the presets: 1 Hour, 8 Hours, 2 Days, 1 Week and Forever; unmuting
+  writes at once with no picker. On the bridge a permanent mute's expiry is `null` everywhere — `DialogDto.muteUntil`
+  carries the timed one (optional, for cached paints from before it existed), as do the result and the `muted` event.
+  Both menus offer it (the chat-list context menu and the thread header's ⋮, withheld for a transient preview with no
+  dialog), optimistic with the pin's rollback (a retimed mute rolls back to the previous expiry). The engine maps a
+  single peer's `updateNotifySettings` onto a `muted` event and echoes it after its own write (the call answers a bare
+  boolean); the SPA folds it in place — a mute never moves the row, it only greys the unread badge. The driver remembers
+  the muted chats with their expiries in memory (seeded from every dialog read, direct or batched; folded from every
+  `muted` event; cleared on logout) and the push notifier offers those chats nothing while the mute is live: a timed
+  mute lapses on its own clock, with no update from Telegram when it passes. Memory-only, so a first wake after a restart
+  and before any list read can still notify a muted chat once, and the next read self-heals it.
 - **Auto-delete is a per-chat history TTL, preset-only in the picker.** `setAutoDelete` resolves the peer server-side
   and calls `messages.setHistoryTTL` with the requested `periodSeconds` (`0` clears) — a write, off the batch whitelist,
   validated at the bridge to a safe integer of at most one year. The picker (thread header ⋮ and the profile popup's

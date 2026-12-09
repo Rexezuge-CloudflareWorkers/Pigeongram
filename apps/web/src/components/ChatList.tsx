@@ -51,9 +51,9 @@ interface ChatListProps {
   */
   onSetPinned?: (chatId: PeerId, pinned: boolean) => void;
   /**
-  Mutes the chat's notifications, or unmutes them.
+  Asks to mute or unmute a chat's notifications; the shell owns the picker.
   */
-  onSetMuted?: (chatId: PeerId, muted: boolean) => void;
+  onRequestMute?: (chatId: PeerId) => void;
   /**
   Asks to leave a group or channel from its row's context menu. Absent where
   the list cannot write.
@@ -91,7 +91,7 @@ export function ChatList({
   onSelect,
   onMarkRead,
   onSetPinned,
-  onSetMuted,
+  onRequestMute,
   onLeaveChat,
   onRequestBlock,
   onDeleteChat,
@@ -378,7 +378,7 @@ export function ChatList({
             y={menu.y}
             onMarkRead={(chatId) => onMarkRead?.(chatId)}
             onSetPinned={onSetPinned}
-            onSetMuted={onSetMuted}
+            onRequestMute={onRequestMute}
             onLeaveChat={onLeaveChat}
             onRequestBlock={onRequestBlock}
             onDeleteChat={onDeleteChat}

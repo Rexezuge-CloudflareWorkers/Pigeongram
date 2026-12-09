@@ -10,6 +10,7 @@ import { serviceFallbackText } from './service-fallback';
 import { toMessageMarkupDto, toMessageReplyKeyboardDto } from './markup';
 import { photoVersion, toChatDto } from './dto-chat';
 import { draftFromRaw } from './draft';
+import { timedMuteUntil } from './mute';
 import { toMessageWebPageDto } from './web-page';
 import { videoQualities } from './dto-video';
 import type {
@@ -350,6 +351,10 @@ export function toDialogDto(dialog: Dialog, unread: number = dialog.unreadCount)
     readOutboxMaxId: dialog.lastReadOutgoing ?? 0,
     pinned: dialog.isPinned,
     muted: dialog.isMuted === true,
+    // The timed expiry behind the boolean, from the raw notify settings the
+    // `isMuted` getter reads: the forever sentinel and a time already past
+    // both normalise to null (permanent, or no longer muted).
+    muteUntil: timedMuteUntil(dialog.raw?.notifySettings?.muteUntil),
     // The dialog read already carries the peer's draft; no second Telegram
     // call is spent on it.
     draft: dialog.draftMessage ? draftFromRaw(dialog.peer.id, dialog.draftMessage.raw) : null,

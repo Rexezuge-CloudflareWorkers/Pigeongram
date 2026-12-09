@@ -2,6 +2,7 @@ import { Long } from '@mtcute/core';
 import { decodeBase64 } from '@pigeongram/shared';
 import type { RpcBatchCall } from '../rpc-types';
 import { EngineError } from './errors';
+import { MUTE_FOREVER_UNTIL } from './mute';
 
 /**
 Validation for the bridge's JSON parameters. The bridge is single-user and
@@ -136,6 +137,23 @@ export function optionalScheduleDate(value: unknown, now = Date.now()): number |
   }
   if (value < now + SCHEDULE_MIN_LEAD_MS) throw new EngineError('scheduleDate must be in the future', 400);
   if (value > now + SCHEDULE_MAX_LEAD_MS) throw new EngineError('scheduleDate is too far in the future', 400);
+  return value;
+}
+
+/**
+A timed mute's expiry as unix seconds. `nowSeconds` is a parameter so the
+bounds can be asserted without depending on the clock at test time, like
+{@link optionalScheduleDate}. The forever sentinel itself is in bounds (the
+caller may name a permanent mute explicitly); anything past it is not a time
+Telegram can hold.
+*/
+export function optionalMuteUntil(value: unknown, nowSeconds = Math.floor(Date.now() / 1000)): number | undefined {
+  if (value === undefined || value === null) return undefined;
+  if (typeof value !== 'number' || !Number.isSafeInteger(value)) {
+    throw new EngineError('muteUntil must be unix seconds', 400);
+  }
+  if (value <= nowSeconds) throw new EngineError('muteUntil must be in the future', 400);
+  if (value > MUTE_FOREVER_UNTIL) throw new EngineError('muteUntil is too far in the future', 400);
   return value;
 }
 

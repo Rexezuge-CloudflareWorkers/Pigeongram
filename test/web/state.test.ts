@@ -206,6 +206,22 @@ describe('chat-list state', () => {
     expect(next[2]).toBe(dialogs[2]);
   });
 
+  it('retimes a mute in place, and leaves an unchanged timed mute alone', () => {
+    const dialogs = [dialog(1), dialog(2, { muted: true, muteUntil: 111 })];
+    const next = applyMutedDialog(dialogs, 2, true, 222);
+
+    expect(next[1].muted).toBe(true);
+    expect(next[1].muteUntil).toBe(222);
+    expect(dialogs[1].muteUntil).toBe(111);
+
+    const timed = applyMutedDialog(dialogs, 1, true, 222);
+    expect(timed[0].muteUntil).toBe(222);
+    // The same state again — boolean and expiry alike — is a no-op.
+    expect(applyMutedDialog(dialogs, 2, true, 111)).toBe(dialogs);
+    // Unmuting drops the expiry with the boolean.
+    expect(applyMutedDialog(dialogs, 2, false)[1].muteUntil).toBeNull();
+  });
+
   it('leaves an unknown chat or an unchanged mute state alone', () => {
     const dialogs = [dialog(1, { muted: true }), dialog(2)];
 

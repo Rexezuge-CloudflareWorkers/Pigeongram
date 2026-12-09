@@ -124,7 +124,8 @@
     "cacheFreshness": "Maksymalny wiek pamięci podręcznej",
     "cacheMessages": "Wiadomości na czat",
     "showSpoilerPhoto": "Pokaż zdjęcie ze spoilerem",
-    "autoDeletePeriod": "Okres automatycznego usuwania"
+    "autoDeletePeriod": "Okres automatycznego usuwania",
+    "mutePeriod": "Okres wyciszenia"
   },
   "landing": {
     "title": "Twój Telegram na Cloudflare Workers",
@@ -559,6 +560,7 @@
     "chatPinned": "Czat przypięty",
     "chatUnpinned": "Czat odpięty",
     "chatMuted": "Czat wyciszony",
+    "chatMutedTimed": "Czat wyciszony na {{period}}",
     "chatUnmuted": "Czat nie jest już wyciszony",
     "channelLeft": "Kanał opuszczony",
     "groupLeft": "Grupa opuszczona",
@@ -872,6 +874,11 @@
     "boostApply_other": "Zastosowano {{count}} Wzmocnień",
     "peersShared_one": "Udostępniono Bota {{count}} Kontaktowi",
     "peersShared_other": "Udostępniono Bota {{count}} Kontaktom"
+  },
+  "mute": {
+    "title": "Wycisz Powiadomienia",
+    "body": "Powiadomienia z {{title}} zostaną wyciszone na wybrany okres.",
+    "forever": "Na Zawsze"
   },
   "autoDelete": {
     "title": "Automatyczne Usuwanie Wiadomości",

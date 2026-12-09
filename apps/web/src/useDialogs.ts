@@ -161,7 +161,10 @@ export function useDialogs({ onError, onNotice, me = null }: DialogsOptions): Di
           return;
         }
         case 'muted': {
-          commit(applyMutedDialog(current, update.chatId, update.muted), applyMutedDialog(currentArchive, update.chatId, update.muted));
+          commit(
+            applyMutedDialog(current, update.chatId, update.muted, update.muteUntil),
+            applyMutedDialog(currentArchive, update.chatId, update.muted, update.muteUntil),
+          );
           return;
         }
         case 'blocked': {

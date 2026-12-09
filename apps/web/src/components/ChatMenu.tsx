@@ -6,8 +6,9 @@ import { AnchoredMenu, useAnchoredMenu } from './useAnchoredMenu';
 /**
 The chat list's context menu: right-click a row, or hold it on touch, for the
 actions that belong to the whole chat. Pin moves the chat into the pinned
-block (or Unpin drops it back into the activity order); Mute silences the
-chat's notifications (or Unmute brings them back); Mark As Read clears
+block (or Unpin drops it back into the activity order); Mute asks for how
+long the chat's notifications stay silenced (or Unmute brings them back at
+once); Mark As Read clears
 an unread badge without opening the chat, and an already-read chat greys it
 out because the action would have nothing left to settle. Groups and channels
 the account can leave offer Leave; private chats offer Delete, as do groups
@@ -32,9 +33,10 @@ interface ChatMenuProps {
   */
   onSetPinned?: (chatId: PeerId, pinned: boolean) => void;
   /**
-  Mutes or unmutes the chat's notifications; absent where the list cannot write.
+  Asks to mute or unmute the chat's notifications. Absent where the list
+  cannot write; the shell owns the duration picker and the write.
   */
-  onSetMuted?: (chatId: PeerId, muted: boolean) => void;
+  onRequestMute?: (chatId: PeerId) => void;
   /**
   Asks to leave a group or channel the account has joined. Absent for private
   chats, for a creator and in places that cannot write.
@@ -64,7 +66,7 @@ export function ChatMenu({
   y,
   onMarkRead,
   onSetPinned,
-  onSetMuted,
+  onRequestMute,
   onLeaveChat,
   onRequestBlock,
   onDeleteChat,
@@ -117,14 +119,14 @@ export function ChatMenu({
           <span>{dialog.pinned ? t('chats.unpin', 'Unpin') : t('chats.pin', 'Pin')}</span>
         </button>
       ) : null}
-      {onSetMuted ? (
+      {onRequestMute ? (
         <button
           type="button"
           role="menuitem"
           className="flex min-h-10 w-full items-center gap-3 rounded-lg px-3 text-left text-sm font-medium transition-colors hover:bg-panel focus-visible:bg-panel focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           data-chat-menu-item
           onClick={() => {
-            onSetMuted(dialog.chat.id, !dialog.muted);
+            onRequestMute(dialog.chat.id);
             onClose();
           }}
         >

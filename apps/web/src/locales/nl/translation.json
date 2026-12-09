@@ -124,7 +124,8 @@
     "cacheFreshness": "Maximale cacheleeftijd",
     "cacheMessages": "Berichten per chat",
     "showSpoilerPhoto": "Spoilerfoto weergeven",
-    "autoDeletePeriod": "Periode voor automatisch verwijderen"
+    "autoDeletePeriod": "Periode voor automatisch verwijderen",
+    "mutePeriod": "Demperperiode"
   },
   "landing": {
     "title": "Jouw Telegram, op Cloudflare Workers",
@@ -559,6 +560,7 @@
     "chatPinned": "Chat vastgemaakt",
     "chatUnpinned": "Chat losgemaakt",
     "chatMuted": "Chat gedempt",
+    "chatMutedTimed": "Chat {{period}} gedempt",
     "chatUnmuted": "Chat is niet meer gedempt",
     "channelLeft": "Kanaal verlaten",
     "groupLeft": "Groep verlaten",
@@ -872,6 +874,11 @@
     "boostApply_other": "{{count}} Boosts Toegepast",
     "peersShared_one": "{{count}} Contact Gedeeld Met De Bot",
     "peersShared_other": "{{count}} Contacten Gedeeld Met De Bot"
+  },
+  "mute": {
+    "title": "Meldingen Dempen",
+    "body": "Meldingen van {{title}} worden voor de gekozen periode gedempt.",
+    "forever": "Voor Altijd"
   },
   "autoDelete": {
     "title": "Berichten Automatisch Verwijderen",

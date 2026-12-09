@@ -67,10 +67,10 @@ export interface ThreadViewProps {
   */
   canMute: boolean;
   /**
-  Mutes the open chat's notifications, or unmutes them. The promise settles
-  when the change is done.
+  Asks to mute or unmute the open chat's notifications. The shell owns the
+  duration picker and the write; unmuting writes at once.
   */
-  onSetMuted: (muted: boolean) => Promise<void>;
+  onRequestMute: () => void;
   /**
   The open chat's auto-delete period in seconds, as the loaded dialog carries
   it: `0` when off, null when the read did not carry one.

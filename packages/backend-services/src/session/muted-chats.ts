@@ -1,4 +1,5 @@
 import type { UpdateEvent } from '../types';
+import { timedMuteUntil } from './mute';
 
 /**
 The muted and blocked chats of one session, by marked id: the push
@@ -14,16 +15,27 @@ under the god-file cap; the driver owns the one instance and asks it through
 `isMuted`/`isBlocked`.
 */
 export class MutedChats {
-  readonly #muted = new Set<number>();
+  /**
+  Muted chats by marked id, mapped to their timed expiry in unix seconds —
+  or null for a permanent mute. The expiry is what lets a timed mute lapse
+  on its own: Telegram sends no update when it passes, so the memory reads
+  the clock instead.
+  */
+  readonly #muted = new Map<number, number | null>();
   readonly #blocked = new Set<number>();
   #blockedSeeded = false;
 
   /**
   Whether the chat is muted as far as this session knows. An unknown chat
-  reads as unmuted.
+  reads as unmuted, and a timed mute whose expiry has passed reads as
+  unmuted too (and is forgotten on the spot).
   */
   isMuted(chatId: number): boolean {
-    return this.#muted.has(chatId);
+    if (!this.#muted.has(chatId)) return false;
+    const muteUntil = this.#muted.get(chatId);
+    if (muteUntil === null || muteUntil === undefined || muteUntil > Math.floor(Date.now() / 1000)) return true;
+    this.#muted.delete(chatId);
+    return false;
   }
 
   /**
@@ -60,7 +72,7 @@ export class MutedChats {
   fold(event: UpdateEvent | null): void {
     if (event?.type === 'muted') {
       if (event.muted) {
-        this.#muted.add(event.chatId);
+        this.#muted.set(event.chatId, timedMuteUntil(event.muteUntil));
       } else {
         this.#muted.delete(event.chatId);
       }
@@ -105,7 +117,7 @@ export class MutedChats {
       for (const dialog of list.dialogs) {
         if (!isRecord(dialog) || !isRecord(dialog.chat) || typeof dialog.chat.id !== 'number') continue;
         if (dialog.muted === true) {
-          this.#muted.add(dialog.chat.id);
+          this.#muted.set(dialog.chat.id, timedMuteUntil(typeof dialog.muteUntil === 'number' ? dialog.muteUntil : undefined));
         } else {
           this.#muted.delete(dialog.chat.id);
         }

@@ -81,9 +81,10 @@ interface ThreadPaneProps {
   */
   canMute: boolean;
   /**
-  Mutes the open chat's notifications, or unmutes them.
+  Asks to mute or unmute the open chat's notifications; the shell owns the
+  duration picker and the write.
   */
-  onSetMuted: (muted: boolean) => Promise<void>;
+  onRequestMute: () => void;
   /**
   The open chat's auto-delete period in seconds, as the loaded dialog carries
   it: `0` when off, null when the read did not carry one.
@@ -182,7 +183,7 @@ export function ThreadPane({
   canArchive,
   muted,
   canMute,
-  onSetMuted,
+  onRequestMute,
   autoDeletePeriodSeconds,
   canSetAutoDelete,
   onSetAutoDelete,
@@ -260,7 +261,7 @@ export function ThreadPane({
         canArchive={canArchive}
         muted={muted}
         canMute={canMute}
-        onSetMuted={onSetMuted}
+        onRequestMute={onRequestMute}
         autoDeletePeriodSeconds={autoDeletePeriodSeconds}
         canSetAutoDelete={canSetAutoDelete}
         onSetAutoDelete={onSetAutoDelete}

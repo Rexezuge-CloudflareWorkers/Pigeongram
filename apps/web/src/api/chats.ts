@@ -70,10 +70,13 @@ peer folder, so the main list and the archive each have their own.
 export const setPinned = (chatId: PeerId, pinned: boolean): Promise<SetPinnedResult> => rpc('setPinned', { chatId, pinned });
 
 /**
-Mutes a chat's notifications permanently, or unmutes them. The engine holds
-the settings; the browser only names the chat and the state it asked for.
+Mutes a chat's notifications — permanently, or until `muteUntil` (unix
+seconds) when one is named — or unmutes them. The engine holds the settings;
+the browser only names the chat, the state it asked for and the timed
+expiry. Absent, the mute is permanent.
 */
-export const setMuted = (chatId: PeerId, muted: boolean): Promise<SetMutedResult> => rpc('setMuted', { chatId, muted });
+export const setMuted = (chatId: PeerId, muted: boolean, muteUntil?: number): Promise<SetMutedResult> =>
+  rpc('setMuted', { chatId, muted, ...(muteUntil !== undefined && { muteUntil }) });
 
 /**
 Sets a chat's auto-delete timer, or clears it with `0`: new messages in the

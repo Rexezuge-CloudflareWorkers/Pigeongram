@@ -8,6 +8,7 @@ import { toMessageDto, toMessageReactionDtos, toPollDto } from './dto';
 import { draftFromRaw } from './draft';
 import { autoDeleteEvent, blockedEvent, chatProfileEvent, draftEvent, meEvent, mutedEvent } from './echo-events';
 import { presenceOf } from './presence';
+import { timedMuteUntil } from './mute';
 import { typingEvent } from './typing';
 
 /**
@@ -152,7 +153,12 @@ export function mapRawUpdate(info: RawUpdateInfo, calls?: CallRegistry): UpdateE
       // `Dialog.isMuted`: a `muteUntil` in the future mutes, and without one
       // the `silent` flag decides.
       if (update.peer._ !== 'notifyPeer') return null;
-      return { type: 'muted', chatId: getMarkedPeerId(update.peer.peer), muted: isMutedSettings(update.notifySettings) };
+      return {
+        type: 'muted',
+        chatId: getMarkedPeerId(update.peer.peer),
+        muted: isMutedSettings(update.notifySettings),
+        muteUntil: timedMuteUntil(update.notifySettings.muteUntil),
+      };
     }
     case 'updatePeerHistoryTTL': {
       // A chat's auto-delete timer changed — here or on another device. The

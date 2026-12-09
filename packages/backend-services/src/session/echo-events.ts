@@ -17,9 +17,9 @@ may also arrive, and folding it twice by chat id is free.
 */
 export function mutedEvent(result: unknown): UpdateEvent | null {
   if (typeof result !== 'object' || result === null) return null;
-  const { chatId, muted } = result as { chatId?: unknown; muted?: unknown };
+  const { chatId, muted, muteUntil } = result as { chatId?: unknown; muted?: unknown; muteUntil?: unknown };
   if (typeof chatId !== 'number' || typeof muted !== 'boolean') return null;
-  return { type: 'muted', chatId, muted };
+  return { type: 'muted', chatId, muted, muteUntil: typeof muteUntil === 'number' ? muteUntil : null };
 }
 
 /**

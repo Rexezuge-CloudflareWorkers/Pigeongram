@@ -81,7 +81,7 @@ function renderHeader(
     onSetArchived?: (archived: boolean) => Promise<void>;
     muted?: boolean;
     canMute?: boolean;
-    onSetMuted?: (muted: boolean) => Promise<void>;
+    onRequestMute?: () => void;
     autoDeletePeriodSeconds?: number | null;
     canSetAutoDelete?: boolean;
     onSetAutoDelete?: (periodSeconds: number) => Promise<void>;
@@ -106,7 +106,7 @@ function renderHeader(
       canArchive={options.canArchive ?? true}
       muted={options.muted ?? false}
       canMute={options.canMute ?? true}
-      onSetMuted={options.onSetMuted ?? (async () => {})}
+      onRequestMute={options.onRequestMute ?? (() => {})}
       autoDeletePeriodSeconds={options.autoDeletePeriodSeconds ?? null}
       canSetAutoDelete={options.canSetAutoDelete ?? false}
       onSetAutoDelete={options.onSetAutoDelete ?? (async () => {})}
@@ -276,7 +276,7 @@ describe('ThreadHeader', () => {
         canArchive
         muted={false}
         canMute
-        onSetMuted={async () => {}}
+        onRequestMute={() => {}}
         autoDeletePeriodSeconds={null}
         canSetAutoDelete={false}
         onSetAutoDelete={async () => {}}
@@ -310,7 +310,7 @@ describe('ThreadHeader', () => {
         canArchive
         muted={false}
         canMute
-        onSetMuted={async () => {}}
+        onRequestMute={() => {}}
         autoDeletePeriodSeconds={null}
         canSetAutoDelete={false}
         onSetAutoDelete={async () => {}}
@@ -404,28 +404,28 @@ describe('ThreadHeader', () => {
     await waitFor(() => expect(onSetArchived).toHaveBeenCalledWith(false));
   });
 
-  it('mutes the open chat from the menu, in the direction it is not in', async () => {
+  it('asks the shell to mute the open chat from the menu, in the direction it is not in', async () => {
     installProfileFetch();
-    const onSetMuted = vi.fn(async () => {});
-    renderHeader(chat, { onSetMuted });
+    const onRequestMute = vi.fn();
+    renderHeader(chat, { onRequestMute });
 
     const menu = openMenu();
     fireEvent.click(within(menu).getByRole('menuitem', { name: 'Mute' }));
 
-    await waitFor(() => expect(onSetMuted).toHaveBeenCalledWith(true));
+    await waitFor(() => expect(onRequestMute).toHaveBeenCalledOnce());
     await waitFor(() => expect(screen.queryByRole('menu', { name: 'Menu For Bob' })).toBeNull());
   });
 
-  it('offers Unmute for a muted chat', async () => {
+  it('asks the shell to unmute a muted chat', async () => {
     installProfileFetch();
-    const onSetMuted = vi.fn(async () => {});
-    renderHeader(chat, { onSetMuted, muted: true });
+    const onRequestMute = vi.fn();
+    renderHeader(chat, { onRequestMute, muted: true });
 
     const menu = openMenu();
     expect(within(menu).queryByRole('menuitem', { name: 'Mute' })).toBeNull();
     fireEvent.click(within(menu).getByRole('menuitem', { name: 'Unmute' }));
 
-    await waitFor(() => expect(onSetMuted).toHaveBeenCalledWith(false));
+    await waitFor(() => expect(onRequestMute).toHaveBeenCalledOnce());
   });
 
   it('withholds the mute action from a chat outside the loaded list', async () => {

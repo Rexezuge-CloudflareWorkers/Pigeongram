@@ -47,7 +47,7 @@ describe('chat-list RPC writes', () => {
 
   it('mutes a chat permanently, and clears the mute by unmuting', async () => {
     const { client, call } = stubClient();
-    await expect(dispatch(client, 'setMuted', { chatId: 7, muted: true })).resolves.toEqual({ chatId: 7, muted: true });
+    await expect(dispatch(client, 'setMuted', { chatId: 7, muted: true })).resolves.toEqual({ chatId: 7, muted: true, muteUntil: null });
     expect(call).toHaveBeenCalledWith({
       _: 'account.updateNotifySettings',
       peer: { _: 'inputNotifyPeer', peer: { _: 'inputPeerUser', userId: 7, accessHash: 1n } },
@@ -55,6 +55,32 @@ describe('chat-list RPC writes', () => {
     });
     await dispatch(client, 'setMuted', { chatId: 7, muted: false });
     expect(call.mock.calls[1]?.[0]).toMatchObject({ settings: { _: 'inputPeerNotifySettings', muteUntil: 0 } });
+  });
+
+  it('mutes a chat until the named time, and reports the expiry', async () => {
+    const { client, call } = stubClient();
+    const muteUntil = Math.floor(Date.now() / 1000) + 28_800;
+    await expect(dispatch(client, 'setMuted', { chatId: 7, muted: true, muteUntil })).resolves.toEqual({
+      chatId: 7,
+      muted: true,
+      muteUntil,
+    });
+    expect(call).toHaveBeenCalledWith({
+      _: 'account.updateNotifySettings',
+      peer: { _: 'inputNotifyPeer', peer: { _: 'inputPeerUser', userId: 7, accessHash: 1n } },
+      settings: { _: 'inputPeerNotifySettings', muteUntil },
+    });
+  });
+
+  it('refuses a timed mute whose expiry is past or past the forever sentinel', async () => {
+    const { client, call } = stubClient();
+    const past = Math.floor(Date.now() / 1000) - 60;
+    await expect(dispatch(client, 'setMuted', { chatId: 7, muted: true, muteUntil: past })).rejects.toMatchObject({ status: 400 });
+    await expect(dispatch(client, 'setMuted', { chatId: 7, muted: true, muteUntil: 0x7f_ff_ff_ff + 1 })).rejects.toMatchObject({
+      status: 400,
+    });
+    await expect(dispatch(client, 'setMuted', { chatId: 7, muted: true, muteUntil: 'soon' })).rejects.toMatchObject({ status: 400 });
+    expect(call).not.toHaveBeenCalled();
   });
 
   it('refuses a malformed flag before Telegram sees it', async () => {

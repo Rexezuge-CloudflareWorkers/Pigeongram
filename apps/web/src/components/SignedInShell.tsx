@@ -6,10 +6,7 @@ import type { MeDto, PeerId } from '../types';
 import { useComments } from '../useComments';
 import { useDialogs } from '../useDialogs';
 import { useForwarding } from '../useForwarding';
-import { useShellChatBlocking } from '../useShellChatBlocking';
-import { useShellChatMuting } from '../useShellChatMuting';
-import { useShellChatDeletion } from '../useShellChatDeletion';
-import { useShellChatLeaving } from '../useShellChatLeaving';
+import { useShellChatActions } from '../useShellChatActions';
 import { useMessageFolds } from '../useMessageFolds';
 import { useShellOverlays } from '../useShellOverlays';
 import { useShellBoot } from '../useShellBoot';
@@ -167,7 +164,7 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
     promptExternalLink: externalLink.prompt,
   });
 
-  const leaving = useShellChatLeaving({
+  const { leaving, blocking, muting, deleting } = useShellChatActions({
     selected,
     findDialog,
     drop: dropDialog,
@@ -175,25 +172,8 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
     replaceTo: router.replaceTo,
     notify,
     onError,
-  });
-  const blocking = useShellChatBlocking({
-    selected,
-    findDialog,
     setBlocked,
-  });
-  const muting = useShellChatMuting({
-    selected,
-    findDialog,
     setMuted,
-  });
-  const deleting = useShellChatDeletion({
-    selected,
-    findDialog,
-    drop: dropDialog,
-    closeThread,
-    replaceTo: router.replaceTo,
-    notify,
-    onError,
   });
 
   const selectedPreview = selected !== null && preview?.chatId === selected.id ? preview : null;

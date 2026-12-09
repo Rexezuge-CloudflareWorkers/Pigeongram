@@ -11,7 +11,7 @@
 @keyframes pane-in {
   from {
     opacity: 0;
-    transform: translateX(18px);
+    transform: translateX(24px);
   }
 
   to {
@@ -25,7 +25,7 @@
  * keeps it invisible during any delay, and the class is applied to the
  * scrolling pane itself so the header above it does not move. */
 .thread-pane-in {
-  animation: pane-in 240ms var(--md-sys-motion-easing-emphasized-decelerate) both;
+  animation: pane-in var(--dur-enter) var(--ease-enter) both;
 }
 
 /* The narrow shell swaps the whole pane with `display`, not a slide: a plain
@@ -41,20 +41,9 @@
   }
 }
 
-/* Only genuinely new messages animate; history re-renders without motion. */
-@keyframes message-in {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-/* Generic fade-up used by staggered list/thread entrances. */
+/* The one fade-up: genuinely new messages and staggered list/thread
+ * entrances share it. History re-renders without motion (callers mark only
+ * rows that arrived after the window landed). */
 @keyframes fade-in-up {
   from {
     opacity: 0;
@@ -81,7 +70,7 @@
   inset: 0;
   transform: translateX(-100%);
   background: linear-gradient(100deg, transparent 15%, rgb(255 255 255 / 6%) 50%, transparent 85%);
-  animation: skeleton-sheen 1.5s infinite;
+  animation: skeleton-sheen var(--dur-sheen) var(--ease-linear) infinite;
 }
 
 @keyframes skeleton-sheen {
@@ -175,8 +164,8 @@
 }
 
 /* A brief horizontal shake for an error the user can fix in place: it
- * says "this failed" without a sound or a focus steal. Keep it under
- * 300ms and small enough to survive reduced motion as a single nudge. */
+ * says "this failed" without a sound or a focus steal. Keep it pop-tier
+ * and small enough to survive reduced motion as a single nudge. */
 @keyframes error-shake {
   0%,
   100% {
@@ -201,7 +190,7 @@
 }
 
 .error-shake {
-  animation: error-shake 280ms var(--ease-out);
+  animation: error-shake var(--dur-pop) var(--ease-enter);
 }
 
 .thread-skeleton {
@@ -242,25 +231,14 @@
  * caller caps the index so a long list settles in a beat rather than a
  * second. */
 .row-enter {
-  animation: fade-in-up 260ms var(--ease-out-strong) both;
-  animation-delay: calc(var(--row-index, 0) * 22ms);
+  animation: fade-in-up var(--dur-enter) var(--ease-enter) both;
+  animation-delay: calc(var(--row-index, 0) * var(--motion-stagger));
 }
 
-/* The archive's header joins the list swap it leads. */
+/* The archive's header joins the list swap it leads, on the shared banner
+ * drop (motion-entrances.css). */
 .archive-bar {
-  animation: archive-bar-in 220ms var(--ease-out-strong) both;
-}
-
-@keyframes archive-bar-in {
-  from {
-    opacity: 0;
-    transform: translateY(-6px);
-  }
-
-  to {
-    opacity: 1;
-    transform: none;
-  }
+  animation: banner-in var(--dur-enter-sm) var(--ease-enter) both;
 }
 
 .skeleton-bubble {
@@ -274,11 +252,12 @@
   height: 120px;
 }
 
-/* The loading ring rotates at the MD3 long duration (800ms) with an
- * ease-in-out curve that never interrupts. Reduced motion stops the
- * rotation; the caption still announces the wait. */
+/* The loading ring rotates on the loading tier at a constant rate that
+ * never interrupts. The kill switch in shell.css stops it under reduced
+ * motion (one 0.01ms turn, landing back at the unrotated base); the caption
+ * still announces the wait. */
 .spinner-ring {
-  animation: spinner-rotate 800ms linear infinite;
+  animation: spinner-rotate var(--dur-loading) var(--ease-linear) infinite;
 }
 
 @keyframes spinner-rotate {
@@ -287,44 +266,34 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .spinner-ring {
-    animation: none;
-  }
-}
-
 /* The reaction the last tap adopted bursts once. The class is added by
- * `useMessageGestures` via `burstKey` and removed after BURST_MS; the
- * animation is the feedback, the chosen state is the durable cue. */
+ * `useMessageGestures` via `burstKey` and removed after POP_MS (motion.ts);
+ * the animation is the feedback, the chosen state is the durable cue. */
 .message .reaction.burst {
-  animation: reaction-burst 300ms var(--spring);
+  animation: reaction-burst var(--dur-pop) var(--ease-pop);
 }
 
-/* Reduced motion: opt-in is the rule. The kill switch in shell.css covers
-   WAAPI-free CSS; these rules swap spatial movement for a plain fade so
-   the state still answers. Spinners and progress stay alive. */
+/* The jump flash: a reply quote click flashes the row so the jump reads as
+ * a jump (thread-reactions.css). The accent outline it leaves is in the
+ * keyframe's hold; under reduced motion the kill switch ends it at once and
+ * thread-reactions.css keeps the outline as a static style. */
+@keyframes reply-flash {
+  0%,
+  60% {
+    box-shadow: 0 0 0 2px var(--accent);
+  }
+
+  100% {
+    box-shadow: none;
+  }
+}
+
+/* Reduced motion: the kill switch in shell.css collapses every duration to
+ * 0.01ms, which lands each entrance/exit on its end state. The one thing it
+ * cannot collapse is a delay — `both` fill would hold a staggered row
+ * invisible until its turn — so the stagger is cancelled here instead. */
 @media (prefers-reduced-motion: reduce) {
-  .anchored-menu,
-  .fab-jump,
-  .call-overlay,
-  .error-shake,
-  .message .reaction.burst,
-  .thread-pane-in,
-  .archive-bar,
-  .receiving-pill,
-  a.link-pending {
-    animation: none;
-  }
-
-  .anchored-menu,
-  .fab-jump,
-  .call-overlay {
-    opacity: 1;
-    transform: none;
-  }
-
   .row-enter {
     animation: none;
-    animation-delay: 0ms;
   }
 }

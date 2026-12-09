@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { EXIT_MS } from '../motion';
 import type { ToastMessage } from '../toast-message';
 import { Snackbar } from './Snackbar';
 import { useExitAnimation } from './useExitAnimation';
@@ -31,12 +32,6 @@ leaves.
 */
 const NOTICE_MS = 4000;
 const ERROR_MS = 8000;
-
-/**
-The exit beat of a toast that was replaced by a newer one. Matches the
-`toast-out` keyframe in `styles/motion-overlay.css`.
-*/
-const EXIT_MS = 220;
 
 interface ToastSlotProps {
   toast: ToastMessage | null;

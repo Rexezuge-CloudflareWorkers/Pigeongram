@@ -119,11 +119,16 @@
   --md-sys-shape-corner-extra-extra-large: 48px;
   --md-sys-shape-corner-full: 9999px;
 
-  /* Motion — emphasized family (cubic-bezier(0.2,0,0,1)); the app's legacy
-     --ease-out family stays aliased in base.css, these are the MD3 names.
-     Durations follow the reference scale: 100ms tactile, 150ms baseline,
-     200ms small reveals, 250ms menus/modals, 300ms drawers/accordions,
-     400ms full-screen, 800ms loading. Exits run ~70% of entrances. */
+  /* Motion — the one system every surface draws from. Components name a
+     tier, never a literal: MD3 emphasized-decelerate for entrances,
+     emphasized-accelerate for exits (so leaving reads faster than arriving,
+     at a fixed 150ms), standard for in-place state changes, and the spring
+     for pops that celebrate a state change. Durations follow the reference
+     scale: 100ms tactile, 150ms baseline, 200ms small reveals, 250ms
+     menus/modals/popovers/panes, 300ms pops, 400ms page entrances, 500ms
+     hero, 800ms loading. `test/web/motion-system.test.ts` fails on a
+     duration literal or raw easing keyword anywhere outside this block, and
+     `motion.ts` mirrors the tiers JS timers wait on. */
   --md-sys-motion-easing-emphasized: cubic-bezier(0.2, 0, 0, 1);
   --md-sys-motion-easing-emphasized-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1);
   --md-sys-motion-easing-emphasized-accelerate: cubic-bezier(0.3, 0, 0.8, 0.15);
@@ -145,6 +150,47 @@
   --md-sys-motion-duration-standard: 300ms;
   --md-sys-motion-duration-standard-decelerate: 250ms;
   --md-sys-motion-duration-standard-accelerate: 200ms;
+  /* The tiers components actually name. A surface picks exactly one duration
+     tier and one easing by what it is doing, so two overlays cannot drift
+     apart again. */
+  --ease-enter: var(--md-sys-motion-easing-emphasized-decelerate);
+  --ease-exit: var(--md-sys-motion-easing-emphasized-accelerate);
+  --ease-standard: var(--md-sys-motion-easing-standard);
+  /* A spring with a slight overshoot, for pops: badges, reactions, read
+     ticks, the viewer settle-back. */
+  --ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
+  /* Symmetric travel for the ambient loops, which ease both ways. */
+  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  /* Constant-rate motion only (spinners, sheens, progress ticks). */
+  --ease-linear: linear;
+  --dur-press: var(--md-sys-motion-duration-short1);
+  --dur-state: var(--md-sys-motion-duration-short2);
+  --dur-enter-sm: var(--md-sys-motion-duration-short3);
+  --dur-enter: var(--md-sys-motion-duration-short4);
+  --dur-pop: var(--md-sys-motion-duration-medium1);
+  --dur-page: var(--md-sys-motion-duration-medium2);
+  --dur-hero: var(--md-sys-motion-duration-emphasized);
+  --dur-loading: var(--md-sys-motion-duration-long1);
+  /* Every exit, at ~60% of the 250ms entrance it mirrors. */
+  --dur-exit: var(--md-sys-motion-duration-short2);
+  /* Data-driven fills (poll bars) settle slower than chrome moves. */
+  --dur-data: 600ms;
+  /* The toast countdown's per-tick smoothing and the reply highlight's
+     dwell: named so the literals live here, not at the call site. */
+  --dur-tick: 50ms;
+  --dur-highlight: 1200ms;
+  /* Ambient choreography: loops and pulses that run while something is
+     merely being waited on, never as an answer to a tap. */
+  --dur-link-pulse: 900ms;
+  --dur-pulse-delay: 200ms;
+  --dur-recording: 1.4s;
+  --dur-sheen: 1.5s;
+  --dur-launch: 4.8s;
+  --dur-launch-orbit: 5.6s;
+  --dur-launch-orbit-outer: 8.4s;
+  /* Entrance staggers: one step for list rows, one for the landing cascade. */
+  --motion-stagger: 22ms;
+  --motion-stagger-hero: 80ms;
 
   /* Success — the confirming counterpart of `error` (poll answers, approve
      buttons). Not an MD3 role, but kept in the same shape. */

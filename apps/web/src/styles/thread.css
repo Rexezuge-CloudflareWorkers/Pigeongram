@@ -125,10 +125,10 @@
   font-size: var(--md-sys-typescale-label-large-size);
   font-weight: 500;
   transition:
-    color 140ms var(--ease-out),
-    background-color 140ms var(--ease-out),
-    border-color 140ms var(--ease-out),
-    transform 150ms var(--ease-out);
+    color var(--dur-state) var(--ease-standard),
+    background-color var(--dur-state) var(--ease-standard),
+    border-color var(--dur-state) var(--ease-standard),
+    transform var(--dur-state) var(--ease-standard);
 }
 
 .load-older:hover:not(:disabled),
@@ -166,7 +166,7 @@
   padding: 3px 12px;
   border-radius: var(--md-sys-shape-corner-full);
   box-shadow: var(--md-sys-elevation-1);
-  animation: day-in 280ms var(--ease-out);
+  animation: banner-in var(--dur-enter-sm) var(--ease-enter) both;
 }
 
 /* The floating date pill: the day at the top edge, shown while the reader
@@ -189,20 +189,13 @@
   opacity: 0;
   transform: translate(-50%, -6px);
   transition:
-    opacity 180ms var(--ease-out),
-    transform 180ms var(--ease-out);
+    opacity var(--dur-enter-sm) var(--ease-standard),
+    transform var(--dur-enter-sm) var(--ease-standard);
 }
 
 .day-pill[data-visible='true'] {
   opacity: 1;
   transform: translate(-50%, 0);
-}
-
-@keyframes day-in {
-  from {
-    opacity: 0;
-    transform: translateY(-6px);
-  }
 }
 
 .unread-divider {
@@ -211,7 +204,7 @@
   align-items: center;
   gap: 10px;
   margin: 12px 0 2px;
-  animation: day-in 280ms var(--ease-out);
+  animation: banner-in var(--dur-enter-sm) var(--ease-enter) both;
 }
 
 /* The rules make the unread marker a boundary rather than another date pill;
@@ -254,12 +247,12 @@
   position: relative;
   box-shadow: var(--md-sys-elevation-1);
   transition:
-    box-shadow 200ms var(--ease-out),
-    transform 220ms var(--ease-out);
+    box-shadow var(--dur-enter-sm) var(--ease-standard),
+    transform var(--dur-enter-sm) var(--ease-standard);
   /* Only rows whose message arrived after the window landed animate. The
    * fill keeps the bubble at the keyframe's start during any delay, so it
    * fades in instead of flashing visible first. */
-  animation: message-in 260ms var(--ease-out-strong);
+  animation: fade-in-up var(--dur-enter) var(--ease-enter);
   animation-fill-mode: backwards;
 }
 

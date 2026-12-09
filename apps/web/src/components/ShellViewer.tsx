@@ -18,7 +18,7 @@ export function ShellViewer({
   viewer: { messages: readonly MessageDto[]; initialMessageId: number } | null;
   onClose: () => void;
 }) {
-  const exit = useExitAnimation(viewer !== null, 240);
+  const exit = useExitAnimation(viewer !== null);
   if (!exit.mounted || viewer === null) return null;
   return <MediaViewer messages={viewer.messages} initialMessageId={viewer.initialMessageId} exiting={exit.exiting} onClose={onClose} />;
 }

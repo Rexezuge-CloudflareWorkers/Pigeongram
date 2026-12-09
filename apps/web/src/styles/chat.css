@@ -50,8 +50,8 @@
 .chat-row .chat {
   position: relative;
   transition:
-    background-color var(--dur-fast) var(--ease-out),
-    transform var(--dur-base) var(--ease-out);
+    background-color var(--dur-state) var(--ease-standard),
+    transform var(--dur-enter-sm) var(--ease-standard);
 }
 
 .chat-row .chat.is-swiping {
@@ -72,8 +72,8 @@
   border-radius: var(--md-sys-shape-corner-large);
   text-align: left;
   transition:
-    background-color var(--dur-fast) var(--ease-out),
-    transform var(--dur-fast) var(--ease-out);
+    background-color var(--dur-state) var(--ease-standard),
+    transform var(--dur-state) var(--ease-standard);
 }
 
 /* State layers: the content colour over the container at MD3's opacities. */
@@ -224,11 +224,11 @@
   min-width: 20px;
   text-align: center;
   font-variant-numeric: tabular-nums;
-  animation: badge-in 220ms var(--spring);
+  animation: badge-in var(--dur-enter-sm) var(--ease-pop);
 }
 
 .badge.popped {
-  animation: badge-pop 300ms var(--spring);
+  animation: badge-pop var(--dur-pop) var(--ease-pop);
 }
 
 @keyframes badge-in {

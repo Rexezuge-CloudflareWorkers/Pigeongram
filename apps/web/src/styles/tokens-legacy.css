@@ -32,27 +32,9 @@
   --danger: var(--md-sys-color-error);
   --online: var(--md-sys-color-tertiary);
   --warn: #e0a33c;
-  /* One easing for every press and pop in the app: quick to start, settled
-     without a bounce. Exits use the accelerate variant so leaving reads
-     faster than arriving (~70% of the entrance). */
-  --ease-out: cubic-bezier(0.2, 0.8, 0.25, 1);
-  --ease-in: cubic-bezier(0.3, 0, 0.8, 0.15);
-  /* A stronger variant for entrances that should feel decisive. */
-  --ease-out-strong: cubic-bezier(0.16, 1, 0.3, 1);
-  /* A spring with a slight overshoot, for reactions, badge pops and viewer
-     settle-backs. */
-  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-  /* The legacy duration names, pointed at the one MD3 scale in tokens.css. */
-  --dur-instant: var(--md-sys-motion-duration-short1);
-  --dur-fast: var(--md-sys-motion-duration-short2);
-  --dur-base: var(--md-sys-motion-duration-short3);
-  --dur-slow: var(--md-sys-motion-duration-medium1);
-  --dur-baseline: var(--md-sys-motion-duration-short2);
-  --dur-menu: var(--md-sys-motion-duration-short4);
-  --dur-drawer: var(--md-sys-motion-duration-medium1);
-  --dur-full: var(--md-sys-motion-duration-medium2);
-  --dur-loading: var(--md-sys-motion-duration-long1);
-  --dur-exit: var(--md-sys-motion-duration-short2);
+  /* Motion tokens live in tokens.css (the `--dur-*` tiers and
+     `--ease-enter/exit/standard/pop`): the legacy motion aliases that used
+     to live here are gone so no sheet can pick a private timing again. */
 }
 
 :root[data-theme='light'] {

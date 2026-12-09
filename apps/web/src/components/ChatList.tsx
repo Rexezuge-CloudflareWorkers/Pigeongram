@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { formatListStamp, formatTyping } from '../format';
+import { ENTER_MS, prefersReducedMotion } from '../motion';
 import type { TypingIndicator } from '../state/typing';
 import type { PendingMessage } from '../outbox';
 import { withPendingDialogs } from '../outbox';
@@ -139,7 +140,7 @@ export function ChatList({
   // the archive/main swap shares no ids, so nothing glides across lists.
   // `offsetTop` ignores transforms and scroll, so the deltas stay layout-true.
   useLayoutEffect(() => {
-    const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduced = prefersReducedMotion();
     const previous = previousTops.current;
     const next = new Map<PeerId, number>();
     for (const dialog of rows) {
@@ -158,12 +159,12 @@ export function ChatList({
       target.style.transform = `translateY(${String(previousTop - top)}px)`;
       void target.offsetHeight;
       const play = (): void => {
-        target.style.transition = 'transform var(--dur-base) var(--ease-out)';
+        target.style.transition = 'transform var(--dur-enter) var(--ease-enter)';
         target.style.transform = '';
         const timer = setTimeout(() => {
           target.style.transition = '';
           flipTimers.current.delete(dialog.chat.id);
-        }, 250);
+        }, ENTER_MS);
         flipTimers.current.set(dialog.chat.id, timer);
       };
       if (typeof requestAnimationFrame === 'function') requestAnimationFrame(play);

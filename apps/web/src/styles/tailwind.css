@@ -40,7 +40,7 @@
 /* Bridge the app's existing palette into Tailwind's color namespace, so new
  * utilities can say `text-muted` or `bg-panel` instead of arbitrary values.
  * The motion tokens follow the same rule: a shared easing or duration stays
- * named once in `tokens-legacy.css` and is referenced from utilities the same way. */
+ * named once in `tokens.css` and is referenced from utilities the same way. */
 @theme inline {
   --color-accent: var(--accent);
   --color-muted: var(--muted);
@@ -113,11 +113,25 @@
   --radius-xl-increased: var(--md-sys-shape-corner-extra-large-increased);
   --radius-xxl: var(--md-sys-shape-corner-extra-extra-large);
   --radius-full: var(--md-sys-shape-corner-full);
-  --ease-out: var(--ease-out);
-  --ease-out-strong: var(--ease-out-strong);
-  --ease-spring: var(--spring);
-  --duration-instant: var(--dur-instant);
-  --duration-fast: var(--dur-fast);
-  --duration-base: var(--dur-base);
-  --duration-slow: var(--dur-slow);
+  /* Motion tiers (tokens.css): utilities name the same durations and
+     easings the legacy sheets do, and the `transition*` defaults below make
+     a bare `transition`/`transition-colors` in TSX land on the state tier
+     instead of Tailwind's own 150ms curve. */
+  --ease-enter: var(--ease-enter);
+  --ease-exit: var(--ease-exit);
+  --ease-standard: var(--ease-standard);
+  --ease-pop: var(--ease-pop);
+  --ease-in-out: var(--ease-in-out);
+  --duration-press: var(--dur-press);
+  --duration-state: var(--dur-state);
+  --duration-enter-sm: var(--dur-enter-sm);
+  --duration-enter: var(--dur-enter);
+  --duration-pop: var(--dur-pop);
+  --duration-page: var(--dur-page);
+  --duration-hero: var(--dur-hero);
+  --duration-data: var(--dur-data);
+  --duration-loading: var(--dur-loading);
+  --duration-exit: var(--dur-exit);
+  --default-transition-duration: var(--dur-state);
+  --default-transition-timing-function: var(--ease-standard);
 }

@@ -29,8 +29,8 @@
   border-radius: 10px;
   font-size: 14px;
   transition:
-    background-color 120ms var(--ease-out),
-    transform 120ms var(--ease-out);
+    background-color var(--dur-press) var(--ease-standard),
+    transform var(--dur-press) var(--ease-standard);
 }
 
 .message-menu-item:active {
@@ -69,8 +69,8 @@
   font-size: 19px;
   line-height: 1;
   transition:
-    background-color 120ms ease,
-    box-shadow 120ms ease;
+    background-color var(--dur-press) var(--ease-standard),
+    box-shadow var(--dur-press) var(--ease-standard);
 }
 
 .message-menu-reaction:hover:not(:disabled),
@@ -119,7 +119,7 @@
   overscroll-behavior: contain;
   padding: 2px;
   scrollbar-width: thin;
-  animation: message-menu-reactions-open 120ms ease-out;
+  animation: message-menu-reactions-open var(--dur-state) var(--ease-enter);
 }
 
 /* The grid's fractional columns are a hair narrower than the strip's fixed
@@ -137,12 +137,6 @@
   to {
     opacity: 1;
     transform: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .message-menu-reaction-grid {
-    animation: none;
   }
 }
 

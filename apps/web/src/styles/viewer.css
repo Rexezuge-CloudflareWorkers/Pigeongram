@@ -146,32 +146,23 @@
  * opt-in: it only moves under `prefers-reduced-motion: no-preference`;
  * reduced motion is a plain opacity crossfade with no translation. */
 .media-viewer {
-  animation: viewer-media-in 260ms var(--ease-out-strong);
+  animation: viewer-media-in var(--dur-enter) var(--ease-enter);
 }
 
 .media-viewer.is-exiting {
-  animation: viewer-out 150ms var(--ease-in) forwards;
+  animation: viewer-out var(--dur-exit) var(--ease-exit) forwards;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .media-viewer,
-  .media-viewer.is-exiting,
-  .media-viewer-track.is-entering {
-    animation: none;
-  }
-
-  .media-viewer-track.is-settling {
-    transition: none;
-  }
-}
-
+/* No reduced-motion block here on purpose: the enter/settle rules below only
+ * exist under `no-preference`, and the kill switch in shell.css collapses
+ * the chrome fade/exit durations, landing on the same static end states. */
 @media (prefers-reduced-motion: no-preference) {
   .media-viewer-track.is-settling {
-    transition: transform 260ms var(--spring);
+    transition: transform var(--dur-enter) var(--ease-pop);
   }
 
   .media-viewer-track.is-entering {
-    animation: viewer-settle 280ms var(--ease-out-strong);
+    animation: viewer-settle var(--dur-pop) var(--ease-pop);
   }
 }
 
@@ -240,8 +231,8 @@
 
 .media-viewer-nav {
   transition:
-    background-color 140ms var(--ease-out),
-    transform 140ms var(--ease-out);
+    background-color var(--dur-state) var(--ease-standard),
+    transform var(--dur-state) var(--ease-standard);
 }
 
 .media-viewer-nav:hover:not(:disabled) {
@@ -254,8 +245,8 @@
 
 .media-viewer-tool {
   transition:
-    background-color 140ms var(--ease-out),
-    transform 140ms var(--ease-out);
+    background-color var(--dur-state) var(--ease-standard),
+    transform var(--dur-state) var(--ease-standard);
 }
 
 .media-viewer-tool:active:not(:disabled) {

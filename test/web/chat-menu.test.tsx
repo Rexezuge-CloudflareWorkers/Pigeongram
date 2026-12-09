@@ -47,6 +47,7 @@ function renderMenu(
     onSetPinned?: (chatId: number, pinned: boolean) => void;
     onSetMuted?: (chatId: number, muted: boolean) => void;
     onLeaveChat?: (chatId: number) => void;
+    onDeleteChat?: (chatId: number) => void;
     onRequestBlock?: (chatId: number) => void;
     onClose?: () => void;
     pinned?: boolean;
@@ -58,6 +59,7 @@ function renderMenu(
   const onSetPinned = handlers.onSetPinned ?? vi.fn();
   const onSetMuted = handlers.onSetMuted ?? vi.fn();
   const onLeaveChat = handlers.onLeaveChat ?? vi.fn();
+  const onDeleteChat = handlers.onDeleteChat ?? vi.fn();
   const onRequestBlock = handlers.onRequestBlock ?? vi.fn();
   const onClose = handlers.onClose ?? vi.fn();
   render(
@@ -73,11 +75,12 @@ function renderMenu(
       onSetPinned={onSetPinned}
       onSetMuted={onSetMuted}
       onLeaveChat={onLeaveChat}
+      onDeleteChat={onDeleteChat}
       onRequestBlock={onRequestBlock}
       onClose={onClose}
     />,
   );
-  return { onMarkRead, onSetPinned, onSetMuted, onLeaveChat, onRequestBlock, onClose };
+  return { onMarkRead, onSetPinned, onSetMuted, onLeaveChat, onDeleteChat, onRequestBlock, onClose };
 }
 
 describe('ChatMenu', () => {
@@ -162,6 +165,29 @@ describe('ChatMenu', () => {
     renderMenu(0, { chat: { kind: 'supergroup', title: 'Team', canLeave: true } });
 
     expect(screen.getByRole('menuitem', { name: 'Leave Group' })).toBeDefined();
+  });
+
+  it('offers Delete Channel for a channel the account created, and asks', () => {
+    const { onDeleteChat, onClose } = renderMenu(0, {
+      chat: { kind: 'channel', title: 'News', canDeleteChat: true },
+    });
+
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete Channel' }));
+
+    expect(onDeleteChat).toHaveBeenCalledWith(2);
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it('offers Delete Group for a group the account created', () => {
+    renderMenu(0, { chat: { kind: 'supergroup', title: 'Team', canDeleteChat: true } });
+
+    expect(screen.getByRole('menuitem', { name: 'Delete Group' })).toBeDefined();
+  });
+
+  it('withholds Delete from a group or channel the account did not create', () => {
+    renderMenu(0, { chat: { kind: 'channel', title: 'News', canDeleteChat: false } });
+
+    expect(screen.queryByRole('menuitem', { name: /^Delete/ })).toBeNull();
   });
 
   it('asks to block a peer the account can block', () => {

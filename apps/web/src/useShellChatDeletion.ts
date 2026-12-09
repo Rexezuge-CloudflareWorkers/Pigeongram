@@ -7,9 +7,10 @@ import type { ChatDto, DialogDto, PeerId } from './types';
 /**
 The shell's two ways of asking to delete a chat — the sidebar row's menu
 and the open thread's header menu — share one controller and one dialog.
-The private-chat rule is checked here as well as in the menus and the engine:
-groups and channels have Archive and Leave instead, and a chat out of the
-list (a search or link preview) has nothing to remove.
+The rule is checked here as well as in the menus and the engine: a private
+chat, or a group or channel the account created (a creator cannot leave
+their own chat, so deletion is their way out); a chat out of the list (a
+search or link preview) has nothing to remove.
 */
 export interface ShellChatDeletionOptions {
   selected: ChatDto | null;
@@ -28,6 +29,15 @@ export interface ShellChatDeletion {
   dialogProps: Omit<DeleteChatDialogProps, 'returnFocus'>;
 }
 
+/**
+Whether this chat may be deleted from here: a private chat always, a group
+or channel only when the account created it (`canDeleteChat`, which a
+cached paint from before the field existed reads as false).
+*/
+function deletable(chat: ChatDto): boolean {
+  return chat.kind === 'user' || chat.kind === 'bot' || chat.canDeleteChat === true;
+}
+
 export function useShellChatDeletion({
   selected,
   findDialog,
@@ -42,14 +52,14 @@ export function useShellChatDeletion({
   const requestFromList = useCallback(
     (chatId: PeerId): void => {
       const chat = findDialog(chatId)?.chat;
-      if (chat && (chat.kind === 'user' || chat.kind === 'bot')) controller.request(chatId, chat.kind, chat.title);
+      if (chat && deletable(chat)) controller.request(chatId, chat.kind, chat.title);
     },
     [controller.request, findDialog],
   );
 
   const requestFromThread = useCallback((): void => {
     if (!selected || findDialog(selected.id) === undefined) return;
-    if (selected.kind === 'user' || selected.kind === 'bot') controller.request(selected.id, selected.kind, selected.title);
+    if (deletable(selected)) controller.request(selected.id, selected.kind, selected.title);
   }, [controller.request, findDialog, selected]);
 
   return {

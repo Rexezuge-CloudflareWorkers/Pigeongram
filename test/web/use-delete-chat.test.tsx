@@ -104,6 +104,24 @@ describe('useDeleteChat', () => {
     expect(callbacks.onError).not.toHaveBeenCalled();
   });
 
+  it('deletes an owned channel, naming it in the toast and never blocking', async () => {
+    bridge.deleteChat.mockResolvedValueOnce({ chatId: -1007, deleted: true, revoke: true });
+    const { hook, callbacks } = setup(-1007);
+    await act(async () => {
+      hook.result.current.request(-1007, 'channel', 'Announcements');
+    });
+
+    await act(async () => {
+      await hook.result.current.confirm();
+    });
+
+    expect(bridge.deleteChat).toHaveBeenCalledWith({ chatId: -1007, revoke: false });
+    expect(bridge.blockUser).not.toHaveBeenCalled();
+    expect(callbacks.drop).toHaveBeenCalledWith(-1007);
+    expect(callbacks.notify).toHaveBeenCalledWith('Channel Deleted');
+    expect(callbacks.replaceTo).toHaveBeenCalledWith({ view: 'list' });
+  });
+
   it('keeps the chat when Telegram refuses the delete', async () => {
     const failure = new Error('nope');
     bridge.deleteChat.mockRejectedValueOnce(failure);

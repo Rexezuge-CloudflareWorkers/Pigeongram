@@ -147,6 +147,7 @@ describe('toChatDto', () => {
       canDeleteMessages: false,
       canPinMessages: true,
       canLeave: false,
+      canDeleteChat: false,
       canBlock: true,
       blocked: false,
       canSetAutoDelete: true,
@@ -163,6 +164,7 @@ describe('toChatDto', () => {
       canDeleteMessages: false,
       canPinMessages: true,
       canLeave: false,
+      canDeleteChat: false,
       canBlock: true,
       blocked: false,
       canSetAutoDelete: true,
@@ -179,6 +181,7 @@ describe('toChatDto', () => {
       canDeleteMessages: false,
       canPinMessages: true,
       canLeave: true,
+      canDeleteChat: false,
       canBlock: false,
       blocked: false,
       canSetAutoDelete: false,
@@ -195,6 +198,7 @@ describe('toChatDto', () => {
       canDeleteMessages: false,
       canPinMessages: false,
       canLeave: true,
+      canDeleteChat: false,
       canBlock: false,
       blocked: false,
       canSetAutoDelete: false,
@@ -211,6 +215,7 @@ describe('toChatDto', () => {
       canDeleteMessages: false,
       canPinMessages: false,
       canLeave: true,
+      canDeleteChat: false,
       canBlock: false,
       blocked: false,
       canSetAutoDelete: false,
@@ -273,6 +278,21 @@ describe('toChatDto', () => {
     const min = { ...rawChannel, min: true } as unknown as tl.RawChannel;
     expect(toChatDto(new Chat(min)).canLeave).toBe(false);
     expect(toChatDto(new User(rawUser)).canLeave).toBe(false);
+  });
+
+  it('offers a delete only for a group or channel the account created', () => {
+    // The mirror of the leave gate: a creator cannot leave, so deletion is
+    // their only way out; everyone else's way out is the leave above.
+    const creator = { ...rawChannel, creator: true } as unknown as tl.RawChannel;
+    expect(toChatDto(new Chat(creator)).canDeleteChat).toBe(true);
+    const groupCreator = { ...rawGroup, creator: true } as unknown as tl.RawChat;
+    expect(toChatDto(new Chat(groupCreator)).canDeleteChat).toBe(true);
+    expect(toChatDto(new Chat(rawChannel)).canDeleteChat).toBe(false);
+    const left = { ...rawChannel, creator: true, left: true } as unknown as tl.RawChannel;
+    expect(toChatDto(new Chat(left)).canDeleteChat).toBe(false);
+    const min = { ...rawChannel, creator: true, min: true } as unknown as tl.RawChannel;
+    expect(toChatDto(new Chat(min)).canDeleteChat).toBe(false);
+    expect(toChatDto(new User(rawUser)).canDeleteChat).toBe(false);
   });
 
   it('offers a block for a person or bot, but not for the account itself or a min peer', () => {
@@ -431,6 +451,7 @@ describe('toChatDto', () => {
       canDeleteMessages: false,
       canPinMessages: true,
       canLeave: false,
+      canDeleteChat: false,
       canBlock: true,
       blocked: false,
       canSetAutoDelete: true,
@@ -447,6 +468,7 @@ describe('toChatDto', () => {
       canDeleteMessages: false,
       canPinMessages: true,
       canLeave: true,
+      canDeleteChat: false,
       canBlock: false,
       blocked: false,
       canSetAutoDelete: false,
@@ -1512,6 +1534,7 @@ describe('toDialogDto', () => {
         canDeleteMessages: false,
         canPinMessages: true,
         canLeave: false,
+        canDeleteChat: false,
         canBlock: true,
         blocked: false,
         canSetAutoDelete: true,

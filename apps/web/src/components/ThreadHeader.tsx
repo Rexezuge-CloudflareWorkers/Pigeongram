@@ -96,7 +96,8 @@ interface ThreadHeaderProps {
   */
   onLeaveChat: () => void;
   /**
-  Deletes a private chat; absent for groups, channels and previews.
+  Deletes a private chat, or a group/channel the account created; absent
+  for other groups, channels and previews.
   */
   onDeleteChat?: () => void;
   /**
@@ -311,6 +312,7 @@ export function ThreadHeader({
               canBlock={canBlock}
               onRequestBlock={onRequestBlock}
               canLeave={canLeave}
+              canDeleteChat={chat.canDeleteChat === true}
               onDeleteChat={onDeleteChat}
               closeMenu={() => setMenuOpen(false)}
               requestArchive={requestArchive}

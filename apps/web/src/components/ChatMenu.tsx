@@ -10,9 +10,10 @@ block (or Unpin drops it back into the activity order); Mute silences the
 chat's notifications (or Unmute brings them back); Mark As Read clears
 an unread badge without opening the chat, and an already-read chat greys it
 out because the action would have nothing left to settle. Groups and channels
-the account can leave offer Leave; private chats offer Delete, and a peer the
-account can block offers Block (or Unblock). Blocking asks for confirmation
-in the shell; unblocking writes at once.
+the account can leave offer Leave; private chats offer Delete, as do groups
+and channels the account created (a creator cannot leave their own chat), and
+a peer the account can block offers Block (or Unblock). Blocking asks for
+confirmation in the shell; unblocking writes at once.
 */
 
 interface ChatMenuProps {
@@ -81,7 +82,8 @@ export function ChatMenu({
   const privateChat = dialog.chat.kind === 'user' || dialog.chat.kind === 'bot';
   const groupChat = dialog.chat.kind === 'group' || dialog.chat.kind === 'supergroup' || dialog.chat.kind === 'channel';
   const leaveAction = onLeaveChat !== undefined && groupChat && dialog.chat.canLeave;
-  const deleteAction = onDeleteChat !== undefined && privateChat;
+  const ownedChat = dialog.chat.canDeleteChat === true;
+  const deleteAction = onDeleteChat !== undefined && (privateChat || ownedChat);
   const blockAction = onRequestBlock !== undefined && privateChat && dialog.chat.canBlock;
   const blocked = dialog.chat.blocked === true;
 
@@ -178,7 +180,13 @@ export function ChatMenu({
               }}
             >
               <Icon name="delete" className="text-danger" size={18} />
-              <span>{t('chats.deleteChat', 'Delete Chat')}</span>
+              <span>
+                {ownedChat
+                  ? dialog.chat.kind === 'channel'
+                    ? t('thread.deleteChannelMenu', 'Delete Channel')
+                    : t('thread.deleteGroupMenu', 'Delete Group')
+                  : t('chats.deleteChat', 'Delete Chat')}
+              </span>
             </button>
           ) : null}
           {blockAction ? (

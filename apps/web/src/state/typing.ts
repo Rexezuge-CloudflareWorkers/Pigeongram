@@ -17,13 +17,13 @@ dialog read carries, typing exists only as a live update, so it never enters
 the cached chat-list snapshots. The folds return the same map when nothing
 changed, so a renewal out of step with the entries it refreshes is free
 beside the renders it does cause.
- */
+*/
 
 /**
 How long one typing update stays true without a renewal, in milliseconds:
 Telegram's own validity window for the update.
- */
-export const TYPING_VALID_MS = 6_000;
+*/
+export const TYPING_VALID_MS = 6000;
 
 interface TypingEntry {
   userId: PeerId;
@@ -39,7 +39,7 @@ interface TypingEntry {
 /**
 What a surface renders while a peer composes: the action and, for a group,
 whose. Expiry is the controller's business, not the label's.
- */
+*/
 export interface TypingIndicator {
   action: 'typing' | 'recording';
   userTitle: string | null;
@@ -51,7 +51,7 @@ export const EMPTY_TYPING: TypingMap = new Map();
 
 /**
 The typing change one bridge event carries.
- */
+*/
 export interface TypingChange {
   chatId: PeerId;
   userId: PeerId;
@@ -64,7 +64,7 @@ Folds one typing event into the map at `now`. A cancel (or the last entry's
 cancel) removes rather than records, and an unchanged renewal — same peer,
 same action, same name, already covered past the new expiry — returns the map
 itself.
- */
+*/
 export function applyTyping(map: TypingMap, change: TypingChange, now: number): TypingMap {
   if (change.action === 'cancel') return clearTyping(map, change.chatId, change.userId);
   const expiresAt = now + TYPING_VALID_MS;
@@ -84,7 +84,7 @@ export function applyTyping(map: TypingMap, change: TypingChange, now: number): 
 Removes one peer's entry in one chat — or, without a user, the chat's whole
 entry set (a chat left or deleted keeps no composing ghosts). Returns the map
 itself when there was nothing to remove.
- */
+*/
 export function clearTyping(map: TypingMap, chatId: PeerId, userId?: PeerId): TypingMap {
   const chat = map.get(chatId);
   if (!chat) return map;
@@ -105,7 +105,7 @@ export function clearTyping(map: TypingMap, chatId: PeerId, userId?: PeerId): Ty
 /**
 Drops every entry `now` has passed, and the chats left empty by it. Returns
 the map itself when nothing had expired.
- */
+*/
 export function pruneExpiredTyping(map: TypingMap, now: number): TypingMap {
   let next: Map<PeerId, ReadonlyMap<PeerId, TypingEntry>> | null = null;
   for (const [chatId, chat] of map) {
@@ -124,7 +124,7 @@ export function pruneExpiredTyping(map: TypingMap, now: number): TypingMap {
 /**
 The instant the next entry expires, or null when nobody is composing: the
 one timer the controller arms.
- */
+*/
 export function nextTypingExpiry(map: TypingMap): number | null {
   let earliest: number | null = null;
   for (const chat of map.values()) {
@@ -140,7 +140,7 @@ What a chat currently shows: the first live entry in insertion order — the
 peer who has been composing longest — or null when nobody is. Expired
 entries are the timer's to prune, but a read past their expiry is not live
 either, so they are skipped here as well.
- */
+*/
 export function typingForChat(map: TypingMap, chatId: PeerId, now: number): TypingIndicator | null {
   const chat = map.get(chatId);
   if (!chat) return null;

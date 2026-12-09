@@ -15,7 +15,7 @@ The typing folds: a peer composing is held for Telegram's six-second validity
 window and renewed by re-entry, a cancel or a sent message ends it at once,
 and several members of one group compose independently — one's cancel never
 ends another's entry.
- */
+*/
 
 function change(overrides: Partial<TypingChange> = {}): TypingChange {
   return { chatId: -5, userId: 1, userTitle: 'Ada Lovelace', action: 'typing', ...overrides };
@@ -23,30 +23,30 @@ function change(overrides: Partial<TypingChange> = {}): TypingChange {
 
 describe('applyTyping', () => {
   it('records an entry that expires one validity window after it arrived', () => {
-    const map = applyTyping(EMPTY_TYPING, change(), 1_000);
+    const map = applyTyping(EMPTY_TYPING, change(), 1000);
 
-    expect(typingForChat(map, -5, 1_000)).toEqual({ action: 'typing', userTitle: 'Ada Lovelace' });
-    expect(nextTypingExpiry(map)).toBe(1_000 + TYPING_VALID_MS);
+    expect(typingForChat(map, -5, 1000)).toEqual({ action: 'typing', userTitle: 'Ada Lovelace' });
+    expect(nextTypingExpiry(map)).toBe(1000 + TYPING_VALID_MS);
   });
 
   it('renews the same peer instead of duplicating them', () => {
     const first = applyTyping(EMPTY_TYPING, change(), 0);
-    const renewed = applyTyping(first, change(), 4_000);
+    const renewed = applyTyping(first, change(), 4000);
 
     expect(renewed).not.toBe(first);
-    expect(typingForChat(renewed, -5, 4_000)).toEqual({ action: 'typing', userTitle: 'Ada Lovelace' });
-    expect(nextTypingExpiry(renewed)).toBe(4_000 + TYPING_VALID_MS);
+    expect(typingForChat(renewed, -5, 4000)).toEqual({ action: 'typing', userTitle: 'Ada Lovelace' });
+    expect(nextTypingExpiry(renewed)).toBe(4000 + TYPING_VALID_MS);
     // The identical fold at the same instant is a no-op map.
-    expect(applyTyping(renewed, change(), 4_000)).toBe(renewed);
+    expect(applyTyping(renewed, change(), 4000)).toBe(renewed);
   });
 
   it('ends an entry on cancel and records nothing for a stranger', () => {
     const map = applyTyping(EMPTY_TYPING, change(), 0);
 
-    const cancelled = applyTyping(map, change({ action: 'cancel' }), 1_000);
-    expect(typingForChat(cancelled, -5, 1_000)).toBeNull();
+    const cancelled = applyTyping(map, change({ action: 'cancel' }), 1000);
+    expect(typingForChat(cancelled, -5, 1000)).toBeNull();
     expect(nextTypingExpiry(cancelled)).toBeNull();
-    expect(applyTyping(cancelled, change({ action: 'cancel', userId: 99 }), 1_000)).toBe(cancelled);
+    expect(applyTyping(cancelled, change({ action: 'cancel', userId: 99 }), 1000)).toBe(cancelled);
   });
 
   it('keeps group members composing independently', () => {
@@ -88,18 +88,18 @@ describe('clearTyping', () => {
 describe('pruneExpiredTyping', () => {
   it('drops only the entries the clock has passed', () => {
     let map = applyTyping(EMPTY_TYPING, change(), 0);
-    map = applyTyping(map, change({ userId: 2, userTitle: 'Bob' }), 5_000);
+    map = applyTyping(map, change({ userId: 2, userTitle: 'Bob' }), 5000);
 
     const pruned = pruneExpiredTyping(map, TYPING_VALID_MS);
     expect(typingForChat(pruned, -5, TYPING_VALID_MS)).toEqual({ action: 'typing', userTitle: 'Bob' });
     // And one more window later the survivor lapses too.
-    expect(typingForChat(pruneExpiredTyping(pruned, 5_000 + TYPING_VALID_MS), -5, 5_000 + TYPING_VALID_MS)).toBeNull();
+    expect(typingForChat(pruneExpiredTyping(pruned, 5000 + TYPING_VALID_MS), -5, 5000 + TYPING_VALID_MS)).toBeNull();
   });
 
   it('returns the map itself when nothing has expired', () => {
     const map = applyTyping(EMPTY_TYPING, change(), 0);
-    expect(pruneExpiredTyping(map, 1_000)).toBe(map);
-    expect(pruneExpiredTyping(EMPTY_TYPING, 1_000)).toBe(EMPTY_TYPING);
+    expect(pruneExpiredTyping(map, 1000)).toBe(map);
+    expect(pruneExpiredTyping(EMPTY_TYPING, 1000)).toBe(EMPTY_TYPING);
   });
 });
 

@@ -27,14 +27,14 @@ presence: it is nobody else's state to show.
 
 /**
 What a peer is doing, as the bridge names it.
- */
+*/
 export type TypingAction = 'typing' | 'recording' | 'cancel';
 
 /**
 Maps Telegram's send-message action onto the bridge's three. Every other
 action (an upload's progress, a chosen contact, a game) is a state this
 client does not show, deliberately absent rather than approximated.
- */
+*/
 export function typingActionOf(action: tl.TypeSendMessageAction | undefined): TypingAction | null {
   switch (action?._) {
     case 'sendMessageTypingAction': {
@@ -53,16 +53,36 @@ export function typingActionOf(action: tl.TypeSendMessageAction | undefined): Ty
 }
 
 /**
+The one `typing` event for Telegram's three composing envelopes. A
+forum-topic envelope names a topic beside the peer; this client has no topic
+surface, so it is not folded under the plain peer — the same reading the
+draft mapping applies.
+*/
+export function typingEvent(
+  info: RawUpdateInfo,
+  update: tl.RawUpdateUserTyping | tl.RawUpdateChatUserTyping | tl.RawUpdateChannelUserTyping,
+): UpdateEvent | null {
+  switch (update._) {
+    case 'updateUserTyping': {
+      return userTypingEvent(info, update);
+    }
+    case 'updateChatUserTyping': {
+      return chatTypingEvent(info, getMarkedPeerId(update.chatId, 'chat'), update.fromId, update.action);
+    }
+    case 'updateChannelUserTyping': {
+      if (update.topMsgId !== undefined) return null;
+      return chatTypingEvent(info, getMarkedPeerId(update.channelId, 'channel'), update.fromId, update.action);
+    }
+  }
+}
+
+/**
 A private chat's typing: the user is the chat, so both ids are the plain user
-id. A forum-topic envelope names a bot's topic thread beside the peer; this
-client has no topic surface, so it is not folded under the plain peer — the
-same reading the draft mapping applies.
- */
-export function userTypingEvent(info: RawUpdateInfo, update: tl.RawUpdateUserTyping): UpdateEvent | null {
-  if (update.topMsgId !== undefined) return null;
+id.
+*/
+function userTypingEvent(info: RawUpdateInfo, update: tl.RawUpdateUserTyping): UpdateEvent | null {
   const action = typingActionOf(update.action);
-  if (action === null) return null;
-  if (isSelf(info, update.userId)) return null;
+  if (update.topMsgId !== undefined || action === null || isSelf(info, update.userId)) return null;
   return {
     type: 'typing',
     chatId: update.userId,
@@ -76,13 +96,8 @@ export function userTypingEvent(info: RawUpdateInfo, update: tl.RawUpdateUserTyp
 A group's or channel's typing. `chatId` arrives already marked by the caller,
 which is the one place that knows whether the envelope named a basic group or
 a channel.
- */
-export function chatTypingEvent(
-  info: RawUpdateInfo,
-  chatId: number,
-  fromId: tl.TypePeer,
-  action: tl.TypeSendMessageAction,
-): UpdateEvent | null {
+*/
+function chatTypingEvent(info: RawUpdateInfo, chatId: number, fromId: tl.TypePeer, action: tl.TypeSendMessageAction): UpdateEvent | null {
   const mapped = typingActionOf(action);
   if (mapped === null) return null;
   const userId = getMarkedPeerId(fromId);
@@ -97,7 +112,7 @@ export function chatTypingEvent(
 
 /**
 Whether the index's copy of a user is the account itself.
- */
+*/
 function isSelf(info: RawUpdateInfo, userId: number): boolean {
   const raw = info.peers.users.get(userId);
   return !!raw && raw._ !== 'userEmpty' && raw.self === true;
@@ -107,7 +122,7 @@ function isSelf(info: RawUpdateInfo, userId: number): boolean {
 The display name the update's peer index carries for a user, or null when it
 carries none (a peer Telegram has not introduced yet). Never throws: the
 index's throwing accessors are not used on an update the soak depends on.
- */
+*/
 function userTitleOf(info: RawUpdateInfo, userId: number): string | null {
   const raw = info.peers.users.get(userId);
   if (!raw || raw._ === 'userEmpty') return null;

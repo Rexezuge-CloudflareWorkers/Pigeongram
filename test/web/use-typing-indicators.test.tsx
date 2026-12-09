@@ -6,16 +6,16 @@ import type { MessageDto, UpdateEvent } from '../../apps/web/src/types';
 /**
 The shell's typing map: live folds, the six-second expiry on its one timer,
 a sent message clearing its sender, and the prune a removed chat takes.
- */
+*/
 
 function typingEvent(overrides: Partial<Extract<UpdateEvent, { type: 'typing' }>> = {}): UpdateEvent {
   return { type: 'typing', chatId: -5, userId: 1, userTitle: 'Ada Lovelace', action: 'typing', ...overrides };
 }
 
-function messageFrom(senderId: number | null, chatId = -5): MessageDto {
+function messageFrom(senderId: number | null): MessageDto {
   return {
     id: 9,
-    chatId,
+    chatId: -5,
     groupedId: null,
     senderId,
     senderName: null,
@@ -43,7 +43,7 @@ describe('useTypingIndicators', () => {
     expect(result.current.forChat(-5)).toEqual({ action: 'typing', userTitle: 'Ada Lovelace' });
 
     act(() => {
-      vi.advanceTimersByTime(6_000);
+      vi.advanceTimersByTime(6000);
     });
     expect(result.current.forChat(-5)).toBeNull();
   });
@@ -55,18 +55,18 @@ describe('useTypingIndicators', () => {
 
     act(() => result.current.applyEvent(typingEvent()));
     act(() => {
-      vi.advanceTimersByTime(4_000);
+      vi.advanceTimersByTime(4000);
     });
     act(() => result.current.applyEvent(typingEvent()));
     act(() => {
-      vi.advanceTimersByTime(4_000);
+      vi.advanceTimersByTime(4000);
     });
     // Six seconds from the first sighting would have lapsed; the renewal at
     // four seconds carries it past eight.
     expect(result.current.forChat(-5)).not.toBeNull();
 
     act(() => {
-      vi.advanceTimersByTime(2_001);
+      vi.advanceTimersByTime(2001);
     });
     expect(result.current.forChat(-5)).toBeNull();
   });

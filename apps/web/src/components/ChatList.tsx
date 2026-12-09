@@ -1,14 +1,14 @@
 import { useTranslation } from 'react-i18next';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { formatListStamp, formatTyping, previewOf } from '../format';
+import { formatListStamp, formatTyping } from '../format';
 import type { TypingIndicator } from '../state/typing';
-import { mediaIcon } from '../media-icons';
 import type { PendingMessage } from '../outbox';
 import { withPendingDialogs } from '../outbox';
-import type { ChatDto, DialogDto, DialogMessageDto, PeerId } from '../types';
+import type { ChatDto, DialogDto, PeerId } from '../types';
 import { Avatar } from './Avatar';
 import { Badge } from './Badge';
 import { ChatMenu } from './ChatMenu';
+import { ChatPreviewBody } from './ChatPreviewBody';
 import { Icon } from './Icon';
 import { Presence } from './Presence';
 
@@ -79,23 +79,6 @@ interface ChatMenuState {
   chatId: PeerId;
   x: number;
   y: number;
-}
-
-/**
-The preview line's contents: the media kind's glyph, then the label or caption.
-
-The glyph stays beside a caption too — the glyph says the last message carries
-media, the text says what the peer wrote — and a kind with no glyph of its own
-(an emoji-led sticker, an unsupported payload) simply starts with its text.
-*/
-function ChatPreviewBody({ message }: { message: DialogMessageDto }) {
-  const icon = message.media === null ? null : mediaIcon(message.media.kind);
-  return (
-    <>
-      {icon === null ? null : <Icon name={icon} size={14} />}
-      {previewOf(message.text, message.media, message.poll, message.serviceAction ?? null, message.outgoing)}
-    </>
-  );
 }
 
 export function ChatList({
@@ -353,14 +336,14 @@ export function ChatList({
                   <span className="chat-body">
                     <span className="chat-top">
                       <span className="chat-title">{dialog.chat.title}</span>
-                      {typing !== null ? null : dialog.draft ? (
+                      {typing ? null : dialog.draft ? (
                         <span className="chat-stamp">{formatListStamp(dialog.draft.date)}</span>
                       ) : last ? (
                         <span className="chat-stamp">{formatListStamp(last.date)}</span>
                       ) : null}
                     </span>
                     <span className="chat-bottom">
-                      {typing !== null ? (
+                      {typing ? (
                         <span className="chat-preview chat-preview-draft">{formatTyping(typing, false)}</span>
                       ) : draftText ? (
                         <span className="chat-preview chat-preview-draft">

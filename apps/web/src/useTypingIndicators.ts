@@ -26,7 +26,7 @@ and nothing to persist into the cached dialogs beside it: the header and the
 chat-list row render it as an overlay, and expiry hands both surfaces back to
 the presence and preview that were there underneath. A chat that was left or
 deleted prunes its entries with its row, like the drafts beside it.
- */
+*/
 export interface TypingController {
   /**
   Folds one live update: a `typing` event sets or clears an entry, a
@@ -66,10 +66,11 @@ export function useTypingIndicators(): TypingController {
       setMap((current) => applyTyping(current, update, now));
       return;
     }
-    if (update.type === 'new_message' && update.message.senderId !== null && !update.message.outgoing) {
-      const { chatId, senderId } = update.message;
-      setMap((current) => clearTyping(current, chatId, senderId));
-    }
+    if (update.type !== 'new_message') return;
+    const { senderId } = update.message;
+    if (senderId === null || update.message.outgoing) return;
+    const { chatId } = update.message;
+    setMap((current) => clearTyping(current, chatId, senderId));
   }, []);
 
   const prune = useCallback((chatId: PeerId): void => {

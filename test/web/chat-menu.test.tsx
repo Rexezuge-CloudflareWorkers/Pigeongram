@@ -23,6 +23,7 @@ function dialog(unread: number, overrides: Partial<DialogDto> = {}): DialogDto {
       canDeleteMessages: true,
       canPinMessages: true,
       canLeave: false,
+      canSetAutoDelete: false,
       presence: null,
     },
     lastMessage: null,
@@ -32,6 +33,7 @@ function dialog(unread: number, overrides: Partial<DialogDto> = {}): DialogDto {
     pinned: false,
     muted: false,
     archived: false,
+    autoDeletePeriodSeconds: null,
     ...overrides,
   };
 }

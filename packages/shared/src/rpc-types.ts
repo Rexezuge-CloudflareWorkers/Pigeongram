@@ -14,6 +14,8 @@ export type {
   DeleteChatResult,
   LeaveChatParams,
   LeaveChatResult,
+  SetAutoDeleteParams,
+  SetAutoDeleteResult,
   SetMutedParams,
   SetMutedResult,
 } from './chat-action-types';
@@ -97,6 +99,7 @@ export type RpcMethod =
   | 'setArchived'
   | 'setPinned'
   | 'setMuted'
+  | 'setAutoDelete'
   | 'leaveChat'
   | 'deleteChat'
   | 'blockUser'
@@ -130,7 +133,8 @@ Telegram's own ordering guarantees matter more than the round trip saved.
 mutates the account's read watermark. `setArchived` is excluded because it
 moves a chat between the chat list and the archive, `setPinned` because it
 changes the dialog's pinned block, `setMuted` because it changes the dialog's
-notification state, and `setMessagePinned` because it changes
+notification state, `setAutoDelete` because it changes the chat's history
+TTL, and `setMessagePinned` because it changes
 which message a chat holds pinned. `leaveChat` removes a chat from the
 account altogether, as does `deleteChat` (a private chat's history) and its
 optional follow-up `blockUser`.

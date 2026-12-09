@@ -19,7 +19,16 @@ beforeEach(() => {
 afterEach(cleanup);
 
 function profile(id: number): ProfileDto {
-  return { id, kind: 'user', title: `Peer ${String(id)}`, username: null, about: null, photo: null, membersCount: null };
+  return {
+    id,
+    kind: 'user',
+    title: `Peer ${String(id)}`,
+    username: null,
+    about: null,
+    photo: null,
+    membersCount: null,
+    autoDeletePeriodSeconds: null,
+  };
 }
 
 describe('useProfile', () => {

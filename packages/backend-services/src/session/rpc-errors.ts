@@ -78,6 +78,9 @@ export function rpcErrorToEngineError(error: unknown): EngineError | null {
     case 'REACTIONS_TOO_MANY': {
       return fail('That message already holds the most reactions Telegram allows.', 409, 'conflict');
     }
+    case 'CHAT_NOT_MODIFIED': {
+      return fail('That change is already applied.', 409, 'conflict');
+    }
     case 'MESSAGE_NOT_MODIFIED': {
       return fail('That change is already applied.', 409, 'conflict');
     }

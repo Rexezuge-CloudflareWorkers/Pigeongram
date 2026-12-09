@@ -1,17 +1,24 @@
 import { useCallback } from 'react';
-import { setArchived as setArchivedRpc, setMuted as setMutedRpc, setPinned as setPinnedRpc } from './api';
+import {
+  setArchived as setArchivedRpc,
+  setAutoDelete as setAutoDeleteRpc,
+  setMuted as setMutedRpc,
+  setPinned as setPinnedRpc,
+} from './api';
 import { t } from './i18n';
+import { formatServicePeriod } from './service-format';
 import { moveDialog } from './state';
+import { applyAutoDeleteDialog } from './state/auto-delete';
 import { applyMutedDialog } from './state/muted';
 import { applyPinnedDialog } from './state/pinned';
 import type { DialogDto, PeerId } from './types';
 import type { DialogsController } from './useDialogs';
 
 /**
-The chat list's writes: archive, pin and mute.
+The chat list's writes: archive, pin, mute and auto-delete.
 
 Split out of `useDialogs` to keep that module under the god-file cap — the
-controller keeps the lists, the cache and the update folds, and these three
+controller keeps the lists, the cache and the update folds, and these
 callbacks are the only writes against them. Each one is optimistic: the row
 changes at once, a refused call puts it back against the *current* lists (so
 a live update folded during the call survives the rollback), and the outcome
@@ -39,7 +46,7 @@ export function useDialogWrites({
   commit,
   onError,
   onNotice,
-}: DialogWritesDeps): Pick<DialogsController, 'setArchived' | 'setPinned' | 'setMuted'> {
+}: DialogWritesDeps): Pick<DialogsController, 'setArchived' | 'setPinned' | 'setMuted' | 'setAutoDelete'> {
   /**
   Moves a chat into the archive, or back out of it.
 
@@ -123,5 +130,41 @@ export function useDialogWrites({
     [commit, onError, onNotice, ref, mainRef, archivedRef],
   );
 
-  return { setArchived, setPinned, setMuted };
+  /**
+  Sets a chat's auto-delete timer, or clears it with `0`.
+
+  Like the mute, the change is optimistic and a refused call puts the row's
+  period back; the outcome is announced only once the bridge has answered,
+  naming the period Telegram now holds. The row never moves.
+  */
+  const setAutoDelete = useCallback(
+    async (chatId: PeerId, periodSeconds: number): Promise<void> => {
+      const current = ref.current.find((dialog) => dialog.chat.id === chatId);
+      if (!current || current.autoDeletePeriodSeconds === periodSeconds) return;
+      const previous = current.autoDeletePeriodSeconds;
+      commit(
+        applyAutoDeleteDialog(mainRef.current, chatId, periodSeconds),
+        applyAutoDeleteDialog(archivedRef.current, chatId, periodSeconds),
+      );
+      try {
+        await setAutoDeleteRpc(chatId, periodSeconds);
+        onNotice(
+          periodSeconds === 0
+            ? t('dialogs.autoDeleteOff', 'Auto-Delete Turned Off')
+            : t('dialogs.autoDeleteSet', 'Messages Will Auto-Delete In {{period}}', { period: formatServicePeriod(t, periodSeconds) }),
+        );
+      } catch (failure) {
+        // Put the previous period back on the current lists, so an unrelated
+        // update folded during the call is not thrown away with the snapshot.
+        // An unknown previous (`null`) rolls back to Off: the refused value
+        // must not stand, and the next list read settles what Telegram holds.
+        const restored = previous ?? 0;
+        commit(applyAutoDeleteDialog(mainRef.current, chatId, restored), applyAutoDeleteDialog(archivedRef.current, chatId, restored));
+        onError(failure);
+      }
+    },
+    [commit, onError, onNotice, ref, mainRef, archivedRef],
+  );
+
+  return { setArchived, setPinned, setMuted, setAutoDelete };
 }

@@ -38,6 +38,7 @@ async function readUserProfile(client: TelegramClient, chatId: number): Promise<
     about: full.bio || full.full.botInfo?.description || null,
     photo: photoVersion(full),
     membersCount: null,
+    autoDeletePeriodSeconds: full.ttlPeriod ?? null,
   };
 }
 
@@ -60,5 +61,6 @@ async function readChatProfile(client: TelegramClient, chatId: number): Promise<
     about: full.bio || null,
     photo: photoVersion(full),
     membersCount: membersCount > 0 ? membersCount : null,
+    autoDeletePeriodSeconds: full.ttlPeriod ?? null,
   };
 }

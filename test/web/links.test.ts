@@ -28,6 +28,7 @@ function chat(id: number, username: string | null): ChatDto {
     canDeleteMessages: true,
     canPinMessages: true,
     canLeave: false,
+    canSetAutoDelete: false,
     presence: null,
   };
 }
@@ -46,6 +47,7 @@ function peer(id: number, username: string | null, kind: ChatDto['kind'] = 'chan
     canDeleteMessages: true,
     canPinMessages: true,
     canLeave: false,
+    canSetAutoDelete: false,
     presence: null,
   };
 }
@@ -246,6 +248,7 @@ describe('findLinkedChat', () => {
       pinned: false,
       muted: false,
       archived: false,
+      autoDeletePeriodSeconds: null,
     },
     {
       chat: chat(markedChatId(1_234_567_890), null),
@@ -256,6 +259,7 @@ describe('findLinkedChat', () => {
       pinned: false,
       muted: false,
       archived: false,
+      autoDeletePeriodSeconds: null,
     },
     {
       chat: chat(4, null),
@@ -266,6 +270,7 @@ describe('findLinkedChat', () => {
       pinned: false,
       muted: false,
       archived: false,
+      autoDeletePeriodSeconds: null,
     },
   ];
 

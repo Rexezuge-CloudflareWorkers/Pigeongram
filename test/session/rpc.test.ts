@@ -595,6 +595,7 @@ describe('getProfile dispatch', () => {
         about: 'Mathematician.',
         photo: null,
         membersCount: null,
+        autoDeletePeriodSeconds: null,
       },
     });
     expect(calls).toEqual([1]);

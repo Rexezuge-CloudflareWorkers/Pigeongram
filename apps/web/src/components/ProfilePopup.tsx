@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { formatPresence } from '../format';
+import { formatServicePeriod } from '../service-format';
 import type { ChatDto, ProfileDto } from '../types';
 import { Avatar } from './Avatar';
 import { Icon } from './Icon';
@@ -45,9 +46,30 @@ interface ProfilePopupProps {
   exit beat.
   */
   exiting?: boolean;
+  /**
+  The chat's auto-delete period as the loaded dialog carries it, when the
+  caller can offer the setting; the profile's own period stands in when the
+  dialog read carried none.
+  */
+  autoDeletePeriodSeconds?: number | null;
+  /**
+  Opens the auto-delete picker; absent where the setting is not offered
+  (no capability, or the chat is a preview), which also hides the row.
+  */
+  onOpenAutoDelete?: () => void;
 }
 
-export function ProfilePopup({ chat, profile, loading, error, onClose, returnFocus, exiting = false }: ProfilePopupProps) {
+export function ProfilePopup({
+  chat,
+  profile,
+  loading,
+  error,
+  onClose,
+  returnFocus,
+  exiting = false,
+  autoDeletePeriodSeconds,
+  onOpenAutoDelete,
+}: ProfilePopupProps) {
   const { t } = useTranslation();
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -102,6 +124,13 @@ export function ProfilePopup({ chat, profile, loading, error, onClose, returnFoc
   const photo = profile?.photo ?? chat.photo;
   const presence = formatPresence(chat.presence);
   const members = profile?.membersCount ?? null;
+  const autoDeletePeriod = autoDeletePeriodSeconds ?? profile?.autoDeletePeriodSeconds ?? null;
+  const autoDeleteLabel =
+    autoDeletePeriod === null
+      ? null
+      : autoDeletePeriod === 0
+        ? t('profile.autoDeleteOff', 'Off')
+        : formatServicePeriod(t, autoDeletePeriod);
 
   return createPortal(
     <div
@@ -141,6 +170,19 @@ export function ProfilePopup({ chat, profile, loading, error, onClose, returnFoc
           {!loading && !error && profile?.about ? <p className="max-w-[46ch] text-[15px] text-muted">{profile.about}</p> : null}
           {loading || error || members === null ? null : (
             <p className="text-sm text-muted">{t('profile.memberCount', '{{count, number}} Members', { count: members })}</p>
+          )}
+          {onOpenAutoDelete === undefined || error ? null : (
+            <button
+              type="button"
+              onClick={onOpenAutoDelete}
+              className="mt-1 flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-[15px] font-medium transition-colors hover:bg-panel focus-visible:bg-panel focus-visible:outline-none"
+            >
+              <span className="flex items-center gap-3">
+                <Icon name="hourglass" className="text-muted" />
+                <span>{t('profile.autoDelete', 'Auto-Delete Messages')}</span>
+              </span>
+              {autoDeleteLabel === null ? null : <span className="text-sm font-normal text-muted">{autoDeleteLabel}</span>}
+            </button>
           )}
         </div>
       </div>

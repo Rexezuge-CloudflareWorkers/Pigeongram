@@ -36,6 +36,7 @@ function chat(id: number, username: string | null = null): ChatDto {
     canDeleteMessages: true,
     canPinMessages: true,
     canLeave: false,
+    canSetAutoDelete: false,
     presence: null,
   };
 }
@@ -50,6 +51,7 @@ function dialog(): DialogDto {
     pinned: false,
     muted: false,
     archived: false,
+    autoDeletePeriodSeconds: null,
   };
 }
 

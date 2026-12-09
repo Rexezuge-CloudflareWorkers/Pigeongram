@@ -18,6 +18,7 @@ const bob: ChatDto = {
   canDeleteMessages: true,
   canPinMessages: true,
   canLeave: false,
+  canSetAutoDelete: false,
   presence: null,
 };
 const carol: ChatDto = {
@@ -30,6 +31,7 @@ const carol: ChatDto = {
   canDeleteMessages: true,
   canPinMessages: true,
   canLeave: false,
+  canSetAutoDelete: false,
   presence: null,
 };
 
@@ -70,6 +72,7 @@ function dialog(chat: ChatDto, lastMessage: DialogMessageDto | null): DialogDto 
     pinned: false,
     muted: false,
     archived: false,
+    autoDeletePeriodSeconds: null,
   };
 }
 

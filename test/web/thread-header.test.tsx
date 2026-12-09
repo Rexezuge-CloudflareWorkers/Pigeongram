@@ -19,6 +19,7 @@ const chat: ChatDto = {
   canDeleteMessages: true,
   canPinMessages: true,
   canLeave: false,
+  canSetAutoDelete: false,
   presence: { status: 'online', lastSeenAt: null },
 };
 
@@ -30,6 +31,7 @@ const profile: ProfileDto = {
   about: 'Ships things.',
   photo: null,
   membersCount: null,
+  autoDeletePeriodSeconds: null,
 };
 
 /**
@@ -37,7 +39,16 @@ The profiles the mocked bridge knows: one per peer.
 */
 const PEERS: Record<number, ProfileDto> = {
   2: profile,
-  3: { id: 3, kind: 'user', title: 'Carol', username: 'carol', about: null, photo: null, membersCount: null },
+  3: {
+    id: 3,
+    kind: 'user',
+    title: 'Carol',
+    username: 'carol',
+    about: null,
+    photo: null,
+    membersCount: null,
+    autoDeletePeriodSeconds: null,
+  },
 };
 
 /**
@@ -68,6 +79,9 @@ function renderHeader(
     muted?: boolean;
     canMute?: boolean;
     onSetMuted?: (muted: boolean) => Promise<void>;
+    autoDeletePeriodSeconds?: number | null;
+    canSetAutoDelete?: boolean;
+    onSetAutoDelete?: (periodSeconds: number) => Promise<void>;
     onSearch?: () => void;
     onCall?: () => void;
     callActive?: boolean;
@@ -85,6 +99,9 @@ function renderHeader(
       muted={options.muted ?? false}
       canMute={options.canMute ?? true}
       onSetMuted={options.onSetMuted ?? (async () => {})}
+      autoDeletePeriodSeconds={options.autoDeletePeriodSeconds ?? null}
+      canSetAutoDelete={options.canSetAutoDelete ?? false}
+      onSetAutoDelete={options.onSetAutoDelete ?? (async () => {})}
       canLeave={options.canLeave ?? peer.canLeave}
       onLeaveChat={options.onLeaveChat ?? (() => {})}
       onSearch={options.onSearch ?? (() => {})}
@@ -207,6 +224,9 @@ describe('ThreadHeader', () => {
         muted={false}
         canMute
         onSetMuted={async () => {}}
+        autoDeletePeriodSeconds={null}
+        canSetAutoDelete={false}
+        onSetAutoDelete={async () => {}}
         canLeave={false}
         onLeaveChat={async () => {}}
         onSearch={() => {}}
@@ -233,6 +253,9 @@ describe('ThreadHeader', () => {
         muted={false}
         canMute
         onSetMuted={async () => {}}
+        autoDeletePeriodSeconds={null}
+        canSetAutoDelete={false}
+        onSetAutoDelete={async () => {}}
         canLeave={false}
         onLeaveChat={async () => {}}
         onSearch={() => {}}
@@ -399,5 +422,96 @@ describe('ThreadHeader', () => {
     const menu = openMenu();
     expect(within(menu).queryByRole('menuitem', { name: 'Archive Chat' })).toBeNull();
     expect(within(menu).queryByRole('separator')).toBeNull();
+  });
+
+  it('withholds the auto-delete action where the timer may not be set', async () => {
+    installProfileFetch();
+    renderHeader();
+
+    const menu = openMenu();
+    expect(within(menu).queryByRole('menuitem', { name: 'Auto-Delete Messages' })).toBeNull();
+  });
+
+  it('opens the auto-delete picker from the menu and saves the chosen preset', async () => {
+    installProfileFetch();
+    const onSetAutoDelete = vi.fn(async () => {});
+    renderHeader(chat, { canSetAutoDelete: true, autoDeletePeriodSeconds: 604_800, onSetAutoDelete });
+
+    const menu = openMenu();
+    fireEvent.click(within(menu).getByRole('menuitem', { name: 'Auto-Delete Messages' }));
+
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText('Auto-Delete Messages')).toBeDefined();
+    const current = within(dialog).getByRole('radio', { name: '1 Week' }) as HTMLInputElement;
+    expect(current.checked).toBe(true);
+    // The current value is already applied: nothing to save yet.
+    expect((within(dialog).getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(true);
+
+    fireEvent.click(within(dialog).getByRole('radio', { name: '1 Day' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(onSetAutoDelete).toHaveBeenCalledWith(86_400));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  it('saves Off as a zero period', async () => {
+    installProfileFetch();
+    const onSetAutoDelete = vi.fn(async () => {});
+    renderHeader(chat, { canSetAutoDelete: true, autoDeletePeriodSeconds: 86_400, onSetAutoDelete });
+
+    fireEvent.click(within(openMenu()).getByRole('menuitem', { name: 'Auto-Delete Messages' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('radio', { name: 'Off' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(onSetAutoDelete).toHaveBeenCalledWith(0));
+  });
+
+  it('shows a non-preset current period as its own checked row', async () => {
+    installProfileFetch();
+    renderHeader(chat, { canSetAutoDelete: true, autoDeletePeriodSeconds: 3600 });
+
+    fireEvent.click(within(openMenu()).getByRole('menuitem', { name: 'Auto-Delete Messages' }));
+    const dialog = await screen.findByRole('dialog');
+
+    const current = within(dialog).getByRole('radio', { name: 'Current: 1 Hour' }) as HTMLInputElement;
+    expect(current.checked).toBe(true);
+    expect((within(dialog).getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('withholds Save while the current period is unknown and nothing is picked', async () => {
+    installProfileFetch();
+    renderHeader(chat, { canSetAutoDelete: true, autoDeletePeriodSeconds: null });
+
+    fireEvent.click(within(openMenu()).getByRole('menuitem', { name: 'Auto-Delete Messages' }));
+    const dialog = await screen.findByRole('dialog');
+
+    expect((within(dialog).getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(within(dialog).queryByRole('radio', { checked: true })).toBeNull();
+  });
+
+  it('shows the current auto-delete period in the profile and opens the picker from it', async () => {
+    installProfileFetch();
+    renderHeader(chat, { canSetAutoDelete: true, autoDeletePeriodSeconds: 604_800 });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Bob' }));
+    const popup = await screen.findByRole('dialog');
+    const row = within(popup).getByRole('button', { name: /Auto-Delete Messages/ });
+    expect(within(row).getByText('1 Week')).toBeDefined();
+
+    fireEvent.click(row);
+    const picker = await screen.findByRole('dialog');
+    expect(within(picker).getByText('New Messages In This Chat Will Be Automatically Deleted After The Selected Period.')).toBeDefined();
+    expect(screen.queryByText('Ships things.')).toBeNull();
+  });
+
+  it('hides the profile auto-delete row where the timer may not be set', async () => {
+    installProfileFetch();
+    renderHeader();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Bob' }));
+    const popup = await screen.findByRole('dialog');
+    await waitFor(() => expect(within(popup).getByText('Ships things.')).toBeDefined());
+    expect(within(popup).queryByRole('button', { name: /Auto-Delete Messages/ })).toBeNull();
   });
 });

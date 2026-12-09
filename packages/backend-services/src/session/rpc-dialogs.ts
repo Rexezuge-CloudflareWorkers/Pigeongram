@@ -4,10 +4,11 @@ import type { DialogDto, PresenceDto } from '../types';
 import { readChatMenu } from './bot-commands';
 import { blockUserFromTelegram } from './block-user';
 import { setChatArchived } from './archive';
+import { setChatAutoDelete } from './auto-delete';
 import { deleteChatHistory } from './delete-chat';
 import { resolveDiscussion } from './comments';
 import { toDialogDto, toMeDto } from './dto';
-import { clampInt, optionalBoolean, optionalMessageId, requireBoolean, requirePeerId } from './params';
+import { clampInt, optionalBoolean, optionalMessageId, requireAutoDeletePeriod, requireBoolean, requirePeerId } from './params';
 import { joinInviteTarget, resolveInviteTarget } from './invites';
 import { leaveChatFromTelegram } from './leave-chat';
 import { searchContacts } from './contacts';
@@ -26,7 +27,8 @@ windows.
 
 The writes here change the account's own place in a chat: `setArchived` and
 `setPinned` move a dialog within its lists, `setMuted` changes its
-notification state, `joinChat`/`joinInvite` add a chat,
+notification state, `setAutoDelete` changes its history TTL,
+`joinChat`/`joinInvite` add a chat,
 and `leaveChat` removes one. `deleteChat` removes a private chat's history and
 `blockUser` is its optional bot follow-up. They all stay out of a batch. The album ledger is
 consulted wherever a count is served, so the badge and the list agree on what
@@ -82,6 +84,16 @@ export const dialogsRpcMethods = {
       const muted = requireBoolean(params.muted, 'muted');
       await setChatMuted(context.client, chatId, muted);
       return { chatId, muted };
+    },
+  },
+
+  setAutoDelete: {
+    readOnly: false,
+    run: async (context, params) => {
+      const chatId = requirePeerId(params.chatId);
+      const periodSeconds = requireAutoDeletePeriod(params.periodSeconds);
+      await setChatAutoDelete(context.client, chatId, periodSeconds);
+      return { chatId, periodSeconds, autoDelete: true as const };
     },
   },
 

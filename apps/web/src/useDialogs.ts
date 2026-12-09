@@ -11,6 +11,7 @@ import {
   applyReadUpdate,
   applyUserStatus,
 } from './state';
+import { applyAutoDeleteDialog } from './state/auto-delete';
 import { applyMutedDialog } from './state/muted';
 import { applyPinnedDialog } from './state/pinned';
 import type { DialogDto, MeDto, MessageDto, PeerId, UpdateEvent } from './types';
@@ -103,6 +104,10 @@ export interface DialogsController {
   Mutes a chat's notifications permanently, or unmutes them.
   */
   setMuted: (chatId: PeerId, muted: boolean) => Promise<void>;
+  /**
+  Sets a chat's auto-delete timer, or clears it with `0`.
+  */
+  setAutoDelete: (chatId: PeerId, periodSeconds: number) => Promise<void>;
   /**
   Drops a chat from both lists without asking the server.
   *
@@ -255,6 +260,13 @@ export function useDialogs({ onError, onNotice, me = null }: DialogsOptions): Di
           commit(applyMutedDialog(current, update.chatId, update.muted), applyMutedDialog(currentArchive, update.chatId, update.muted));
           return;
         }
+        case 'auto_delete': {
+          commit(
+            applyAutoDeleteDialog(current, update.chatId, update.periodSeconds),
+            applyAutoDeleteDialog(currentArchive, update.chatId, update.periodSeconds),
+          );
+          return;
+        }
         default: {
           // The other updates (reactions, views, polls) belong to the open
           // thread, not to the chat list.
@@ -295,9 +307,9 @@ export function useDialogs({ onError, onNotice, me = null }: DialogsOptions): Di
   );
 
   // The writes live in `useDialogWrites`: this controller keeps the lists,
-  // the cache and the folds, and the archive/pin/mute callbacks are the only
-  // writes against them.
-  const { setArchived, setPinned, setMuted } = useDialogWrites({ ref, mainRef, archivedRef, commit, onError, onNotice });
+  // the cache and the folds, and the archive/pin/mute/auto-delete callbacks
+  // are the only writes against them.
+  const { setArchived, setPinned, setMuted, setAutoDelete } = useDialogWrites({ ref, mainRef, archivedRef, commit, onError, onNotice });
 
   const find = useCallback((chatId: PeerId): DialogDto | undefined => {
     return ref.current.find((dialog) => dialog.chat.id === chatId);
@@ -342,6 +354,7 @@ export function useDialogs({ onError, onNotice, me = null }: DialogsOptions): Di
     setArchived,
     setPinned,
     setMuted,
+    setAutoDelete,
     drop,
   };
 }

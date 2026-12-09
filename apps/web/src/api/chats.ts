@@ -22,6 +22,7 @@ import type {
   SearchContactsParams,
   SearchContactsResult,
   SetArchivedResult,
+  SetAutoDeleteResult,
   SetMutedResult,
   SetPinnedResult,
 } from '../types';
@@ -59,6 +60,13 @@ Mutes a chat's notifications permanently, or unmutes them. The engine holds
 the settings; the browser only names the chat and the state it asked for.
 */
 export const setMuted = (chatId: PeerId, muted: boolean): Promise<SetMutedResult> => rpc('setMuted', { chatId, muted });
+
+/**
+Sets a chat's auto-delete timer, or clears it with `0`: new messages in the
+chat are deleted by Telegram once they are that many seconds old.
+*/
+export const setAutoDelete = (chatId: PeerId, periodSeconds: number): Promise<SetAutoDeleteResult> =>
+  rpc('setAutoDelete', { chatId, periodSeconds });
 
 /**
 Leaves a group or channel the account has joined. Telegram does not let a

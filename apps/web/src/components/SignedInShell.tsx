@@ -78,6 +78,7 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
     setArchived,
     setPinned,
     setMuted,
+    setAutoDelete,
     drop: dropDialog,
     clear: clearDialogs,
   } = dialogs;
@@ -314,6 +315,11 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
           canMute={selectedDialog.inList}
           onSetMuted={async (muted) => {
             if (selected) await setMuted(selected.id, muted);
+          }}
+          autoDeletePeriodSeconds={selectedDialog.autoDeletePeriodSeconds}
+          canSetAutoDelete={selectedDialog.canSetAutoDelete}
+          onSetAutoDelete={async (periodSeconds) => {
+            if (selected) await setAutoDelete(selected.id, periodSeconds);
           }}
           canLeave={selected?.canLeave ?? false}
           onLeaveChat={leaving.requestFromThread}

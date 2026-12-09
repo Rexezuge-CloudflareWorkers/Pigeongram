@@ -352,6 +352,10 @@ export function toDialogDto(dialog: Dialog, unread: number = dialog.unreadCount)
     // The archive is the peer folder with the id 1; every other chat is in
     // folder 0, so the flag says which list the chat belongs to.
     archived: dialog.isArchived,
+    // The dialog's own history TTL, as the raw dialog carried it: null when
+    // the flag was absent (never set explicitly, or a read that did not
+    // carry it), which the SPA reads as "unknown" rather than "off".
+    autoDeletePeriodSeconds: dialog.ttlPeriod ?? null,
   };
 }
 

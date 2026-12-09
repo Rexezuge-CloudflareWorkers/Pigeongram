@@ -123,7 +123,8 @@
     "cacheSize": "Taille maximale du cache",
     "cacheFreshness": "Âge maximal du cache",
     "cacheMessages": "Messages par discussion",
-    "showSpoilerPhoto": "Afficher la photo spoiler"
+    "showSpoilerPhoto": "Afficher la photo spoiler",
+    "autoDeletePeriod": "Délai de suppression automatique"
   },
   "landing": {
     "title": "Votre Telegram, sur Cloudflare Workers",
@@ -276,7 +277,8 @@
     "deleteChatConfirmBodyBot": "Cela Supprime La Conversation De Ce Compte. Vous Pouvez Aussi Bloquer {{title}}.",
     "deleteForBoth": "Supprimer Aussi Pour {{title}}",
     "blockBot": "Bloquer Le Bot",
-    "deletingChat": "Suppression…"
+    "deletingChat": "Suppression…",
+    "autoDeleteMenu": "Suppression Automatique Des Messages"
   },
   "composer": {
     "attachFiles": "Joindre des fichiers",
@@ -405,7 +407,9 @@
     "memberCount_one": "{{count, number}} membre",
     "memberCount_few": "{{count, number}} membres",
     "memberCount_many": "{{count, number}} membres",
-    "memberCount_other": "{{count, number}} membres"
+    "memberCount_other": "{{count, number}} membres",
+    "autoDelete": "Suppression Automatique Des Messages",
+    "autoDeleteOff": "Désactivé"
   },
   "settings": {
     "title": "Paramètres",
@@ -523,7 +527,9 @@
     "channelLeft": "Canal quitté",
     "groupLeft": "Groupe quitté",
     "chatDeleted": "Chat Supprimé",
-    "chatDeletedBlockFailed": "Chat Supprimé, Mais Le Bot N'a Pas Pu Être Bloqué."
+    "chatDeletedBlockFailed": "Chat Supprimé, Mais Le Bot N'a Pas Pu Être Bloqué.",
+    "autoDeleteOff": "Suppression Automatique Désactivée",
+    "autoDeleteSet": "Les Messages Seront Supprimés Automatiquement Dans {{period}}"
   },
   "messages": {
     "retry": "Réessayer",
@@ -822,5 +828,11 @@
     "boostApply_other": "{{count}} Boosts Appliqués",
     "peersShared_one": "{{count}} Contact Partagé Avec Le Bot",
     "peersShared_other": "{{count}} Contacts Partagés Avec Le Bot"
+  },
+  "autoDelete": {
+    "title": "Suppression Automatique Des Messages",
+    "body": "Les Nouveaux Messages Dans Cette Discussion Seront Automatiquement Supprimés Après La Durée Choisie.",
+    "off": "Désactivé",
+    "current": "Actuel : {{period}}"
   }
 }

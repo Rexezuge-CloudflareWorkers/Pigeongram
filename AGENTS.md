@@ -490,6 +490,18 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
   The driver remembers the muted chats in memory (seeded from every dialog read, direct or batched; folded from every
   `muted` event; cleared on logout) and the push notifier offers those chats nothing: memory-only, so a first wake
   after a restart and before any list read can still notify a muted chat once, and the next read self-heals it.
+- **Auto-delete is a per-chat history TTL, preset-only in the picker.** `setAutoDelete` resolves the peer server-side
+  and calls `messages.setHistoryTTL` with the requested `periodSeconds` (`0` clears) — a write, off the batch whitelist,
+  validated at the bridge to a safe integer of at most one year. The picker (thread header ⋮ and the profile popup's
+  row, one dialog) offers only the official presets: Off, 1 Day, 1 Week, 1 Month (31 days) and 1 Year; a current period
+  set elsewhere outside them keeps its own row in the picker. `ChatDto.canSetAutoDelete` gates it — either party of a
+  private chat (never Saved Messages), or a group/channel creator or `change_info` administrator, conservatively false
+  for a non-member or `min` peer — and the shell additionally requires the chat in the loaded list, like the mute. The
+  period rides `DialogDto.autoDeletePeriodSeconds` (from the dialog read) and `ProfileDto.autoDeletePeriodSeconds` (from
+  the full peer), `null` wherever the read carried none; the write is optimistic with the mute's rollback. The engine
+  maps `updatePeerHistoryTTL` onto an `auto_delete` event (absent flag = cleared = `0`) and echoes it after its own
+  write; the change also lands in the thread as the `ttl_changed` service message, which already renders. The
+  account-wide default (`messages.setDefaultHistoryTTL`) is not exposed.
 - **Leaving is a membership write, and the row leaves every tab.** `leaveChat` calls mtcute's high-level `leaveChat`
   (`channels.leaveChannel` or `messages.deleteChatUser`) and stays off the batch whitelist. `ChatDto.canLeave` gates
   both the thread header's ⋮ menu and the chat-list row's context menu, through `useShellChatLeaving`: a joined group

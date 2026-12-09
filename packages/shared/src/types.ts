@@ -20,11 +20,13 @@ import type {
   TodoMediaDto,
   VenueMediaDto,
 } from './nonfile-media-types';
+import type { DraftDto } from './draft-types';
 import type { RichMessageDto } from './rich-types';
 import type { MessageServiceDto } from './service-types';
 import type { UpdateEvent } from './update-types';
 
 export type { CallDto, CallConnectionDto, CallProtocolDto, CallState } from './call-types';
+export type { DraftDto } from './draft-types';
 export type { RichMessageDto } from './rich-types';
 export type { MessageServiceDto, ServiceActionKind, ServiceAttachedTextDto, ServicePeerRefDto } from './service-types';
 export type {
@@ -910,6 +912,14 @@ export interface DialogDto {
   readOutboxMaxId: number;
   pinned: boolean;
   muted: boolean;
+  /**
+  The unsent draft Telegram holds for this chat, or null when there is none.
+  The list renders it as the row's preview; the thread restores it into the
+  composer. A draft on a peer the list does not carry (a comment in progress
+  in a discussion group) rides `getDrafts` instead. Optional because a
+  cached chat-list snapshot from before drafts existed carries no field.
+  */
+  draft?: DraftDto | null;
   /**
   Whether the chat sits in the account's archive — Telegram's peer folder 1.
   The main list holds the chats in folder 0, and the archive the ones in

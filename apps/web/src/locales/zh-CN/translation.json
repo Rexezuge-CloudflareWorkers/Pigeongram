@@ -181,6 +181,7 @@
   "chats": {
     "archived": "归档聊天",
     "empty": "还没有聊天。",
+    "draftPreview": "草稿：{{text}}",
     "read": "已读",
     "receiving": "接收中",
     "markAsRead": "标为已读",

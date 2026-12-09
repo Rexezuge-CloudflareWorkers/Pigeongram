@@ -216,6 +216,10 @@ export function ChatList({
       <ul className="chats">
         {rows.map((dialog, index) => {
           const last = dialog.lastMessage;
+          // An unsent draft outranks the last message as the row's preview,
+          // the way the official clients show it; clearing the draft gives
+          // the preview back to the newest message.
+          const draftText = dialog.draft?.text;
           const isSwiped = swipedId === dialog.chat.id;
           return (
             <li
@@ -332,10 +336,20 @@ export function ChatList({
                   <span className="chat-body">
                     <span className="chat-top">
                       <span className="chat-title">{dialog.chat.title}</span>
-                      {last ? <span className="chat-stamp">{formatListStamp(last.date)}</span> : null}
+                      {dialog.draft ? (
+                        <span className="chat-stamp">{formatListStamp(dialog.draft.date)}</span>
+                      ) : last ? (
+                        <span className="chat-stamp">{formatListStamp(last.date)}</span>
+                      ) : null}
                     </span>
                     <span className="chat-bottom">
-                      <span className="chat-preview">{last ? <ChatPreviewBody message={last} /> : '—'}</span>
+                      {draftText ? (
+                        <span className="chat-preview chat-preview-draft">
+                          {t('chats.draftPreview', 'Draft: {{text}}', { text: draftText })}
+                        </span>
+                      ) : (
+                        <span className="chat-preview">{last ? <ChatPreviewBody message={last} /> : '—'}</span>
+                      )}
                       {/* The count and the pin share one slot: the count has priority,
                         so an unread pinned chat drops the pin. */}
                       {dialog.unread > 0 ? (

@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import type { RefObject } from 'react';
 import type { PeerId, UpdateEvent } from './types';
+import type { DraftsController } from './useDrafts';
 
 /**
 The shell's one socket fold, kept out of the shell itself so the account
@@ -19,6 +20,11 @@ export interface ShellUpdateHandlerOptions {
   pruneChatDeleted: (update: UpdateEvent) => void;
   applyLeft: (chatId: PeerId) => void;
   applyDeletedChat: (chatId: PeerId) => void;
+  /**
+  The drafts map: a live draft change folds into it ahead of the other
+  folds, and a removed chat's draft goes with its row.
+  */
+  drafts: DraftsController;
   selectedRef: RefObject<PeerId | null>;
 }
 
@@ -30,24 +36,28 @@ export function useShellUpdateHandler({
   pruneChatDeleted,
   applyLeft,
   applyDeletedChat,
+  drafts,
   selectedRef,
 }: ShellUpdateHandlerOptions): (update: UpdateEvent) => void {
   return useCallback(
     (update: UpdateEvent): void => {
       if (update.type === 'left') {
         applyLeft(update.chatId);
+        drafts.prune(update.chatId);
         return;
       }
       if (update.type === 'chat_deleted') {
         applyDeletedChat(update.chatId);
+        drafts.prune(update.chatId);
         pruneChatDeleted(update);
         return;
       }
+      if (update.type === 'draft') drafts.applyEvent(update);
       applyCommentUpdate(update);
       applyThreadUpdate(update);
       applyUpdate(update, selectedRef.current);
       pruneDeleted(update);
     },
-    [applyCommentUpdate, applyThreadUpdate, applyUpdate, pruneDeleted, pruneChatDeleted, applyLeft, applyDeletedChat, selectedRef],
+    [applyCommentUpdate, applyThreadUpdate, applyUpdate, pruneDeleted, pruneChatDeleted, applyLeft, applyDeletedChat, drafts, selectedRef],
   );
 }

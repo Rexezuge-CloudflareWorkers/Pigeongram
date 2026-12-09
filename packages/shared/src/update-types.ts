@@ -78,6 +78,25 @@ export type UpdateEvent =
       periodSeconds: number;
     }
   | {
+      type: 'draft';
+      /**
+      Marked id of the chat whose draft changed.
+      */
+      chatId: PeerId;
+      /**
+      The draft's text, or null when the draft was deleted (sent or cleared).
+      */
+      text: string | null;
+      /**
+      Id of the message the draft replies to, or null for a plain draft.
+      */
+      replyToMsgId: number | null;
+      /**
+      Unix milliseconds of the draft's last update.
+      */
+      date: number;
+    }
+  | {
       type: 'message_pinned';
       /**
       Marked id of the chat whose message pins changed, or null when Telegram's

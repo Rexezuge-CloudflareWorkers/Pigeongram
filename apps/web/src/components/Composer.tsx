@@ -6,6 +6,7 @@ import type { ActiveReplyKeyboard } from '../reply-keyboard';
 import type { BotCommandDto, MessageDto, MessageReplyKeyboardButtonDto, StickerDto } from '../types';
 import type { UploadRequest } from '../upload';
 import { useComposerCommands } from '../useComposerCommands';
+import { useDraftSync } from '../useDraftSync';
 import { useEditDraft } from '../useEditDraft';
 import { useComposerPicker } from '../useComposerPicker';
 import { useVoiceRecorder } from '../useVoiceRecorder';
@@ -64,6 +65,18 @@ interface ComposerProps {
   */
   onSendSticker?: (sticker: StickerDto, set: { id: string; accessHash: string } | null, replyTo?: number) => Promise<void>;
   onPressReplyKeyboard?: (button: MessageReplyKeyboardButtonDto, replyTo?: number) => void;
+  /**
+  The draft Telegram holds for this composer, restored into the box on
+  mount. The composer is remounted per chat (and per post, in comments),
+  so the seed cannot leak into the next thread.
+  */
+  initialText?: string;
+  /**
+  Keeps the server draft in step with the box: debounced while typing,
+  flushed on unmount, deleted when the box empties. Absent means this
+  composer holds no server draft (a preview, an edit).
+  */
+  onDraftSync?: (text: string, replyToId?: number) => void;
 }
 
 export function Composer({
@@ -80,12 +93,14 @@ export function Composer({
   onAttach,
   onSendSticker,
   onPressReplyKeyboard,
+  initialText = '',
+  onDraftSync,
 }: ComposerProps) {
   const { t } = useTranslation();
   const formRef = useRef<HTMLFormElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const [draft, setDraft] = useState('');
+  const [draft, setDraft] = useState(() => initialText);
   const [pendingFiles, setPendingFiles] = useState<File[] | null>(null);
   const [replyKeyboardCollapsed, setReplyKeyboardCollapsed] = useState(true);
   const [recordingError, setRecordingError] = useState<string | null>(null);
@@ -124,6 +139,16 @@ export function Composer({
   const voice = useVoiceRecorder({ onRecorded: sendVoice, onError: setRecordingError });
 
   useEditDraft(editTarget, setDraft, setMenuOpen, textareaRef);
+
+  // The server draft follows the box while composing; an edit owns the box
+  // instead, so syncing pauses for it (see useDraftSync).
+  useDraftSync({
+    enabled: onDraftSync !== undefined && editTarget === null,
+    text: draft,
+    replyToId: replyTarget?.id,
+    initialText,
+    onSync: onDraftSync ?? (() => {}),
+  });
 
   const emptyDraft = draft.trim().length === 0;
   // With nothing typed and nothing being edited, the send button is the

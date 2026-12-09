@@ -21,6 +21,7 @@ export interface ShellLogoutOptions {
   resetRouter: () => void;
   onArchiveContext: (archived: boolean) => void;
   clearDialogs: () => void;
+  clearDrafts: () => void;
   purge: () => void;
   setMe: Dispatch<SetStateAction<MeDto | null>>;
   onError: (failure: unknown) => void;
@@ -37,6 +38,7 @@ export function useShellLogout({
   resetRouter,
   onArchiveContext,
   clearDialogs,
+  clearDrafts,
   purge,
   setMe,
   onError,
@@ -57,6 +59,7 @@ export function useShellLogout({
     resetRouter();
     onArchiveContext(false);
     clearDialogs();
+    clearDrafts();
     purge();
     setMe(null);
     onSignedOut();

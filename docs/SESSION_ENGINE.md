@@ -256,6 +256,8 @@ an oversized total is rejected before the DO is touched; `UPLOAD_MAX_BYTES` caps
 | `setPinned`               | `{chatId, pinned: boolean}`                                                       | `{chatId, pinned}`                                                                                                                           |
 | `setMuted`                | `{chatId, muted: boolean}`                                                        | `{chatId, muted}` (permanent mute; echoes a `muted` update for the other tabs of the account)                                                |
 | `setAutoDelete`           | `{chatId, periodSeconds}`                                                         | `{chatId, periodSeconds, autoDelete: true}` (echoes an `auto_delete` update for the other tabs of the account)                               |
+| `getDrafts`               | —                                                                                 | `{drafts: DraftDto[]}` (every draft Telegram holds, including peers no dialog names)                                                         |
+| `saveDraft`               | `{chatId, text?: string \| null, replyTo?}`                                       | `{chatId, text: string \| null, replyToMsgId}` (an empty text deletes the draft; echoes a `draft` update)                                    |
 | `leaveChat`               | `{chatId}`                                                                        | `{chatId, left: true}` (echoes a `left` update for the other tabs of the account)                                                            |
 | `deleteChat`              | `{chatId, revoke: boolean}` (private chats only)                                  | `{chatId, deleted: true, revoke}` (one `messages.deleteHistory`; echoes `chat_deleted`)                                                      |
 | `blockUser`               | `{chatId}`                                                                        | `{chatId, blocked: true}` (a separate `contacts.block` after a bot's chat was deleted; no echo)                                              |
@@ -312,6 +314,17 @@ TTL flag on it reads as `0`, the timer having been cleared). The current period 
 none; `ChatDto.canSetAutoDelete` gates the setting — either party of a private chat (never Saved Messages), or a group
 or channel's creator or `change_info` administrator, with Telegram's `CHAT_ADMIN_REQUIRED` as the 403 backstop. The
 account-wide default (`messages.setDefaultHistoryTTL`) is a separate setting and deliberately not part of this method.
+`saveDraft` keeps the composer's unsent text on Telegram, synced across the account's devices, with the message it
+replies to (`replyTo`). An absent, null or blank `text` deletes the peer's draft; the engine resolves the peer
+server-side and calls `messages.saveDraft` with the text exactly as typed (the composer holds plain text, so no
+entities ride along). Sending a message empties the box, which is the deletion. It is a write like `setMuted`, and
+because the call answers a bare boolean the engine echoes a `draft` event itself; the raw `updateDraftMessage` maps
+onto the same event. `getDrafts` reads every draft Telegram holds (`messages.getAllDrafts`): the dialog read already
+carries each listed chat's draft on `DialogDto.draft`, so this read exists for the peers no dialog names — a comment
+in progress in a linked discussion group, whose draft's peer is the group and whose reply target is the thread's root
+(or the comment being replied to). Forum-topic and monoforum drafts ride the same envelopes with a topic attached and
+are skipped. The SPA debounces typing into saves (800 ms, flushed on unmount); a comment typed before its thread
+exists is held locally by `(channel, post)` and flushed to the server draft once `getComments` resolves the group.
 
 `leaveChat` calls mtcute's high-level `leaveChat(chatId)` with a marked id — `channels.leaveChannel` for a channel or
 supergroup, `messages.deleteChatUser` for a basic group — and answers `{chatId, left: true}`. It is a write and stays off
@@ -373,12 +386,13 @@ cursor opaque and sends it back verbatim for "load more".
 
 `batch` runs several **read-only** methods in one request (see [Latency](#latency) below). The whitelist is
 `getMe`, `getDialogs`, `getHistory`, `getPinnedMessages`, `getScheduledMessages`, `searchMessages`, `searchGlobal`, `getPollResults`,
-`getComments`, `getBotCommands`, `getProfile`, `getStickerLibrary`, `getStickerSet`, `resolveChat` and `resolveInvite`; a
+`getComments`, `getBotCommands`, `getProfile`, `getDrafts`, `getStickerLibrary`, `getStickerSet`, `resolveChat` and `resolveInvite`; a
 write is a 400, because a batch runs its calls concurrently and a write would have no defined completion order.
 `readHistory` is excluded for the same reason it stays a single call: it moves the account's read watermark,
 `setArchived` because it moves a chat between the chat list and the archive, `setPinned` because it changes the dialog's
 pinned block, `setMuted` because it changes the dialog's notification state, `setAutoDelete` because it changes the
-chat's history TTL, `setMessagePinned` because it changes which message a chat holds pinned, and `joinChat`/`joinInvite`/
+chat's history TTL, `setMessagePinned` because it changes which message a chat holds pinned, `saveDraft` because a
+debounced typing save has no defined place in a concurrent batch, and `joinChat`/`joinInvite`/
 `leaveChat` because they change the account's membership. Each call reports its own outcome, so
 one broken read (a post without a comments section) never takes the reads beside it down with it.
 

@@ -20,6 +20,7 @@ export type {
   SetMutedResult,
 } from './chat-action-types';
 export type { SearchContactsParams, SearchContactsResult } from './contact-types';
+export type { DraftDto, GetDraftsResult, SaveDraftParams, SaveDraftResult } from './draft-types';
 export type {
   ChatInvitePreviewDto,
   JoinChatParams,
@@ -100,6 +101,8 @@ export type RpcMethod =
   | 'setPinned'
   | 'setMuted'
   | 'setAutoDelete'
+  | 'getDrafts'
+  | 'saveDraft'
   | 'leaveChat'
   | 'deleteChat'
   | 'blockUser'
@@ -137,7 +140,8 @@ notification state, `setAutoDelete` because it changes the chat's history
 TTL, and `setMessagePinned` because it changes
 which message a chat holds pinned. `leaveChat` removes a chat from the
 account altogether, as does `deleteChat` (a private chat's history) and its
-optional follow-up `blockUser`.
+optional follow-up `blockUser`. `saveDraft` writes the account's draft — a
+debounced typing save has no defined place in a concurrent batch.
 */
 export type BatchableRpcMethod =
   | 'getMe'
@@ -145,6 +149,7 @@ export type BatchableRpcMethod =
   | 'getHistory'
   | 'getPinnedMessages'
   | 'getScheduledMessages'
+  | 'getDrafts'
   | 'searchMessages'
   | 'searchGlobal'
   | 'getPollResults'

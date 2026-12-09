@@ -65,7 +65,7 @@ describe('useShellBoot', () => {
   });
 
   it('resolves an archived chat after the boot settles', async () => {
-    fetchBootstrap.mockResolvedValueOnce({ me: ME, dialogs: [DIALOG] });
+    fetchBootstrap.mockResolvedValueOnce({ me: ME, dialogs: [DIALOG], drafts: [] });
     const canOpen = vi.fn().mockReturnValueOnce(true).mockReturnValueOnce(false);
     const opts = options({ canOpen });
     renderHook(() => useShellBoot(opts));
@@ -76,7 +76,7 @@ describe('useShellBoot', () => {
   });
 
   it('sends a deep link to the list when the boot cannot find its chat', async () => {
-    fetchBootstrap.mockResolvedValueOnce({ me: ME, dialogs: [DIALOG] });
+    fetchBootstrap.mockResolvedValueOnce({ me: ME, dialogs: [DIALOG], drafts: [] });
     const canOpen = vi.fn().mockReturnValueOnce(true).mockReturnValueOnce(false);
     const opts = options({ canOpen, findDialog: vi.fn((): DialogDto | undefined => undefined) });
     renderHook(() => useShellBoot(opts));
@@ -108,7 +108,7 @@ describe('useShellBoot', () => {
 
   it('reads the archive before booting a deep link the batch list misses', async () => {
     const order: string[] = [];
-    fetchBootstrap.mockResolvedValue({ me: ME, dialogs: [DIALOG] });
+    fetchBootstrap.mockResolvedValue({ me: ME, dialogs: [DIALOG], drafts: [] });
     let archived = false;
     const opts = options({
       loadArchive: vi.fn(async () => {

@@ -5,6 +5,8 @@ import { encodeBase64 } from './base64';
 import { toCallDto } from './call-dto';
 import type { CallRegistry } from './call-registry';
 import { toMessageDto, toMessageReactionDtos, toPollDto } from './dto';
+import { draftFromRaw } from './draft';
+import { autoDeleteEvent, draftEvent, mutedEvent } from './echo-events';
 import { presenceOf } from './presence';
 
 /**
@@ -162,6 +164,21 @@ export function mapRawUpdate(info: RawUpdateInfo, calls?: CallRegistry): UpdateE
         periodSeconds: update.ttlPeriod ?? 0,
       };
     }
+    case 'updateDraftMessage': {
+      // Forum-topic and monoforum drafts name a topic beside the peer; this
+      // client has no topic surface, so they are not folded under the parent
+      // peer the way a plain draft is. An empty draft is a deletion.
+      if (update.topMsgId !== undefined || update.savedPeerId !== undefined) return null;
+      const chatId = getMarkedPeerId(update.peer);
+      const draft = draftFromRaw(chatId, update.draft);
+      return {
+        type: 'draft',
+        chatId,
+        text: draft?.text ?? null,
+        replyToMsgId: draft?.replyToMsgId ?? null,
+        date: draft?.date ?? 0,
+      };
+    }
     case 'updatePinnedMessages': {
       // The account-level pin step: private chats and basic groups share it, so
       // the SPA folds a null chat by matching the ids against what it shows.
@@ -297,36 +314,6 @@ export function messagePinnedEvent(result: unknown): UpdateEvent | null {
 }
 
 /**
-The `muted` event a successful `setMuted` RPC implies.
-
-`account.updateNotifySettings` answers a bare boolean, so the state change
-reaches other tabs only if the engine broadcasts it itself — the raw update
-may also arrive, and folding it twice by chat id is free.
-*/
-function mutedEvent(result: unknown): UpdateEvent | null {
-  if (typeof result !== 'object' || result === null) return null;
-  const { chatId, muted } = result as { chatId?: unknown; muted?: unknown };
-  if (typeof chatId !== 'number' || typeof muted !== 'boolean') return null;
-  return { type: 'muted', chatId, muted };
-}
-
-/**
-The `auto_delete` event a successful `setAutoDelete` RPC implies.
-
-`messages.setHistoryTTL` answers with an update set, but whether mtcute
-dispatches the `updatePeerHistoryTTL` inside it to the raw-update listener
-depends on the quiet-pts path the call takes, so the engine does not leave
-it to chance: it broadcasts the state change itself. The tab that asked
-folds it a second time, and folding by chat id twice is free.
-*/
-function autoDeleteEvent(result: unknown): UpdateEvent | null {
-  if (typeof result !== 'object' || result === null) return null;
-  const { chatId, periodSeconds, autoDelete } = result as { chatId?: unknown; periodSeconds?: unknown; autoDelete?: unknown };
-  if (typeof chatId !== 'number' || typeof periodSeconds !== 'number' || autoDelete !== true) return null;
-  return { type: 'auto_delete', chatId, periodSeconds };
-}
-
-/**
 The `scheduled_new` event a successful scheduled send implies. The result
 carries the flag because a plain send's message can also carry a future date
 when Telegram's clock is ahead of the worker's.
@@ -389,6 +376,7 @@ export function echoEvent(method: string, result: unknown): UpdateEvent | null {
   if (method === 'setMessagePinned') return messagePinnedEvent(result);
   if (method === 'setMuted') return mutedEvent(result);
   if (method === 'setAutoDelete') return autoDeleteEvent(result);
+  if (method === 'saveDraft') return draftEvent(result);
   if (method === 'leaveChat') return leftEvent(result);
   if (method === 'deleteChat') return chatDeletedEvent(result);
   if (method === 'deleteScheduledMessages' || method === 'sendScheduled') return scheduledDeletedEvent(result);

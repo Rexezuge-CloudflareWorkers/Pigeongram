@@ -32,11 +32,16 @@ describe('fetchBootstrap', () => {
     const fetchMock = installFetch([
       { ok: true, result: { me: { id: 7 } } },
       { ok: true, result: { dialogs: [{ chat: { id: 1 } }] } },
+      { ok: true, result: { drafts: [{ chatId: 1, text: 'hi', replyToMsgId: null, date: 5 }] } },
     ]);
 
-    await expect(fetchBootstrap()).resolves.toEqual({ me: { id: 7 }, dialogs: [{ chat: { id: 1 } }] });
+    await expect(fetchBootstrap()).resolves.toEqual({
+      me: { id: 7 },
+      dialogs: [{ chat: { id: 1 } }],
+      drafts: [{ chatId: 1, text: 'hi', replyToMsgId: null, date: 5 }],
+    });
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(batchCalls(fetchMock)).toEqual([{ method: 'getMe' }, { method: 'getDialogs', params: { limit: 100 } }]);
+    expect(batchCalls(fetchMock)).toEqual([{ method: 'getMe' }, { method: 'getDialogs', params: { limit: 100 } }, { method: 'getDrafts' }]);
   });
 
   it('survives a failed profile read but not a failed chat list', async () => {
@@ -44,7 +49,7 @@ describe('fetchBootstrap', () => {
       { ok: false, error: 'no profile', code: 'not_found' },
       { ok: true, result: { dialogs: [] } },
     ]);
-    await expect(fetchBootstrap()).resolves.toEqual({ me: null, dialogs: [] });
+    await expect(fetchBootstrap()).resolves.toEqual({ me: null, dialogs: [], drafts: [] });
 
     installFetch([
       { ok: true, result: { me: null } },

@@ -181,6 +181,7 @@
   "chats": {
     "archived": "Zarchiwizowane czaty",
     "empty": "Nie masz jeszcze czatów.",
+    "draftPreview": "Szkic: {{text}}",
     "read": "Przeczytane",
     "receiving": "Odbieranie",
     "markAsRead": "Oznacz jako przeczytane",

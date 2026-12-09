@@ -22,6 +22,7 @@ export {
   leaveChat,
   resolveChat,
   resolveInvite,
+  saveDraft,
   searchContacts,
   setArchived,
   setAutoDelete,

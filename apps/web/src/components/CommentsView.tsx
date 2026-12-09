@@ -10,6 +10,7 @@ import { isNearTop, usePrependAnchor } from '../thread-paging';
 import { settleToBottom } from '../thread-position';
 import type { MessageButtonDto, MessageDto, MessageReactionDto, MessageReplyKeyboardButtonDto } from '../types';
 import type { UploadRequest } from '../upload';
+import type { DraftsController } from '../useDrafts';
 import { Avatar } from './Avatar';
 import { Composer } from './Composer';
 import { DayPill } from './DayPill';
@@ -85,6 +86,12 @@ interface CommentsViewProps {
   clicked member).
   */
   onOpenMedia: (messageId: number) => void;
+  /**
+  The account's drafts: the composer's restore seed and its saves. A draft
+  saved before the thread existed is held locally until this screen
+  resolves the discussion group, then flushed to the server draft.
+  */
+  drafts: DraftsController;
 }
 
 /**
@@ -116,6 +123,7 @@ export function CommentsView({
   replyKeyboard,
   onPressReplyKeyboard,
   onOpenMedia,
+  drafts,
 }: CommentsViewProps) {
   const { t } = useTranslation();
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -158,6 +166,22 @@ export function CommentsView({
   }, [thread.chat.id, thread.post.id]);
 
   const replyTarget = replyingTo !== null && replyingTo.postId === thread.post.id ? replyingTo.message : null;
+  const discussionChatId = thread.discussionChatId;
+  const discussionMessageId = thread.discussionMessageId;
+  // The restored draft: the discussion peer's server draft once the thread
+  // is resolved, else the local hold from before the thread existed. A
+  // top-level draft's reply target is the root, which this screen never
+  // shows as a reply chip, so only its text seeds the box.
+  const draftSeed =
+    discussionChatId === null || discussionMessageId === null
+      ? drafts.localFor(thread.chat.id, thread.post.id)?.text
+      : drafts.forComments(discussionChatId, discussionMessageId)?.text;
+  // Once the thread resolves, a locally held draft becomes the server one.
+  useEffect(() => {
+    if (discussionChatId !== null && discussionMessageId !== null) {
+      void drafts.flushLocal(thread.chat.id, thread.post.id, discussionChatId, discussionMessageId);
+    }
+  }, [discussionChatId, discussionMessageId, thread.chat.id, thread.post.id, drafts]);
   const commentById = useMemo(() => new Map(comments.map((comment) => [comment.id, comment])), [comments]);
   const groups = useMemo(() => groupMessages(comments), [comments]);
   // The day a pending comment falls on, when it is not the loaded list's last
@@ -310,6 +334,17 @@ export function CommentsView({
         onSend={send}
         onAttach={attach}
         onPressReplyKeyboard={pressReplyKeyboard}
+        initialText={draftSeed}
+        onDraftSync={(text, replyToId) =>
+          void drafts.saveForComments({
+            channelId: thread.chat.id,
+            postId: thread.post.id,
+            discussionChatId,
+            rootId: discussionMessageId,
+            text,
+            replyToId,
+          })
+        }
       />
     </section>
   );

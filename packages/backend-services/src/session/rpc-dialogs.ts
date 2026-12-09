@@ -7,6 +7,7 @@ import { setChatArchived } from './archive';
 import { setChatAutoDelete } from './auto-delete';
 import { deleteChatHistory } from './delete-chat';
 import { resolveDiscussion } from './comments';
+import { draftTextOf, readAllDrafts, saveChatDraft } from './draft';
 import { toDialogDto, toMeDto } from './dto';
 import { clampInt, optionalBoolean, optionalMessageId, requireAutoDeletePeriod, requireBoolean, requirePeerId } from './params';
 import { joinInviteTarget, resolveInviteTarget } from './invites';
@@ -94,6 +95,26 @@ export const dialogsRpcMethods = {
       const periodSeconds = requireAutoDeletePeriod(params.periodSeconds);
       await setChatAutoDelete(context.client, chatId, periodSeconds);
       return { chatId, periodSeconds, autoDelete: true as const };
+    },
+  },
+
+  getDrafts: {
+    // Every draft Telegram holds, including peers no dialog names (a comment
+    // in progress). A read, so it rides the boot batch.
+    readOnly: true,
+    run: async (context) => ({ drafts: await readAllDrafts(context.client) }),
+  },
+
+  saveDraft: {
+    // The composer's debounced typing save: a write with no defined place in
+    // a concurrent batch. An empty text deletes the peer's draft.
+    readOnly: false,
+    run: async (context, params) => {
+      const chatId = requirePeerId(params.chatId);
+      const text = draftTextOf(params.text);
+      const replyTo = text === null ? undefined : optionalMessageId(params.replyTo);
+      await saveChatDraft(context.client, chatId, text, replyTo);
+      return { chatId, text, replyToMsgId: replyTo ?? null };
     },
   },
 

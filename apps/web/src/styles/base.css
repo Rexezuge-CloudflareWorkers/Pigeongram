@@ -22,6 +22,12 @@ body,
 }
 
 body {
+  /* Text selection is off by default across the app; message bubbles
+     (thread.css), editable fields (below) and the media viewer's caption
+     (viewer.css) turn it back on. On `body` rather than `*` so descendants
+     follow the nearest ancestor that sets a value. */
+  -webkit-user-select: none;
+  user-select: none;
   background: var(--bg);
   color: var(--text);
   /* Typescale tokens are the source: body-medium (14px/1.25) is the MD3
@@ -50,6 +56,8 @@ input,
 textarea,
 [contenteditable]:not([contenteditable='false']) {
   -webkit-touch-callout: default;
+  -webkit-user-select: text;
+  user-select: text;
 }
 
 /* Every interactive element shows the same focus ring, so keyboard travel

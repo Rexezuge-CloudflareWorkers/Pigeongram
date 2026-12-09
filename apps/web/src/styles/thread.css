@@ -230,6 +230,11 @@
 }
 
 .message {
+  /* One of the few selectable surfaces: base.css disables selection app-wide,
+     and the coarse-pointer ban in menu.css still wins on touch, where a long
+     press opens the message menu instead of selecting. */
+  -webkit-user-select: text;
+  user-select: text;
   max-width: min(560px, 82%);
   align-self: flex-start;
   background: var(--panel-2);

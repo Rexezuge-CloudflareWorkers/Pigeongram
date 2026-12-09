@@ -1,11 +1,10 @@
 import type { WidgetHost, WidgetHostOptions } from '@telegram/widget-sandbox/host/widget-host';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useTelegramLinkHandler } from '../telegram-links';
+import { useExternalLinkPrompter, useTelegramLinkHandler } from '../telegram-links';
 import type { MessageDto, MessageMediaDto, WidgetMediaDto } from '../types';
 import { inflateWidgetPayload } from '../widget-decode';
 import { loadWidgetSandbox } from '../widget-loader';
-import { ConfirmDialog } from './ConfirmDialog';
 import { MessageUnsupported } from './UnsupportedMedia';
 import { useTheme } from './useTheme';
 
@@ -98,6 +97,11 @@ export function WidgetMedia({ message, media, link = null }: { message: MessageD
   useEffect(() => {
     telegramLinkRef.current = telegramLink;
   }, [telegramLink]);
+  const externalLink = useExternalLinkPrompter();
+  const externalLinkRef = useRef(externalLink);
+  useEffect(() => {
+    externalLinkRef.current = externalLink;
+  }, [externalLink]);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const hostRef = useRef<WidgetHost | null>(null);
@@ -106,7 +110,6 @@ export function WidgetMedia({ message, media, link = null }: { message: MessageD
   // setState in the effect body: while a payload is inflating there is no
   // document yet, and a failure is tied to the payload that failed.
   const [inflated, setInflated] = useState<{ payload: string; html: string | null; failure: string | null } | null>(null);
-  const [pendingLink, setPendingLink] = useState<string | null>(null);
   const [height, setHeight] = useState(() => (widget === undefined ? DEFAULT_HEIGHT : initialHeight(message, widget)));
   const current = inflated?.payload === widget?.payload ? inflated : null;
   const html = current?.html ?? null;
@@ -160,7 +163,12 @@ export function WidgetMedia({ message, media, link = null }: { message: MessageD
           },
           onAction: (action) => {
             if (action.kind === 'openLink') {
-              setPendingLink(action.url);
+              // A bot-supplied link inside the sandbox: the shell's
+              // external-link confirmation holds it (or nothing claims it
+              // — confirmation off — and it opens as it always did).
+              if (externalLinkRef.current?.(action.url) !== true) {
+                window.open(action.url, '_blank', 'noopener,noreferrer');
+              }
               return;
             }
             if (action.kind === 'openTelegramLink' && telegramLinkRef.current?.(action.url) !== true) {
@@ -241,19 +249,6 @@ export function WidgetMedia({ message, media, link = null }: { message: MessageD
       >
         {html === null ? <div className="h-full w-full animate-pulse bg-surface-container" aria-hidden="true" /> : null}
       </div>
-      {pendingLink === null ? null : (
-        <ConfirmDialog
-          title={t('widget.openLinkTitle', 'Open This Link?')}
-          message={t('widget.openLinkMessage', 'Open {{url}} In A New Tab?', { url: pendingLink })}
-          confirmLabel={t('widget.openLinkConfirm', 'Open Link')}
-          tone="accent"
-          onConfirm={() => {
-            window.open(pendingLink, '_blank', 'noopener,noreferrer');
-            setPendingLink(null);
-          }}
-          onCancel={() => setPendingLink(null)}
-        />
-      )}
     </>
   );
 }

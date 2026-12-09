@@ -54,9 +54,14 @@ interface UseCommentsOptions {
   confirmation) in the global notice toast.
   */
   onNotice: (text: string) => void;
+  /**
+  Claims a bot callback answer's external URL for the confirmation dialog
+  the shell paints, instead of opening it from the answer.
+  */
+  promptExternalLink?: (url: string) => boolean;
 }
 
-export function useComments({ onCommentSent, onError, onNotice }: UseCommentsOptions): CommentsController {
+export function useComments({ onCommentSent, onError, onNotice, promptExternalLink }: UseCommentsOptions): CommentsController {
   const [thread, setThread] = useState<CommentsThread | null>(null);
   const [keyboardSeed, setKeyboardSeed] = useState<MessageDto | null>(null);
   const [dismissedKeyboardId, setDismissedKeyboardId] = useState<number | null>(null);
@@ -73,7 +78,7 @@ export function useComments({ onCommentSent, onError, onNotice }: UseCommentsOpt
   const loadingOlderRef = useRef(false);
 
   const { applyPoll, refreshPoll, votingIds, vote } = useCommentsPoll(threadRef, setThread, onError);
-  const { pressingIds: pressingButtonIds, press: pressButton } = useMessageButtons(onNotice, onError);
+  const { pressingIds: pressingButtonIds, press: pressButton } = useMessageButtons(onNotice, onError, promptExternalLink);
 
   // The discussion group shows the newest reply keyboard a message carried —
   // even one the loaded window cannot show yet, which the seed stands in for —

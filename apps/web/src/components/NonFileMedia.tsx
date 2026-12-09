@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { formatTime, mediaPreview } from '../format';
 import { i18n } from '../i18n';
 import { formatServiceMoney, formatServiceStars } from '../service-format';
+import { useTelegramLinkHandler } from '../telegram-links';
 import type { MessageMediaDto } from '../types';
 import { Icon } from './Icon';
 import type { IconName } from './Icon';
@@ -46,6 +47,31 @@ function Card({ icon, title, footer, children }: { icon: IconName; title: string
   );
 }
 
+/**
+The map behind a geo point: an external web link (OpenStreetMap), so it
+asks for confirmation through the same link router as a message-body
+link before it opens.
+*/
+function OpenMapLink({ latitude, longitude }: { latitude: number; longitude: number }) {
+  const { t } = useTranslation();
+  const handleLink = useTelegramLinkHandler();
+  const href = mapLink(latitude, longitude);
+  return (
+    <a
+      className="mt-1.5 inline-flex items-center gap-1 font-medium text-primary hover:underline"
+      href={href}
+      target="_blank"
+      rel="noreferrer"
+      onClick={(event) => {
+        if (handleLink?.(href)) event.preventDefault();
+      }}
+    >
+      {t('media.openMap', 'Open Map')}
+      <Icon name="open-in-new" size={14} />
+    </a>
+  );
+}
+
 function OpenInTelegramLink({ link }: { link: string | null }) {
   const { t } = useTranslation();
   if (link === null) return null;
@@ -73,17 +99,7 @@ export function NonFileMedia({ media, link = null }: { media: MessageMediaDto; l
           <Card
             icon="location"
             title={mediaPreview(media.kind)}
-            footer={
-              <a
-                className="mt-1.5 inline-flex items-center gap-1 font-medium text-primary hover:underline"
-                href={mapLink(location.latitude, location.longitude)}
-                target="_blank"
-                rel="noreferrer"
-              >
-                {t('media.openMap', 'Open Map')}
-                <Icon name="open-in-new" size={14} />
-              </a>
-            }
+            footer={<OpenMapLink latitude={location.latitude} longitude={location.longitude} />}
           >
             <p className="text-on-surface-variant">{coordinates(location.latitude, location.longitude)}</p>
             {location.radius === null ? null : (
@@ -103,17 +119,7 @@ export function NonFileMedia({ media, link = null }: { media: MessageMediaDto; l
           <Card
             icon="location"
             title={mediaPreview(media.kind)}
-            footer={
-              <a
-                className="mt-1.5 inline-flex items-center gap-1 font-medium text-primary hover:underline"
-                href={mapLink(liveLocation.latitude, liveLocation.longitude)}
-                target="_blank"
-                rel="noreferrer"
-              >
-                {t('media.openMap', 'Open Map')}
-                <Icon name="open-in-new" size={14} />
-              </a>
-            }
+            footer={<OpenMapLink latitude={liveLocation.latitude} longitude={liveLocation.longitude} />}
           >
             <p className="text-on-surface-variant">{coordinates(liveLocation.latitude, liveLocation.longitude)}</p>
             {liveLocation.expiresAt === null ? null : (
@@ -130,21 +136,7 @@ export function NonFileMedia({ media, link = null }: { media: MessageMediaDto; l
       if (!venue) return null;
       return (
         <div data-nonfile-media={media.kind}>
-          <Card
-            icon="location"
-            title={venue.title}
-            footer={
-              <a
-                className="mt-1.5 inline-flex items-center gap-1 font-medium text-primary hover:underline"
-                href={mapLink(venue.latitude, venue.longitude)}
-                target="_blank"
-                rel="noreferrer"
-              >
-                {t('media.openMap', 'Open Map')}
-                <Icon name="open-in-new" size={14} />
-              </a>
-            }
-          >
+          <Card icon="location" title={venue.title} footer={<OpenMapLink latitude={venue.latitude} longitude={venue.longitude} />}>
             <p className="text-on-surface-variant">{venue.address}</p>
             <p className="text-on-surface-variant">{coordinates(venue.latitude, venue.longitude)}</p>
           </Card>

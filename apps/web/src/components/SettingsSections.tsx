@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { DATA_SAVER_KEYS, useDataSaverControls } from '../data-saver';
+import { useLinkPreferenceControls } from '../link-preferences';
 import { useLanguage } from '../useLanguage';
 import { useNotifications, type NotificationProblem } from '../pwa/useNotifications';
 import type { SettingsSection } from '../routes';
@@ -239,6 +240,7 @@ export function NotificationsSection({ onError }: NotificationsSectionProps) {
 export function DataSaverSection() {
   const { t } = useTranslation();
   const { settings, setSetting } = useDataSaverControls();
+  const { confirmExternalLinks, setConfirmExternalLinks } = useLinkPreferenceControls();
   const allOn = DATA_SAVER_KEYS.every((key) => settings[key]);
   const anyOn = DATA_SAVER_KEYS.some((key) => settings[key]);
   const setAll = (enabled: boolean): void => {
@@ -265,6 +267,14 @@ export function DataSaverSection() {
           onChange={(enabled) => setSetting(row.key, enabled)}
         />
       ))}
+      <div className="my-2 h-px bg-line" role="separator" />
+      <SettingsSwitchRow
+        icon="link"
+        label={t('settings.confirmExternalLinks', 'Confirm External Links')}
+        hint={t('settings.confirmExternalLinksHint', 'Ask Before Opening Links Outside Telegram')}
+        checked={confirmExternalLinks}
+        onChange={setConfirmExternalLinks}
+      />
     </div>
   );
 }

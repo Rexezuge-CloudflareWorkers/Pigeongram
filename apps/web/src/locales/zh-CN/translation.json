@@ -428,6 +428,8 @@
     "animateHint": "播放 GIF、视频贴纸和动态贴纸",
     "pinned": "置顶消息",
     "pinnedHint": "打开聊天时加载置顶消息",
+    "confirmExternalLinks": "确认外部链接",
+    "confirmExternalLinksHint": "打开 Telegram 之外的链接前先确认",
     "language": "语言",
     "languageHint": "选择你偏好的显示语言。",
     "notifications": "通知",
@@ -656,10 +658,12 @@
     "compactBillion": "{{value}}B"
   },
   "widget": {
-    "openLinkTitle": "打开此链接？",
-    "openLinkMessage": "在新标签页中打开 {{url}}？",
-    "openLinkConfirm": "打开链接",
     "stopped": "小组件已停止"
+  },
+  "links": {
+    "openExternalTitle": "打开此链接？",
+    "openExternalMessage": "在新标签页中打开 {{url}}？",
+    "openExternalConfirm": "打开链接"
   },
   "service": {
     "you": "你",

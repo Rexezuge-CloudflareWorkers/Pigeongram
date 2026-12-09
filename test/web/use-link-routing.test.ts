@@ -64,7 +64,7 @@ beforeEach(() => {
 
 afterEach(cleanup);
 
-function setup(dialogs: DialogDto[] = []) {
+function setup(dialogs: DialogDto[] = [], promptExternalLink: (url: string) => boolean = () => false) {
   const openChat = vi.fn();
   const registerChat = vi.fn();
   const setPreview = vi.fn();
@@ -81,13 +81,14 @@ function setup(dialogs: DialogDto[] = []) {
       reload,
       onError,
       onNotice,
+      promptExternalLink,
     }),
   );
   return { ...hook, openChat, registerChat, setPreview, reload, onError, onNotice };
 }
 
 describe('useLinkRouting', () => {
-  it('returns false for non-Telegram links', () => {
+  it('returns false for a non-Telegram link the prompt does not claim', () => {
     linkUtils.parseTelegramLink.mockReturnValue(null);
     const { result } = setup();
     let handled = true;
@@ -95,6 +96,18 @@ describe('useLinkRouting', () => {
       handled = result.current.handleTelegramLink('https://example.com');
     });
     expect(handled).toBe(false);
+  });
+
+  it('claims a non-Telegram link the external prompt takes', () => {
+    linkUtils.parseTelegramLink.mockReturnValue(null);
+    const promptExternalLink = vi.fn(() => true);
+    const { result } = setup([], promptExternalLink);
+    let handled = false;
+    act(() => {
+      handled = result.current.handleTelegramLink('https://example.com/page');
+    });
+    expect(promptExternalLink).toHaveBeenCalledWith('https://example.com/page');
+    expect(handled).toBe(true);
   });
 
   it('opens invite links through the invite flow', () => {

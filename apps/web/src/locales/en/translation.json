@@ -428,6 +428,8 @@
     "animateHint": "Play GIFs, Video Stickers And Animated Stickers",
     "pinned": "Pinned Messages",
     "pinnedHint": "Load Pinned Messages When Opening A Chat",
+    "confirmExternalLinks": "Confirm External Links",
+    "confirmExternalLinksHint": "Ask Before Opening Links Outside Telegram",
     "language": "Language",
     "languageHint": "Choose Your Preferred Display Language.",
     "notifications": "Notifications",
@@ -656,10 +658,12 @@
     "compactBillion": "{{value}}B"
   },
   "widget": {
-    "openLinkTitle": "Open This Link?",
-    "openLinkMessage": "Open {{url}} In A New Tab?",
-    "openLinkConfirm": "Open Link",
     "stopped": "Widget Stopped"
+  },
+  "links": {
+    "openExternalTitle": "Open This Link?",
+    "openExternalMessage": "Open {{url}} In A New Tab?",
+    "openExternalConfirm": "Open Link"
   },
   "service": {
     "you": "You",

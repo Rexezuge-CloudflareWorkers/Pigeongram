@@ -428,6 +428,8 @@
     "animateHint": "GIF's, videostickers en geanimeerde stickers afspelen",
     "pinned": "Vaste berichten",
     "pinnedHint": "Vaste berichten laden bij het openen van een chat",
+    "confirmExternalLinks": "Externe links bevestigen",
+    "confirmExternalLinksHint": "Vragen voordat links buiten Telegram worden geopend",
     "language": "Taal",
     "languageHint": "Kies je gewenste weergavetaal.",
     "notifications": "Meldingen",
@@ -656,10 +658,12 @@
     "compactBillion": "{{value}}B"
   },
   "widget": {
-    "openLinkTitle": "Deze link openen?",
-    "openLinkMessage": "{{url}} in een nieuw tabblad openen?",
-    "openLinkConfirm": "Link openen",
     "stopped": "Widget gestopt"
+  },
+  "links": {
+    "openExternalTitle": "Deze link openen?",
+    "openExternalMessage": "{{url}} in een nieuw tabblad openen?",
+    "openExternalConfirm": "Link openen"
   },
   "service": {
     "you": "Jij",

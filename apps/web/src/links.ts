@@ -1,5 +1,6 @@
 import type { ChatDto, MessageForwardDto } from './types';
 import type { TelegramChatRef } from './links-targets';
+import { safeHref } from './safe-url';
 import { decodeSegment, positiveSegment } from './url-segments';
 
 export type { TelegramChatTarget } from './links-targets';
@@ -91,6 +92,27 @@ export function parseTelegramLink(raw: string): TelegramLink | null {
   }
   if (!TELEGRAM_HOSTS.has(url.hostname.toLowerCase().replace(/^www\./, ''))) return null;
   return parseWebPath(url);
+}
+
+/**
+Whether a link leaves Telegram on the web: an HTTP(S) URL on a host that is
+not one of Telegram's own. The confirmation prompt asks about exactly
+these. Everything else keeps its own path — a Telegram host opens here or
+hands off to the installed app, `tg:` launches the app, `mailto:`/`tel:`
+go to the reader's handler, and a same-origin file link is the app's own
+media. The scheme still goes through `safeHref`, so an unsafe scheme is
+never external either.
+*/
+export function isExternalWebLink(raw: string): boolean {
+  if (safeHref(raw) === null) return false;
+  let url: URL;
+  try {
+    url = new URL(raw.trim());
+  } catch {
+    return false;
+  }
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') return false;
+  return !TELEGRAM_HOSTS.has(url.hostname.toLowerCase().replace(/^www\./, ''));
 }
 
 /**

@@ -2,6 +2,7 @@ import { createContext, useContext } from 'react';
 import type { ReactNode } from 'react';
 import type { HashtagClickHandler, LinkClickHandler } from './richtext';
 import type { MessageForwardDto } from './types';
+import type { ExternalLinkPrompter } from './useExternalLinkPrompt';
 
 /**
 The app's router for Telegram navigation points inside message bubbles.
@@ -28,15 +29,24 @@ const TelegramLinkContext = createContext<LinkClickHandler | null>(null);
 const HashtagContext = createContext<HashtagClickHandler | null>(null);
 const ForwardOriginContext = createContext<ForwardOriginHandler | null>(null);
 const PendingLinksContext = createContext<ReadonlySet<string>>(NO_PENDING_LINKS);
+const ExternalLinkContext = createContext<ExternalLinkPrompter | null>(null);
 
 export function TelegramLinkProvider({
   handler,
   pendingHrefs,
   onHashtag,
   onOpenForward,
+  onExternalLink,
   children,
 }: {
   handler: LinkClickHandler;
+  /**
+  Claims an HTTP(S) link outside the Telegram hosts for the confirmation
+  dialog. For surfaces with no anchor default to fall back on (a widget's
+  link action): `true` means the dialog holds the URL and the caller must
+  not open it itself.
+  */
+  onExternalLink?: ExternalLinkPrompter;
   /**
   Hrefs whose resolution is in flight; message links matching one render
   pending while the bridge answers.
@@ -50,7 +60,9 @@ export function TelegramLinkProvider({
     <TelegramLinkContext.Provider value={handler}>
       <PendingLinksContext.Provider value={pendingHrefs ?? NO_PENDING_LINKS}>
         <HashtagContext.Provider value={onHashtag ?? null}>
-          <ForwardOriginContext.Provider value={onOpenForward ?? null}>{children}</ForwardOriginContext.Provider>
+          <ForwardOriginContext.Provider value={onOpenForward ?? null}>
+            <ExternalLinkContext.Provider value={onExternalLink ?? null}>{children}</ExternalLinkContext.Provider>
+          </ForwardOriginContext.Provider>
         </HashtagContext.Provider>
       </PendingLinksContext.Provider>
     </TelegramLinkContext.Provider>
@@ -75,4 +87,12 @@ export function useHashtagHandler(): HashtagClickHandler | null {
 
 export function useForwardOriginHandler(): ForwardOriginHandler | null {
   return useContext(ForwardOriginContext);
+}
+
+/**
+The external-link prompter for surfaces that open a URL themselves rather
+than through an anchor: `true` when the confirmation dialog claimed it.
+*/
+export function useExternalLinkPrompter(): ExternalLinkPrompter | null {
+  return useContext(ExternalLinkContext);
 }

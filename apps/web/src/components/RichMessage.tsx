@@ -1,7 +1,9 @@
 import { useTranslation } from 'react-i18next';
 import { fileUrl } from '../api';
 import { formatDateTime } from '../format';
+import { isExternalWebLink } from '../links';
 import { safeHref } from '../safe-url';
+import { useTelegramLinkHandler } from '../telegram-links';
 import type { MessageButtonDto, MessageDto, RichBlockDto, RichMessageDto } from '../types';
 import { MessageButtons } from './MessageButtons';
 import { ExternalLink, RichMediaBlock, RichTextValue, inlineText } from './RichMediaBlocks';
@@ -58,6 +60,7 @@ function Block({
   onPressButton?: (message: MessageDto, button: MessageButtonDto) => void;
 }) {
   const { t } = useTranslation();
+  const handleLink = useTelegramLinkHandler();
   switch (block.kind) {
     case 'heading': {
       const Tag = `h${Math.min(Math.max(block.level, 1), 6)}` as 'h1';
@@ -257,7 +260,15 @@ function Block({
           {block.url === null ? null : href === null ? (
             <span className="break-all">{block.url}</span>
           ) : (
-            <a className="text-primary hover:underline" href={href} target="_blank" rel="noreferrer">
+            <a
+              className="text-primary hover:underline"
+              href={href}
+              target="_blank"
+              rel="noreferrer"
+              onClick={(event) => {
+                if (isExternalWebLink(href) && handleLink?.(href)) event.preventDefault();
+              }}
+            >
               {block.url}
             </a>
           )}

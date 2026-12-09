@@ -428,6 +428,8 @@
     "animateHint": "播放 GIF、影片貼圖與動畫貼圖",
     "pinned": "置頂訊息",
     "pinnedHint": "開啟聊天室時載入置頂訊息",
+    "confirmExternalLinks": "確認外部連結",
+    "confirmExternalLinksHint": "開啟 Telegram 之外的連結前先確認",
     "language": "語言",
     "languageHint": "選擇你偏好的顯示語言。",
     "notifications": "通知",
@@ -656,10 +658,12 @@
     "compactBillion": "{{value}}B"
   },
   "widget": {
-    "openLinkTitle": "開啟此連結？",
-    "openLinkMessage": "在新分頁中開啟 {{url}}？",
-    "openLinkConfirm": "開啟連結",
     "stopped": "小工具已停止"
+  },
+  "links": {
+    "openExternalTitle": "開啟此連結？",
+    "openExternalMessage": "在新分頁中開啟 {{url}}？",
+    "openExternalConfirm": "開啟連結"
   },
   "service": {
     "you": "你",

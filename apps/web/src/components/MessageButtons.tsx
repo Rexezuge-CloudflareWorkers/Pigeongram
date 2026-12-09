@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { miniAppDeepLink, launchTelegramApp } from '../links';
+import { isExternalWebLink, miniAppDeepLink, launchTelegramApp } from '../links';
 import { safeHref } from '../safe-url';
 import { usePendingLinkHrefs, useTelegramLinkHandler } from '../telegram-links';
 import type { MessageButtonDto, MessageDto, MessageMarkupDto } from '../types';
@@ -14,7 +14,8 @@ Callback and copy buttons call the controller; URL buttons reuse the message
 link router, so a `t.me` chat opens in the thread while ordinary links keep
 their new-tab behavior. Web-view buttons are Mini Apps: a Telegram-hosted link
 is handed to the installed app (a browser tab cannot inject the signed
-`initData` a Mini App needs), and anything else opens as a normal link.
+`initData` a Mini App needs), and anything else opens as a normal link —
+through the external-link confirmation when the URL leaves Telegram.
 
 A rich post's `link`-styled button keeps its press and loses the pill; the flag
 is presentation only, so every kind above behaves the same either way.
@@ -105,7 +106,12 @@ function MessageButton({
         target="_blank"
         rel="noopener noreferrer"
         onClick={(event) => {
-          if (deepLink === null) return;
+          if (deepLink === null) {
+            // Not a Mini App link: an external URL asks first like any
+            // other outbound link; anything else keeps its new-tab default.
+            if (isExternalWebLink(href) && handleLink?.(href)) event.preventDefault();
+            return;
+          }
           event.preventDefault();
           launchTelegramApp(deepLink, href);
         }}

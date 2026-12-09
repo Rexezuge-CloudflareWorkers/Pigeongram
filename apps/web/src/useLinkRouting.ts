@@ -8,6 +8,7 @@ import { findLinkedChat, handOffTarget, launchTelegramApp, linkTarget, parseTele
 import type { TelegramChatTarget } from './links';
 import type { ChatPreview, PendingInvite, ResolveRequest } from './navigation-types';
 import type { ChatDto, DialogDto, MessageForwardDto } from './types';
+import type { ExternalLinkPrompter } from './useExternalLinkPrompt';
 import { useForwardOrigin } from './useForwardOrigin';
 import { useInviteNavigation } from './useInviteNavigation';
 
@@ -59,6 +60,13 @@ interface UseLinkRoutingOptions {
   reload: () => Promise<void>;
   onError: (failure: unknown) => void;
   onNotice: (text: string) => void;
+  /**
+  Claims an HTTP(S) link outside the Telegram hosts for the confirmation
+  dialog. Absent (a surface outside the signed-in shell) or returning
+  `false` (confirmation turned off), the link keeps its default new-tab
+  behavior.
+  */
+  promptExternalLink?: ExternalLinkPrompter;
 }
 
 interface LinkRouting {
@@ -88,6 +96,7 @@ export function useLinkRouting({
   reload,
   onError,
   onNotice,
+  promptExternalLink,
 }: UseLinkRoutingOptions): LinkRouting {
   const [pendingLinkHrefs, setPendingLinkHrefs] = useState<ReadonlySet<string>>(NO_PENDING_LINKS);
   /**
@@ -226,12 +235,15 @@ export function useLinkRouting({
   opens in the thread (a linked post lands on that post), any other Telegram
   chat is resolved and opened or previewed, a private invite opens its card,
   and everything Telegram cannot open here is handed to the installed app.
-  `false` leaves ordinary web links to the browser.
+  A link that is not Telegram's at all is claimed by the external-link
+  prompt when confirmation is on (the dialog, not the browser, decides);
+  `false` — confirmation off, an exempt scheme, or no prompter — leaves
+  ordinary web links to the browser.
   */
   const handleTelegramLink = useCallback(
     (url: string): boolean => {
       const link = parseTelegramLink(url);
-      if (link === null) return false;
+      if (link === null) return promptExternalLink?.(url) ?? false;
       // A private invite names no peer until Telegram answers: the engine
       // resolves the hash, and the card decides whether the account joins.
       if (link.invite !== null) {
@@ -280,7 +292,7 @@ export function useLinkRouting({
       );
       return true;
     },
-    [dialogs, onError, onNotice, openChat, openInvite, resolveTarget, setLinkPending],
+    [dialogs, onError, onNotice, openChat, openInvite, promptExternalLink, resolveTarget, setLinkPending],
   );
 
   return { openForwardOrigin, handleTelegramLink, pendingLinkHrefs, openFoundChat, invite, joinInvite, dismissInvite };

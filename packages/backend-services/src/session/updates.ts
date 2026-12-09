@@ -6,7 +6,17 @@ import { toCallDto } from './call-dto';
 import type { CallRegistry } from './call-registry';
 import { toMessageDto, toMessageReactionDtos, toPollDto } from './dto';
 import { draftFromRaw } from './draft';
-import { autoDeleteEvent, blockedEvent, chatProfileEvent, draftEvent, meEvent, mutedEvent } from './echo-events';
+import {
+  autoDeleteEvent,
+  blockedEvent,
+  chatProfileEvent,
+  draftEvent,
+  meEvent,
+  mutedEvent,
+  scheduledDeletedEvent,
+  scheduledEditEvent,
+  scheduledNewEvent,
+} from './echo-events';
 import { presenceOf } from './presence';
 import { timedMuteUntil } from './mute';
 import { typingEvent } from './typing';
@@ -325,57 +335,6 @@ export function messagePinnedEvent(result: unknown): UpdateEvent | null {
   const { chatId, messageId, pinned } = result as { chatId?: unknown; messageId?: unknown; pinned?: unknown };
   if (typeof chatId !== 'number' || typeof messageId !== 'number' || typeof pinned !== 'boolean') return null;
   return { type: 'message_pinned', chatId, messageIds: [messageId], pinned };
-}
-
-/**
-The `scheduled_new` event a successful scheduled send implies. The result
-carries the flag because a plain send's message can also carry a future date
-when Telegram's clock is ahead of the worker's.
-*/
-function scheduledMessageOf(result: unknown): MessageDto | null {
-  if (typeof result !== 'object' || result === null) return null;
-  const { message, scheduled } = result as { message?: unknown; scheduled?: unknown };
-  if (scheduled !== true || typeof message !== 'object' || message === null) return null;
-  return message as MessageDto;
-}
-
-function scheduledNewEvent(result: unknown): UpdateEvent | null {
-  const message = scheduledMessageOf(result);
-  return message === null ? null : { type: 'scheduled_new', message };
-}
-
-/**
-The `scheduled_edit` event a successful edit of a queued message implies. A
-plain edit must keep its own `edit_message` event: the folds are different.
-*/
-function scheduledEditEvent(result: unknown): UpdateEvent | null {
-  const message = scheduledMessageOf(result);
-  return message === null ? null : { type: 'scheduled_edit', message };
-}
-
-/**
-The queue change a successful scheduled write implies. A `sendScheduled`
-answer carries the live copies as well as the ids, so other tabs can fold the
-sent messages even when Telegram answered this call with a quiet pts step.
-*/
-function scheduledDeletedEvent(result: unknown): UpdateEvent | null {
-  if (typeof result !== 'object' || result === null) return null;
-  const { chatId, messageIds, messages } = result as { chatId?: unknown; messageIds?: unknown; messages?: unknown };
-  if (typeof chatId !== 'number' || !Array.isArray(messageIds)) return null;
-  const ids = messageIds.filter((id): id is number => typeof id === 'number');
-  if (ids.length === 0) return null;
-  const sentMessages = Array.isArray(messages)
-    ? messages.filter(
-        (message): message is MessageDto =>
-          typeof message === 'object' && message !== null && typeof (message as MessageDto).id === 'number',
-      )
-    : [];
-  return {
-    type: 'scheduled_deleted',
-    chatId,
-    messageIds: ids,
-    ...(sentMessages.length > 0 && { sentMessages }),
-  };
 }
 
 /**

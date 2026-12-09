@@ -1,4 +1,4 @@
-import type { Dialog, Message, MessageMedia, Peer, Poll, ReactionCount, User } from '@mtcute/core';
+import type { Dialog, Message, MessageMedia, Peer, ReactionCount, User } from '@mtcute/core';
 import { encodeBase64 } from './base64';
 import { documentDimensions } from './dto-document';
 import { toNonFileMediaDto } from './dto-media';
@@ -11,6 +11,7 @@ import { toMessageMarkupDto, toMessageReplyKeyboardDto } from './markup';
 import { photoVersion, toChatDto } from './dto-chat';
 import { draftFromRaw } from './draft';
 import { timedMuteUntil } from './mute';
+import { toPollDto } from './dto-poll';
 import { toMessageWebPageDto } from './web-page';
 import { videoQualities } from './dto-video';
 import type {
@@ -21,12 +22,12 @@ import type {
   MessageDto,
   MessageForwardDto,
   MessageMediaDto,
-  MessagePollDto,
   MessageReactionDto,
   MessageReplyDto,
 } from '../types';
 
 export { chatKind, photoVersion, toChatDto } from './dto-chat';
+export { toPollDto } from './dto-poll';
 
 /**
 Converts mtcute's high-level objects into the bridge's JSON DTOs.
@@ -299,39 +300,6 @@ function unsupportedMediaDto(message: Message): MessageMediaDto | null {
   const raw = message.raw;
   if (raw._ !== 'message' || raw.media?._ !== 'messageMediaUnsupported') return null;
   return { kind: 'unsupported', fileName: null, mime: null, size: null, width: null, height: null, duration: null };
-}
-
-/**
-Maps mtcute's poll media onto the wire shape.
-
-`voters`/`correct` are only carried when Telegram sent results with the poll:
-a quiz before this account answers, or a poll that hides its results until the
-close, arrives without them, and mtcute's getters would quietly answer zero
-and false for that case.
-*/
-export function toPollDto(poll: Poll): MessagePollDto {
-  const results = poll.results;
-  return {
-    id: poll.id.toString(),
-    question: poll.question,
-    answers: poll.answers.map((answer) => ({
-      text: answer.text,
-      voters: results ? answer.voters : null,
-      chosen: answer.chosen,
-      // The TL flag only means anything for quizzes; a plain poll would
-      // otherwise report every answer as not-correct.
-      correct: results && poll.isQuiz ? answer.correct : null,
-    })),
-    totalVoters: results?.totalVoters ?? null,
-    // The raw TL flags are optional and come through as `undefined`; the
-    // getters' boolean signatures hide that, and the DTO wants a real boolean.
-    closed: poll.raw.closed === true,
-    quiz: poll.raw.quiz === true,
-    multiple: poll.raw.multipleChoice === true,
-    revotingDisabled: poll.raw.revotingDisabled === true,
-    hideResultsUntilClose: poll.raw.hideResultsUntilClose === true,
-    solution: poll.solution,
-  };
 }
 
 /**

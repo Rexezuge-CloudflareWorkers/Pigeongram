@@ -299,6 +299,7 @@ describe('ChatList context menu', () => {
       onSelect?: () => void;
       onMarkRead?: () => void;
       onSetPinned?: (chatId: number, pinned: boolean) => void;
+      onSetMuted?: (chatId: number, muted: boolean) => void;
       onLeaveChat?: (chatId: number) => void;
       onDeleteChat?: (chatId: number) => void;
     } = {},
@@ -311,6 +312,7 @@ describe('ChatList context menu', () => {
         onSelect={handlers.onSelect ?? (() => {})}
         onMarkRead={handlers.onMarkRead}
         onSetPinned={handlers.onSetPinned}
+        onSetMuted={handlers.onSetMuted}
         onLeaveChat={handlers.onLeaveChat}
         onDeleteChat={handlers.onDeleteChat}
       />,
@@ -326,6 +328,28 @@ describe('ChatList context menu', () => {
 
     expect(onSetPinned).toHaveBeenCalledWith(1, true);
     await waitFor(() => expect(screen.queryByRole('menu', { name: 'Chat actions' })).toBeNull());
+  });
+
+  it('offers Mute and reports the chat from the menu', async () => {
+    const onSetMuted = vi.fn();
+    renderWithHandlers([dialog(chat(1, { title: 'Bob' }))], { onSetMuted });
+
+    fireEvent.contextMenu(rowIn('Bob'), { clientX: 20, clientY: 30 });
+    fireEvent.click(within(screen.getByRole('menu', { name: 'Chat actions' })).getByRole('menuitem', { name: 'Mute' }));
+
+    expect(onSetMuted).toHaveBeenCalledWith(1, true);
+    await waitFor(() => expect(screen.queryByRole('menu', { name: 'Chat actions' })).toBeNull());
+  });
+
+  it('renders a muted chat’s unread count in the muted badge', () => {
+    renderWithHandlers([dialog(chat(1, { title: 'Bob' }), { unread: 3, muted: true })], {});
+
+    const badge = rowIn('Bob')?.querySelector<HTMLElement>('[data-badge="unread"]');
+    expect(badge?.dataset.muted).toBe('true');
+
+    cleanup();
+    renderWithHandlers([dialog(chat(1, { title: 'Bob' }), { unread: 3 })], {});
+    expect(rowIn('Bob')?.querySelector<HTMLElement>('[data-badge="unread"]')?.dataset.muted).toBeUndefined();
   });
 
   it('offers Unpin for a pinned chat', () => {

@@ -15,13 +15,13 @@ import { useShellUpdateHandler } from '../useShellUpdateHandler';
 import { useShellLogout } from '../useShellLogout';
 import { useSignedInNavigation } from '../useSignedInNavigation';
 import { useThread } from '../useThread';
+import { selectedDialogState } from '../selected-dialog';
 import { useExternalLinkPrompt } from '../useExternalLinkPrompt';
 import { ArchiveBar } from './ArchiveBar';
 import { ChatList } from './ChatList';
 import { DeleteChatDialog } from './DeleteChatDialog';
 import { ExternalLinkDialog } from './ExternalLinkDialog';
 import { LeaveChatDialog } from './LeaveChatDialog';
-import { MediaViewer } from './MediaViewer';
 import { Presence } from './Presence';
 import { ReceivingBanner } from './ReceivingBanner';
 import { ShellOverlays } from './ShellOverlays';
@@ -31,7 +31,7 @@ import { ThreadPane } from './ThreadPane';
 import { Toasts } from './Toasts';
 import type { SignedInShellProps } from './signed-in-shell-types';
 import { useDropNotice } from './useDropNotice';
-import { useExitAnimation } from './useExitAnimation';
+import { ShellViewer } from './ShellViewer';
 import { useShellCache } from './useShellCache';
 import { useTheme } from './useTheme';
 import { useDynamicColor } from './useDynamicColor';
@@ -77,6 +77,7 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
     applyDeleted,
     setArchived,
     setPinned,
+    setMuted,
     drop: dropDialog,
     clear: clearDialogs,
   } = dialogs;
@@ -138,10 +139,8 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
 
   const selectedRef = useRef<PeerId | null>(null);
   const selected = threads.thread?.chat ?? null;
-  // The open chat's presence comes from the list, which the live updates keep current.
-  const selectedPresence = selected ? (findDialog(selected.id)?.chat.presence ?? null) : null;
-  // Whether the open chat sits in the archive (the header offers the move the other way).
-  const selectedArchived = selected ? (findDialog(selected.id)?.archived ?? false) : false;
+  // The open chat's list state (presence, archive, mute) comes from the list, which the live updates keep current.
+  const selectedDialog = selectedDialogState(selected, findDialog);
   // The sidebar follows the reader's archive choice, not the open chat's.
   const showArchive = archiveContext;
 
@@ -264,8 +263,6 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
     onSignedOut,
   });
 
-  const viewerExit = useExitAnimation(viewer.viewer !== null, 240);
-
   return (
     <div className={`app${selected ? ' thread-open' : ''}`} data-theme={theme}>
       <aside className="sidebar">
@@ -289,6 +286,7 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
             onSelect={openChat}
             onMarkRead={markAllRead}
             onSetPinned={(chatId, pinned) => void setPinned(chatId, pinned)}
+            onSetMuted={(chatId, muted) => void setMuted(chatId, muted)}
             onLeaveChat={leaving.requestFromList}
             onDeleteChat={deleting.requestFromList}
             emptyLabel={showArchive ? t('chats.noArchived', 'No Archived Chats.') : undefined}
@@ -307,11 +305,16 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
           threads={threads}
           comments={comments}
           selected={selected}
-          presence={selectedPresence}
-          archived={selectedArchived}
+          presence={selectedDialog.presence}
+          archived={selectedDialog.archived}
           preview={selectedPreview}
           onJoin={joinPreview}
-          canArchive={selected !== null && findDialog(selected.id) !== undefined}
+          canArchive={selectedDialog.inList}
+          muted={selectedDialog.muted}
+          canMute={selectedDialog.inList}
+          onSetMuted={async (muted) => {
+            if (selected) await setMuted(selected.id, muted);
+          }}
           canLeave={selected?.canLeave ?? false}
           onLeaveChat={leaving.requestFromThread}
           onDeleteChat={deleting.requestFromThread}
@@ -336,14 +339,7 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
             if (selected) openChat(selected, { postId: messageId });
           }}
         />
-        {viewerExit.mounted && viewer.viewer ? (
-          <MediaViewer
-            messages={viewer.viewer.messages}
-            initialMessageId={viewer.viewer.initialMessageId}
-            exiting={viewerExit.exiting}
-            onClose={closeViewer}
-          />
-        ) : null}
+        <ShellViewer viewer={viewer.viewer} onClose={closeViewer} />
       </TelegramLinkProvider>
       <ShellOverlays
         chat={selected}

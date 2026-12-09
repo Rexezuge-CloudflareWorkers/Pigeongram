@@ -1,5 +1,4 @@
 import type { ConnectionState } from '@mtcute/core';
-import { User } from '@mtcute/core';
 import type { MeDto, MessageDto, UpdateEvent } from '../types';
 import type { EngineConfig } from './config';
 import { readEngineConfig } from './config';
@@ -18,9 +17,10 @@ import { createMtBundle } from '@pigeongram/provider-clients/mtproto/client';
 import type { MtBundle } from '@pigeongram/provider-clients/mtproto/client';
 import type { TransactionalStorageLike } from '@pigeongram/provider-clients/mtproto/sqlite';
 import { peerIdsIn, withPeerHeal, withPeerRetry } from './peers';
+import { MutedChats } from './muted-chats';
+import { signInByPhone } from './phone-login';
 import { CATCH_UP_TIMEOUT_MS } from './policy';
 import { dispatchRpc } from './rpc';
-import { rpcErrorText } from './rpc-errors';
 import { StickerRegistry } from './sticker-registry';
 import { UnreadAlbumLedger } from './unread-albums';
 import { echoEvent, mapRawUpdate } from './updates';
@@ -68,6 +68,11 @@ export class TelegramDriver {
   The calls that are up, by id.
   */
   #activeCalls = new Set<string>();
+  /**
+  The muted chats of this session — the push notifier's memory. Split into
+  `muted-chats.ts` with the seeding it needs.
+  */
+  readonly #muted = new MutedChats();
 
   constructor(
     private readonly env: CloudflareEnv,
@@ -83,6 +88,14 @@ export class TelegramDriver {
   */
   get hasActiveCall(): boolean {
     return this.#activeCalls.size > 0;
+  }
+
+  /**
+  Whether the chat is muted as far as this session knows. The push notifier
+  asks before it spends a notification; an unknown chat reads as unmuted.
+  */
+  isMuted(chatId: number): boolean {
+    return this.#muted.isMuted(chatId);
   }
 
   /**
@@ -143,6 +156,7 @@ export class TelegramDriver {
         log.warn('update.ledger_failed', { error });
       }
     }
+    this.#muted.fold(corrected);
     for (const listener of this.#listeners) {
       try {
         listener(corrected);
@@ -183,52 +197,11 @@ export class TelegramDriver {
   }
 
   /**
-  The phone-number path: `auth.sendCode`, then the operator's code, with the
-  2FA leg folded in exactly the way the QR path handles it. The code loop is
-  deliberate — a mistyped code keeps the flow alive instead of ending it.
+  The phone-number path, in `phone-login.ts`: the driver owns the client
+  and delegates the code loop.
   */
   async signInPhone(callbacks: PhoneLoginCallbacks): Promise<MeDto> {
-    const { client } = this.#ensure();
-    const sent = await client.sendCode({ phone: callbacks.phone, abortSignal: callbacks.abortSignal });
-    // `sendCode` answers with the user directly when the session turned out to
-    // be authorized server-side in the meantime (`auth.sentCodeSuccess`).
-    if (sent instanceof User) return toMeDto(sent);
-    callbacks.onCodeSent(sent.type);
-    for (;;) {
-      const code = await callbacks.waitForCode();
-      try {
-        const user = await client.signIn({
-          phone: callbacks.phone,
-          phoneCodeHash: sent.phoneCodeHash,
-          phoneCode: code,
-          abortSignal: callbacks.abortSignal,
-        });
-        return toMeDto(user);
-      } catch (error) {
-        const text = rpcErrorText(error);
-        if (text === 'PHONE_CODE_INVALID') {
-          callbacks.onInvalidCode();
-          continue;
-        }
-        if (text === 'SESSION_PASSWORD_NEEDED') {
-          return await this.#signInWithPassword(callbacks);
-        }
-        throw error;
-      }
-    }
-  }
-
-  async #signInWithPassword(callbacks: PhoneLoginCallbacks): Promise<MeDto> {
-    const { client } = this.#ensure();
-    for (;;) {
-      const password = await callbacks.waitForPassword();
-      try {
-        return toMeDto(await client.checkPassword({ password, abortSignal: callbacks.abortSignal }));
-      } catch (error) {
-        if (rpcErrorText(error) !== 'PASSWORD_HASH_INVALID') throw error;
-        callbacks.onInvalidPassword();
-      }
-    }
+    return signInByPhone(this.#ensure().client, callbacks);
   }
 
   async connect(): Promise<void> {
@@ -316,6 +289,7 @@ export class TelegramDriver {
     const result = await withPeerRetry(client, peerIdsIn(params), () =>
       dispatchRpc(client, method, params, this.#albums, this.#calls, this.#stickers),
     );
+    this.#muted.seed(method, result);
     // mtcute can turn a write's own update into a quiet pts step, so the raw
     // update listener never sees it and the other tabs would keep the old
     // state. The engine broadcasts the event the call implies; the tab that
@@ -388,6 +362,7 @@ export class TelegramDriver {
       this.#stickers.clear();
       this.#mediaTargets.clear();
       this.#activeCalls.clear();
+      this.#muted.clear();
       try {
         await bundle.base.destroy();
       } catch {

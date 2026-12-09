@@ -481,6 +481,15 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
   drops it at the top of the unpinned one, with the same rollback on a refused call as `setArchived`. The engine maps
   `updateDialogPinned` onto a `pinned` event and the SPA folds it into whichever list already holds the chat; the pin
   marker in the row stays a render of `DialogDto.pinned`, never a local-only flag.
+- **Muting is permanent-only, optimistic, and silences push.** `setMuted` calls `account.updateNotifySettings` with
+  `muteUntil` set to the far-future sentinel the official clients send for "forever" (`0` unmutes); timed mutes would
+  need the expiry on `DialogDto`, which carries the boolean only. Both menus offer it (the chat-list context menu and
+  the thread header's ⋮, withheld for a transient preview with no dialog), optimistic with the pin's rollback. The
+  engine maps a single peer's `updateNotifySettings` onto a `muted` event and echoes it after its own write (the call
+  answers a bare boolean); the SPA folds it in place — a mute never moves the row, it only greys the unread badge.
+  The driver remembers the muted chats in memory (seeded from every dialog read, direct or batched; folded from every
+  `muted` event; cleared on logout) and the push notifier offers those chats nothing: memory-only, so a first wake
+  after a restart and before any list read can still notify a muted chat once, and the next read self-heals it.
 - **Leaving is a membership write, and the row leaves every tab.** `leaveChat` calls mtcute's high-level `leaveChat`
   (`channels.leaveChannel` or `messages.deleteChatUser`) and stays off the batch whitelist. `ChatDto.canLeave` gates
   both the thread header's ⋮ menu and the chat-list row's context menu, through `useShellChatLeaving`: a joined group

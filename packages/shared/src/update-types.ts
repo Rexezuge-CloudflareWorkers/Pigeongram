@@ -56,6 +56,17 @@ export type UpdateEvent =
       chatId: PeerId;
     }
   | {
+      type: 'muted';
+      /**
+      Marked id of the chat whose notification state changed.
+      */
+      chatId: PeerId;
+      /**
+      The chat's new state: `true` when muted, `false` when unmuted.
+      */
+      muted: boolean;
+    }
+  | {
       type: 'message_pinned';
       /**
       Marked id of the chat whose message pins changed, or null when Telegram's

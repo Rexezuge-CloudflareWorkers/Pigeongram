@@ -58,3 +58,24 @@ export interface BlockUserResult {
   chatId: PeerId;
   blocked: true;
 }
+
+/**
+Mutes or unmutes a chat's notifications.
+
+The mute is permanent in this pass: Telegram's `muteUntil` carries the
+far-future sentinel, and the unmute clears it. A timed mute would need the
+expiry on the dialog DTO, which carries the boolean only.
+*/
+export interface SetMutedParams {
+  chatId: PeerId;
+  muted: boolean;
+}
+
+/**
+The chat whose notification state was set. The flag names this write to the
+echo builder without matching on prose, and reports the state applied.
+*/
+export interface SetMutedResult {
+  chatId: PeerId;
+  muted: boolean;
+}

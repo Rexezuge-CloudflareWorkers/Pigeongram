@@ -65,6 +65,9 @@ function renderHeader(
     canLeave?: boolean;
     onLeaveChat?: () => void;
     onSetArchived?: (archived: boolean) => Promise<void>;
+    muted?: boolean;
+    canMute?: boolean;
+    onSetMuted?: (muted: boolean) => Promise<void>;
     onSearch?: () => void;
     onCall?: () => void;
     callActive?: boolean;
@@ -79,6 +82,9 @@ function renderHeader(
       onBack={() => {}}
       onSetArchived={options.onSetArchived ?? (async () => {})}
       canArchive={options.canArchive ?? true}
+      muted={options.muted ?? false}
+      canMute={options.canMute ?? true}
+      onSetMuted={options.onSetMuted ?? (async () => {})}
       canLeave={options.canLeave ?? peer.canLeave}
       onLeaveChat={options.onLeaveChat ?? (() => {})}
       onSearch={options.onSearch ?? (() => {})}
@@ -198,6 +204,9 @@ describe('ThreadHeader', () => {
         onBack={() => {}}
         onSetArchived={async () => {}}
         canArchive
+        muted={false}
+        canMute
+        onSetMuted={async () => {}}
         canLeave={false}
         onLeaveChat={async () => {}}
         onSearch={() => {}}
@@ -221,6 +230,9 @@ describe('ThreadHeader', () => {
         onBack={() => {}}
         onSetArchived={async () => {}}
         canArchive
+        muted={false}
+        canMute
+        onSetMuted={async () => {}}
         canLeave={false}
         onLeaveChat={async () => {}}
         onSearch={() => {}}
@@ -307,6 +319,38 @@ describe('ThreadHeader', () => {
     await waitFor(() => expect(onSetArchived).toHaveBeenCalledWith(false));
   });
 
+  it('mutes the open chat from the menu, in the direction it is not in', async () => {
+    installProfileFetch();
+    const onSetMuted = vi.fn(async () => {});
+    renderHeader(chat, { onSetMuted });
+
+    const menu = openMenu();
+    fireEvent.click(within(menu).getByRole('menuitem', { name: 'Mute' }));
+
+    await waitFor(() => expect(onSetMuted).toHaveBeenCalledWith(true));
+    await waitFor(() => expect(screen.queryByRole('menu', { name: 'Menu For Bob' })).toBeNull());
+  });
+
+  it('offers Unmute for a muted chat', async () => {
+    installProfileFetch();
+    const onSetMuted = vi.fn(async () => {});
+    renderHeader(chat, { onSetMuted, muted: true });
+
+    const menu = openMenu();
+    expect(within(menu).queryByRole('menuitem', { name: 'Mute' })).toBeNull();
+    fireEvent.click(within(menu).getByRole('menuitem', { name: 'Unmute' }));
+
+    await waitFor(() => expect(onSetMuted).toHaveBeenCalledWith(false));
+  });
+
+  it('withholds the mute action from a chat outside the loaded list', async () => {
+    installProfileFetch();
+    renderHeader(chat, { canMute: false });
+
+    const menu = openMenu();
+    expect(within(menu).queryByRole('menuitem', { name: 'Mute' })).toBeNull();
+  });
+
   it('asks the shell to leave a channel, which owns the confirmation', async () => {
     installProfileFetch();
     const onLeaveChat = vi.fn();
@@ -350,7 +394,7 @@ describe('ThreadHeader', () => {
 
   it('hides the archive move for a chat that is not in the list', () => {
     installProfileFetch();
-    renderHeader(chat, { canArchive: false });
+    renderHeader(chat, { canArchive: false, canMute: false });
 
     const menu = openMenu();
     expect(within(menu).queryByRole('menuitem', { name: 'Archive Chat' })).toBeNull();

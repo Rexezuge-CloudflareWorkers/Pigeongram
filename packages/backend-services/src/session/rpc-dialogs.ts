@@ -11,6 +11,7 @@ import { clampInt, optionalBoolean, optionalMessageId, requireBoolean, requirePe
 import { joinInviteTarget, resolveInviteTarget } from './invites';
 import { leaveChatFromTelegram } from './leave-chat';
 import { searchContacts } from './contacts';
+import { setChatMuted } from './mute';
 import { setChatPinned } from './pin';
 import { readContactPresences } from './presence';
 import { readProfile } from './profile';
@@ -24,7 +25,8 @@ the archive and pin moves, and the per-chat reads that are not message
 windows.
 
 The writes here change the account's own place in a chat: `setArchived` and
-`setPinned` move a dialog within its lists, `joinChat`/`joinInvite` add a chat,
+`setPinned` move a dialog within its lists, `setMuted` changes its
+notification state, `joinChat`/`joinInvite` add a chat,
 and `leaveChat` removes one. `deleteChat` removes a private chat's history and
 `blockUser` is its optional bot follow-up. They all stay out of a batch. The album ledger is
 consulted wherever a count is served, so the badge and the list agree on what
@@ -70,6 +72,16 @@ export const dialogsRpcMethods = {
       const pinned = requireBoolean(params.pinned, 'pinned');
       await setChatPinned(context.client, chatId, pinned);
       return { chatId, pinned };
+    },
+  },
+
+  setMuted: {
+    readOnly: false,
+    run: async (context, params) => {
+      const chatId = requirePeerId(params.chatId);
+      const muted = requireBoolean(params.muted, 'muted');
+      await setChatMuted(context.client, chatId, muted);
+      return { chatId, muted };
     },
   },
 

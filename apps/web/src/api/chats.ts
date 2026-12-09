@@ -22,6 +22,7 @@ import type {
   SearchContactsParams,
   SearchContactsResult,
   SetArchivedResult,
+  SetMutedResult,
   SetPinnedResult,
 } from '../types';
 import { t } from '../i18n';
@@ -52,6 +53,12 @@ Pins a chat in its list, or unpins it. Telegram keeps a pinned block per
 peer folder, so the main list and the archive each have their own.
 */
 export const setPinned = (chatId: PeerId, pinned: boolean): Promise<SetPinnedResult> => rpc('setPinned', { chatId, pinned });
+
+/**
+Mutes a chat's notifications permanently, or unmutes them. The engine holds
+the settings; the browser only names the chat and the state it asked for.
+*/
+export const setMuted = (chatId: PeerId, muted: boolean): Promise<SetMutedResult> => rpc('setMuted', { chatId, muted });
 
 /**
 Leaves a group or channel the account has joined. Telegram does not let a

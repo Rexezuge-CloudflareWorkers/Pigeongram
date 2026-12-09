@@ -41,6 +41,7 @@ const CONTRACT_METHODS: readonly RpcMethod[] = [
   'getBotCommands',
   'setArchived',
   'setPinned',
+  'setMuted',
   'leaveChat',
   'deleteChat',
   'blockUser',
@@ -115,6 +116,7 @@ describe('RPC method registry', () => {
     expect(BATCHABLE_METHODS).not.toContain('readHistory');
     expect(BATCHABLE_METHODS).not.toContain('setArchived');
     expect(BATCHABLE_METHODS).not.toContain('setPinned');
+    expect(BATCHABLE_METHODS).not.toContain('setMuted');
     expect(BATCHABLE_METHODS).not.toContain('setMessagePinned');
     expect(BATCHABLE_METHODS).not.toContain('joinChat');
     expect(BATCHABLE_METHODS).not.toContain('joinInvite');
@@ -129,6 +131,7 @@ describe('RPC method registry', () => {
       'readHistory',
       'setArchived',
       'setPinned',
+      'setMuted',
       'setMessagePinned',
       'joinChat',
       'joinInvite',

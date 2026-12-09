@@ -16,7 +16,7 @@ import { AnchoredMenu, useAnchoredMenu } from './useAnchoredMenu';
 /**
 The nav bar of the open chat: who it is, and what can be done with it. The
 picture and name open the profile; ⋮ holds the chat actions — profile, copy,
-open in the app, archive, leave and delete. The menu is a fixed portal,
+open in the app, archive, mute, leave and delete. The menu is a fixed portal,
 clamped to the viewport, with focus returned to the trigger on close.
 */
 
@@ -35,6 +35,19 @@ interface ThreadHeaderProps {
   A chat reached through search is transient: it has no folder to move.
   */
   canArchive: boolean;
+  /**
+  Whether the open chat's notifications are muted.
+  */
+  muted: boolean;
+  /**
+  Whether the chat is in the loaded list, so muting it is meaningful. A chat
+  reached through search is transient: it has no dialog to mute.
+  */
+  canMute: boolean;
+  /**
+  Mutes the open chat's notifications, or unmutes them.
+  */
+  onSetMuted: (muted: boolean) => Promise<void>;
   /**
   Whether this is a group or channel the account has joined and can leave.
   Telegram does not let a creator leave, so that case is withheld.
@@ -80,6 +93,9 @@ export function ThreadHeader({
   onBack,
   onSetArchived,
   canArchive,
+  muted,
+  canMute,
+  onSetMuted,
   canLeave,
   onLeaveChat,
   onDeleteChat,
@@ -285,7 +301,7 @@ export function ThreadHeader({
                 <span>{t('thread.openInTelegram', 'Open In Telegram')}</span>
               </button>
             ) : null}
-            {canArchive || canLeave || onDeleteChat ? (
+            {canArchive || canMute || canLeave || onDeleteChat ? (
               <>
                 <div className="my-1 h-px bg-line" role="separator" />
                 {canArchive ? (
@@ -303,6 +319,20 @@ export function ThreadHeader({
                       <span>{archived ? t('thread.unarchiveChat', 'Unarchive Chat') : t('thread.archiveChatMenu', 'Archive Chat')}</span>
                     </button>
                   </>
+                ) : null}
+                {canMute ? (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left font-medium transition-colors hover:bg-panel focus-visible:bg-panel focus-visible:outline-none"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      void onSetMuted(!muted);
+                    }}
+                  >
+                    <Icon name={muted ? 'notifications' : 'notifications-off'} className="text-muted" />
+                    <span>{muted ? t('chats.unmute', 'Unmute') : t('chats.mute', 'Mute')}</span>
+                  </button>
                 ) : null}
                 {canLeave ? (
                   <button

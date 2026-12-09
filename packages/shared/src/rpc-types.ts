@@ -14,6 +14,8 @@ export type {
   DeleteChatResult,
   LeaveChatParams,
   LeaveChatResult,
+  SetMutedParams,
+  SetMutedResult,
 } from './chat-action-types';
 export type { SearchContactsParams, SearchContactsResult } from './contact-types';
 export type {
@@ -94,6 +96,7 @@ export type RpcMethod =
   | 'getBotCommands'
   | 'setArchived'
   | 'setPinned'
+  | 'setMuted'
   | 'leaveChat'
   | 'deleteChat'
   | 'blockUser'
@@ -126,7 +129,8 @@ Telegram's own ordering guarantees matter more than the round trip saved.
 `readHistory` is excluded for the same reason it stays a single call — it
 mutates the account's read watermark. `setArchived` is excluded because it
 moves a chat between the chat list and the archive, `setPinned` because it
-changes the dialog's pinned block, and `setMessagePinned` because it changes
+changes the dialog's pinned block, `setMuted` because it changes the dialog's
+notification state, and `setMessagePinned` because it changes
 which message a chat holds pinned. `leaveChat` removes a chat from the
 account altogether, as does `deleteChat` (a private chat's history) and its
 optional follow-up `blockUser`.

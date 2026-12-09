@@ -6,7 +6,8 @@ import { AnchoredMenu, useAnchoredMenu } from './useAnchoredMenu';
 /**
 The chat list's context menu: right-click a row, or hold it on touch, for the
 actions that belong to the whole chat. Pin moves the chat into the pinned
-block (or Unpin drops it back into the activity order); Mark As Read clears
+block (or Unpin drops it back into the activity order); Mute silences the
+chat's notifications (or Unmute brings them back); Mark As Read clears
 an unread badge without opening the chat, and an already-read chat greys it
 out because the action would have nothing left to settle. Groups and channels
 the account can leave offer Leave; private chats offer Delete. Both ask for
@@ -29,6 +30,10 @@ interface ChatMenuProps {
   */
   onSetPinned?: (chatId: PeerId, pinned: boolean) => void;
   /**
+  Mutes or unmutes the chat's notifications; absent where the list cannot write.
+  */
+  onSetMuted?: (chatId: PeerId, muted: boolean) => void;
+  /**
   Asks to leave a group or channel the account has joined. Absent for private
   chats, for a creator and in places that cannot write.
   */
@@ -46,7 +51,18 @@ interface ChatMenuProps {
   exiting?: boolean;
 }
 
-export function ChatMenu({ dialog, x, y, onMarkRead, onSetPinned, onLeaveChat, onDeleteChat, onClose, exiting = false }: ChatMenuProps) {
+export function ChatMenu({
+  dialog,
+  x,
+  y,
+  onMarkRead,
+  onSetPinned,
+  onSetMuted,
+  onLeaveChat,
+  onDeleteChat,
+  onClose,
+  exiting = false,
+}: ChatMenuProps) {
   const { t } = useTranslation();
   const { menuRef, position, onKeyDown } = useAnchoredMenu({
     open: true,
@@ -88,6 +104,21 @@ export function ChatMenu({ dialog, x, y, onMarkRead, onSetPinned, onLeaveChat, o
         >
           <Icon name="pin" className="text-muted" size={18} />
           <span>{dialog.pinned ? t('chats.unpin', 'Unpin') : t('chats.pin', 'Pin')}</span>
+        </button>
+      ) : null}
+      {onSetMuted ? (
+        <button
+          type="button"
+          role="menuitem"
+          className="flex min-h-10 w-full items-center gap-3 rounded-lg px-3 text-left text-sm font-medium transition-colors hover:bg-panel focus-visible:bg-panel focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          data-chat-menu-item
+          onClick={() => {
+            onSetMuted(dialog.chat.id, !dialog.muted);
+            onClose();
+          }}
+        >
+          <Icon name={dialog.muted ? 'notifications' : 'notifications-off'} className="text-muted" size={18} />
+          <span>{dialog.muted ? t('chats.unmute', 'Unmute') : t('chats.mute', 'Mute')}</span>
         </button>
       ) : null}
       <button

@@ -24,6 +24,7 @@ export {
   resolveInvite,
   searchContacts,
   setArchived,
+  setMuted,
   setPinned,
 } from './api/chats';
 export {

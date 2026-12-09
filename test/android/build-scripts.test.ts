@@ -183,7 +183,9 @@ describe('the committed native template', () => {
   });
 
   it('keeps the deployment placeholders in the Java and Gradle sources', () => {
-    expect(readFileSync(path.join(TEMPLATE_DIRECTORY, 'app', 'build.gradle'), 'utf8')).toContain("applicationId = '__PACKAGE_ID__'");
+    const gradle = readFileSync(path.join(TEMPLATE_DIRECTORY, 'app', 'build.gradle'), 'utf8');
+    expect(gradle).toContain("applicationId = '__PACKAGE_ID__'");
+    expect(gradle).toContain("implementation 'androidx.browser:browser:");
     expect(
       readFileSync(path.join(TEMPLATE_DIRECTORY, 'app', 'src', 'main', 'java', '__PACKAGE_PATH__', 'MainActivity.java'), 'utf8'),
     ).toContain('package __PACKAGE_ID__;');
@@ -198,6 +200,40 @@ describe('the committed native template', () => {
     );
     expect(activity).toContain('registerOnBackInvokedCallback');
     expect(activity).toContain('__pigeongramBack');
+  });
+
+  it('scopes main-frame navigations to the hosting and Access hosts', () => {
+    const activity = readFileSync(
+      path.join(TEMPLATE_DIRECTORY, 'app', 'src', 'main', 'java', '__PACKAGE_PATH__', 'MainActivity.java'),
+      'utf8',
+    );
+    // Subframe loads (media, widgets, the tg:// handoff) are never scoped.
+    expect(activity).toContain('request.isForMainFrame()');
+    expect(activity).toContain('endsWith(".cloudflareaccess.com")');
+    expect(activity).toContain('"/user/login"');
+    // Server redirects that bypass shouldOverrideUrlLoading are caught when
+    // the out-of-scope page starts.
+    expect(activity).toContain('onPageStarted');
+    expect(activity).toContain('view.stopLoading()');
+  });
+
+  it('opens out-of-scope links in a Custom Tab window, including new-window requests', () => {
+    const activity = readFileSync(
+      path.join(TEMPLATE_DIRECTORY, 'app', 'src', 'main', 'java', '__PACKAGE_PATH__', 'MainActivity.java'),
+      'utf8',
+    );
+    expect(activity).toContain('CustomTabsIntent');
+    expect(activity).toContain('launchUrl(this, uri)');
+    // target="_blank" anchors and window.open() calls arrive as new windows.
+    expect(activity).toContain('settings.setSupportMultipleWindows(true)');
+    expect(activity).toContain('onCreateWindow');
+    expect(activity).toContain('Navigation.CUSTOM_TAB');
+  });
+
+  it('keeps the launcher as the only entry point into the scoped activity', () => {
+    const manifest = readFileSync(path.join(TEMPLATE_DIRECTORY, 'app', 'src', 'main', 'AndroidManifest.xml'), 'utf8');
+    expect(manifest).not.toContain('android.intent.category.BROWSABLE');
+    expect(manifest).not.toContain('android.intent.action.VIEW');
   });
 
   it('denies content URL access in the WebView', () => {

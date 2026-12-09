@@ -45,3 +45,11 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 }
+
+dependencies {
+    // Chrome Custom Tabs: out-of-scope links open in a browser window over
+    // the app instead of navigating the main WebView away from the SPA.
+    // The google() repository this resolves from is declared in
+    // settings.gradle.
+    implementation 'androidx.browser:browser:1.9.0'
+}

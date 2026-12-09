@@ -140,6 +140,26 @@ export function optionalScheduleDate(value: unknown, now = Date.now()): number |
 }
 
 /**
+The longest auto-delete period the bridge accepts: one year in seconds, the
+longest preset Telegram's own clients offer.
+*/
+const AUTO_DELETE_MAX_SECONDS = 31_536_000;
+
+/**
+A chat's auto-delete period in seconds: `0` clears the timer, any positive
+value is forwarded to `messages.setHistoryTTL` (Telegram answers
+`TTL_PERIOD_INVALID` for anything outside its own bounds, which the boundary
+maps to a 400). The picker's presets sit inside this range; the bound only
+keeps a malformed bridge call from reaching Telegram at all.
+*/
+export function requireAutoDeletePeriod(value: unknown): number {
+  if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0 || value > AUTO_DELETE_MAX_SECONDS) {
+    throw new EngineError('periodSeconds must be a non-negative integer of at most one year in seconds', 400);
+  }
+  return value;
+}
+
+/**
 A boolean flag, or `undefined` when it was not provided. A flag that is there
 but is not a boolean is a 400: the bridge never guesses what the caller meant.
 */

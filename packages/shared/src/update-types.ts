@@ -67,6 +67,17 @@ export type UpdateEvent =
       muted: boolean;
     }
   | {
+      type: 'auto_delete';
+      /**
+      Marked id of the chat whose auto-delete timer changed.
+      */
+      chatId: PeerId;
+      /**
+      The chat's new auto-delete period in seconds: `0` when the timer is off.
+      */
+      periodSeconds: number;
+    }
+  | {
       type: 'message_pinned';
       /**
       Marked id of the chat whose message pins changed, or null when Telegram's

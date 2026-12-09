@@ -68,6 +68,7 @@ const storyPeer: ChatDto = {
   canDeleteMessages: false,
   canPinMessages: true,
   canLeave: false,
+  canSetAutoDelete: false,
   presence: null,
 };
 

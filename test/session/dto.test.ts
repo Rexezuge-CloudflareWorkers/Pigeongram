@@ -147,6 +147,7 @@ describe('toChatDto', () => {
       canDeleteMessages: false,
       canPinMessages: true,
       canLeave: false,
+      canSetAutoDelete: true,
       presence: null,
     });
     expect(toChatDto(new User(rawBot))).toEqual({
@@ -159,6 +160,7 @@ describe('toChatDto', () => {
       canDeleteMessages: false,
       canPinMessages: true,
       canLeave: false,
+      canSetAutoDelete: true,
       presence: null,
     });
     expect(toChatDto(new Chat(rawGroup))).toEqual({
@@ -171,6 +173,7 @@ describe('toChatDto', () => {
       canDeleteMessages: false,
       canPinMessages: true,
       canLeave: true,
+      canSetAutoDelete: false,
       presence: null,
     });
     expect(toChatDto(new Chat(rawChannel))).toEqual({
@@ -183,6 +186,7 @@ describe('toChatDto', () => {
       canDeleteMessages: false,
       canPinMessages: false,
       canLeave: true,
+      canSetAutoDelete: false,
       presence: null,
     });
     expect(toChatDto(new Chat(rawSupergroup))).toEqual({
@@ -195,6 +199,7 @@ describe('toChatDto', () => {
       canDeleteMessages: false,
       canPinMessages: false,
       canLeave: true,
+      canSetAutoDelete: false,
       presence: null,
     });
   });
@@ -253,6 +258,39 @@ describe('toChatDto', () => {
     const min = { ...rawChannel, min: true } as unknown as tl.RawChannel;
     expect(toChatDto(new Chat(min)).canLeave).toBe(false);
     expect(toChatDto(new User(rawUser)).canLeave).toBe(false);
+  });
+
+  it('lets either party of a private chat set auto-delete, but not Saved Messages', () => {
+    expect(toChatDto(new User(rawUser)).canSetAutoDelete).toBe(true);
+    expect(toChatDto(new User(rawBot)).canSetAutoDelete).toBe(true);
+    const self = { ...rawUser, self: true } as unknown as tl.RawUser;
+    expect(toChatDto(new User(self)).canSetAutoDelete).toBe(false);
+  });
+
+  it('lets only the creator or a change-info admin set auto-delete in a channel', () => {
+    const creator = { ...rawChannel, creator: true } as unknown as tl.RawChannel;
+    expect(toChatDto(new Chat(creator)).canSetAutoDelete).toBe(true);
+
+    const manager = {
+      ...rawSupergroup,
+      adminRights: { _: 'chatAdminRights', changeInfo: true },
+    } as unknown as tl.RawChannel;
+    expect(toChatDto(new Chat(manager)).canSetAutoDelete).toBe(true);
+
+    const pinOnly = {
+      ...rawSupergroup,
+      adminRights: { _: 'chatAdminRights', pinMessages: true },
+    } as unknown as tl.RawChannel;
+    expect(toChatDto(new Chat(pinOnly)).canSetAutoDelete).toBe(false);
+
+    const left = { ...rawChannel, left: true, creator: true } as unknown as tl.RawChannel;
+    expect(toChatDto(new Chat(left)).canSetAutoDelete).toBe(false);
+
+    const min = { ...rawChannel, min: true, creator: true } as unknown as tl.RawChannel;
+    expect(toChatDto(new Chat(min)).canSetAutoDelete).toBe(false);
+
+    // A plain member of a basic group has no timer to set either.
+    expect(toChatDto(new Chat(rawGroup)).canSetAutoDelete).toBe(false);
   });
 
   it('lets the creator or a delete-messages admin delete in a channel', () => {
@@ -341,6 +379,7 @@ describe('toChatDto', () => {
       canDeleteMessages: false,
       canPinMessages: true,
       canLeave: false,
+      canSetAutoDelete: true,
       presence: null,
     });
     expect(toChatDto(new Chat(rawGroupWithPhoto))).toEqual({
@@ -353,6 +392,7 @@ describe('toChatDto', () => {
       canDeleteMessages: false,
       canPinMessages: true,
       canLeave: true,
+      canSetAutoDelete: false,
       presence: null,
     });
   });
@@ -1414,6 +1454,7 @@ describe('toDialogDto', () => {
         canDeleteMessages: false,
         canPinMessages: true,
         canLeave: false,
+        canSetAutoDelete: true,
         presence: null,
       },
       lastMessage: null,
@@ -1423,6 +1464,7 @@ describe('toDialogDto', () => {
       pinned: false,
       muted: false,
       archived: false,
+      autoDeletePeriodSeconds: null,
     });
   });
 
@@ -1446,6 +1488,23 @@ describe('toDialogDto', () => {
       notifySettings: { _: 'peerNotifySettings', silent: false },
     } as unknown as tl.RawDialog;
     expect(toDialogDto(new Dialog(raw, index(), new Map())).archived).toBe(true);
+  });
+
+  it('carries the dialog auto-delete period, or null when the read carried none', () => {
+    const withTtl = {
+      _: 'dialog',
+      peer: { _: 'peerUser', userId: 1 },
+      ttlPeriod: 604_800,
+      notifySettings: { _: 'peerNotifySettings', silent: false },
+    } as unknown as tl.RawDialog;
+    expect(toDialogDto(new Dialog(withTtl, index(), new Map())).autoDeletePeriodSeconds).toBe(604_800);
+
+    const withoutTtl = {
+      _: 'dialog',
+      peer: { _: 'peerUser', userId: 1 },
+      notifySettings: { _: 'peerNotifySettings', silent: false },
+    } as unknown as tl.RawDialog;
+    expect(toDialogDto(new Dialog(withoutTtl, index(), new Map())).autoDeletePeriodSeconds).toBeNull();
   });
 
   it('takes the unread count the caller corrected', () => {

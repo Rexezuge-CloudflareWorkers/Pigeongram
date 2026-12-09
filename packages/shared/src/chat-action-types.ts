@@ -79,3 +79,26 @@ export interface SetMutedResult {
   chatId: PeerId;
   muted: boolean;
 }
+
+/**
+Sets (or with `0`, clears) a chat's auto-delete timer.
+
+`periodSeconds` is Telegram's history TTL: new messages in the chat are
+deleted by the server once they are that many seconds old. The picker offers
+the official presets; any in-bounds value the bridge accepts is forwarded.
+*/
+export interface SetAutoDeleteParams {
+  chatId: PeerId;
+  periodSeconds: number;
+}
+
+/**
+The chat whose auto-delete timer was set, and the period applied. The flag
+names this write to the echo builder without matching prose, as `left` and
+`deleted` do for their writes.
+*/
+export interface SetAutoDeleteResult {
+  chatId: PeerId;
+  periodSeconds: number;
+  autoDelete: true;
+}

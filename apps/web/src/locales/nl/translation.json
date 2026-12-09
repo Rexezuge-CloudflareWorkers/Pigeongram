@@ -123,7 +123,8 @@
     "cacheSize": "Maximale cachegrootte",
     "cacheFreshness": "Maximale cacheleeftijd",
     "cacheMessages": "Berichten per chat",
-    "showSpoilerPhoto": "Spoilerfoto weergeven"
+    "showSpoilerPhoto": "Spoilerfoto weergeven",
+    "autoDeletePeriod": "Periode voor automatisch verwijderen"
   },
   "landing": {
     "title": "Jouw Telegram, op Cloudflare Workers",
@@ -276,7 +277,8 @@
     "deleteChatConfirmBodyBot": "Hiermee Wordt Het Gesprek Van Dit Account Verwijderd. U Kunt {{title}} Ook Blokkeren.",
     "deleteForBoth": "Ook Verwijderen Voor {{title}}",
     "blockBot": "Bot Blokkeren",
-    "deletingChat": "Verwijderen…"
+    "deletingChat": "Verwijderen…",
+    "autoDeleteMenu": "Berichten Automatisch Verwijderen"
   },
   "composer": {
     "attachFiles": "Bestanden toevoegen",
@@ -405,7 +407,9 @@
     "memberCount_one": "{{count, number}} lid",
     "memberCount_few": "{{count, number}} leden",
     "memberCount_many": "{{count, number}} leden",
-    "memberCount_other": "{{count, number}} leden"
+    "memberCount_other": "{{count, number}} leden",
+    "autoDelete": "Berichten Automatisch Verwijderen",
+    "autoDeleteOff": "Uit"
   },
   "settings": {
     "title": "Instellingen",
@@ -523,7 +527,9 @@
     "channelLeft": "Kanaal verlaten",
     "groupLeft": "Groep verlaten",
     "chatDeleted": "Chat Verwijderd",
-    "chatDeletedBlockFailed": "Chat Verwijderd, Maar De Bot Kon Niet Worden Geblokkeerd."
+    "chatDeletedBlockFailed": "Chat Verwijderd, Maar De Bot Kon Niet Worden Geblokkeerd.",
+    "autoDeleteOff": "Automatisch Verwijderen Uitgeschakeld",
+    "autoDeleteSet": "Berichten Worden Automatisch Verwijderd Over {{period}}"
   },
   "messages": {
     "retry": "Opnieuw proberen",
@@ -822,5 +828,11 @@
     "boostApply_other": "{{count}} Boosts Toegepast",
     "peersShared_one": "{{count}} Contact Gedeeld Met De Bot",
     "peersShared_other": "{{count}} Contacten Gedeeld Met De Bot"
+  },
+  "autoDelete": {
+    "title": "Berichten Automatisch Verwijderen",
+    "body": "Nieuwe Berichten In Deze Chat Worden Na De Geselecteerde Periode Automatisch Verwijderd.",
+    "off": "Uit",
+    "current": "Huidig: {{period}}"
   }
 }

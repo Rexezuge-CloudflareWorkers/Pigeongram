@@ -123,7 +123,8 @@
     "cacheSize": "Maksymalny rozmiar pamięci podręcznej",
     "cacheFreshness": "Maksymalny wiek pamięci podręcznej",
     "cacheMessages": "Wiadomości na czat",
-    "showSpoilerPhoto": "Pokaż zdjęcie ze spoilerem"
+    "showSpoilerPhoto": "Pokaż zdjęcie ze spoilerem",
+    "autoDeletePeriod": "Okres automatycznego usuwania"
   },
   "landing": {
     "title": "Twój Telegram na Cloudflare Workers",
@@ -276,7 +277,8 @@
     "deleteChatConfirmBodyBot": "To Usuwa Rozmowę Z Tego Konta. Możesz Także Zablokować {{title}}.",
     "deleteForBoth": "Usuń Także Dla {{title}}",
     "blockBot": "Zablokuj Bota",
-    "deletingChat": "Usuwanie…"
+    "deletingChat": "Usuwanie…",
+    "autoDeleteMenu": "Automatyczne Usuwanie Wiadomości"
   },
   "composer": {
     "attachFiles": "Dołącz pliki",
@@ -405,7 +407,9 @@
     "memberCount_one": "{{count, number}} członek",
     "memberCount_few": "{{count, number}} członkowie",
     "memberCount_many": "{{count, number}} członków",
-    "memberCount_other": "{{count, number}} członka"
+    "memberCount_other": "{{count, number}} członka",
+    "autoDelete": "Automatyczne Usuwanie Wiadomości",
+    "autoDeleteOff": "Wyłączone"
   },
   "settings": {
     "title": "Ustawienia",
@@ -523,7 +527,9 @@
     "channelLeft": "Kanał opuszczony",
     "groupLeft": "Grupa opuszczona",
     "chatDeleted": "Czat Usunięty",
-    "chatDeletedBlockFailed": "Czat Usunięty, Ale Nie Można Było Zablokować Bota."
+    "chatDeletedBlockFailed": "Czat Usunięty, Ale Nie Można Było Zablokować Bota.",
+    "autoDeleteOff": "Automatyczne Usuwanie Wyłączone",
+    "autoDeleteSet": "Wiadomości Zostaną Automatycznie Usunięte Za {{period}}"
   },
   "messages": {
     "retry": "Ponów",
@@ -822,5 +828,11 @@
     "boostApply_other": "Zastosowano {{count}} Wzmocnień",
     "peersShared_one": "Udostępniono Bota {{count}} Kontaktowi",
     "peersShared_other": "Udostępniono Bota {{count}} Kontaktom"
+  },
+  "autoDelete": {
+    "title": "Automatyczne Usuwanie Wiadomości",
+    "body": "Nowe Wiadomości W Tym Czacie Zostaną Automatycznie Usunięte Po Wybranym Okresie.",
+    "off": "Wyłączone",
+    "current": "Bieżąca: {{period}}"
   }
 }

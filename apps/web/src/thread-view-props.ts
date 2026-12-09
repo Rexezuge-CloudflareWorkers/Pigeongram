@@ -64,6 +64,21 @@ export interface ThreadViewProps {
   */
   onSetMuted: (muted: boolean) => Promise<void>;
   /**
+  The open chat's auto-delete period in seconds, as the loaded dialog carries
+  it: `0` when off, null when the read did not carry one.
+  */
+  autoDeletePeriodSeconds: number | null;
+  /**
+  Whether the open chat's auto-delete timer may be set: the dialog's
+  capability and a chat in the loaded list. A transient preview has neither.
+  */
+  canSetAutoDelete: boolean;
+  /**
+  Sets the open chat's auto-delete timer, or clears it with `0`. The promise
+  settles when the change is done.
+  */
+  onSetAutoDelete: (periodSeconds: number) => Promise<void>;
+  /**
   Whether the open chat is one the account can leave: a joined group or
   channel it did not create.
   */

@@ -123,7 +123,8 @@
     "cacheSize": "Dimensione massima della cache",
     "cacheFreshness": "Età massima della cache",
     "cacheMessages": "Messaggi per chat",
-    "showSpoilerPhoto": "Mostra foto spoiler"
+    "showSpoilerPhoto": "Mostra foto spoiler",
+    "autoDeletePeriod": "Periodo di eliminazione automatica"
   },
   "landing": {
     "title": "Il tuo Telegram, su Cloudflare Workers",
@@ -276,7 +277,8 @@
     "deleteChatConfirmBodyBot": "Questo Elimina La Conversazione Da Questo Account. Puoi Anche Bloccare {{title}}.",
     "deleteForBoth": "Elimina Anche Per {{title}}",
     "blockBot": "Blocca Bot",
-    "deletingChat": "Eliminazione…"
+    "deletingChat": "Eliminazione…",
+    "autoDeleteMenu": "Eliminazione Automatica Dei Messaggi"
   },
   "composer": {
     "attachFiles": "Allega file",
@@ -405,7 +407,9 @@
     "memberCount_one": "{{count, number}} membro",
     "memberCount_few": "{{count, number}} membri",
     "memberCount_many": "{{count, number}} membri",
-    "memberCount_other": "{{count, number}} membri"
+    "memberCount_other": "{{count, number}} membri",
+    "autoDelete": "Eliminazione Automatica Dei Messaggi",
+    "autoDeleteOff": "Disattivata"
   },
   "settings": {
     "title": "Impostazioni",
@@ -523,7 +527,9 @@
     "channelLeft": "Canale abbandonato",
     "groupLeft": "Gruppo abbandonato",
     "chatDeleted": "Chat Eliminata",
-    "chatDeletedBlockFailed": "Chat Eliminata, Ma Il Bot Non È Stato Bloccato."
+    "chatDeletedBlockFailed": "Chat Eliminata, Ma Il Bot Non È Stato Bloccato.",
+    "autoDeleteOff": "Eliminazione Automatica Disattivata",
+    "autoDeleteSet": "I Messaggi Verranno Eliminati Automaticamente Tra {{period}}"
   },
   "messages": {
     "retry": "Riprova",
@@ -822,5 +828,11 @@
     "boostApply_other": "{{count}} Boost Applicati",
     "peersShared_one": "{{count}} Contatto Condiviso Con Il Bot",
     "peersShared_other": "{{count}} Contatti Condivisi Con Il Bot"
+  },
+  "autoDelete": {
+    "title": "Eliminazione Automatica Dei Messaggi",
+    "body": "I Nuovi Messaggi In Questa Chat Verranno Eliminati Automaticamente Dopo Il Periodo Selezionato.",
+    "off": "Disattivata",
+    "current": "Attuale: {{period}}"
   }
 }

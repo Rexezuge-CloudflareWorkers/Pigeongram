@@ -1,6 +1,5 @@
 import { useTranslation } from 'react-i18next';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { writeClipboard } from '../clipboard';
 import { launchTelegramApp, usernameAppLink } from '../links';
 import { formatPresence } from '../format';
 import type { ChatDto, PresenceDto } from '../types';
@@ -9,14 +8,16 @@ import { Avatar } from './Avatar';
 import { Icon } from './Icon';
 import { IconButton } from './IconButton';
 import { Presence } from './Presence';
+import { AutoDeleteDialog } from './AutoDeleteDialog';
 import { ProfilePopup } from './ProfilePopup';
+import { CopyUsernameMenuItem, ThreadHeaderActions } from './ThreadHeaderActions';
 import { ArchiveConfirmDialog } from './ThreadHeaderDialogs';
 import { AnchoredMenu, useAnchoredMenu } from './useAnchoredMenu';
 
 /**
 The nav bar of the open chat: who it is, and what can be done with it. The
 picture and name open the profile; ⋮ holds the chat actions — profile, copy,
-open in the app, archive, mute, leave and delete. The menu is a fixed portal,
+open in the app, archive, mute, auto-delete, leave and delete. The menu is a fixed portal,
 clamped to the viewport, with focus returned to the trigger on close.
 */
 
@@ -49,6 +50,21 @@ interface ThreadHeaderProps {
   */
   onSetMuted: (muted: boolean) => Promise<void>;
   /**
+  The open chat's auto-delete period in seconds, as the loaded dialog carries
+  it: `0` when off, null when the read did not carry one.
+  */
+  autoDeletePeriodSeconds: number | null;
+  /**
+  Whether the open chat's auto-delete timer may be set: the dialog's
+  capability and a chat in the loaded list. A transient preview has neither.
+  */
+  canSetAutoDelete: boolean;
+  /**
+  Sets the open chat's auto-delete timer, or clears it with `0`. The promise
+  settles when the change is done.
+  */
+  onSetAutoDelete: (periodSeconds: number) => Promise<void>;
+  /**
   Whether this is a group or channel the account has joined and can leave.
   Telegram does not let a creator leave, so that case is withheld.
   */
@@ -80,12 +96,6 @@ interface ThreadHeaderProps {
   onOpenScheduled: () => void;
 }
 
-/**
-How long the copied handle stays on the menu item, so the reader sees that
-the write happened before the menu goes away.
-*/
-const COPY_FEEDBACK_MS = 1600;
-
 export function ThreadHeader({
   chat,
   presence,
@@ -96,6 +106,9 @@ export function ThreadHeader({
   muted,
   canMute,
   onSetMuted,
+  autoDeletePeriodSeconds,
+  canSetAutoDelete,
+  onSetAutoDelete,
   canLeave,
   onLeaveChat,
   onDeleteChat,
@@ -105,12 +118,13 @@ export function ThreadHeader({
   onOpenScheduled,
 }: ThreadHeaderProps) {
   const { t } = useTranslation();
-  const { profile, loading, error, read } = useProfile(chat.id);
+  const { profile, loading, error, read, noteAutoDelete } = useProfile(chat.id);
   const [menuOpen, setMenuOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
-  const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
   const [archiveConfirmOpen, setArchiveConfirmOpen] = useState(false);
   const [archiving, setArchiving] = useState(false);
+  const [autoDeleteOpen, setAutoDeleteOpen] = useState(false);
+  const [autoDeleting, setAutoDeleting] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
   const menuId = useId();
@@ -142,22 +156,6 @@ export function ThreadHeader({
     read(chat.id);
   };
 
-  useEffect(() => {
-    if (copyState === 'idle') return;
-    const timer = setTimeout(() => setCopyState('idle'), COPY_FEEDBACK_MS);
-    return () => clearTimeout(timer);
-  }, [copyState]);
-
-  const copyUsername = async (): Promise<void> => {
-    if (!username) return;
-    try {
-      await writeClipboard(`@${username}`);
-      setCopyState('copied');
-    } catch {
-      setCopyState('failed');
-    }
-  };
-
   const openInTelegram = (): void => {
     if (!username) return;
     const { deepLink, webUrl } = usernameAppLink(username);
@@ -182,6 +180,34 @@ export function ThreadHeader({
       setArchiving(false);
     }
   }, [archived, onSetArchived]);
+
+  // The dialog's period (folded live into the lists) is the picker's starting
+  // point; the profile's full-peer period stands in when the dialog read did
+  // not carry one. Folding the dialog value back into the kept profile keeps
+  // a later profile paint from resurrecting the old timer.
+  const effectiveAutoDeletePeriod = autoDeletePeriodSeconds ?? profile?.autoDeletePeriodSeconds ?? null;
+
+  useEffect(() => {
+    if (autoDeletePeriodSeconds !== null) noteAutoDelete(chat.id, autoDeletePeriodSeconds);
+  }, [autoDeletePeriodSeconds, chat.id, noteAutoDelete]);
+
+  const confirmAutoDelete = useCallback(
+    async (periodSeconds: number): Promise<void> => {
+      setAutoDeleting(true);
+      try {
+        await onSetAutoDelete(periodSeconds);
+        setAutoDeleteOpen(false);
+      } finally {
+        setAutoDeleting(false);
+      }
+    },
+    [onSetAutoDelete],
+  );
+
+  const openAutoDelete = useCallback((): void => {
+    setProfileOpen(false);
+    setAutoDeleteOpen(true);
+  }, []);
 
   return (
     <>
@@ -273,23 +299,7 @@ export function ThreadHeader({
               <Icon name="schedule" className="text-muted" />
               <span>{t('thread.scheduledMessages', 'Scheduled Messages')}</span>
             </button>
-            {username ? (
-              <button
-                type="button"
-                role="menuitem"
-                className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left font-medium transition-colors hover:bg-panel focus-visible:bg-panel focus-visible:outline-none"
-                onClick={() => void copyUsername()}
-              >
-                <Icon name="copy" className="text-muted" />
-                <span>
-                  {copyState === 'copied'
-                    ? t('thread.copied', 'Copied')
-                    : copyState === 'failed'
-                      ? t('thread.copyFailed', 'Copy Failed')
-                      : t('thread.copyUsername', 'Copy @{{username}}', { username })}
-                </span>
-              </button>
-            ) : null}
+            <CopyUsernameMenuItem username={username} />
             {username ? (
               <button
                 type="button"
@@ -301,71 +311,21 @@ export function ThreadHeader({
                 <span>{t('thread.openInTelegram', 'Open In Telegram')}</span>
               </button>
             ) : null}
-            {canArchive || canMute || canLeave || onDeleteChat ? (
-              <>
-                <div className="my-1 h-px bg-line" role="separator" />
-                {canArchive ? (
-                  <>
-                    {/* The archive is Telegram's own place for the chats that are
-                      put away; the item offers the move in the direction the
-                      chat is not in, and the move asks first. */}
-                    <button
-                      type="button"
-                      role="menuitem"
-                      className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left font-medium transition-colors hover:bg-panel focus-visible:bg-panel focus-visible:outline-none"
-                      onClick={requestArchive}
-                    >
-                      <Icon name={archived ? 'unarchive' : 'archive'} className="text-muted" />
-                      <span>{archived ? t('thread.unarchiveChat', 'Unarchive Chat') : t('thread.archiveChatMenu', 'Archive Chat')}</span>
-                    </button>
-                  </>
-                ) : null}
-                {canMute ? (
-                  <button
-                    type="button"
-                    role="menuitem"
-                    className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left font-medium transition-colors hover:bg-panel focus-visible:bg-panel focus-visible:outline-none"
-                    onClick={() => {
-                      setMenuOpen(false);
-                      void onSetMuted(!muted);
-                    }}
-                  >
-                    <Icon name={muted ? 'notifications' : 'notifications-off'} className="text-muted" />
-                    <span>{muted ? t('chats.unmute', 'Unmute') : t('chats.mute', 'Mute')}</span>
-                  </button>
-                ) : null}
-                {canLeave ? (
-                  <button
-                    type="button"
-                    role="menuitem"
-                    className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left font-medium text-danger transition-colors hover:bg-panel focus-visible:bg-panel focus-visible:outline-none"
-                    onClick={() => {
-                      setMenuOpen(false);
-                      onLeaveChat();
-                    }}
-                  >
-                    <Icon name="logout" className="text-danger" />
-                    <span>
-                      {chat.kind === 'channel' ? t('thread.leaveChannelMenu', 'Leave Channel') : t('thread.leaveGroupMenu', 'Leave Group')}
-                    </span>
-                  </button>
-                ) : null}
-                {onDeleteChat && (chat.kind === 'user' || chat.kind === 'bot') ? (
-                  <button
-                    type="button"
-                    role="menuitem"
-                    className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left font-medium text-danger transition-colors hover:bg-panel focus-visible:bg-panel focus-visible:outline-none"
-                    onClick={() => {
-                      setMenuOpen(false);
-                      onDeleteChat();
-                    }}
-                  >
-                    <Icon name="delete" className="text-danger" />
-                    <span>{t('thread.deleteChatMenu', 'Delete Chat')}</span>
-                  </button>
-                ) : null}
-              </>
-            ) : null}
+            <ThreadHeaderActions
+              kind={chat.kind}
+              archived={archived}
+              muted={muted}
+              canArchive={canArchive}
+              canMute={canMute}
+              canSetAutoDelete={canSetAutoDelete}
+              canLeave={canLeave}
+              onDeleteChat={onDeleteChat}
+              closeMenu={() => setMenuOpen(false)}
+              requestArchive={requestArchive}
+              onSetMuted={onSetMuted}
+              requestAutoDelete={() => setAutoDeleteOpen(true)}
+              onLeaveChat={onLeaveChat}
+            />
           </AnchoredMenu>
         ) : null}
       </Presence>
@@ -379,6 +339,20 @@ export function ThreadHeader({
             error={error}
             onClose={closeProfile}
             returnFocus={() => openerRef.current?.focus()}
+            autoDeletePeriodSeconds={autoDeletePeriodSeconds}
+            onOpenAutoDelete={canSetAutoDelete ? openAutoDelete : undefined}
+          />
+        ) : null}
+      </Presence>
+
+      <Presence visible={autoDeleteOpen}>
+        {autoDeleteOpen ? (
+          <AutoDeleteDialog
+            periodSeconds={effectiveAutoDeletePeriod}
+            busy={autoDeleting}
+            onClose={() => setAutoDeleteOpen(false)}
+            onConfirm={(periodSeconds) => void confirmAutoDelete(periodSeconds)}
+            returnFocus={() => triggerRef.current?.focus()}
           />
         ) : null}
       </Presence>

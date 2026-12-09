@@ -151,6 +151,17 @@ export function mapRawUpdate(info: RawUpdateInfo, calls?: CallRegistry): UpdateE
       if (update.peer._ !== 'notifyPeer') return null;
       return { type: 'muted', chatId: getMarkedPeerId(update.peer.peer), muted: isMutedSettings(update.notifySettings) };
     }
+    case 'updatePeerHistoryTTL': {
+      // A chat's auto-delete timer changed — here or on another device. The
+      // optional flag carries the new period; absent means the timer was
+      // cleared, which the bridge reads as `0` (off), never as "unknown":
+      // this update only arrives when the value actually changed.
+      return {
+        type: 'auto_delete',
+        chatId: getMarkedPeerId(update.peer),
+        periodSeconds: update.ttlPeriod ?? 0,
+      };
+    }
     case 'updatePinnedMessages': {
       // The account-level pin step: private chats and basic groups share it, so
       // the SPA folds a null chat by matching the ids against what it shows.
@@ -300,6 +311,22 @@ function mutedEvent(result: unknown): UpdateEvent | null {
 }
 
 /**
+The `auto_delete` event a successful `setAutoDelete` RPC implies.
+
+`messages.setHistoryTTL` answers with an update set, but whether mtcute
+dispatches the `updatePeerHistoryTTL` inside it to the raw-update listener
+depends on the quiet-pts path the call takes, so the engine does not leave
+it to chance: it broadcasts the state change itself. The tab that asked
+folds it a second time, and folding by chat id twice is free.
+*/
+function autoDeleteEvent(result: unknown): UpdateEvent | null {
+  if (typeof result !== 'object' || result === null) return null;
+  const { chatId, periodSeconds, autoDelete } = result as { chatId?: unknown; periodSeconds?: unknown; autoDelete?: unknown };
+  if (typeof chatId !== 'number' || typeof periodSeconds !== 'number' || autoDelete !== true) return null;
+  return { type: 'auto_delete', chatId, periodSeconds };
+}
+
+/**
 The `scheduled_new` event a successful scheduled send implies. The result
 carries the flag because a plain send's message can also carry a future date
 when Telegram's clock is ahead of the worker's.
@@ -361,6 +388,7 @@ export function echoEvent(method: string, result: unknown): UpdateEvent | null {
   if (method === 'editMessage') return scheduledEditEvent(result) ?? editedEvent(result);
   if (method === 'setMessagePinned') return messagePinnedEvent(result);
   if (method === 'setMuted') return mutedEvent(result);
+  if (method === 'setAutoDelete') return autoDeleteEvent(result);
   if (method === 'leaveChat') return leftEvent(result);
   if (method === 'deleteChat') return chatDeletedEvent(result);
   if (method === 'deleteScheduledMessages' || method === 'sendScheduled') return scheduledDeletedEvent(result);

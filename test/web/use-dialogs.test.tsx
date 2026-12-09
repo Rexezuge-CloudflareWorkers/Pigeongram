@@ -7,6 +7,7 @@ const fetchArchivedDialogs = vi.fn<() => Promise<{ dialogs: DialogDto[] }>>();
 const setArchivedRpc = vi.fn<() => Promise<unknown>>();
 const setPinnedRpc = vi.fn<() => Promise<unknown>>();
 const setMutedRpc = vi.fn<() => Promise<unknown>>();
+const setAutoDeleteRpc = vi.fn<() => Promise<unknown>>();
 const isCacheAvailable = vi.hoisted(() => vi.fn(() => true));
 const readDialogs = vi.hoisted(() => vi.fn());
 
@@ -16,6 +17,7 @@ vi.mock('../../apps/web/src/api', () => ({
   setArchived: setArchivedRpc,
   setPinned: setPinnedRpc,
   setMuted: setMutedRpc,
+  setAutoDelete: setAutoDeleteRpc,
 }));
 
 vi.mock('../../apps/web/src/cache', async (importOriginal) => {
@@ -43,6 +45,7 @@ function dialog(id: number): DialogDto {
       canDeleteMessages: true,
       canPinMessages: true,
       canLeave: false,
+      canSetAutoDelete: false,
       presence: null,
     },
     lastMessage: null,
@@ -52,6 +55,7 @@ function dialog(id: number): DialogDto {
     pinned: false,
     muted: false,
     archived: false,
+    autoDeletePeriodSeconds: null,
   };
 }
 
@@ -72,6 +76,7 @@ describe('useDialogs optimistic rollback', () => {
     setArchivedRpc.mockReset();
     setPinnedRpc.mockReset();
     setMutedRpc.mockReset();
+    setAutoDeleteRpc.mockReset();
     isCacheAvailable.mockReset().mockReturnValue(true);
     readDialogs.mockReset();
   });
@@ -160,6 +165,78 @@ describe('useDialogs optimistic rollback', () => {
     expect(result.current.find(1)?.muted).toBe(false);
     expect(result.current.find(2)?.muted).toBe(true);
     expect(onNotice).not.toHaveBeenCalled();
+  });
+
+  it('undoes an auto-delete change without discarding a live update received meanwhile', async () => {
+    fetchDialogs.mockResolvedValue({ dialogs: [{ ...dialog(1), autoDeletePeriodSeconds: 604_800 }, dialog(2)] });
+    const pending = deferred();
+    setAutoDeleteRpc.mockReturnValue(pending.promise);
+    const onNotice = vi.fn();
+    const { result } = renderHook(() => useDialogs({ onError: vi.fn(), onNotice }));
+    await act(async () => {
+      await result.current.load();
+    });
+
+    let change!: Promise<void>;
+    await act(async () => {
+      change = result.current.setAutoDelete(1, 86_400);
+    });
+    expect(result.current.find(1)?.autoDeletePeriodSeconds).toBe(86_400);
+    // The row never moves for a timer change: the order is the activity order.
+    expect(result.current.main.map((entry) => entry.chat.id)).toEqual([1, 2]);
+
+    await act(async () => {
+      result.current.applyUpdate({ type: 'auto_delete', chatId: 2, periodSeconds: 2_678_400 } satisfies UpdateEvent, null);
+    });
+
+    await act(async () => {
+      pending.fail(new Error('refused'));
+      await change;
+    });
+
+    expect(result.current.find(1)?.autoDeletePeriodSeconds).toBe(604_800);
+    expect(result.current.find(2)?.autoDeletePeriodSeconds).toBe(2_678_400);
+    expect(onNotice).not.toHaveBeenCalled();
+  });
+
+  it('announces the new period once the bridge has answered, and clearing the timer', async () => {
+    setAutoDeleteRpc.mockResolvedValue({ chatId: 1, periodSeconds: 604_800, autoDelete: true });
+    const onNotice = vi.fn();
+    const { result } = renderHook(() => useDialogs({ onError: vi.fn(), onNotice }));
+    await act(async () => {
+      await result.current.load();
+    });
+
+    await act(async () => {
+      await result.current.setAutoDelete(1, 604_800);
+    });
+
+    expect(setAutoDeleteRpc).toHaveBeenCalledWith(1, 604_800);
+    expect(result.current.find(1)?.autoDeletePeriodSeconds).toBe(604_800);
+    expect(onNotice).toHaveBeenCalledWith('Messages Will Auto-Delete In 1 Week');
+
+    await act(async () => {
+      await result.current.setAutoDelete(1, 0);
+    });
+
+    expect(result.current.find(1)?.autoDeletePeriodSeconds).toBe(0);
+    expect(onNotice).toHaveBeenCalledWith('Auto-Delete Turned Off');
+  });
+
+  it('folds a live auto-delete update, and ignores one for an unknown chat', async () => {
+    const { result } = renderHook(() => useDialogs({ onError: vi.fn(), onNotice: vi.fn() }));
+    await act(async () => {
+      await result.current.load();
+    });
+
+    await act(async () => {
+      result.current.applyUpdate({ type: 'auto_delete', chatId: 1, periodSeconds: 86_400 } satisfies UpdateEvent, null);
+      result.current.applyUpdate({ type: 'auto_delete', chatId: 999, periodSeconds: 86_400 } satisfies UpdateEvent, null);
+    });
+
+    expect(result.current.find(1)?.autoDeletePeriodSeconds).toBe(86_400);
+    expect(result.current.find(999)).toBeUndefined();
+    expect(result.current.main.map((entry) => entry.chat.id)).toEqual([1, 2]);
   });
 
   it('announces a mute once the bridge has answered', async () => {

@@ -123,7 +123,8 @@
     "cacheSize": "最大キャッシュサイズ",
     "cacheFreshness": "キャッシュの最大保持期間",
     "cacheMessages": "チャットごとのメッセージ数",
-    "showSpoilerPhoto": "スポイラーの写真を表示"
+    "showSpoilerPhoto": "スポイラーの写真を表示",
+    "autoDeletePeriod": "自動削除の期間"
   },
   "landing": {
     "title": "Cloudflare Workers 上の Telegram",
@@ -276,7 +277,8 @@
     "deleteChatConfirmBodyBot": "このアカウントから会話を削除します。{{title}} をブロックすることもできます。",
     "deleteForBoth": "{{title}} 側も削除",
     "blockBot": "ボットをブロック",
-    "deletingChat": "削除中…"
+    "deletingChat": "削除中…",
+    "autoDeleteMenu": "メッセージの自動削除"
   },
   "composer": {
     "attachFiles": "ファイルを添付",
@@ -405,7 +407,9 @@
     "memberCount_one": "{{count, number}} 人のメンバー",
     "memberCount_few": "{{count, number}} 人のメンバー",
     "memberCount_many": "{{count, number}} 人のメンバー",
-    "memberCount_other": "{{count, number}} 人のメンバー"
+    "memberCount_other": "{{count, number}} 人のメンバー",
+    "autoDelete": "メッセージの自動削除",
+    "autoDeleteOff": "オフ"
   },
   "settings": {
     "title": "設定",
@@ -523,7 +527,9 @@
     "channelLeft": "チャンネルを退出しました",
     "groupLeft": "グループを退出しました",
     "chatDeleted": "チャットを削除しました",
-    "chatDeletedBlockFailed": "チャットを削除しましたが、ボットをブロックできませんでした。"
+    "chatDeletedBlockFailed": "チャットを削除しましたが、ボットをブロックできませんでした。",
+    "autoDeleteOff": "自動削除をオフにしました",
+    "autoDeleteSet": "メッセージは{{period}}後に自動的に削除されます"
   },
   "messages": {
     "retry": "再試行",
@@ -822,5 +828,11 @@
     "boostApply_other": "ブーストが{{count}}件適用されました",
     "peersShared_one": "{{count}}人の連絡先がボットと共有されました",
     "peersShared_other": "{{count}}人の連絡先がボットと共有されました"
+  },
+  "autoDelete": {
+    "title": "メッセージの自動削除",
+    "body": "このチャットでの新しいメッセージは、選択した期間を過ぎると自動的に削除されます。",
+    "off": "オフ",
+    "current": "現在の設定: {{period}}"
   }
 }

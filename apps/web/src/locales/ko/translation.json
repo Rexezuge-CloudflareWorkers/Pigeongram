@@ -123,7 +123,8 @@
     "cacheSize": "최대 캐시 크기",
     "cacheFreshness": "최대 캐시 보관 기간",
     "cacheMessages": "채팅당 메시지 수",
-    "showSpoilerPhoto": "스포일러 사진 표시"
+    "showSpoilerPhoto": "스포일러 사진 표시",
+    "autoDeletePeriod": "자동 삭제 기간"
   },
   "landing": {
     "title": "Cloudflare Workers에서 만나는 Telegram",
@@ -276,7 +277,8 @@
     "deleteChatConfirmBodyBot": "이 계정에서 대화가 삭제됩니다. {{title}}을(를) 차단할 수도 있습니다.",
     "deleteForBoth": "{{title}}님의 대화도 삭제",
     "blockBot": "봇 차단",
-    "deletingChat": "삭제 중…"
+    "deletingChat": "삭제 중…",
+    "autoDeleteMenu": "메시지 자동 삭제"
   },
   "composer": {
     "attachFiles": "파일 첨부",
@@ -405,7 +407,9 @@
     "memberCount_one": "{{count, number}}명의 멤버",
     "memberCount_few": "{{count, number}}명의 멤버",
     "memberCount_many": "{{count, number}}명의 멤버",
-    "memberCount_other": "{{count, number}}명의 멤버"
+    "memberCount_other": "{{count, number}}명의 멤버",
+    "autoDelete": "메시지 자동 삭제",
+    "autoDeleteOff": "끔"
   },
   "settings": {
     "title": "설정",
@@ -523,7 +527,9 @@
     "channelLeft": "채널을 나갔습니다",
     "groupLeft": "그룹을 나갔습니다",
     "chatDeleted": "채팅이 삭제되었습니다",
-    "chatDeletedBlockFailed": "채팅이 삭제되었지만 봇을 차단하지 못했습니다."
+    "chatDeletedBlockFailed": "채팅이 삭제되었지만 봇을 차단하지 못했습니다.",
+    "autoDeleteOff": "자동 삭제가 꺼졌습니다",
+    "autoDeleteSet": "메시지가 {{period}} 후에 자동으로 삭제됩니다"
   },
   "messages": {
     "retry": "다시 시도",
@@ -822,5 +828,11 @@
     "boostApply_other": "부스트 {{count}}개가 적용되었습니다",
     "peersShared_one": "연락처 {{count}}명을 봇과 공유했습니다",
     "peersShared_other": "연락처 {{count}}명을 봇과 공유했습니다"
+  },
+  "autoDelete": {
+    "title": "메시지 자동 삭제",
+    "body": "이 채팅의 새 메시지는 선택한 기간이 지난 후 자동으로 삭제됩니다.",
+    "off": "끔",
+    "current": "현재: {{period}}"
   }
 }

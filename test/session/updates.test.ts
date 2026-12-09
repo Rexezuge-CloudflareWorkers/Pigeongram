@@ -3,7 +3,13 @@ import type { tl } from '@mtcute/core';
 import { describe, expect, it } from 'vitest';
 import { encodeBase64 } from '../../packages/backend-services/src/session/base64';
 import { CallRegistry } from '../../packages/backend-services/src/session/call-registry';
-import { deletedEvent, editedEvent, mapRawUpdate, messagePinnedEvent } from '../../packages/backend-services/src/session/updates';
+import {
+  deletedEvent,
+  echoEvent,
+  editedEvent,
+  mapRawUpdate,
+  messagePinnedEvent,
+} from '../../packages/backend-services/src/session/updates';
 
 const rawUser = {
   _: 'user',
@@ -388,6 +394,54 @@ describe('mapRawUpdate', () => {
         }),
       ),
     ).toBeNull();
+  });
+
+  it('turns a history-TTL update into an auto_delete event', () => {
+    expect(
+      mapRawUpdate(
+        info({
+          _: 'updatePeerHistoryTTL',
+          peer: { _: 'peerUser', userId: 1 },
+          ttlPeriod: 604_800,
+        }),
+      ),
+    ).toEqual({ type: 'auto_delete', chatId: 1, periodSeconds: 604_800 });
+
+    expect(
+      mapRawUpdate(
+        info({
+          _: 'updatePeerHistoryTTL',
+          peer: { _: 'peerChannel', channelId: 20 },
+          ttlPeriod: 86_400,
+        }),
+      ),
+    ).toEqual({ type: 'auto_delete', chatId: getMarkedPeerId(20, 'channel'), periodSeconds: 86_400 });
+  });
+
+  it('reads a missing TTL flag on the update as the timer being cleared', () => {
+    expect(
+      mapRawUpdate(
+        info({
+          _: 'updatePeerHistoryTTL',
+          peer: { _: 'peerUser', userId: 1 },
+        }),
+      ),
+    ).toEqual({ type: 'auto_delete', chatId: 1, periodSeconds: 0 });
+  });
+
+  it('turns a settled auto-delete RPC into the echo event a second tab needs', () => {
+    expect(echoEvent('setAutoDelete', { chatId: 1, periodSeconds: 604_800, autoDelete: true })).toEqual({
+      type: 'auto_delete',
+      chatId: 1,
+      periodSeconds: 604_800,
+    });
+    expect(echoEvent('setAutoDelete', { chatId: 1, periodSeconds: 0, autoDelete: true })).toEqual({
+      type: 'auto_delete',
+      chatId: 1,
+      periodSeconds: 0,
+    });
+    expect(echoEvent('setAutoDelete', { chatId: 1, periodSeconds: 604_800 })).toBeNull();
+    expect(echoEvent('setAutoDelete', null)).toBeNull();
   });
 
   it('ignores updates the bridge has no event for', () => {

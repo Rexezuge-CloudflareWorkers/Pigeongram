@@ -123,7 +123,8 @@
     "cacheSize": "最大缓存大小",
     "cacheFreshness": "最长缓存时间",
     "cacheMessages": "每个聊天的消息数",
-    "showSpoilerPhoto": "显示剧透照片"
+    "showSpoilerPhoto": "显示剧透照片",
+    "autoDeletePeriod": "自动删除时间"
   },
   "landing": {
     "title": "你的 Telegram，运行于 Cloudflare Workers",
@@ -276,7 +277,8 @@
     "deleteChatConfirmBodyBot": "这会从此账号删除对话。你还可以屏蔽 {{title}}。",
     "deleteForBoth": "也替 {{title}} 删除",
     "blockBot": "屏蔽机器人",
-    "deletingChat": "正在删除…"
+    "deletingChat": "正在删除…",
+    "autoDeleteMenu": "自动删除消息"
   },
   "composer": {
     "attachFiles": "附加文件",
@@ -405,7 +407,9 @@
     "memberCount_one": "{{count, number}} 位成员",
     "memberCount_few": "{{count, number}} 位成员",
     "memberCount_many": "{{count, number}} 位成员",
-    "memberCount_other": "{{count, number}} 位成员"
+    "memberCount_other": "{{count, number}} 位成员",
+    "autoDelete": "自动删除消息",
+    "autoDeleteOff": "关闭"
   },
   "settings": {
     "title": "设置",
@@ -523,7 +527,9 @@
     "channelLeft": "已退出频道",
     "groupLeft": "已退出群组",
     "chatDeleted": "聊天已删除",
-    "chatDeletedBlockFailed": "聊天已删除，但无法屏蔽该机器人。"
+    "chatDeletedBlockFailed": "聊天已删除，但无法屏蔽该机器人。",
+    "autoDeleteOff": "自动删除已关闭",
+    "autoDeleteSet": "消息将在 {{period}} 后自动删除"
   },
   "messages": {
     "retry": "重试",
@@ -822,5 +828,11 @@
     "boostApply_other": "已应用 {{count}} 次Boost",
     "peersShared_one": "已与机器人分享 {{count}} 位联系人",
     "peersShared_other": "已与机器人分享 {{count}} 位联系人"
+  },
+  "autoDelete": {
+    "title": "自动删除消息",
+    "body": "此聊天中的新消息将在所选时间后自动删除。",
+    "off": "关闭",
+    "current": "当前：{{period}}"
   }
 }

@@ -123,7 +123,8 @@
     "cacheSize": "Tamaño máximo de la caché",
     "cacheFreshness": "Antigüedad máxima de la caché",
     "cacheMessages": "Mensajes por chat",
-    "showSpoilerPhoto": "Mostrar foto con spoiler"
+    "showSpoilerPhoto": "Mostrar foto con spoiler",
+    "autoDeletePeriod": "Periodo de eliminación automática"
   },
   "landing": {
     "title": "Tu Telegram, en Cloudflare Workers",
@@ -276,7 +277,8 @@
     "deleteChatConfirmBodyBot": "Esto Elimina La Conversación De Esta Cuenta. También Puede Bloquear A {{title}}.",
     "deleteForBoth": "Eliminar También Para {{title}}",
     "blockBot": "Bloquear Bot",
-    "deletingChat": "Eliminando…"
+    "deletingChat": "Eliminando…",
+    "autoDeleteMenu": "Eliminación Automática De Mensajes"
   },
   "composer": {
     "attachFiles": "Adjuntar archivos",
@@ -405,7 +407,9 @@
     "memberCount_one": "{{count, number}} miembro",
     "memberCount_few": "{{count, number}} miembros",
     "memberCount_many": "{{count, number}} miembros",
-    "memberCount_other": "{{count, number}} miembros"
+    "memberCount_other": "{{count, number}} miembros",
+    "autoDelete": "Eliminación Automática De Mensajes",
+    "autoDeleteOff": "Desactivada"
   },
   "settings": {
     "title": "Ajustes",
@@ -523,7 +527,9 @@
     "channelLeft": "Canal abandonado",
     "groupLeft": "Grupo abandonado",
     "chatDeleted": "Chat Eliminado",
-    "chatDeletedBlockFailed": "Chat Eliminado, Pero No Se Pudo Bloquear El Bot."
+    "chatDeletedBlockFailed": "Chat Eliminado, Pero No Se Pudo Bloquear El Bot.",
+    "autoDeleteOff": "Eliminación Automática Desactivada",
+    "autoDeleteSet": "Los Mensajes Se Eliminarán Automáticamente En {{period}}"
   },
   "messages": {
     "retry": "Reintentar",
@@ -822,5 +828,11 @@
     "boostApply_other": "{{count}} Impulsos Aplicados",
     "peersShared_one": "{{count}} Contacto Compartido Con El Bot",
     "peersShared_other": "{{count}} Contactos Compartidos Con El Bot"
+  },
+  "autoDelete": {
+    "title": "Eliminación Automática De Mensajes",
+    "body": "Los Mensajes Nuevos En Este Chat Se Eliminarán Automáticamente Después Del Periodo Elegido.",
+    "off": "Desactivada",
+    "current": "Actual: {{period}}"
   }
 }

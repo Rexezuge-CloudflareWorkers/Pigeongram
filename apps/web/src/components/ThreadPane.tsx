@@ -78,6 +78,20 @@ interface ThreadPaneProps {
   */
   onSetMuted: (muted: boolean) => Promise<void>;
   /**
+  The open chat's auto-delete period in seconds, as the loaded dialog carries
+  it: `0` when off, null when the read did not carry one.
+  */
+  autoDeletePeriodSeconds: number | null;
+  /**
+  Whether the open chat's auto-delete timer may be set (capability and a
+  dialog in the loaded list).
+  */
+  canSetAutoDelete: boolean;
+  /**
+  Sets the open chat's auto-delete timer, or clears it with `0`.
+  */
+  onSetAutoDelete: (periodSeconds: number) => Promise<void>;
+  /**
   Whether the open chat is one the account can leave: a joined group or
   channel it did not create. Telegram's refusal is the backstop.
   */
@@ -134,6 +148,9 @@ export function ThreadPane({
   muted,
   canMute,
   onSetMuted,
+  autoDeletePeriodSeconds,
+  canSetAutoDelete,
+  onSetAutoDelete,
   canLeave,
   onLeaveChat,
   onDeleteChat,
@@ -201,6 +218,9 @@ export function ThreadPane({
         muted={muted}
         canMute={canMute}
         onSetMuted={onSetMuted}
+        autoDeletePeriodSeconds={autoDeletePeriodSeconds}
+        canSetAutoDelete={canSetAutoDelete}
+        onSetAutoDelete={onSetAutoDelete}
         canLeave={canLeave}
         messages={threads.thread?.messages ?? []}
         loading={threads.loading}

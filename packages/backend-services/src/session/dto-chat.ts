@@ -27,6 +27,9 @@ export function toChatDto(peer: Peer): ChatDto {
       canDeleteMessages: false,
       canPinMessages: true,
       canLeave: false,
+      // Either party may set a private chat's timer; the account's own
+      // Saved Messages (the self peer) have no other party to agree with one.
+      canSetAutoDelete: !peer.isSelf,
     };
   }
   return {
@@ -36,6 +39,7 @@ export function toChatDto(peer: Peer): ChatDto {
     canDeleteMessages: canDeleteMessages(peer),
     canPinMessages: canPinMessages(peer),
     canLeave: canLeave(peer),
+    canSetAutoDelete: canSetAutoDelete(peer),
   };
 }
 
@@ -141,6 +145,31 @@ chat the account holds as a dialog is always a full peer.
 */
 function canLeave(chat: Chat): boolean {
   return chat.isMember && !chat.isMin && !chat.isCreator;
+}
+
+/**
+Whether the account may set a group or channel's auto-delete timer. The
+timer binds every member, so Telegram asks for an administrator: the creator
+always may, a basic group's administrators may, and a channel or supergroup
+administrator may when the admin rights carry `change_info` — the right that
+governs changing the chat itself. Answered conservatively like the delete
+gate: a chat the account is not in, or an incomplete (`min`) peer, says no.
+*/
+function canSetAutoDelete(chat: Chat): boolean {
+  if (!chat.isMember || chat.isMin) return false;
+  if (chat.isCreator) return true;
+  switch (chat.chatType) {
+    case 'channel':
+    case 'supergroup':
+    case 'gigagroup':
+    case 'community':
+    case 'monoforum': {
+      return chat.adminRights?.changeInfo === true;
+    }
+    default: {
+      return chat.isAdmin;
+    }
+  }
 }
 
 export function photoVersion(peer: User | Chat): string | null {

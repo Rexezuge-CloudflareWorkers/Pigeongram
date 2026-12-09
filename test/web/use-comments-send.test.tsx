@@ -74,6 +74,7 @@ function thread(overrides: Partial<CommentsThread> = {}): CommentsThread {
       canDeleteMessages: true,
       canPinMessages: true,
       canLeave: false,
+      canSetAutoDelete: false,
       presence: null,
     },
     post: message(10, { chatId: 2 }),

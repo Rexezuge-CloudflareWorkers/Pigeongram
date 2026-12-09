@@ -23,6 +23,7 @@ const chat: ChatDto = {
   canDeleteMessages: true,
   canPinMessages: true,
   canLeave: false,
+  canSetAutoDelete: false,
   presence: { status: 'online', lastSeenAt: null },
 };
 
@@ -34,6 +35,7 @@ const profile: ProfileDto = {
   about: 'Ships things.',
   photo: 'v2',
   membersCount: null,
+  autoDeletePeriodSeconds: null,
 };
 
 function renderPopup(
@@ -44,6 +46,8 @@ function renderPopup(
     error?: string | null;
     onClose?: () => void;
     returnFocus?: () => void;
+    autoDeletePeriodSeconds?: number | null;
+    onOpenAutoDelete?: () => void;
   } = {},
 ): void {
   render(
@@ -54,6 +58,8 @@ function renderPopup(
       error={options.error ?? null}
       onClose={options.onClose ?? (() => {})}
       returnFocus={options.returnFocus}
+      autoDeletePeriodSeconds={options.autoDeletePeriodSeconds}
+      onOpenAutoDelete={options.onOpenAutoDelete}
     />,
   );
 }
@@ -78,6 +84,31 @@ describe('ProfilePopup', () => {
     expect(screen.getByText('@bobsmith')).toBeDefined();
     expect(screen.getByText('Ships things.')).toBeDefined();
     expect(screen.getByText('1,234 Members')).toBeDefined();
+  });
+
+  it('shows the auto-delete row with the profile period and asks to open the picker', () => {
+    const onOpenAutoDelete = vi.fn();
+    renderPopup({
+      profile: { ...profile, autoDeletePeriodSeconds: 2_678_400 },
+      autoDeletePeriodSeconds: null,
+      onOpenAutoDelete,
+    });
+
+    const row = screen.getByRole('button', { name: /Auto-Delete Messages/ });
+    expect(row.textContent).toContain('1 Month');
+
+    fireEvent.click(row);
+    expect(onOpenAutoDelete).toHaveBeenCalledOnce();
+  });
+
+  it('shows Off for a cleared timer and hides the row without a picker callback', () => {
+    const onOpenAutoDelete = vi.fn();
+    renderPopup({ autoDeletePeriodSeconds: 0, onOpenAutoDelete });
+    expect(screen.getByRole('button', { name: /Auto-Delete Messages/ }).textContent).toContain('Off');
+
+    cleanup();
+    renderPopup({ autoDeletePeriodSeconds: 604_800 });
+    expect(screen.queryByRole('button', { name: /Auto-Delete Messages/ })).toBeNull();
   });
 
   it('shows the read in flight and then its failure', () => {

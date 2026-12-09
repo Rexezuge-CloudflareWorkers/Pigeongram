@@ -124,6 +124,15 @@ export interface ChatDto {
   */
   canLeave: boolean;
   /**
+  Whether the account may set this chat's auto-delete timer: either party of
+  a private chat (never the account's own Saved Messages), or — in a group or
+  channel — its creator or an administrator with the `change_info` right (a
+  basic group's administrators always). The SPA gates the setting on it;
+  Telegram remains the backstop. A `min` peer is refused, because its rights
+  cannot be trusted.
+  */
+  canSetAutoDelete: boolean;
+  /**
   The peer's presence, or null when it has none (a bot, a group, a channel)
   or when Telegram did not tell us.
   */
@@ -159,6 +168,12 @@ export interface ProfileDto {
   basic group, which Telegram does not count.
   */
   membersCount: number | null;
+  /**
+  Auto-delete period for new messages in this chat, in seconds: `0` when the
+  timer is off, or null when Telegram did not carry one on the full peer
+  (the dialog read may still carry the value the list folded in).
+  */
+  autoDeletePeriodSeconds: number | null;
 }
 
 /**
@@ -901,6 +916,13 @@ export interface DialogDto {
   folder 1; a chat is in exactly one of them.
   */
   archived: boolean;
+  /**
+  Auto-delete period for new messages in this chat, in seconds: `0` when the
+  timer is off, or null when the dialog read did not carry one (a freshly
+  cached paint from an older bridge, or a chat whose timer was never set
+  explicitly).
+  */
+  autoDeletePeriodSeconds: number | null;
 }
 
 /**

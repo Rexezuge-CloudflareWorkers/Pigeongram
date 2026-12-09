@@ -137,6 +137,7 @@ export function useSignedInNavigation({
           pinned: false,
           muted: false,
           archived: false,
+          autoDeletePeriodSeconds: null,
         });
       }
     },

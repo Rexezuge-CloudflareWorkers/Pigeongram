@@ -19,6 +19,7 @@ function chat(id: number, overrides: Partial<ChatDto> = {}): ChatDto {
     canDeleteMessages: true,
     canPinMessages: true,
     canLeave: false,
+    canSetAutoDelete: false,
     presence: null,
     ...overrides,
   };
@@ -34,6 +35,7 @@ function dialog(chatDto: ChatDto, overrides: Partial<DialogDto> = {}): DialogDto
     pinned: false,
     muted: false,
     archived: false,
+    autoDeletePeriodSeconds: null,
     ...overrides,
   };
 }

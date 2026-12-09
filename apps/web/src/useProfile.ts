@@ -36,6 +36,12 @@ interface ProfileController {
   Reads a peer's profile, unless it is already known.
   */
   read: (chatId: PeerId) => void;
+  /**
+  Folds a chat's new auto-delete period into the kept profile, when one is
+  kept: the profile carries the same period from its full-peer read, and a
+  stale cached value must not repaint the old timer.
+  */
+  noteAutoDelete: (chatId: PeerId, periodSeconds: number) => void;
 }
 
 /**
@@ -105,11 +111,26 @@ export function useProfile(peer: PeerId | null): ProfileController {
       });
   }, []);
 
+  const noteAutoDelete = useCallback((chatId: PeerId, periodSeconds: number): void => {
+    const cached = cache.current.get(chatId);
+    if (cached !== undefined && cached.autoDeletePeriodSeconds !== periodSeconds) {
+      const updated = { ...cached, autoDeletePeriodSeconds: periodSeconds };
+      cache.current.set(chatId, updated);
+      void writeProfile(updated);
+    }
+    setRead((current) =>
+      current !== null && current.chatId === chatId && current.profile.autoDeletePeriodSeconds !== periodSeconds
+        ? { chatId, profile: { ...current.profile, autoDeletePeriodSeconds: periodSeconds } }
+        : current,
+    );
+  }, []);
+
   return {
     profile: read !== null && read.chatId === peer ? read.profile : null,
     loading: loadingFor !== null && loadingFor === peer,
     error: failed !== null && failed.chatId === peer ? failed.message : null,
     read: load,
+    noteAutoDelete,
   };
 }
 

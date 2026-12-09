@@ -30,6 +30,7 @@ function chat(id = 2): ChatDto {
     canDeleteMessages: true,
     canPinMessages: true,
     canLeave: false,
+    canSetAutoDelete: false,
     presence: null,
   };
 }

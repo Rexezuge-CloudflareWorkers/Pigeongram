@@ -78,6 +78,7 @@ const CHAT: ChatDto = {
   canDeleteMessages: true,
   canPinMessages: true,
   canLeave: false,
+  canSetAutoDelete: false,
   presence: null,
 };
 
@@ -137,11 +138,21 @@ function dialog(): DialogDto {
     pinned: false,
     muted: false,
     archived: false,
+    autoDeletePeriodSeconds: null,
   };
 }
 
 function profile(): ProfileDto {
-  return { id: 2, kind: 'user', title: 'Bob', username: 'bob', about: 'Hi', photo: null, membersCount: null };
+  return {
+    id: 2,
+    kind: 'user',
+    title: 'Bob',
+    username: 'bob',
+    about: 'Hi',
+    photo: null,
+    membersCount: null,
+    autoDeletePeriodSeconds: null,
+  };
 }
 
 function library(): StickerLibraryDto {

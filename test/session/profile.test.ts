@@ -14,6 +14,7 @@ describe('readProfile', () => {
           displayName: 'Ada Lovelace',
           username: 'ada',
           bio: 'Mathematician.',
+          ttlPeriod: 86_400,
           full: {},
         };
       },
@@ -27,6 +28,7 @@ describe('readProfile', () => {
       about: 'Mathematician.',
       photo: null,
       membersCount: null,
+      autoDeletePeriodSeconds: 86_400,
     });
     expect(calls).toEqual([1]);
   });
@@ -62,6 +64,7 @@ describe('readProfile', () => {
           username: 'engine',
           bio: 'A group about engines.',
           membersCount: 0,
+          ttlPeriod: 604_800,
         };
       },
     } as unknown as TelegramClient;
@@ -74,6 +77,7 @@ describe('readProfile', () => {
       about: 'A group about engines.',
       photo: null,
       membersCount: null,
+      autoDeletePeriodSeconds: 604_800,
     });
     expect(calls).toEqual([-100]);
   });
@@ -87,6 +91,7 @@ describe('readProfile', () => {
         username: 'notes',
         bio: '',
         membersCount: 1234,
+        autoDeletePeriodSeconds: null,
       }),
     } as unknown as TelegramClient;
 
@@ -94,6 +99,7 @@ describe('readProfile', () => {
       kind: 'channel',
       about: null,
       membersCount: 1234,
+      autoDeletePeriodSeconds: null,
     });
   });
 

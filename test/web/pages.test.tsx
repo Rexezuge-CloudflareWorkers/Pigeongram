@@ -202,6 +202,7 @@ const dialogs: DialogDto[] = [
       canDeleteMessages: true,
       canPinMessages: true,
       canLeave: false,
+      canSetAutoDelete: false,
       presence: null,
     },
     lastMessage: {
@@ -220,6 +221,7 @@ const dialogs: DialogDto[] = [
     pinned: false,
     muted: false,
     archived: false,
+    autoDeletePeriodSeconds: null,
   },
 ];
 
@@ -286,6 +288,7 @@ const carol: ChatDto = {
   canDeleteMessages: true,
   canPinMessages: true,
   canLeave: false,
+  canSetAutoDelete: false,
   presence: null,
 };
 
@@ -298,6 +301,7 @@ const carolDialog: DialogDto = {
   pinned: false,
   muted: false,
   archived: false,
+  autoDeletePeriodSeconds: null,
 };
 
 const carolHistory: MessageDto[] = [
@@ -917,6 +921,7 @@ describe('App', () => {
         canDeleteMessages: false,
         canPinMessages: true,
         canLeave: false,
+        canSetAutoDelete: false,
         presence: null,
       };
       const post = message({
@@ -936,6 +941,7 @@ describe('App', () => {
             pinned: false,
             muted: false,
             archived: false,
+            autoDeletePeriodSeconds: null,
           },
         ],
         history: () => json({ messages: [post] }),
@@ -1074,11 +1080,22 @@ describe('App', () => {
       canDeleteMessages: true,
       canPinMessages: true,
       canLeave: false,
+      canSetAutoDelete: false,
       presence: null,
     };
     installSignedInFetch({
       dialogs: [
-        { chat: helper, lastMessage: null, unread: 0, readInboxMaxId: 0, readOutboxMaxId: 0, pinned: false, muted: false, archived: false },
+        {
+          chat: helper,
+          lastMessage: null,
+          unread: 0,
+          readInboxMaxId: 0,
+          readOutboxMaxId: 0,
+          pinned: false,
+          muted: false,
+          archived: false,
+          autoDeletePeriodSeconds: null,
+        },
       ],
       history: () => json({ messages: [] }),
       rpc: (call) =>
@@ -1103,11 +1120,22 @@ describe('App', () => {
       canDeleteMessages: true,
       canPinMessages: true,
       canLeave: false,
+      canSetAutoDelete: false,
       presence: null,
     };
     installSignedInFetch({
       dialogs: [
-        { chat: helper, lastMessage: null, unread: 0, readInboxMaxId: 0, readOutboxMaxId: 0, pinned: false, muted: false, archived: false },
+        {
+          chat: helper,
+          lastMessage: null,
+          unread: 0,
+          readInboxMaxId: 0,
+          readOutboxMaxId: 0,
+          pinned: false,
+          muted: false,
+          archived: false,
+          autoDeletePeriodSeconds: null,
+        },
       ],
       history: () => json({ messages: [] }),
       rpc: (call) =>
@@ -1260,6 +1288,7 @@ describe('App', () => {
       canDeleteMessages: true,
       canPinMessages: true,
       canLeave: false,
+      canSetAutoDelete: false,
       presence: null,
     };
     const forwarded = message({
@@ -1280,7 +1309,17 @@ describe('App', () => {
     });
     installSignedInFetch({
       dialogs: [
-        { chat: team, lastMessage: null, unread: 0, readInboxMaxId: 0, readOutboxMaxId: 0, pinned: false, muted: false, archived: false },
+        {
+          chat: team,
+          lastMessage: null,
+          unread: 0,
+          readInboxMaxId: 0,
+          readOutboxMaxId: 0,
+          pinned: false,
+          muted: false,
+          archived: false,
+          autoDeletePeriodSeconds: null,
+        },
       ],
       history: () => json({ messages: [forwarded] }),
     });
@@ -1304,6 +1343,7 @@ describe('App', () => {
       canDeleteMessages: true,
       canPinMessages: true,
       canLeave: false,
+      canSetAutoDelete: false,
       presence: null,
     };
     const incoming = message({
@@ -1325,7 +1365,17 @@ describe('App', () => {
     });
     installSignedInFetch({
       dialogs: [
-        { chat: team, lastMessage: null, unread: 0, readInboxMaxId: 0, readOutboxMaxId: 0, pinned: false, muted: false, archived: false },
+        {
+          chat: team,
+          lastMessage: null,
+          unread: 0,
+          readInboxMaxId: 0,
+          readOutboxMaxId: 0,
+          pinned: false,
+          muted: false,
+          archived: false,
+          autoDeletePeriodSeconds: null,
+        },
       ],
       history: () => json({ messages: [incoming, outgoing] }),
     });
@@ -1608,6 +1658,7 @@ describe('App', () => {
         pinned: false,
         muted: false,
         archived: false,
+        autoDeletePeriodSeconds: null,
       };
       installSignedInFetch({ dialogs: [pollDialog] });
 
@@ -1997,6 +2048,7 @@ describe('App', () => {
         canDeleteMessages: false,
         canPinMessages: true,
         canLeave: false,
+        canSetAutoDelete: false,
         presence: null,
       };
       const source = message({
@@ -2041,6 +2093,7 @@ describe('App', () => {
         canDeleteMessages: false,
         canPinMessages: true,
         canLeave: false,
+        canSetAutoDelete: false,
         presence: null,
       };
       const source = message({
@@ -2086,6 +2139,7 @@ describe('App', () => {
         canDeleteMessages: false,
         canPinMessages: true,
         canLeave: false,
+        canSetAutoDelete: false,
         presence: null,
       };
       const source = message({
@@ -2300,6 +2354,7 @@ describe('App', () => {
         canDeleteMessages: false,
         canPinMessages: true,
         canLeave: false,
+        canSetAutoDelete: false,
         presence: null,
       };
       const photo: MessageMediaDto = {
@@ -2323,6 +2378,7 @@ describe('App', () => {
             pinned: false,
             muted: false,
             archived: false,
+            autoDeletePeriodSeconds: null,
           },
         ],
         history: () => json({ messages: [post] }),
@@ -3649,6 +3705,7 @@ describe('App', () => {
       canDeleteMessages: false,
       canPinMessages: true,
       canLeave: false,
+      canSetAutoDelete: false,
       presence: null,
     };
 
@@ -3669,6 +3726,7 @@ describe('App', () => {
       pinned: false,
       muted: false,
       archived: false,
+      autoDeletePeriodSeconds: null,
     };
 
     function comment(overrides: Partial<MessageDto> & { id: number }): MessageDto {
@@ -3806,6 +3864,7 @@ describe('App', () => {
         canDeleteMessages: true,
         canPinMessages: true,
         canLeave: false,
+        canSetAutoDelete: false,
         presence: null,
       };
       const groupPost = message({
@@ -3826,6 +3885,7 @@ describe('App', () => {
             pinned: false,
             muted: false,
             archived: false,
+            autoDeletePeriodSeconds: null,
           },
         ],
         history: () => json({ messages: [groupPost] }),
@@ -4466,6 +4526,7 @@ describe('App', () => {
         canDeleteMessages: canSendMessages,
         canPinMessages: true,
         canLeave: false,
+        canSetAutoDelete: false,
         presence: null,
       };
       return {
@@ -4477,6 +4538,7 @@ describe('App', () => {
         pinned: false,
         muted: false,
         archived: false,
+        autoDeletePeriodSeconds: null,
       };
     }
 
@@ -4515,6 +4577,7 @@ describe('App', () => {
         canDeleteMessages: false,
         canPinMessages: true,
         canLeave: false,
+        canSetAutoDelete: false,
         presence: null,
       };
       installSignedInFetch({
@@ -4528,6 +4591,7 @@ describe('App', () => {
             pinned: false,
             muted: false,
             archived: false,
+            autoDeletePeriodSeconds: null,
           },
         ],
         history: () => json({ messages: [message({ id: 1, chatId: -30, text: 'hello team' })] }),
@@ -4735,6 +4799,7 @@ describe('App', () => {
         canDeleteMessages: true,
         canPinMessages: true,
         canLeave: false,
+        canSetAutoDelete: false,
         presence: null,
       },
       lastMessage: null,
@@ -4744,6 +4809,7 @@ describe('App', () => {
       pinned: false,
       muted: false,
       archived: true,
+      autoDeletePeriodSeconds: null,
     };
 
     /**

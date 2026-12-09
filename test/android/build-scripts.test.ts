@@ -186,6 +186,11 @@ describe('the committed native template', () => {
     const gradle = readFileSync(path.join(TEMPLATE_DIRECTORY, 'app', 'build.gradle'), 'utf8');
     expect(gradle).toContain("applicationId = '__PACKAGE_ID__'");
     expect(gradle).toContain("implementation 'androidx.browser:browser:");
+    // Browser's coroutines 1.6.4 transitives resolve the pre-1.8 jdk7/jdk8
+    // jars whose classes Kotlin 1.8 merged into kotlin-stdlib; without this
+    // alignment the build fails checkReleaseDuplicateClasses.
+    expect(gradle).toContain("implementation 'org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.22'");
+    expect(gradle).toContain("implementation 'org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.22'");
     // The AndroidX Browser dependency above is only resolvable with AndroidX enabled.
     expect(readFileSync(path.join(TEMPLATE_DIRECTORY, 'gradle.properties'), 'utf8')).toContain('android.useAndroidX=true');
     expect(

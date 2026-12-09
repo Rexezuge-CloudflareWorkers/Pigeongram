@@ -52,4 +52,17 @@ dependencies {
     // The google() repository this resolves from is declared in
     // settings.gradle.
     implementation 'androidx.browser:browser:1.9.0'
+
+    // This shell is Java-only, but the Browser transitives
+    // (activity -> savedstate -> lifecycle-common -> coroutines 1.6.4)
+    // still resolve kotlin-stdlib-jdk7/jdk8 at 1.6.21, while activity
+    // and collection pull kotlin-stdlib 1.8.22. Kotlin 1.8 merged the
+    // jdk7/jdk8 classes into kotlin-stdlib (the 1.8.22 jdk7/jdk8 jars
+    // are empty stubs), so the 1.6.21 jars duplicate every class and
+    // :app:checkReleaseDuplicateClasses fails. Aligning jdk7/jdk8 to
+    // 1.8.22 keeps one copy of each class. Do not remove.
+    constraints {
+        implementation 'org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.22'
+        implementation 'org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.22'
+    }
 }

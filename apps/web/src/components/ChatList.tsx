@@ -1,13 +1,14 @@
 import { useTranslation } from 'react-i18next';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { formatListStamp, previewOf } from '../format';
-import { mediaIcon } from '../media-icons';
+import { formatListStamp, formatTyping } from '../format';
+import type { TypingIndicator } from '../state/typing';
 import type { PendingMessage } from '../outbox';
 import { withPendingDialogs } from '../outbox';
-import type { ChatDto, DialogDto, DialogMessageDto, PeerId } from '../types';
+import type { ChatDto, DialogDto, PeerId } from '../types';
 import { Avatar } from './Avatar';
 import { Badge } from './Badge';
 import { ChatMenu } from './ChatMenu';
+import { ChatPreviewBody } from './ChatPreviewBody';
 import { Icon } from './Icon';
 import { Presence } from './Presence';
 
@@ -32,6 +33,12 @@ interface ChatListProps {
   ordering only. Dropping one from the outbox is the rollback.
   */
   pending?: readonly PendingMessage[];
+  /**
+  Who is composing in a chat, while anyone is: the row's preview shows it
+  above the draft and the last message, as an overlay only — the dialog it
+  rides on is never written, so expiry restores the preview underneath.
+  */
+  typingFor?: (chatId: PeerId) => TypingIndicator | null;
   onSelect: (chat: ChatDto) => void;
   /**
   Marks a chat read from its context menu, including an unread backlog no
@@ -74,28 +81,12 @@ interface ChatMenuState {
   y: number;
 }
 
-/**
-The preview line's contents: the media kind's glyph, then the label or caption.
-
-The glyph stays beside a caption too — the glyph says the last message carries
-media, the text says what the peer wrote — and a kind with no glyph of its own
-(an emoji-led sticker, an unsupported payload) simply starts with its text.
-*/
-function ChatPreviewBody({ message }: { message: DialogMessageDto }) {
-  const icon = message.media === null ? null : mediaIcon(message.media.kind);
-  return (
-    <>
-      {icon === null ? null : <Icon name={icon} size={14} />}
-      {previewOf(message.text, message.media, message.poll, message.serviceAction ?? null, message.outgoing)}
-    </>
-  );
-}
-
 export function ChatList({
   dialogs,
   activeChatId,
   loading,
   pending = [],
+  typingFor,
   onSelect,
   onMarkRead,
   onSetPinned,
@@ -226,6 +217,9 @@ export function ChatList({
           // the way the official clients show it; clearing the draft gives
           // the preview back to the newest message.
           const draftText = dialog.draft?.text;
+          // A composing peer outranks even the draft: the official clients
+          // show the live state while it lasts, then hand the preview back.
+          const typing = typingFor?.(dialog.chat.id) ?? null;
           const isSwiped = swipedId === dialog.chat.id;
           return (
             <li
@@ -342,14 +336,16 @@ export function ChatList({
                   <span className="chat-body">
                     <span className="chat-top">
                       <span className="chat-title">{dialog.chat.title}</span>
-                      {dialog.draft ? (
+                      {typing ? null : dialog.draft ? (
                         <span className="chat-stamp">{formatListStamp(dialog.draft.date)}</span>
                       ) : last ? (
                         <span className="chat-stamp">{formatListStamp(last.date)}</span>
                       ) : null}
                     </span>
                     <span className="chat-bottom">
-                      {draftText ? (
+                      {typing ? (
+                        <span className="chat-preview chat-preview-draft">{formatTyping(typing, false)}</span>
+                      ) : draftText ? (
                         <span className="chat-preview chat-preview-draft">
                           {t('chats.draftPreview', 'Draft: {{text}}', { text: draftText })}
                         </span>

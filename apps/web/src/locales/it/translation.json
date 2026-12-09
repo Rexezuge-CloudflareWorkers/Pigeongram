@@ -665,6 +665,10 @@
     "presenceWeek": "Visto nell'ultima settimana",
     "presenceMonth": "Visto nell'ultimo mese",
     "presenceLastSeen": "Ultimo accesso {{day}} alle {{time}}",
+    "typing": "Sta Scrivendo…",
+    "recording": "Sta Registrando…",
+    "typingNamed": "{{name}} Sta Scrivendo…",
+    "recordingNamed": "{{name}} Sta Registrando…",
     "pollPreview": "Sondaggio: {{question}}",
     "stickerWithEmoji": "{{emoji}} sticker",
     "media": {

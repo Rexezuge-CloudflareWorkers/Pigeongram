@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ThreadHeader } from '../../apps/web/src/components/ThreadHeader';
+import type { TypingIndicator } from '../../apps/web/src/state/typing';
 import type { ChatDto, ProfileDto } from '../../apps/web/src/types';
 
 afterEach(() => {
@@ -91,12 +92,14 @@ function renderHeader(
     onCall?: () => void;
     callActive?: boolean;
     onOpenScheduled?: () => void;
+    typing?: TypingIndicator | null;
   } = {},
 ): void {
   render(
     <ThreadHeader
       chat={peer}
       presence={peer.presence}
+      typing={options.typing ?? null}
       archived={options.archived ?? false}
       onBack={() => {}}
       onSetArchived={options.onSetArchived ?? (async () => {})}
@@ -181,6 +184,21 @@ describe('ThreadHeader', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it('shows a composing peer in place of the presence', () => {
+    renderHeader(chat, { typing: { action: 'typing', userTitle: 'Bob' } });
+
+    expect(screen.getByText('Typing…')).toBeDefined();
+    expect(screen.queryByText('Online')).toBeNull();
+  });
+
+  it('names a composing member in a group, and a recording voice note by its action', () => {
+    const group: ChatDto = { ...chat, id: -5, kind: 'group', title: 'Team', presence: null };
+
+    renderHeader(group, { typing: { action: 'recording', userTitle: 'Ada Lovelace' } });
+
+    expect(screen.getByText('Ada Lovelace Is Recording…')).toBeDefined();
+  });
+
   it('opens the profile from the menu', async () => {
     installProfileFetch();
     renderHeader();
@@ -251,6 +269,7 @@ describe('ThreadHeader', () => {
       <ThreadHeader
         chat={chat}
         presence={chat.presence}
+        typing={null}
         archived={false}
         onBack={() => {}}
         onSetArchived={async () => {}}
@@ -284,6 +303,7 @@ describe('ThreadHeader', () => {
       <ThreadHeader
         chat={other}
         presence={other.presence}
+        typing={null}
         archived={false}
         onBack={() => {}}
         onSetArchived={async () => {}}

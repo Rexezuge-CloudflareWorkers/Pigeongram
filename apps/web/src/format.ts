@@ -118,6 +118,21 @@ export function formatPresence(presence: PresenceDto | null): string | null {
   }
 }
 
+/**
+What a composing peer reads as: `Typing…`, `Recording…`, or — where the
+surface names groups, with the peer the engine resolved — `Ada Is Typing…`.
+The name is the peer's own, so it keeps its casing; the words around it are
+catalogue copy like every other visible string.
+*/
+export function formatTyping(typing: { action: 'typing' | 'recording'; userTitle: string | null }, named: boolean): string {
+  if (named && typing.userTitle !== null) {
+    return typing.action === 'recording'
+      ? t('format.recordingNamed', '{{name}} Is Recording…', { name: typing.userTitle })
+      : t('format.typingNamed', '{{name}} Is Typing…', { name: typing.userTitle });
+  }
+  return typing.action === 'recording' ? t('format.recording', 'Recording…') : t('format.typing', 'Typing…');
+}
+
 export function initials(title: string): string {
   const parts = title.trim().split(/\s+/).slice(0, 2);
   const letters = parts.map((part) => part[0]?.toUpperCase() ?? '').join('');

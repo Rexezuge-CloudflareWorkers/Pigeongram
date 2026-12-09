@@ -665,6 +665,10 @@
     "presenceWeek": "一週內活躍",
     "presenceMonth": "一個月內活躍",
     "presenceLastSeen": "最後上線於 {{day}} {{time}}",
+    "typing": "正在輸入…",
+    "recording": "正在錄音…",
+    "typingNamed": "{{name}}正在輸入…",
+    "recordingNamed": "{{name}}正在錄音…",
     "pollPreview": "投票：{{question}}",
     "stickerWithEmoji": "{{emoji}} 貼圖",
     "media": {

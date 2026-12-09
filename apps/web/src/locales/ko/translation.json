@@ -665,6 +665,10 @@
     "presenceWeek": "1주일 내 접속",
     "presenceMonth": "1개월 내 접속",
     "presenceLastSeen": "{{day}} {{time}}에 마지막으로 접속함",
+    "typing": "입력 중…",
+    "recording": "녹음 중…",
+    "typingNamed": "{{name}}님이 입력 중…",
+    "recordingNamed": "{{name}}님이 녹음 중…",
     "pollPreview": "설문조사: {{question}}",
     "stickerWithEmoji": "{{emoji}} 스티커",
     "media": {

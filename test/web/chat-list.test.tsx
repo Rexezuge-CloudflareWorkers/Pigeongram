@@ -370,6 +370,26 @@ describe('ChatList context menu', () => {
     expect(rowIn('Bob')?.querySelector('.chat-preview-draft')).not.toBeNull();
   });
 
+  it('shows a composing peer as the row preview, above the draft and the last message', () => {
+    render(
+      <ChatList
+        dialogs={[
+          dialog(chat(1, { title: 'Bob' }), {
+            draft: { chatId: 1, text: 'half typed', replyToMsgId: null, date: 1_700_000_000_000 },
+            lastMessage: dialogMessage(message('see you')),
+          }),
+        ]}
+        activeChatId={null}
+        loading={false}
+        typingFor={(chatId) => (chatId === 1 ? { action: 'recording', userTitle: 'Bob' } : null)}
+        onSelect={() => {}}
+      />,
+    );
+
+    expect(rowIn('Bob')?.textContent).toContain('Recording…');
+    expect(rowIn('Bob')?.textContent).not.toContain('half typed');
+  });
+
   it('offers Unpin for a pinned chat', () => {
     const onSetPinned = vi.fn();
     renderWithHandlers([dialog(chat(1, { title: 'Bob' }), { pinned: true })], { onSetPinned });

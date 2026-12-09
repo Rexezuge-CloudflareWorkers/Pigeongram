@@ -306,6 +306,109 @@ describe('mapRawUpdate', () => {
     });
   });
 
+  it('turns a private typing update into a typing event with the resolved name', () => {
+    expect(mapRawUpdate(info({ _: 'updateUserTyping', userId: 1, action: { _: 'sendMessageTypingAction' } }))).toEqual({
+      type: 'typing',
+      chatId: 1,
+      userId: 1,
+      userTitle: 'Ada Lovelace',
+      action: 'typing',
+    });
+    expect(mapRawUpdate(info({ _: 'updateUserTyping', userId: 1, action: { _: 'sendMessageRecordAudioAction' } }))).toEqual({
+      type: 'typing',
+      chatId: 1,
+      userId: 1,
+      userTitle: 'Ada Lovelace',
+      action: 'recording',
+    });
+    expect(mapRawUpdate(info({ _: 'updateUserTyping', userId: 1, action: { _: 'sendMessageCancelAction' } }))).toEqual({
+      type: 'typing',
+      chatId: 1,
+      userId: 1,
+      userTitle: 'Ada Lovelace',
+      action: 'cancel',
+    });
+  });
+
+  it('turns group and channel typing into typing events in their own chats', () => {
+    expect(
+      mapRawUpdate(
+        info({
+          _: 'updateChatUserTyping',
+          chatId: 5,
+          fromId: { _: 'peerUser', userId: 1 },
+          action: { _: 'sendMessageTypingAction' },
+        }),
+      ),
+    ).toEqual({ type: 'typing', chatId: getMarkedPeerId(5, 'chat'), userId: 1, userTitle: 'Ada Lovelace', action: 'typing' });
+    expect(
+      mapRawUpdate(
+        info({
+          _: 'updateChannelUserTyping',
+          channelId: 20,
+          fromId: { _: 'peerUser', userId: 1 },
+          action: { _: 'sendMessageRecordAudioAction' },
+        }),
+      ),
+    ).toEqual({
+      type: 'typing',
+      chatId: getMarkedPeerId(20, 'channel'),
+      userId: 1,
+      userTitle: 'Ada Lovelace',
+      action: 'recording',
+    });
+  });
+
+  it('leaves an anonymous admin unnamed, crediting the chat itself', () => {
+    expect(
+      mapRawUpdate(
+        info({
+          _: 'updateChannelUserTyping',
+          channelId: 20,
+          fromId: { _: 'peerChannel', channelId: 20 },
+          action: { _: 'sendMessageTypingAction' },
+        }),
+      ),
+    ).toEqual({
+      type: 'typing',
+      chatId: getMarkedPeerId(20, 'channel'),
+      userId: getMarkedPeerId(20, 'channel'),
+      userTitle: null,
+      action: 'typing',
+    });
+  });
+
+  it('does not surface typing actions this client does not show', () => {
+    expect(
+      mapRawUpdate(info({ _: 'updateUserTyping', userId: 1, action: { _: 'sendMessageUploadPhotoAction', progress: 40 } })),
+    ).toBeNull();
+    expect(
+      mapRawUpdate(
+        info({
+          _: 'updateChannelUserTyping',
+          channelId: 20,
+          fromId: { _: 'peerUser', userId: 1 },
+          action: { _: 'sendMessageGeoLocationAction' },
+        }),
+      ),
+    ).toBeNull();
+  });
+
+  it('does not fold forum-topic typing under the plain peer', () => {
+    expect(
+      mapRawUpdate(
+        info({
+          _: 'updateChannelUserTyping',
+          channelId: 20,
+          topMsgId: 9,
+          fromId: { _: 'peerUser', userId: 1 },
+          action: { _: 'sendMessageTypingAction' },
+        }),
+      ),
+    ).toBeNull();
+    expect(mapRawUpdate(info({ _: 'updateUserTyping', userId: 1, topMsgId: 9, action: { _: 'sendMessageTypingAction' } }))).toBeNull();
+  });
+
   it('turns a dialog pin update into a pinned event', () => {
     expect(
       mapRawUpdate(
@@ -446,6 +549,8 @@ describe('mapRawUpdate', () => {
   });
 
   it('ignores updates the bridge has no event for', () => {
+    expect(mapRawUpdate(info({ _: 'updateBotCallbackQuery', queryId: 1 }))).toBeNull();
+    // A typing envelope without its action names no state either.
     expect(mapRawUpdate(info({ _: 'updateUserTyping', userId: 1 }))).toBeNull();
   });
 

@@ -665,6 +665,10 @@
     "presenceWeek": "Widziany w ciągu tygodnia",
     "presenceMonth": "Widziany w ciągu miesiąca",
     "presenceLastSeen": "Ostatnio widziany {{day}} o {{time}}",
+    "typing": "Pisze…",
+    "recording": "Nagrywa…",
+    "typingNamed": "{{name}} Pisze…",
+    "recordingNamed": "{{name}} Nagrywa…",
     "pollPreview": "Ankieta: {{question}}",
     "stickerWithEmoji": "Naklejka {{emoji}}",
     "media": {

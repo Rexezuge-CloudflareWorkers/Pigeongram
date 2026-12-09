@@ -665,6 +665,10 @@
     "presenceWeek": "1 週間以内にオンライン",
     "presenceMonth": "1 か月以内にオンライン",
     "presenceLastSeen": "{{day}} {{time}} に最後にオンライン",
+    "typing": "入力中…",
+    "recording": "録音中…",
+    "typingNamed": "{{name}}が入力中…",
+    "recordingNamed": "{{name}}が録音中…",
     "pollPreview": "投票: {{question}}",
     "stickerWithEmoji": "{{emoji}} スタンプ",
     "media": {

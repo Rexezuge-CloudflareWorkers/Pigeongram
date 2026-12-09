@@ -1,9 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { formatPresence } from '../format';
+import type { TypingIndicator } from '../state/typing';
 import type { ChatDto, PresenceDto } from '../types';
 import { useProfile } from '../useProfile';
-import { Avatar } from './Avatar';
 import { Icon } from './Icon';
 import { IconButton } from './IconButton';
 import { Presence } from './Presence';
@@ -11,6 +10,7 @@ import { AutoDeleteDialog } from './AutoDeleteDialog';
 import { ProfilePopup } from './ProfilePopup';
 import { ThreadHeaderActions, ThreadHeaderMenuPrimary } from './ThreadHeaderActions';
 import { ArchiveConfirmDialog, ChatProfileEditor } from './ThreadHeaderDialogs';
+import { ThreadHeaderTitle } from './ThreadHeaderTitle';
 import { AnchoredMenu, useAnchoredMenu } from './useAnchoredMenu';
 
 /**
@@ -23,6 +23,12 @@ clamped to the viewport, with focus returned to the trigger on close.
 interface ThreadHeaderProps {
   chat: ChatDto;
   presence: PresenceDto | null;
+  /**
+  Who is composing in this chat right now, while anyone is: the subtitle
+  shows it in place of the presence underneath, the way the official clients
+  do, and hands the line back when the entry expires or cancels.
+  */
+  typing: TypingIndicator | null;
   archived: boolean;
   onBack: () => void;
   /**
@@ -115,6 +121,7 @@ interface ThreadHeaderProps {
 export function ThreadHeader({
   chat,
   presence,
+  typing,
   archived,
   onBack,
   onSetArchived,
@@ -150,9 +157,6 @@ export function ThreadHeader({
   const openerRef = useRef<HTMLElement | null>(null);
   const menuId = useId();
   const username = chat.username;
-  const presenceLabel = formatPresence(presence);
-  const isOnline = presence?.status === 'online';
-
   const closeProfile = useCallback((): void => {
     setProfileOpen(false);
   }, []);
@@ -246,28 +250,7 @@ export function ThreadHeader({
         <button type="button" className="back" onClick={onBack} aria-label={t('a11y.backToChatList', 'Back To Chat List')}>
           <Icon name="arrow-left" />
         </button>
-        {/* The picture and the name are two ways to the same profile, and each
-            is a control of its own. */}
-        <button
-          type="button"
-          className="shrink-0 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-          onClick={(event) => openProfile(event.currentTarget)}
-          aria-label={t('thread.viewProfileOf', 'View The Profile Of {{title}}', { title: chat.title })}
-        >
-          <Avatar chatId={chat.id} photo={chat.photo} title={chat.title} kind={chat.kind} small presence={presence} />
-        </button>
-        <div className="thread-title">
-          <button
-            type="button"
-            className="truncate text-left text-title-md font-semibold transition-colors hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            onClick={(event) => openProfile(event.currentTarget)}
-          >
-            {chat.title}
-          </button>
-          {/* The official header always says where the peer stands; it rides
-              the same presence the avatar badge shows. */}
-          {presenceLabel === null ? null : <span className={`thread-presence${isOnline ? ' online' : ''}`}>{presenceLabel}</span>}
-        </div>
+        <ThreadHeaderTitle chat={chat} presence={presence} typing={typing} onOpenProfile={openProfile} />
         <div className="ml-auto flex shrink-0 items-center gap-1">
           <IconButton size="small" onClick={onSearch} aria-label={t('thread.searchIn', 'Search In {{title}}', { title: chat.title })}>
             <Icon name="search" />

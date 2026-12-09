@@ -665,6 +665,10 @@
     "presenceWeek": "Last Seen Within A Week",
     "presenceMonth": "Last Seen Within A Month",
     "presenceLastSeen": "Last Seen {{day}} At {{time}}",
+    "typing": "Typing…",
+    "recording": "Recording…",
+    "typingNamed": "{{name}} Is Typing…",
+    "recordingNamed": "{{name}} Is Recording…",
     "pollPreview": "Poll: {{question}}",
     "stickerWithEmoji": "{{emoji}} Sticker",
     "media": {

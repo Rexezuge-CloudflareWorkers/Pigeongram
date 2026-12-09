@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 import type { RefObject } from 'react';
 import type { MeDto, PeerId, UpdateEvent } from './types';
 import type { DraftsController } from './useDrafts';
+import type { TypingController } from './useTypingIndicators';
 
 /**
 The shell's one socket fold, kept out of the shell itself so the account
@@ -26,6 +27,12 @@ export interface ShellUpdateHandlerOptions {
   */
   drafts: DraftsController;
   /**
+  The typing map: a live composing change folds into it ahead of the other
+  folds, a sent message clears its sender there, and a removed chat prunes
+  its entries with its row.
+  */
+  typing: TypingController;
+  /**
   Folds the account's edited profile into the shell's identity: the one
   event no thread, list or comments fold owns.
   */
@@ -42,6 +49,7 @@ export function useShellUpdateHandler({
   applyLeft,
   applyDeletedChat,
   drafts,
+  typing,
   applyMe,
   selectedRef,
 }: ShellUpdateHandlerOptions): (update: UpdateEvent) => void {
@@ -55,15 +63,18 @@ export function useShellUpdateHandler({
       if (update.type === 'left') {
         applyLeft(update.chatId);
         drafts.prune(update.chatId);
+        typing.prune(update.chatId);
         return;
       }
       if (update.type === 'chat_deleted') {
         applyDeletedChat(update.chatId);
         drafts.prune(update.chatId);
+        typing.prune(update.chatId);
         pruneChatDeleted(update);
         return;
       }
       if (update.type === 'draft') drafts.applyEvent(update);
+      typing.applyEvent(update);
       applyCommentUpdate(update);
       applyThreadUpdate(update);
       applyUpdate(update, selectedRef.current);
@@ -78,6 +89,7 @@ export function useShellUpdateHandler({
       applyLeft,
       applyDeletedChat,
       drafts,
+      typing,
       applyMe,
       selectedRef,
     ],

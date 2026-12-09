@@ -13,6 +13,7 @@ import { useMessageFolds } from '../useMessageFolds';
 import { useShellOverlays } from '../useShellOverlays';
 import { useShellBoot } from '../useShellBoot';
 import { useShellUpdateHandler } from '../useShellUpdateHandler';
+import { useTypingIndicators } from '../useTypingIndicators';
 import { useShellLogout } from '../useShellLogout';
 import { useShellCommentSent, useShellSentHandlers } from '../useShellSentHandlers';
 import { useSignedInNavigation } from '../useSignedInNavigation';
@@ -216,6 +217,8 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
     onArchiveContext: setArchiveContext,
   });
 
+  const typing = useTypingIndicators();
+
   const handleUpdate = useShellUpdateHandler({
     applyCommentUpdate,
     applyThreadUpdate,
@@ -225,6 +228,7 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
     applyLeft: leaving.applyEcho,
     applyDeletedChat: deleting.applyEcho,
     drafts,
+    typing,
     applyMe: (next) => setMe(next),
     selectedRef,
   });
@@ -274,6 +278,7 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
             activeChatId={selected?.id ?? null}
             loading={showArchive ? archiveLoading : dialogsLoading}
             pending={threads.pending}
+            typingFor={typing.forChat}
             onSelect={openChat}
             onMarkRead={markAllRead}
             onSetPinned={(chatId, pinned) => void setPinned(chatId, pinned)}
@@ -299,6 +304,7 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
           drafts={drafts}
           selectedDialogDraft={selected ? (findDialog(selected.id)?.draft ?? null) : null}
           selected={selected}
+          typing={selected ? typing.forChat(selected.id) : null}
           presence={selectedDialog.presence}
           archived={selectedDialog.archived}
           preview={selectedPreview}

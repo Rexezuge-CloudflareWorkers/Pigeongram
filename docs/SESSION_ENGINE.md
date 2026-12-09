@@ -750,7 +750,7 @@ Client → server: `{"type":"hello"}` (attach; engine goes live), `{"type":"ping
 call).
 Server → client: `{"type":"ready"}`, `{"type":"pong"}`, `{"type":"error","message":…,"code":…}` (the sentence is
 shown in the app as-is; `code` is the engine's coarse code, present when the failure carried one), and
-`{"type":"update","update":{"type":"new_message"|"edit_message"|"deleted"|"chat_deleted"|"message_pinned"|"pinned"|"muted"|"auto_delete"|"left"|"reactions"|"views"|"poll"|"read"|"user_status"|"call"|"call_signaling", …}}`.
+`{"type":"update","update":{"type":"new_message"|"edit_message"|"deleted"|"chat_deleted"|"message_pinned"|"pinned"|"muted"|"auto_delete"|"left"|"reactions"|"views"|"poll"|"read"|"user_status"|"typing"|"call"|"call_signaling", …}}`.
 The `deleted` update carries `{chatId, messageIds}`. A channel's deletion (`updateDeleteChannelMessages`) names its
 chat exactly. The account-level `updateDeleteMessages` carries no peer — every private chat and basic group shares
 the account's pts — so the engine sends `chatId: null` and the SPA folds it by matching the ids against the open
@@ -798,6 +798,17 @@ from the peer reading the account's messages. Only inbox reads move `unread` and
 reads move `readOutboxMaxId`, which is what turns the account's own double checks on. The `unread` of an inbox
 read is the album-aware count — see [Albums count once](#albums-count-once).
 The `user_status` update carries `{userId, presence}` and says that a peer came online or went offline.
+The `typing` update carries `{chatId, userId, userTitle, action}` (`action` is `typing`, `recording` or `cancel`): the
+engine maps Telegram's three composing envelopes (`updateUserTyping`, `updateChatUserTyping`,
+`updateChannelUserTyping`) onto it in `session/typing.ts`, resolving the peer's display name from the update's own
+peer index — an anonymous group admin, whom Telegram names only by the chat itself, carries `userTitle: null`, as
+does a peer the index does not hold. Only the typing and record-audio actions surface; the rest (uploads, locations,
+games) map to nothing, forum-topic envelopes are not folded under the plain peer, and the account's own typing is
+dropped. The state is valid for six seconds and the peer's client renews it while it lasts, so the SPA holds it in a
+memory-only map with that expiry (a cancel, or the peer's own new message, clears it at once) and renders it as an
+overlay — the thread header in place of presence, the chat-list row above the draft preview — never on the dialog
+DTOs, so nothing ephemeral is persisted into the cached snapshots. Typing is incoming only: no `setTyping` is sent,
+because mtcute's auto-renewing helper would spend a DO event every few seconds against the Free plan's budgets.
 The `call` update carries `{call: CallDto}` and says that a call was requested, accepted, confirmed or discarded;
 the `call_signaling` update carries `{callId, data}` and is an opaque packet on its way from the other peer — see
 [Calls](#calls) below.

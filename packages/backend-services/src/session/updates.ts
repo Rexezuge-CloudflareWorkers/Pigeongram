@@ -8,6 +8,7 @@ import { toMessageDto, toMessageReactionDtos, toPollDto } from './dto';
 import { draftFromRaw } from './draft';
 import { autoDeleteEvent, blockedEvent, chatProfileEvent, draftEvent, meEvent, mutedEvent } from './echo-events';
 import { presenceOf } from './presence';
+import { typingEvent } from './typing';
 
 /**
 Maps the raw updates the engine cares about onto bridge events.
@@ -205,6 +206,13 @@ export function mapRawUpdate(info: RawUpdateInfo, calls?: CallRegistry): UpdateE
         userId: update.userId,
         presence: presenceOf(update.status),
       };
+    }
+    case 'updateUserTyping':
+    case 'updateChatUserTyping':
+    case 'updateChannelUserTyping': {
+      // A peer composing — typing, recording a voice message, or cancelling:
+      // one event for the three envelopes (see typing.ts).
+      return typingEvent(info, update);
     }
     case 'updatePhoneCall': {
       // A call moved on: it was requested, accepted, confirmed or discarded.

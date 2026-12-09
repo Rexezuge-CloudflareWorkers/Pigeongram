@@ -22,11 +22,10 @@ import { ChatList } from './ChatList';
 import { DeleteChatDialog } from './DeleteChatDialog';
 import { ExternalLinkDialog } from './ExternalLinkDialog';
 import { LeaveChatDialog } from './LeaveChatDialog';
-import { Presence } from './Presence';
 import { ReceivingBanner } from './ReceivingBanner';
 import { ShellOverlays } from './ShellOverlays';
 import { SidebarHeader } from './SidebarHeader';
-import { SettingsScreen } from './SettingsScreen';
+import { ShellSettings } from './ShellSettings';
 import { ThreadPane } from './ThreadPane';
 import { Toasts } from './Toasts';
 import type { SignedInShellProps } from './signed-in-shell-types';
@@ -369,29 +368,22 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
         onJoinInvite={joinInvite}
         onCloseInvite={dismissInvite}
       />
-      {/*
-        Settings layers over the shell: the chat list and the thread behind it
-        stay mounted (and loaded) while it is up.
-      */}
-      <Presence visible={settings !== null}>
-        {settings === null ? null : (
-          <SettingsScreen
-            section={settings.section}
-            me={me}
-            onMeChange={(next) => setMe(next)}
-            theme={theme}
-            onSetTheme={setTheme}
-            seed={seed}
-            onSetSeed={setSeed}
-            contrast={contrast}
-            onSetContrast={setContrast}
-            onOpenSection={openSettingsSection}
-            onClose={closeSettings}
-            onError={(message) => onError(message)}
-            onNotice={notify}
-          />
-        )}
-      </Presence>
+      <ShellSettings
+        open={settings !== null}
+        section={settings?.section ?? null}
+        me={me}
+        onMeChange={(next) => setMe(next)}
+        theme={theme}
+        onSetTheme={setTheme}
+        seed={seed}
+        onSetSeed={setSeed}
+        contrast={contrast}
+        onSetContrast={setContrast}
+        onOpenSection={openSettingsSection}
+        onClose={closeSettings}
+        onError={(message) => onError(message)}
+        onNotice={notify}
+      />
       <ExternalLinkDialog url={externalLink.pendingUrl} onConfirm={externalLink.confirm} onCancel={externalLink.dismiss} />
       <DeleteChatDialog {...deleting.dialogProps} returnFocus={() => {}} />
       <LeaveChatDialog {...leaving.dialogProps} returnFocus={() => {}} />

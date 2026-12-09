@@ -143,10 +143,9 @@ moves a chat between the chat list and the archive, `setPinned` because it
 changes the dialog's pinned block, `setMuted` because it changes the dialog's
 notification state, `setAutoDelete` because it changes the chat's history
 TTL, and `setMessagePinned` because it changes which message a chat holds pinned, the profile writes because they
-change what the account or a chat is called and shown as. `leaveChat` removes a chat from the
-account altogether, as does `deleteChat` (a private chat's history) and its
-optional follow-up `blockUser`. `saveDraft` writes the account's draft — a
-debounced typing save has no defined place in a concurrent batch.
+change what the account or a chat is called and shown as. `leaveChat` removes a chat from the account altogether, as
+does `deleteChat` (a private chat's history) and its optional follow-up `blockUser`. `saveDraft` writes the account's
+draft — a debounced typing save has no defined place in a concurrent batch.
 */
 export type BatchableRpcMethod =
   | 'getMe'

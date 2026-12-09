@@ -554,13 +554,13 @@ describe('TelegramDriver', () => {
 
   it('echoes a chat profile change from a chat photo upload', async () => {
     const harness = fakeBundle();
-    const result = { chatId: -10020, title: 'Announcements', photo: 'tok-1', chatProfile: true as const };
+    const result = { chatId: -10_020, title: 'Announcements', photo: 'tok-1', chatProfile: true as const };
     profilePhoto.setProfilePhoto.mockResolvedValue(result);
     const seen: unknown[] = [];
     harness.driver.onEvent((event) => seen.push(event));
 
-    await expect(harness.driver.sendProfilePhoto({ chatId: -10020, size: 3 }, new ReadableStream())).resolves.toEqual(result);
-    expect(seen).toContainEqual({ type: 'chat_profile', chatId: -10020, title: 'Announcements', photo: 'tok-1' });
+    await expect(harness.driver.sendProfilePhoto({ chatId: -10_020, size: 3 }, new ReadableStream())).resolves.toEqual(result);
+    expect(seen).toContainEqual({ type: 'chat_profile', chatId: -10_020, title: 'Announcements', photo: 'tok-1' });
   });
 
   it('signs out on the server, clears the account state and drops the bundle', async () => {

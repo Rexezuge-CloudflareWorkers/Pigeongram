@@ -410,7 +410,18 @@
     "memberCount_many": "{{count, number}} leden",
     "memberCount_other": "{{count, number}} leden",
     "autoDelete": "Berichten Automatisch Verwijderen",
-    "autoDeleteOff": "Uit"
+    "autoDeleteOff": "Uit",
+    "editProfile": "Profiel bewerken",
+    "chatTitle": "Titel",
+    "chatTitleCount": "{{count}} van {{max}}",
+    "chatDescription": "Beschrijving",
+    "chatDescriptionCount": "{{count}} van {{max}}",
+    "descriptionLoading": "De beschrijving wordt geladen…",
+    "changePhoto": "Foto wijzigen",
+    "removePhoto": "Foto verwijderen",
+    "cancelPhoto": "Fotowijziging annuleren",
+    "photoTooLarge": "Die foto is te groot",
+    "photoNotImage": "Dat bestand is geen afbeelding"
   },
   "settings": {
     "title": "Instellingen",
@@ -477,7 +488,20 @@
     "cacheKindMedia": "Media",
     "cacheItems": "{{count}} items opgeslagen",
     "cacheBrowserLimit": "Browserlimiet: {{quota}}",
-    "cacheSizeMegabytes": "{{count}} MB"
+    "cacheSizeMegabytes": "{{count}} MB",
+    "account": "Account",
+    "accountFirstName": "Voornaam",
+    "accountLastName": "Achternaam",
+    "accountBio": "Bio",
+    "accountBioCount": "{{count}} van {{max}}",
+    "accountBioLoading": "Je bio wordt geladen…",
+    "accountBioUnavailable": "Je bio kon niet worden gelezen",
+    "accountBioHint": "Een korte regel over jou, weergegeven op je profiel",
+    "accountUsername": "Gebruikersnaam",
+    "accountUsernameHint": "5 tot 32 tekens: letters, cijfers en onderstrepingstekens. Laat leeg om je gebruikersnaam te verwijderen",
+    "accountSave": "Profiel opslaan",
+    "accountSaving": "Opslaan…",
+    "accountSaved": "Profiel opgeslagen"
   },
   "account": {
     "archivedChats": "Gearchiveerde chats",

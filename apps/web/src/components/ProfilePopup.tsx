@@ -57,6 +57,12 @@ interface ProfilePopupProps {
   (no capability, or the chat is a preview), which also hides the row.
   */
   onOpenAutoDelete?: () => void;
+  /**
+  Opens the profile editor for a group or channel the account may edit;
+  absent where the setting is not offered (no capability, or a person),
+  which also hides the row.
+  */
+  onEditProfile?: () => void;
 }
 
 export function ProfilePopup({
@@ -69,6 +75,7 @@ export function ProfilePopup({
   exiting = false,
   autoDeletePeriodSeconds,
   onOpenAutoDelete,
+  onEditProfile,
 }: ProfilePopupProps) {
   const { t } = useTranslation();
   const titleId = useId();
@@ -170,6 +177,18 @@ export function ProfilePopup({
           {!loading && !error && profile?.about ? <p className="max-w-[46ch] text-[15px] text-muted">{profile.about}</p> : null}
           {loading || error || members === null ? null : (
             <p className="text-sm text-muted">{t('profile.memberCount', '{{count, number}} Members', { count: members })}</p>
+          )}
+          {onEditProfile === undefined || error ? null : (
+            <button
+              type="button"
+              onClick={onEditProfile}
+              className="mt-1 flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-[15px] font-medium transition-colors hover:bg-panel focus-visible:bg-panel focus-visible:outline-none"
+            >
+              <span className="flex items-center gap-3">
+                <Icon name="edit" className="text-muted" />
+                <span>{t('profile.editProfile', 'Edit Profile')}</span>
+              </span>
+            </button>
           )}
           {onOpenAutoDelete === undefined || error ? null : (
             <button

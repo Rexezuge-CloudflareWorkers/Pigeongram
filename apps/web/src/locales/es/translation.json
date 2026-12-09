@@ -410,7 +410,18 @@
     "memberCount_many": "{{count, number}} miembros",
     "memberCount_other": "{{count, number}} miembros",
     "autoDelete": "Eliminación Automática De Mensajes",
-    "autoDeleteOff": "Desactivada"
+    "autoDeleteOff": "Desactivada",
+    "editProfile": "Editar perfil",
+    "chatTitle": "Título",
+    "chatTitleCount": "{{count}} de {{max}}",
+    "chatDescription": "Descripción",
+    "chatDescriptionCount": "{{count}} de {{max}}",
+    "descriptionLoading": "Cargando la descripción…",
+    "changePhoto": "Cambiar foto",
+    "removePhoto": "Eliminar foto",
+    "cancelPhoto": "Cancelar cambio de foto",
+    "photoTooLarge": "Esa foto es demasiado grande",
+    "photoNotImage": "Ese archivo no es una imagen"
   },
   "settings": {
     "title": "Ajustes",
@@ -477,7 +488,20 @@
     "cacheKindMedia": "Multimedia",
     "cacheItems": "{{count}} elementos en caché",
     "cacheBrowserLimit": "Límite del navegador: {{quota}}",
-    "cacheSizeMegabytes": "{{count}} MB"
+    "cacheSizeMegabytes": "{{count}} MB",
+    "account": "Cuenta",
+    "accountFirstName": "Nombre",
+    "accountLastName": "Apellidos",
+    "accountBio": "Bio",
+    "accountBioCount": "{{count}} de {{max}}",
+    "accountBioLoading": "Cargando tu bio…",
+    "accountBioUnavailable": "No se pudo leer tu bio",
+    "accountBioHint": "Una línea corta sobre ti, visible en tu perfil",
+    "accountUsername": "Nombre de usuario",
+    "accountUsernameHint": "De 5 a 32 caracteres: letras, dígitos y guiones bajos. Déjalo en blanco para eliminar tu nombre de usuario",
+    "accountSave": "Guardar perfil",
+    "accountSaving": "Guardando…",
+    "accountSaved": "Perfil guardado"
   },
   "account": {
     "archivedChats": "Chats archivados",

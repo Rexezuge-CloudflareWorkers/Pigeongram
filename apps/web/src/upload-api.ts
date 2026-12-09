@@ -1,7 +1,7 @@
 import { HttpStatusError } from '@rexezuge/web/api';
 import { bytesToBase64Url, textBytes } from '@pigeongram/shared';
 import { t } from './i18n';
-import type { PeerId, SendMessageResult, SendUploadGroupResult, UploadKind } from './types';
+import type { PeerId, SendMessageResult, SendUploadGroupResult, SetProfilePhotoResult, UploadKind } from './types';
 
 /**
 The raw-body upload routes: one file (`POST /user/upload`) and an album
@@ -99,6 +99,18 @@ export function uploadGroup(input: UploadGroupInput, body: Blob, onProgress?: (f
   if (input.commentTo !== undefined) params.set('commentTo', String(input.commentTo));
   if (input.replyTo !== undefined) params.set('replyTo', String(input.replyTo));
   return sendUpload<SendUploadGroupResult>(`/user/upload-group?${params.toString()}`, body, onProgress);
+}
+
+/**
+Uploads one profile photo's bytes as the raw body of
+`POST /user/profile-photo`. The peer is the account's own marked id for
+the account's photo, or a group or channel's; the engine decides which
+from Telegram's own answer and returns the fresh profile state either
+way. No progress: a photo is small, and the save settles as one step.
+*/
+export function uploadProfilePhoto(chatId: PeerId, body: Blob): Promise<SetProfilePhotoResult> {
+  const params = new URLSearchParams({ chatId: String(chatId), size: String(body.size) });
+  return sendUpload<SetProfilePhotoResult>(`/user/profile-photo?${params.toString()}`, body);
 }
 
 /**

@@ -410,7 +410,18 @@
     "memberCount_many": "{{count, number}} membri",
     "memberCount_other": "{{count, number}} membri",
     "autoDelete": "Eliminazione Automatica Dei Messaggi",
-    "autoDeleteOff": "Disattivata"
+    "autoDeleteOff": "Disattivata",
+    "editProfile": "Modifica profilo",
+    "chatTitle": "Titolo",
+    "chatTitleCount": "{{count}} di {{max}}",
+    "chatDescription": "Descrizione",
+    "chatDescriptionCount": "{{count}} di {{max}}",
+    "descriptionLoading": "Caricamento della descrizione…",
+    "changePhoto": "Cambia foto",
+    "removePhoto": "Rimuovi foto",
+    "cancelPhoto": "Annulla cambio foto",
+    "photoTooLarge": "Quella foto è troppo grande",
+    "photoNotImage": "Quel file non è un'immagine"
   },
   "settings": {
     "title": "Impostazioni",
@@ -477,7 +488,20 @@
     "cacheKindMedia": "Media",
     "cacheItems": "{{count}} elementi memorizzati nella cache",
     "cacheBrowserLimit": "Limite del browser: {{quota}}",
-    "cacheSizeMegabytes": "{{count}} MB"
+    "cacheSizeMegabytes": "{{count}} MB",
+    "account": "Account",
+    "accountFirstName": "Nome",
+    "accountLastName": "Cognome",
+    "accountBio": "Bio",
+    "accountBioCount": "{{count}} di {{max}}",
+    "accountBioLoading": "Caricamento della tua bio…",
+    "accountBioUnavailable": "Impossibile leggere la tua bio",
+    "accountBioHint": "Una breve riga su di te, mostrata nel tuo profilo",
+    "accountUsername": "Nome utente",
+    "accountUsernameHint": "Da 5 a 32 caratteri: lettere, cifre e trattini bassi. Lascia vuoto per rimuovere il tuo nome utente",
+    "accountSave": "Salva profilo",
+    "accountSaving": "Salvataggio…",
+    "accountSaved": "Profilo salvato"
   },
   "account": {
     "archivedChats": "Chat archiviate",

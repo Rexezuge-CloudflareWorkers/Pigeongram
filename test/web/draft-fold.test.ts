@@ -17,6 +17,7 @@ const CHAT: ChatDto = {
   canPinMessages: true,
   canLeave: false,
   canSetAutoDelete: true,
+  canEditProfile: false,
   presence: null,
 };
 

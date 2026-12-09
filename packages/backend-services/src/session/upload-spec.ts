@@ -1,5 +1,5 @@
 import { Long } from '@mtcute/core';
-import { base64UrlToBytes, stripControlCharacters } from '@pigeongram/shared';
+import { PROFILE_PHOTO_MAX_BYTES, base64UrlToBytes, stripControlCharacters } from '@pigeongram/shared';
 import { VOICE_MAX_SECONDS } from '../types';
 import type { UploadKind } from '../types';
 import type { UploadConfig } from './config';
@@ -107,6 +107,30 @@ export function parseUploadSpec(url: URL, request: Request, config: UploadConfig
     ...(duration !== null && { duration }),
     ...(randomId !== undefined && { randomId }),
   };
+}
+
+/**
+The one file `POST /user/profile-photo` carries: the peer whose photo it
+sets (the account's own marked id, or a group or channel) and the image's
+exact byte length. A profile photo is a single image, so the spec is the
+upload spec without a kind, a caption or a name — Telegram derives what it
+needs from the bytes — but with its own ceiling far below the message
+upload cap.
+*/
+export interface ProfilePhotoSpec {
+  chatId: number;
+  size: number;
+}
+
+export function parseProfilePhotoSpec(url: URL, request: Request): ProfilePhotoSpec {
+  const chatId = requirePeerId(parseNumber(url.searchParams.get('chatId')));
+  const size = parseQuantity(url.searchParams.get('size'));
+  if (size === null) throw new EngineError('size query parameter is required', 400);
+  checkDeclaredLength(request, size);
+  if (size > PROFILE_PHOTO_MAX_BYTES) {
+    throw new EngineError(`Profile photos are limited to ${formatLimit(PROFILE_PHOTO_MAX_BYTES)}`, 413);
+  }
+  return { chatId, size };
 }
 
 export function parseUploadGroupSpec(url: URL, request: Request, config: UploadConfig): UploadGroupSpec {

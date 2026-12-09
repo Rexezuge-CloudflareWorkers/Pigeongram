@@ -410,7 +410,18 @@
     "memberCount_many": "{{count, number}} członków",
     "memberCount_other": "{{count, number}} członka",
     "autoDelete": "Automatyczne Usuwanie Wiadomości",
-    "autoDeleteOff": "Wyłączone"
+    "autoDeleteOff": "Wyłączone",
+    "editProfile": "Edytuj profil",
+    "chatTitle": "Tytuł",
+    "chatTitleCount": "{{count}} z {{max}}",
+    "chatDescription": "Opis",
+    "chatDescriptionCount": "{{count}} z {{max}}",
+    "descriptionLoading": "Ładowanie opisu…",
+    "changePhoto": "Zmień zdjęcie",
+    "removePhoto": "Usuń zdjęcie",
+    "cancelPhoto": "Anuluj zmianę zdjęcia",
+    "photoTooLarge": "To zdjęcie jest za duże",
+    "photoNotImage": "Ten plik nie jest obrazem"
   },
   "settings": {
     "title": "Ustawienia",
@@ -477,7 +488,20 @@
     "cacheKindMedia": "Media",
     "cacheItems": "{{count}} elementów zapisanych w pamięci podręcznej",
     "cacheBrowserLimit": "Limit przeglądarki: {{quota}}",
-    "cacheSizeMegabytes": "{{count}} MB"
+    "cacheSizeMegabytes": "{{count}} MB",
+    "account": "Konto",
+    "accountFirstName": "Imię",
+    "accountLastName": "Nazwisko",
+    "accountBio": "Bio",
+    "accountBioCount": "{{count}} z {{max}}",
+    "accountBioLoading": "Ładowanie Twojego bio…",
+    "accountBioUnavailable": "Nie udało się odczytać Twojego bio",
+    "accountBioHint": "Krótka linijka o Tobie, widoczna na Twoim profilu",
+    "accountUsername": "Nazwa użytkownika",
+    "accountUsernameHint": "Od 5 do 32 znaków: litery, cyfry i podkreślenia. Pozostaw puste, aby usunąć nazwę użytkownika",
+    "accountSave": "Zapisz profil",
+    "accountSaving": "Zapisywanie…",
+    "accountSaved": "Profil zapisany"
   },
   "account": {
     "archivedChats": "Zarchiwizowane czaty",

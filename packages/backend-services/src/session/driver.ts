@@ -11,7 +11,8 @@ import { MediaTargetCache } from './media-targets';
 import { CallRegistry } from './call-registry';
 import { sendCallSignaling } from './call-rpc';
 import { log } from './log';
-import type { UploadGroupSpec, UploadSpec } from './upload-spec';
+import type { ProfilePhotoSpec, UploadGroupSpec, UploadSpec } from './upload-spec';
+import { setProfilePhoto } from './profile-photo';
 import { sendUploadedMedia, sendUploadedMediaGroup } from './upload';
 import { createMtBundle } from '@pigeongram/provider-clients/mtproto/client';
 import type { MtBundle } from '@pigeongram/provider-clients/mtproto/client';
@@ -23,6 +24,7 @@ import { CATCH_UP_TIMEOUT_MS } from './policy';
 import { dispatchRpc } from './rpc';
 import { StickerRegistry } from './sticker-registry';
 import { UnreadAlbumLedger } from './unread-albums';
+import { chatProfileEvent, meEvent } from './echo-events';
 import { echoEvent, mapRawUpdate } from './updates';
 
 import type { MtBundleFactory, PhoneLoginCallbacks, QrLoginCallbacks } from './driver-types';
@@ -339,6 +341,22 @@ export class TelegramDriver {
   async sendUploadGroup(spec: UploadGroupSpec, body: ReadableStream<Uint8Array>, signal?: AbortSignal): Promise<MessageDto[]> {
     const { client } = this.#ensure();
     return withPeerHeal(client, [spec.chatId], () => sendUploadedMediaGroup(client, spec, body, signal));
+  }
+
+  /**
+  Sets a profile photo from a raw-body upload. The route is not an RPC, so
+  the echo the change implies is published here rather than by `rpc`: the
+  fresh profile (the account's own, or the chat's token) reaches the other
+  tabs and the engine's stored snapshot exactly as an RPC write's echo
+  would. The body is single-use, so the peer heal runs before it is read
+  and a refused call returns instead of retrying, like every upload.
+  */
+  async sendProfilePhoto(spec: ProfilePhotoSpec, body: ReadableStream<Uint8Array>): Promise<unknown> {
+    const { client } = this.#ensure();
+    const result = await withPeerHeal(client, [spec.chatId], () => setProfilePhoto(client, spec.chatId, body));
+    const echo = 'me' in result ? meEvent(result) : chatProfileEvent(result);
+    if (echo) this.#publish(echo);
+    return result;
   }
 
   /**

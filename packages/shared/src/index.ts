@@ -7,6 +7,7 @@ export * from './rich-types';
 export * from './service-types';
 export * from './nonfile-media-types';
 export * from './rpc-types';
+export * from './profile-types';
 export * from './chat-link-types';
 export * from './contact-types';
 export * from './draft-types';

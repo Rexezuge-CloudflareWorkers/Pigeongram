@@ -203,6 +203,7 @@ const dialogs: DialogDto[] = [
       canPinMessages: true,
       canLeave: false,
       canSetAutoDelete: false,
+      canEditProfile: false,
       presence: null,
     },
     lastMessage: {
@@ -289,6 +290,7 @@ const carol: ChatDto = {
   canPinMessages: true,
   canLeave: false,
   canSetAutoDelete: false,
+  canEditProfile: false,
   presence: null,
 };
 
@@ -922,6 +924,7 @@ describe('App', () => {
         canPinMessages: true,
         canLeave: false,
         canSetAutoDelete: false,
+        canEditProfile: false,
         presence: null,
       };
       const post = message({
@@ -1081,6 +1084,7 @@ describe('App', () => {
       canPinMessages: true,
       canLeave: false,
       canSetAutoDelete: false,
+      canEditProfile: false,
       presence: null,
     };
     installSignedInFetch({
@@ -1121,6 +1125,7 @@ describe('App', () => {
       canPinMessages: true,
       canLeave: false,
       canSetAutoDelete: false,
+      canEditProfile: false,
       presence: null,
     };
     installSignedInFetch({
@@ -1289,6 +1294,7 @@ describe('App', () => {
       canPinMessages: true,
       canLeave: false,
       canSetAutoDelete: false,
+      canEditProfile: false,
       presence: null,
     };
     const forwarded = message({
@@ -1344,6 +1350,7 @@ describe('App', () => {
       canPinMessages: true,
       canLeave: false,
       canSetAutoDelete: false,
+      canEditProfile: false,
       presence: null,
     };
     const incoming = message({
@@ -2049,6 +2056,7 @@ describe('App', () => {
         canPinMessages: true,
         canLeave: false,
         canSetAutoDelete: false,
+        canEditProfile: false,
         presence: null,
       };
       const source = message({
@@ -2094,6 +2102,7 @@ describe('App', () => {
         canPinMessages: true,
         canLeave: false,
         canSetAutoDelete: false,
+        canEditProfile: false,
         presence: null,
       };
       const source = message({
@@ -2140,6 +2149,7 @@ describe('App', () => {
         canPinMessages: true,
         canLeave: false,
         canSetAutoDelete: false,
+        canEditProfile: false,
         presence: null,
       };
       const source = message({
@@ -2355,6 +2365,7 @@ describe('App', () => {
         canPinMessages: true,
         canLeave: false,
         canSetAutoDelete: false,
+        canEditProfile: false,
         presence: null,
       };
       const photo: MessageMediaDto = {
@@ -3706,6 +3717,7 @@ describe('App', () => {
       canPinMessages: true,
       canLeave: false,
       canSetAutoDelete: false,
+      canEditProfile: false,
       presence: null,
     };
 
@@ -3865,6 +3877,7 @@ describe('App', () => {
         canPinMessages: true,
         canLeave: false,
         canSetAutoDelete: false,
+        canEditProfile: false,
         presence: null,
       };
       const groupPost = message({
@@ -4527,6 +4540,7 @@ describe('App', () => {
         canPinMessages: true,
         canLeave: false,
         canSetAutoDelete: false,
+        canEditProfile: false,
         presence: null,
       };
       return {
@@ -4578,6 +4592,7 @@ describe('App', () => {
         canPinMessages: true,
         canLeave: false,
         canSetAutoDelete: false,
+        canEditProfile: false,
         presence: null,
       };
       installSignedInFetch({
@@ -4800,6 +4815,7 @@ describe('App', () => {
         canPinMessages: true,
         canLeave: false,
         canSetAutoDelete: false,
+        canEditProfile: false,
         presence: null,
       },
       lastMessage: null,

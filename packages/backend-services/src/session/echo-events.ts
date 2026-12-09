@@ -1,4 +1,4 @@
-import type { UpdateEvent } from '../types';
+import type { MeDto, UpdateEvent } from '../types';
 
 /**
 The echo builders for the writes whose Telegram call answers a bare boolean
@@ -54,4 +54,50 @@ export function draftEvent(result: unknown): UpdateEvent | null {
   if (text !== null && typeof text !== 'string') return null;
   if (replyToMsgId !== null && typeof replyToMsgId !== 'number') return null;
   return { type: 'draft', chatId, text: text, replyToMsgId: replyToMsgId, date: Date.now() };
+}
+
+/**
+The `me` event a successful own-profile write implies.
+
+`account.updateProfile` and `account.updateUsername` answer with the fresh
+`User`, so the engine already holds the profile the edit produced: the
+echo carries it whole, every tab folds it into its account menu, and the
+engine refreshes its stored snapshot from the same event. Folding it twice
+(the asking tab gets both the result and the echo) is free: it is the same
+profile.
+*/
+export function meEvent(result: unknown): UpdateEvent | null {
+  if (typeof result !== 'object' || result === null) return null;
+  const { me } = result as { me?: unknown };
+  if (typeof me !== 'object' || me === null) return null;
+  return { type: 'me', me: me as MeDto };
+}
+
+/**
+The `chat_profile` event a successful chat profile write implies.
+
+The edit calls answer update sets Telegram may deliver as quiet pts steps,
+so the engine broadcasts the applied state itself: whatever fields the
+result carries (a title, a description or its cleared `null`, a photo
+token or its cleared `null`) ride the event, and absent fields mean the
+write did not touch them. The photo upload route publishes through the
+same builder because it never passes through the RPC dispatcher.
+*/
+export function chatProfileEvent(result: unknown): UpdateEvent | null {
+  if (typeof result !== 'object' || result === null) return null;
+  const { chatId, title, about, photo, chatProfile } = result as {
+    chatId?: unknown;
+    title?: unknown;
+    about?: unknown;
+    photo?: unknown;
+    chatProfile?: unknown;
+  };
+  if (typeof chatId !== 'number' || chatProfile !== true) return null;
+  return {
+    type: 'chat_profile',
+    chatId,
+    ...(typeof title === 'string' && { title }),
+    ...((about === null || typeof about === 'string') && { about: about }),
+    ...((photo === null || typeof photo === 'string') && { photo: photo }),
+  };
 }

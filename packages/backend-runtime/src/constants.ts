@@ -53,6 +53,7 @@ export const ENGINE_PATHS: ReadonlySet<string> = new Set([
   '/user/rpc',
   '/user/upload',
   '/user/upload-group',
+  '/user/profile-photo',
   '/user/wake',
   '/user/stats',
   '/user/file',

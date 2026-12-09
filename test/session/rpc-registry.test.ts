@@ -45,6 +45,11 @@ const CONTRACT_METHODS: readonly RpcMethod[] = [
   'setAutoDelete',
   'getDrafts',
   'saveDraft',
+  'updateMyProfile',
+  'setMyUsername',
+  'deleteMyProfilePhoto',
+  'updateChatProfile',
+  'deleteChatProfilePhoto',
   'leaveChat',
   'deleteChat',
   'blockUser',
@@ -128,6 +133,11 @@ describe('RPC method registry', () => {
     expect(BATCHABLE_METHODS).not.toContain('leaveChat');
     expect(BATCHABLE_METHODS).not.toContain('deleteChat');
     expect(BATCHABLE_METHODS).not.toContain('blockUser');
+    expect(BATCHABLE_METHODS).not.toContain('updateMyProfile');
+    expect(BATCHABLE_METHODS).not.toContain('setMyUsername');
+    expect(BATCHABLE_METHODS).not.toContain('deleteMyProfilePhoto');
+    expect(BATCHABLE_METHODS).not.toContain('updateChatProfile');
+    expect(BATCHABLE_METHODS).not.toContain('deleteChatProfilePhoto');
   });
 
   it('refuses a batch that carries a write', async () => {

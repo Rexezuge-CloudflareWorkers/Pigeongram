@@ -24,8 +24,13 @@ const upload = vi.hoisted(() => ({
   sendUploadedMediaGroup: vi.fn(),
 }));
 
+const profilePhoto = vi.hoisted(() => ({
+  setProfilePhoto: vi.fn(),
+}));
+
 vi.mock('../../packages/backend-services/src/session/media', () => media);
 vi.mock('../../packages/backend-services/src/session/upload', () => upload);
+vi.mock('../../packages/backend-services/src/session/profile-photo', () => profilePhoto);
 
 const protocol: tl.TypePhoneCallProtocol = {
   _: 'phoneCallProtocol',
@@ -532,6 +537,30 @@ describe('TelegramDriver', () => {
     ).rejects.toBe(refusal);
 
     expect(upload.sendUploadedMediaGroup).toHaveBeenCalledTimes(1);
+  });
+
+  it('sets a profile photo through the helper and echoes the fresh profile', async () => {
+    const harness = fakeBundle();
+    const me = { id: 9, firstName: 'Ada', lastName: null, username: 'ada', phone: null, photo: 'tok-2' };
+    profilePhoto.setProfilePhoto.mockResolvedValue({ me });
+    const seen: unknown[] = [];
+    harness.driver.onEvent((event) => seen.push(event));
+    const body = new ReadableStream<Uint8Array>();
+
+    await expect(harness.driver.sendProfilePhoto({ chatId: 9, size: 3 }, body)).resolves.toEqual({ me });
+    expect(profilePhoto.setProfilePhoto).toHaveBeenCalledWith(harness.client, 9, body);
+    expect(seen).toContainEqual({ type: 'me', me });
+  });
+
+  it('echoes a chat profile change from a chat photo upload', async () => {
+    const harness = fakeBundle();
+    const result = { chatId: -10020, title: 'Announcements', photo: 'tok-1', chatProfile: true as const };
+    profilePhoto.setProfilePhoto.mockResolvedValue(result);
+    const seen: unknown[] = [];
+    harness.driver.onEvent((event) => seen.push(event));
+
+    await expect(harness.driver.sendProfilePhoto({ chatId: -10020, size: 3 }, new ReadableStream())).resolves.toEqual(result);
+    expect(seen).toContainEqual({ type: 'chat_profile', chatId: -10020, title: 'Announcements', photo: 'tok-1' });
   });
 
   it('signs out on the server, clears the account state and drops the bundle', async () => {

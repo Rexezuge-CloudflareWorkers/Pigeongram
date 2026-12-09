@@ -604,6 +604,49 @@ describe('upload pre-flight', () => {
     expect(exceptionType(await response.json())).toBe('validation');
   });
 
+  it('rejects a profile photo above the photo ceiling before forwarding it', async () => {
+    const tooBig = String(20 * 1024 * 1024 + 1);
+    const response = await signedIn(`/user/profile-photo?chatId=9&size=${tooBig}`, configured(), {
+      method: 'POST',
+      headers: { ...OCTET, 'content-length': tooBig },
+      body: 'abc',
+    });
+
+    expect(response.status).toBe(413);
+  });
+
+  it('rejects a profile photo without its query parameters', async () => {
+    const response = await signedIn('/user/profile-photo', configured(), {
+      method: 'POST',
+      headers: { ...OCTET, 'content-length': '3' },
+      body: 'abc',
+    });
+
+    expect(response.status).toBe(400);
+    expect(exceptionType(await response.json())).toBe('validation');
+  });
+
+  it('forwards a valid profile photo to the engine, octet-stream only', async () => {
+    const seen: Request[] = [];
+    const env = { ...configured(), ...recordingEngine(seen, () => Response.json({ me: { id: 9 } })) };
+
+    const response = await signedIn('/user/profile-photo?chatId=9&size=3', env, {
+      method: 'POST',
+      headers: { ...OCTET, 'content-length': '3' },
+      body: 'abc',
+    });
+    expect(response.status).toBe(200);
+    expect(seen).toHaveLength(1);
+
+    const refused = await signedIn('/user/profile-photo?chatId=9&size=3', env, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'content-length': '3' },
+      body: 'abc',
+    });
+    expect(refused.status).toBe(415);
+    expect(seen).toHaveLength(1);
+  });
+
   it('forwards a valid album upload to the engine', async () => {
     const seen: Request[] = [];
     const env = { ...configured(), ...recordingEngine(seen, () => Response.json({ uploaded: true })) };

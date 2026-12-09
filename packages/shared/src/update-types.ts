@@ -5,7 +5,7 @@ caller importing `UpdateEvent` from the shared barrel sees one contract.
 */
 
 import type { CallDto } from './call-types';
-import type { MessageDto, MessagePollDto, MessageReactionDto, PeerId, PresenceDto } from './types';
+import type { MeDto, MessageDto, MessagePollDto, MessageReactionDto, PeerId, PresenceDto } from './types';
 
 /**
 Updates pushed over the `/user/updates` WebSocket.
@@ -184,6 +184,37 @@ export type UpdateEvent =
       The call, and where it stands.
       */
       call: CallDto;
+    }
+  | {
+      type: 'me';
+      /**
+      The account's own profile after an edit made from this client. The
+      engine echoes it after its own profile writes (whose answers carry the
+      fresh profile) and folds it into its stored snapshot, so every tab's
+      account menu shows the new name and handle without a reload.
+      */
+      me: MeDto;
+    }
+  | {
+      type: 'chat_profile';
+      /**
+      Marked id of the chat whose profile changed.
+      */
+      chatId: PeerId;
+      /**
+      The chat's new title, when the title changed.
+      */
+      title?: string;
+      /**
+      The chat's new description: a string when set, `null` when cleared,
+      absent when the description was not part of the change.
+      */
+      about?: string | null;
+      /**
+      The chat's new photo version token: a string when a photo was set,
+      `null` when it was removed, absent when the photo did not change.
+      */
+      photo?: string | null;
     }
   | {
       type: 'call_signaling';

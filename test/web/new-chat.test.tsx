@@ -31,6 +31,7 @@ function chat(overrides: Partial<ChatDto> & Pick<ChatDto, 'id' | 'title'>): Chat
     canPinMessages: true,
     canLeave: false,
     canSetAutoDelete: false,
+    canEditProfile: false,
     presence: null,
     ...overrides,
   };

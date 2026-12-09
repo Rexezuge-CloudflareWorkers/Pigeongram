@@ -13,6 +13,8 @@ about a second calling convention.
 export {
   blockUser,
   deleteChat,
+  deleteChatProfilePhoto,
+  deleteMyProfilePhoto,
   fetchArchivedDialogs,
   fetchBootstrap,
   fetchDialogs,
@@ -27,7 +29,10 @@ export {
   setArchived,
   setAutoDelete,
   setMuted,
+  setMyUsername,
   setPinned,
+  updateChatProfile,
+  updateMyProfile,
 } from './api/chats';
 export {
   deleteMessages,
@@ -53,7 +58,7 @@ export { searchGlobal, searchMessages } from './api/search';
 export { fetchStickerLibrary, fetchStickerSet, installStickerSet, sendSticker, stickerUrl } from './api/stickers';
 export { rpc } from './api/request';
 export { subscribePush, unsubscribePush } from './api/push';
-export { avatarUrl, fileUrl, uploadFile, uploadGroup } from './api/uploads';
+export { avatarUrl, fileUrl, uploadFile, uploadGroup, uploadProfilePhoto } from './api/uploads';
 export type { UploadGroupInput, UploadGroupItem, UploadInput } from './api/uploads';
 
 /**

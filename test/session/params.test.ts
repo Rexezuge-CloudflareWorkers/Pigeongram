@@ -16,6 +16,7 @@ import {
   requireText,
   parseBatchCalls,
 } from '../../packages/backend-services/src/session/params';
+import { parseChatProfileFields, parseMyProfileFields, requireUsername } from '../../packages/backend-services/src/session/profile-params';
 
 describe('bridge parameter validation', () => {
   it('accepts marked peer ids and rejects everything else', () => {
@@ -122,6 +123,37 @@ describe('bridge parameter validation', () => {
     expect(requireRecord({ method: 'getMe' })).toEqual({ method: 'getMe' });
     for (const bad of ['garbage', 42, true, [], ['getMe']]) {
       expect(() => requireRecord(bad)).toThrow(EngineError);
+    }
+  });
+
+  it('validates a username against Telegram grammar, with empty meaning removal', () => {
+    expect(requireUsername('ada_lovelace')).toBe('ada_lovelace');
+    expect(requireUsername('a1234')).toBe('a1234');
+    expect(requireUsername('a'.repeat(32))).toBe('a'.repeat(32));
+    expect(requireUsername(null)).toBeNull();
+    expect(requireUsername('')).toBeNull();
+    expect(requireUsername(undefined)).toBeNull();
+    for (const bad of ['ada', '9ada_lovelace', '_ada_lovelace', 'ada lovelace', 'ada-lovelace', 'a'.repeat(33), 7, {}]) {
+      expect(() => requireUsername(bad)).toThrow(EngineError);
+    }
+  });
+
+  it('parses own-profile fields present-only, trimmed, with empty clears', () => {
+    expect(parseMyProfileFields({ firstName: ' Grace ', about: ' Compilers. ' })).toEqual({
+      firstName: 'Grace',
+      about: 'Compilers.',
+    });
+    expect(parseMyProfileFields({ lastName: '', about: '' })).toEqual({ lastName: '', about: '' });
+    for (const bad of [{}, { firstName: ' ' }, { firstName: 'x'.repeat(65) }, { about: 'x'.repeat(71) }, { lastName: 7 }]) {
+      expect(() => parseMyProfileFields(bad)).toThrow(EngineError);
+    }
+  });
+
+  it('parses chat profile fields with a title bound and a clearable description', () => {
+    expect(parseChatProfileFields({ title: ' Team ', about: '' })).toEqual({ title: 'Team', about: '' });
+    expect(parseChatProfileFields({ about: 'About us' })).toEqual({ about: 'About us' });
+    for (const bad of [{}, { title: '' }, { title: 'x'.repeat(256) }, { about: 'x'.repeat(256) }]) {
+      expect(() => parseChatProfileFields(bad)).toThrow(EngineError);
     }
   });
 

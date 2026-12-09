@@ -1,5 +1,5 @@
 import { readEngineConfig } from '@pigeongram/backend-services/session/config';
-import { parseUploadGroupSpec, parseUploadSpec } from '@pigeongram/backend-services/session/upload-spec';
+import { parseProfilePhotoSpec, parseUploadGroupSpec, parseUploadSpec } from '@pigeongram/backend-services/session/upload-spec';
 import { forwardToEngine } from './engine';
 import type { ApiContext } from '../types';
 
@@ -27,5 +27,18 @@ engine splits the one body back into the exact byte ranges.
 */
 export async function uploadGroupHandler(c: ApiContext): Promise<Response> {
   parseUploadGroupSpec(new URL(c.req.url), c.req.raw, readEngineConfig(c.env));
+  return forwardToEngine(c);
+}
+
+/**
+Profile photo upload.
+
+`POST /user/profile-photo` carries one image for the account or a chat.
+The photo ceiling is far below the message upload cap, and it is enforced
+here — before forwarding — so an oversized photo never reaches the
+engine, exactly like a malformed message upload.
+*/
+export async function profilePhotoHandler(c: ApiContext): Promise<Response> {
+  parseProfilePhotoSpec(new URL(c.req.url), c.req.raw);
   return forwardToEngine(c);
 }

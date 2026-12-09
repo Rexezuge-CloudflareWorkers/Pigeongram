@@ -61,6 +61,7 @@ describe('createEngineRoutes', () => {
         'POST /user/login/phone',
         'POST /user/login/qr',
         'POST /user/logout',
+        'POST /user/profile-photo',
         'POST /user/push/subscribe',
         'POST /user/push/unsubscribe',
         'POST /user/rpc',
@@ -69,6 +70,19 @@ describe('createEngineRoutes', () => {
         'POST /user/wake',
       ].sort(),
     );
+  });
+
+  it('routes a profile photo upload through the driver with its parsed spec', async () => {
+    const sendProfilePhoto = vi.fn(async () => ({ me: { id: 9 } }));
+    const routes = createEngineRoutes(deps({ driver: { sendProfilePhoto } as unknown as EngineRouteDeps['driver'] }));
+    const url = new URL('https://session-engine.internal/user/profile-photo?chatId=9&size=3');
+    const handler = routes.get('POST /user/profile-photo');
+    expect(handler).toBeDefined();
+
+    const response = await handler!(new Request(url, { method: 'POST', headers: { 'content-length': '3' }, body: 'abc' }), url);
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toEqual({ me: { id: 9 } });
+    expect(sendProfilePhoto).toHaveBeenCalledWith(expect.objectContaining({ chatId: 9, size: 3 }), expect.anything());
   });
 
   it('routes both media verbs through the file handler', async () => {

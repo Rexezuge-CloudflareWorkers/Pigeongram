@@ -410,7 +410,18 @@
     "memberCount_many": "{{count, number}} Mitglieder",
     "memberCount_other": "{{count, number}} Mitglieder",
     "autoDelete": "Nachrichten Automatisch Löschen",
-    "autoDeleteOff": "Aus"
+    "autoDeleteOff": "Aus",
+    "editProfile": "Profil bearbeiten",
+    "chatTitle": "Titel",
+    "chatTitleCount": "{{count}} von {{max}}",
+    "chatDescription": "Beschreibung",
+    "chatDescriptionCount": "{{count}} von {{max}}",
+    "descriptionLoading": "Die Beschreibung wird geladen…",
+    "changePhoto": "Foto ändern",
+    "removePhoto": "Foto entfernen",
+    "cancelPhoto": "Fotoänderung abbrechen",
+    "photoTooLarge": "Das Foto ist zu groß",
+    "photoNotImage": "Diese Datei ist kein Bild"
   },
   "settings": {
     "title": "Einstellungen",
@@ -477,7 +488,20 @@
     "cacheKindMedia": "Medien",
     "cacheItems": "{{count}} Einträge zwischengespeichert",
     "cacheBrowserLimit": "Browser-Limit: {{quota}}",
-    "cacheSizeMegabytes": "{{count}} MB"
+    "cacheSizeMegabytes": "{{count}} MB",
+    "account": "Konto",
+    "accountFirstName": "Vorname",
+    "accountLastName": "Nachname",
+    "accountBio": "Bio",
+    "accountBioCount": "{{count}} von {{max}}",
+    "accountBioLoading": "Deine Bio wird geladen…",
+    "accountBioUnavailable": "Deine Bio konnte nicht gelesen werden",
+    "accountBioHint": "Eine kurze Zeile über dich, die in deinem Profil angezeigt wird",
+    "accountUsername": "Benutzername",
+    "accountUsernameHint": "5 bis 32 Zeichen: Buchstaben, Ziffern und Unterstriche. Leer lassen, um deinen Benutzernamen zu entfernen",
+    "accountSave": "Profil speichern",
+    "accountSaving": "Wird gespeichert…",
+    "accountSaved": "Profil gespeichert"
   },
   "account": {
     "archivedChats": "Archivierte Chats",

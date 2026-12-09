@@ -31,6 +31,7 @@ function chat(id = 2): ChatDto {
     canPinMessages: true,
     canLeave: false,
     canSetAutoDelete: false,
+    canEditProfile: false,
     presence: null,
   };
 }

@@ -3,7 +3,7 @@ import type { AvatarCache } from './avatar-cache';
 import type { EngineConfig } from './config';
 import type { TelegramDriver } from './driver';
 import type { LoginApi } from './login-api';
-import { avatarResponse, fileResponse, stickerResponse, uploadGroupResponse, uploadResponse } from './media-routes';
+import { avatarResponse, fileResponse, profilePhotoResponse, stickerResponse, uploadGroupResponse, uploadResponse } from './media-routes';
 import type { PushSubscriptions } from './push-subscriptions';
 import type { StatsDto } from './stats';
 import type { UpdatesSocketHub } from './socket-hub';
@@ -61,6 +61,7 @@ export function createEngineRoutes(deps: EngineRouteDeps): ReadonlyMap<string, E
     ['POST /user/rpc', async (request) => Response.json(await deps.rpc(request))],
     ['POST /user/upload', (request, url) => uploadResponse(driver, request, url, config)],
     ['POST /user/upload-group', (request, url) => uploadGroupResponse(driver, request, url, config)],
+    ['POST /user/profile-photo', (request, url) => profilePhotoResponse(driver, request, url, config)],
     ['POST /user/wake', async () => Response.json(await deps.wake())],
     ['POST /user/push/subscribe', async (request) => Response.json(await deps.pushSubscribe(request))],
     ['POST /user/push/unsubscribe', async (request) => Response.json(await deps.pushUnsubscribe(request))],

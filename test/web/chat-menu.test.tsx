@@ -24,6 +24,7 @@ function dialog(unread: number, overrides: Partial<DialogDto> = {}): DialogDto {
       canPinMessages: true,
       canLeave: false,
       canSetAutoDelete: false,
+      canEditProfile: false,
       presence: null,
     },
     lastMessage: null,

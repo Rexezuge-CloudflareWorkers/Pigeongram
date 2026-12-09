@@ -13,6 +13,7 @@ import {
 } from './state';
 import { applyAutoDeleteDialog } from './state/auto-delete';
 import { applyDraftDialog } from './state/draft';
+import { applyChatProfileDialog, applyMeDialog } from './state/chat-profile';
 import { applyMutedDialog } from './state/muted';
 import { applyPinnedDialog } from './state/pinned';
 import type { DialogDto, MeDto, MessageDto, PeerId, UpdateEvent } from './types';
@@ -274,6 +275,18 @@ export function useDialogs({ onError, onNotice, me = null }: DialogsOptions): Di
               ? null
               : { chatId: update.chatId, text: update.text, replyToMsgId: update.replyToMsgId, date: update.date };
           commit(applyDraftDialog(current, update.chatId, draft), applyDraftDialog(currentArchive, update.chatId, draft));
+          return;
+        }
+        case 'chat_profile': {
+          // A title or photo change renames the row in place: the chat does
+          // not move, and the archive holds it in exactly one list.
+          commit(applyChatProfileDialog(current, update.chatId, update), applyChatProfileDialog(currentArchive, update.chatId, update));
+          return;
+        }
+        case 'me': {
+          // The account's own edit renames its Saved Messages row; every
+          // other row's title is somebody else's to change.
+          commit(applyMeDialog(current, update.me), applyMeDialog(currentArchive, update.me));
           return;
         }
         default: {

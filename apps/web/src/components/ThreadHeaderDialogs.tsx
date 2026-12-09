@@ -1,5 +1,8 @@
 import { useTranslation } from 'react-i18next';
+import type { ChatDto } from '../types';
+import type { ChatProfileChange } from '../state/chat-profile';
 import { ConfirmDialog } from './ConfirmDialog';
+import { EditChatProfileDialog } from './EditChatProfileDialog';
 import { Presence } from './Presence';
 
 /**
@@ -19,6 +22,28 @@ interface ConfirmationProps {
 interface ArchiveConfirmDialogProps extends ConfirmationProps {
   archived: boolean;
   title: string;
+}
+
+/**
+The profile editor behind its presence gate, kept beside the archive
+confirmation for the same reason: the header owns the open state, this
+component owns only the mount-and-exit shape around the dialog.
+*/
+interface ChatProfileEditorProps {
+  open: boolean;
+  chat: ChatDto;
+  onClose: () => void;
+  onSaved: (change: ChatProfileChange) => void;
+  onError: (message: string) => void;
+  returnFocus: () => void;
+}
+
+export function ChatProfileEditor({ open, chat, onClose, onSaved, onError, returnFocus }: ChatProfileEditorProps) {
+  return (
+    <Presence visible={open}>
+      {open ? <EditChatProfileDialog chat={chat} onClose={onClose} onSaved={onSaved} onError={onError} returnFocus={returnFocus} /> : null}
+    </Presence>
+  );
 }
 
 export function ArchiveConfirmDialog({ open, archived, title, busy, onConfirm, onCancel, returnFocus }: ArchiveConfirmDialogProps) {

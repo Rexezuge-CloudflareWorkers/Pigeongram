@@ -3,6 +3,7 @@ import type { tl } from '@mtcute/core';
 import { describe, expect, it } from 'vitest';
 import { encodeBase64 } from '../../packages/backend-services/src/session/base64';
 import { CallRegistry } from '../../packages/backend-services/src/session/call-registry';
+import { chatProfileEvent, meEvent } from '../../packages/backend-services/src/session/echo-events';
 import {
   deletedEvent,
   echoEvent,
@@ -580,5 +581,38 @@ describe('edits', () => {
     expect(editedEvent(null)).toBeNull();
     expect(editedEvent({})).toBeNull();
     expect(editedEvent({ message: null })).toBeNull();
+  });
+});
+
+describe('profile echoes', () => {
+  const me = { id: 9, firstName: 'Ada', lastName: null, username: 'ada', phone: null, photo: null };
+
+  it('turns an own-profile result into the me event', () => {
+    expect(meEvent({ me })).toEqual({ type: 'me', me });
+    expect(meEvent(null)).toBeNull();
+    expect(meEvent({})).toBeNull();
+    expect(echoEvent('updateMyProfile', { me })).toEqual({ type: 'me', me });
+    expect(echoEvent('deleteMyProfilePhoto', { me })).toEqual({ type: 'me', me });
+  });
+
+  it('turns a chat profile result into an event with only the touched fields', () => {
+    expect(chatProfileEvent({ chatId: -10_020, title: 'T', chatProfile: true })).toEqual({
+      type: 'chat_profile',
+      chatId: -10_020,
+      title: 'T',
+    });
+    expect(chatProfileEvent({ chatId: -10_020, about: null, photo: null, chatProfile: true })).toEqual({
+      type: 'chat_profile',
+      chatId: -10_020,
+      about: null,
+      photo: null,
+    });
+    expect(chatProfileEvent({ chatId: -10_020, title: 'T' })).toBeNull();
+    expect(chatProfileEvent(null)).toBeNull();
+    expect(echoEvent('updateChatProfile', { chatId: -10_020, title: 'T', chatProfile: true })).toEqual({
+      type: 'chat_profile',
+      chatId: -10_020,
+      title: 'T',
+    });
   });
 });

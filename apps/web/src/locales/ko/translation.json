@@ -410,7 +410,18 @@
     "memberCount_many": "{{count, number}}명의 멤버",
     "memberCount_other": "{{count, number}}명의 멤버",
     "autoDelete": "메시지 자동 삭제",
-    "autoDeleteOff": "끔"
+    "autoDeleteOff": "끔",
+    "editProfile": "프로필 편집",
+    "chatTitle": "제목",
+    "chatTitleCount": "{{max}} 중 {{count}}",
+    "chatDescription": "설명",
+    "chatDescriptionCount": "{{max}} 중 {{count}}",
+    "descriptionLoading": "설명을 불러오는 중…",
+    "changePhoto": "사진 변경",
+    "removePhoto": "사진 제거",
+    "cancelPhoto": "사진 변경 취소",
+    "photoTooLarge": "사진이 너무 큽니다",
+    "photoNotImage": "그 파일은 이미지가 아닙니다"
   },
   "settings": {
     "title": "설정",
@@ -477,7 +488,20 @@
     "cacheKindMedia": "미디어",
     "cacheItems": "{{count}}개 항목 캐시됨",
     "cacheBrowserLimit": "브라우저 제한: {{quota}}",
-    "cacheSizeMegabytes": "{{count}} MB"
+    "cacheSizeMegabytes": "{{count}} MB",
+    "account": "계정",
+    "accountFirstName": "이름",
+    "accountLastName": "성",
+    "accountBio": "소개",
+    "accountBioCount": "{{max}} 중 {{count}}",
+    "accountBioLoading": "소개를 불러오는 중…",
+    "accountBioUnavailable": "소개를 읽을 수 없습니다",
+    "accountBioHint": "프로필에 표시되는 나에 대한 짧은 한 줄",
+    "accountUsername": "사용자 이름",
+    "accountUsernameHint": "5~32자: 문자, 숫자, 밑줄. 비워 두면 사용자 이름이 제거됩니다",
+    "accountSave": "프로필 저장",
+    "accountSaving": "저장 중…",
+    "accountSaved": "프로필이 저장되었습니다"
   },
   "account": {
     "archivedChats": "보관된 채팅",

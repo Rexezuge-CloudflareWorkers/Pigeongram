@@ -6,7 +6,7 @@ import { log } from './log';
 import type { MediaDownload } from './media';
 import type { MediaRange } from './media-window';
 import { requirePeerId } from './params';
-import { parseUploadGroupSpec, parseUploadSpec } from './upload-spec';
+import { parseProfilePhotoSpec, parseUploadGroupSpec, parseUploadSpec } from './upload-spec';
 import { MEDIA_CACHE_SECONDS } from './policy';
 
 /**
@@ -99,6 +99,22 @@ export async function uploadResponse(driver: TelegramDriver, request: Request, u
     // Refusing an upload while the browser is still streaming the body leaves
     // workerd reading a request whose response has been sent; draining the
     // stream keeps the failure local to this request.
+    await discardBody(request);
+    throw error;
+  }
+}
+
+export async function profilePhotoResponse(driver: TelegramDriver, request: Request, url: URL, config: UploadConfig): Promise<Response> {
+  try {
+    const spec = parseProfilePhotoSpec(url, request);
+    const body = request.body;
+    if (!body) throw new EngineError('Upload body is required', 400);
+    const counted = countedUploadBody(request, spec.size, config.maxUploadBytes);
+    const result = await driver.sendProfilePhoto(spec, counted);
+    return Response.json(result);
+  } catch (error) {
+    // Same discipline as the message uploads: a refusal must drain the
+    // stream so workerd does not read a body after the response was sent.
     await discardBody(request);
     throw error;
   }

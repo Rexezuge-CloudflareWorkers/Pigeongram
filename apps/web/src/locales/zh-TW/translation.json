@@ -410,7 +410,18 @@
     "memberCount_many": "{{count, number}} 位成員",
     "memberCount_other": "{{count, number}} 位成員",
     "autoDelete": "自動刪除訊息",
-    "autoDeleteOff": "關閉"
+    "autoDeleteOff": "關閉",
+    "editProfile": "編輯資料",
+    "chatTitle": "標題",
+    "chatTitleCount": "{{max}} 中的 {{count}}",
+    "chatDescription": "描述",
+    "chatDescriptionCount": "{{max}} 中的 {{count}}",
+    "descriptionLoading": "正在載入描述…",
+    "changePhoto": "更換照片",
+    "removePhoto": "刪除照片",
+    "cancelPhoto": "取消更換照片",
+    "photoTooLarge": "照片太大了",
+    "photoNotImage": "該檔案不是圖片"
   },
   "settings": {
     "title": "設定",
@@ -477,7 +488,20 @@
     "cacheKindMedia": "媒體",
     "cacheItems": "已快取 {{count}} 項",
     "cacheBrowserLimit": "瀏覽器上限：{{quota}}",
-    "cacheSizeMegabytes": "{{count}} MB"
+    "cacheSizeMegabytes": "{{count}} MB",
+    "account": "帳戶",
+    "accountFirstName": "名",
+    "accountLastName": "姓",
+    "accountBio": "簡介",
+    "accountBioCount": "{{max}} 中的 {{count}}",
+    "accountBioLoading": "正在載入你的簡介…",
+    "accountBioUnavailable": "無法讀取你的簡介",
+    "accountBioHint": "顯示在你的個人資料中的一句簡短介紹",
+    "accountUsername": "使用者名稱",
+    "accountUsernameHint": "5 到 32 個字元：字母、數字和底線。留空可刪除使用者名稱",
+    "accountSave": "儲存資料",
+    "accountSaving": "正在儲存…",
+    "accountSaved": "資料已儲存"
   },
   "account": {
     "archivedChats": "封存的聊天室",

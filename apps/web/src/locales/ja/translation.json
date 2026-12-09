@@ -410,7 +410,18 @@
     "memberCount_many": "{{count, number}} 人のメンバー",
     "memberCount_other": "{{count, number}} 人のメンバー",
     "autoDelete": "メッセージの自動削除",
-    "autoDeleteOff": "オフ"
+    "autoDeleteOff": "オフ",
+    "editProfile": "プロフィールを編集",
+    "chatTitle": "タイトル",
+    "chatTitleCount": "{{max}} 中 {{count}}",
+    "chatDescription": "説明",
+    "chatDescriptionCount": "{{max}} 中 {{count}}",
+    "descriptionLoading": "説明を読み込んでいます…",
+    "changePhoto": "写真を変更",
+    "removePhoto": "写真を削除",
+    "cancelPhoto": "写真の変更をキャンセル",
+    "photoTooLarge": "写真が大きすぎます",
+    "photoNotImage": "そのファイルは画像ではありません"
   },
   "settings": {
     "title": "設定",
@@ -477,7 +488,20 @@
     "cacheKindMedia": "メディア",
     "cacheItems": "{{count}} 件の項目をキャッシュ済み",
     "cacheBrowserLimit": "ブラウザの上限: {{quota}}",
-    "cacheSizeMegabytes": "{{count}} MB"
+    "cacheSizeMegabytes": "{{count}} MB",
+    "account": "アカウント",
+    "accountFirstName": "名",
+    "accountLastName": "姓",
+    "accountBio": "プロフィール",
+    "accountBioCount": "{{max}} 中 {{count}}",
+    "accountBioLoading": "プロフィールを読み込んでいます…",
+    "accountBioUnavailable": "プロフィールを読み込めませんでした",
+    "accountBioHint": "プロフィールに表示される、あなたについての短い一文",
+    "accountUsername": "ユーザー名",
+    "accountUsernameHint": "5〜32文字（英字、数字、アンダースコア）。空欄にするとユーザー名が削除されます",
+    "accountSave": "プロフィールを保存",
+    "accountSaving": "保存中…",
+    "accountSaved": "プロフィールを保存しました"
   },
   "account": {
     "archivedChats": "アーカイブ済みチャット",

@@ -238,6 +238,7 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
     applyLeft: leaving.applyEcho,
     applyDeletedChat: deleting.applyEcho,
     drafts,
+    applyMe: (next) => setMe(next),
     selectedRef,
   });
 
@@ -325,6 +326,7 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
           onSetAutoDelete={async (periodSeconds) => {
             if (selected) await setAutoDelete(selected.id, periodSeconds);
           }}
+          onError={onError}
           canLeave={selected?.canLeave ?? false}
           onLeaveChat={leaving.requestFromThread}
           onDeleteChat={deleting.requestFromThread}
@@ -375,6 +377,8 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
         {settings === null ? null : (
           <SettingsScreen
             section={settings.section}
+            me={me}
+            onMeChange={(next) => setMe(next)}
             theme={theme}
             onSetTheme={setTheme}
             seed={seed}

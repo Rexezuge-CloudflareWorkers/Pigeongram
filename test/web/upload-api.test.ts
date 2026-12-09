@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { uploadFile, uploadGroup } from '../../apps/web/src/upload-api';
+import { uploadFile, uploadGroup, uploadProfilePhoto } from '../../apps/web/src/upload-api';
 import type { UploadGroupItem, UploadInput } from '../../apps/web/src/upload-api';
 
 /**
@@ -162,6 +162,21 @@ describe('uploadFile', () => {
     const aborted = uploadFile(INPUT, new Blob(['abc']));
     FakeXhr.instances[1]!.emit('abort');
     await expect(aborted).rejects.toMatchObject({ status: 0, message: expect.stringContaining('Cancelled') as string });
+  });
+});
+
+describe('uploadProfilePhoto', () => {
+  it('posts the image to the profile-photo route with its peer and size', async () => {
+    const me = { id: 9, firstName: 'Ada', lastName: null, username: 'ada', phone: null, photo: 'tok' };
+    const pending = uploadProfilePhoto(9, new Blob(['abc'], { type: 'image/png' }));
+    const xhr = FakeXhr.instances[0]!;
+    const path = xhr.open.mock.calls[0]?.[1] as string;
+    expect(path).toBe('/user/profile-photo?chatId=9&size=3');
+    expect(xhr.setRequestHeader).toHaveBeenCalledWith('Content-Type', 'application/octet-stream');
+
+    xhr.response = { me };
+    xhr.emit('load');
+    await expect(pending).resolves.toEqual({ me });
   });
 });
 

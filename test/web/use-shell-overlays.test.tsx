@@ -23,6 +23,7 @@ const chat: ChatDto = {
   canPinMessages: true,
   canLeave: false,
   canSetAutoDelete: false,
+  canEditProfile: false,
   presence: null,
 };
 

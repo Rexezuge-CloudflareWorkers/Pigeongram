@@ -181,6 +181,7 @@
   "chats": {
     "archived": "Discussions archivées",
     "empty": "Aucune discussion pour l'instant.",
+    "draftPreview": "Brouillon : {{text}}",
     "read": "Lu",
     "receiving": "Réception",
     "markAsRead": "Marquer comme lu",

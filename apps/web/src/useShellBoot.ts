@@ -4,6 +4,8 @@ import { claimCacheOwner } from './cache';
 import { setCacheOwner } from './cache/settings';
 import type { Route } from './routes';
 import type { DialogDto, MeDto, PeerId } from './types';
+import { useDrafts } from './useDrafts';
+import type { DraftsController } from './useDrafts';
 
 /**
 The signed-in shell's first read. The cached chat list paints first, then
@@ -47,7 +49,10 @@ export function useShellBoot({
   prepareInitialRoute,
   replaceTo,
   onArchiveContext,
-}: ShellBootOptions): void {
+}: ShellBootOptions): DraftsController {
+  // The drafts controller lives with the boot that seeds it: the snapshot
+  // lands here, and the shell hands the same controller to the composers.
+  const drafts = useDrafts();
   const booted = useRef(false);
   useEffect(() => {
     if (booted.current) return;
@@ -80,6 +85,7 @@ export function useShellBoot({
           setMe(owner);
           if (owner?.id !== undefined && owner.id !== null) setCacheOwner(String(owner.id));
           applyDialogs(boot.dialogs);
+          drafts.applySnapshot(boot.drafts);
         } catch {
           // The combined read failed; the chat list on its own may still work,
           // and it reports its own failure if it does not.
@@ -125,6 +131,7 @@ export function useShellBoot({
     setMe,
     hydrateDialogs,
     applyDialogs,
+    drafts,
     loadDialogs,
     loadArchive,
     canOpen,
@@ -135,4 +142,5 @@ export function useShellBoot({
     replaceTo,
     onArchiveContext,
   ]);
+  return drafts;
 }

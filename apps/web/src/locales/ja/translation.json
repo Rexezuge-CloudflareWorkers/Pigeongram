@@ -181,6 +181,7 @@
   "chats": {
     "archived": "アーカイブ済みチャット",
     "empty": "チャットはまだありません。",
+    "draftPreview": "下書き：{{text}}",
     "read": "既読",
     "receiving": "受信中",
     "markAsRead": "既読にする",

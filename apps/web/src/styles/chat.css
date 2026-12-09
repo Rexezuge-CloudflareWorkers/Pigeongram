@@ -191,6 +191,12 @@
   font-weight: 600;
 }
 
+/* An unsent draft is the reader's own words, not the peer's: the accent
+   says so at a glance, the way the official clients tint it. */
+.chat-preview-draft {
+  color: var(--accent);
+}
+
 .chat-preview {
   color: var(--muted);
   font-size: var(--md-sys-typescale-body-medium-size);

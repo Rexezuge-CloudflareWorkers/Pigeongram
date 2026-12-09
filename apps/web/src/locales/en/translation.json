@@ -181,6 +181,7 @@
   "chats": {
     "archived": "Archived Chats",
     "empty": "No Chats Yet.",
+    "draftPreview": "Draft: {{text}}",
     "read": "Read",
     "receiving": "Receiving",
     "markAsRead": "Mark As Read",

@@ -213,7 +213,7 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
 
   // ---- signed-in data: dialogs, live updates, thread ----------------------
 
-  useShellBoot({
+  const drafts = useShellBoot({
     initialMe,
     setMe,
     hydrateDialogs,
@@ -237,6 +237,7 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
     pruneChatDeleted,
     applyLeft: leaving.applyEcho,
     applyDeletedChat: deleting.applyEcho,
+    drafts,
     selectedRef,
   });
 
@@ -258,6 +259,7 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
     resetRouter,
     onArchiveContext: setArchiveContext,
     clearDialogs,
+    clearDrafts: drafts.clear,
     purge,
     setMe,
     onError,
@@ -305,6 +307,8 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
         <ThreadPane
           threads={threads}
           comments={comments}
+          drafts={drafts}
+          selectedDialogDraft={selected ? (findDialog(selected.id)?.draft ?? null) : null}
           selected={selected}
           presence={selectedDialog.presence}
           archived={selectedDialog.archived}

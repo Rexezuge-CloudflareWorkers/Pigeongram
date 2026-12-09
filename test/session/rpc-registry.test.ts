@@ -43,6 +43,8 @@ const CONTRACT_METHODS: readonly RpcMethod[] = [
   'setPinned',
   'setMuted',
   'setAutoDelete',
+  'getDrafts',
+  'saveDraft',
   'leaveChat',
   'deleteChat',
   'blockUser',
@@ -68,6 +70,7 @@ const CONTRACT_METHODS: readonly RpcMethod[] = [
 
 const CONTRACT_BATCHABLE: readonly RpcMethod[] = [
   'getMe',
+  'getDrafts',
   'getDialogs',
   'getHistory',
   'getPinnedMessages',

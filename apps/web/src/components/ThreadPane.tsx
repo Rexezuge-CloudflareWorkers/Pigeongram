@@ -2,7 +2,8 @@ import type { CommentsController } from '../comments-controller';
 import { useDataSaver } from '../data-saver';
 import type { ThreadController } from '../thread-controller';
 import { threadReachesLatest } from '../thread-state';
-import type { ChatDto, MessageDto, PeerId, PresenceDto } from '../types';
+import type { ChatDto, DraftDto, MessageDto, PeerId, PresenceDto } from '../types';
+import type { DraftsController } from '../useDrafts';
 import type { ChatPreview } from '../navigation-types';
 import { usePinnedMessages } from '../usePinnedMessages';
 import { CommentsView } from './CommentsView';
@@ -134,6 +135,15 @@ interface ThreadPaneProps {
   outside the loaded window. The shell owns the navigation.
   */
   onOpenPost: (messageId: number) => void;
+  /**
+  The account's drafts, for the comments composer's restore and saves.
+  */
+  drafts: DraftsController;
+  /**
+  The open chat's dialog-row draft, the fallback when the drafts map holds
+  none for it (the boot read failed, say).
+  */
+  selectedDialogDraft: DraftDto | null;
 }
 
 export function ThreadPane({
@@ -164,6 +174,8 @@ export function ThreadPane({
   onMarkAllRead,
   onOpenComments,
   onOpenPost,
+  drafts,
+  selectedDialogDraft,
 }: ThreadPaneProps) {
   // The pinned list is the pane's own overlay: it reads on demand and follows
   // the thread's pin revision, so it is instantiated before either branch.
@@ -201,6 +213,7 @@ export function ThreadPane({
           onPressButton={comments.pressButton}
           onPressReplyKeyboard={comments.pressReplyKeyboardButton}
           onOpenMedia={(messageId) => onOpenMedia('comments', messageId)}
+          drafts={drafts}
         />
         <DeleteMessagesDialog deletion={comments.deletion} />
       </>
@@ -278,6 +291,8 @@ export function ThreadPane({
         onVote={threads.vote}
         onPressButton={threads.pressButton}
         onPressReplyKeyboard={threads.pressReplyKeyboardButton}
+        draft={preview !== null || selected === null ? null : (drafts.forChat(selected.id) ?? selectedDialogDraft)}
+        onDraftSync={drafts.save}
         onReadThrough={onReadThrough}
         onOpenMedia={(messageId) => onOpenMedia('thread', messageId)}
         onOpenComments={onOpenComments}

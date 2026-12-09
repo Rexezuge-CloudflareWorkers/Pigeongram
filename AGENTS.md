@@ -502,6 +502,15 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
   maps `updatePeerHistoryTTL` onto an `auto_delete` event (absent flag = cleared = `0`) and echoes it after its own
   write; the change also lands in the thread as the `ttl_changed` service message, which already renders. The
   account-wide default (`messages.setDefaultHistoryTTL`) is not exposed.
+- **Drafts live on Telegram, restored into both composers.** `saveDraft` (text + reply target; empty deletes) is the
+  composer's debounced typing save (800 ms, flushed on unmount — the per-chat composer remount that used to discard
+  the text now restores it), and the engine echoes a `draft` event after its own write like the mute echo. The dialog
+  read carries each listed chat's draft on `DialogDto.draft` (accent preview in the row, replacing the last message);
+  `getDrafts` (batch-whitelisted, boot read) covers the peers no dialog names. A comment's draft peer is the linked
+  discussion group with the reply target as the root (top-level) or the comment replied to; before the thread exists
+  the half-typed comment is held locally by `(channel, post)` and flushed once `getComments` resolves the group (a
+  reload loses that hold). Restoring a reply target needs the loaded window to hold the message; until it does the
+  text alone restores. Sync pauses while an edit owns the box, so cancelling an edit never deletes the prior draft.
 - **Leaving is a membership write, and the row leaves every tab.** `leaveChat` calls mtcute's high-level `leaveChat`
   (`channels.leaveChannel` or `messages.deleteChatUser`) and stays off the batch whitelist. `ChatDto.canLeave` gates
   both the thread header's ⋮ menu and the chat-list row's context menu, through `useShellChatLeaving`: a joined group

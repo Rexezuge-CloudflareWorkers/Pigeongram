@@ -181,6 +181,7 @@
   "chats": {
     "archived": "Conversas arquivadas",
     "empty": "Ainda não há conversas.",
+    "draftPreview": "Rascunho: {{text}}",
     "read": "Lida",
     "receiving": "Recebendo",
     "markAsRead": "Marcar como lida",

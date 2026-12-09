@@ -8,6 +8,7 @@ import { readWatermark } from '../reading';
 import { isAtBottom, jumpToMessage, positionThread, readThreadPosition, settleToBottom } from '../thread-position';
 import { isNearBottom, isNearTop, usePrependAnchor } from '../thread-paging';
 import type { ThreadViewProps } from '../thread-view-props';
+import { useDraftReplyRestore } from '../useDraftReplyRestore';
 import { useReadWatermark } from '../useReadWatermark';
 import type { MessageDto } from '../types';
 import { DayPill } from './DayPill';
@@ -82,6 +83,8 @@ export function ThreadView({
   onVote,
   onPressButton,
   onPressReplyKeyboard,
+  draft,
+  onDraftSync,
   onOpenComments,
   onOpenPinned,
   onOpenMedia,
@@ -208,6 +211,8 @@ export function ThreadView({
   // most expensive part of a scroll render.
   const messageById = useMemo(() => new Map(messages.map((message) => [message.id, message])), [messages]);
   const groups = useMemo(() => groupMessages(messages), [messages]);
+
+  useDraftReplyRestore(chat, draft, editing, replyingTo, messageById, setReplyingTo);
 
   if (!chat) return <ThreadPlaceholder />;
 
@@ -382,6 +387,8 @@ export function ThreadView({
           onAttach={attach}
           onSendSticker={sendSticker}
           onPressReplyKeyboard={pressReplyKeyboard}
+          draftText={draft?.text}
+          onDraftSync={(text, replyToId) => onDraftSync(chat.id, text, replyToId)}
         />
       )}
     </section>

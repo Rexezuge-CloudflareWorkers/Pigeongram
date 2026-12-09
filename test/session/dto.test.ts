@@ -1463,6 +1463,7 @@ describe('toDialogDto', () => {
       readOutboxMaxId: 7,
       pinned: false,
       muted: false,
+      draft: null,
       archived: false,
       autoDeletePeriodSeconds: null,
     });

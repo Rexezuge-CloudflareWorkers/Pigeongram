@@ -1048,7 +1048,7 @@ describe('App', () => {
     const batches = calls.filter((call) => call.body?.method === 'batch');
     expect(batches).toHaveLength(1);
     const carried = (batches[0].body?.params as { calls?: Array<{ method: string }> }).calls ?? [];
-    expect(carried.map((call) => call.method)).toEqual(['getMe', 'getDialogs']);
+    expect(carried.map((call) => call.method)).toEqual(['getMe', 'getDialogs', 'getDrafts']);
   });
 
   it('does not read the chat list twice when the updates socket opens', async () => {

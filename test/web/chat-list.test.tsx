@@ -354,6 +354,20 @@ describe('ChatList context menu', () => {
     expect(rowIn('Bob')?.querySelector<HTMLElement>('[data-badge="unread"]')?.dataset.muted).toBeUndefined();
   });
 
+  it('shows an unsent draft as the row preview instead of the last message', () => {
+    renderWithHandlers(
+      [
+        dialog(chat(1, { title: 'Bob' }), {
+          draft: { chatId: 1, text: 'half typed', replyToMsgId: null, date: 1_700_000_000_000 },
+        }),
+      ],
+      {},
+    );
+
+    expect(rowIn('Bob')?.textContent).toContain('Draft: half typed');
+    expect(rowIn('Bob')?.querySelector('.chat-preview-draft')).not.toBeNull();
+  });
+
   it('offers Unpin for a pinned chat', () => {
     const onSetPinned = vi.fn();
     renderWithHandlers([dialog(chat(1, { title: 'Bob' }), { pinned: true })], { onSetPinned });

@@ -12,6 +12,7 @@ import {
   applyUserStatus,
 } from './state';
 import { applyAutoDeleteDialog } from './state/auto-delete';
+import { applyDraftDialog } from './state/draft';
 import { applyMutedDialog } from './state/muted';
 import { applyPinnedDialog } from './state/pinned';
 import type { DialogDto, MeDto, MessageDto, PeerId, UpdateEvent } from './types';
@@ -265,6 +266,14 @@ export function useDialogs({ onError, onNotice, me = null }: DialogsOptions): Di
             applyAutoDeleteDialog(current, update.chatId, update.periodSeconds),
             applyAutoDeleteDialog(currentArchive, update.chatId, update.periodSeconds),
           );
+          return;
+        }
+        case 'draft': {
+          const draft =
+            update.text === null
+              ? null
+              : { chatId: update.chatId, text: update.text, replyToMsgId: update.replyToMsgId, date: update.date };
+          commit(applyDraftDialog(current, update.chatId, draft), applyDraftDialog(currentArchive, update.chatId, draft));
           return;
         }
         default: {

@@ -44,6 +44,15 @@ interface ThreadFooterProps {
   keyboard send matches a typed one.
   */
   onPressReplyKeyboard: (button: MessageReplyKeyboardButtonDto, replyTo?: number) => void;
+  /**
+  The draft Telegram holds for this chat, seeded into the composer. The
+  reply half rides the view's own restore, which knows the loaded window.
+  */
+  draftText?: string;
+  /**
+  Keeps the server draft in step with the composer while composing.
+  */
+  onDraftSync?: (text: string, replyToId?: number) => void;
 }
 
 export function ThreadFooter({
@@ -62,6 +71,8 @@ export function ThreadFooter({
   onAttach,
   onSendSticker,
   onPressReplyKeyboard,
+  draftText,
+  onDraftSync,
 }: ThreadFooterProps) {
   const { t } = useTranslation();
   if (preview !== null) {
@@ -107,6 +118,8 @@ export function ThreadFooter({
         onAttach={onAttach}
         onSendSticker={onSendSticker}
         onPressReplyKeyboard={onPressReplyKeyboard}
+        initialText={draftText}
+        onDraftSync={onDraftSync}
       />
     </>
   );

@@ -4,6 +4,7 @@ import type { ThreadPositionMemory } from './thread-position';
 import type {
   BotCommandDto,
   ChatDto,
+  DraftDto,
   MessageButtonDto,
   MessageDto,
   MessageReactionDto,
@@ -280,6 +281,16 @@ export interface ThreadViewProps {
   carries the composer's reply target so the send matches a typed one.
   */
   onPressReplyKeyboard: (button: MessageReplyKeyboardButtonDto, replyTo?: number) => void;
+  /**
+  The draft Telegram holds for the open chat, restored into the composer:
+  the text seeds the box and the reply target is rehydrated once the loaded
+  window holds it. Null when Telegram holds none (or in a preview).
+  */
+  draft: DraftDto | null;
+  /**
+  Keeps the server draft in step with the composer while composing.
+  */
+  onDraftSync: (chatId: PeerId, text: string, replyToId?: number) => void;
   onOpenComments: (message: MessageDto) => void;
   /**
   Opens the pinned list, where every pin is a row that jumps to its post.

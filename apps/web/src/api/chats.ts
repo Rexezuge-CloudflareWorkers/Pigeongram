@@ -4,7 +4,9 @@ import type {
   DeleteChatParams,
   DeleteChatResult,
   DialogDto,
+  DraftDto,
   GetDialogsResult,
+  GetDraftsResult,
   GetMeResult,
   GetProfileResult,
   JoinChatParams,
@@ -19,6 +21,8 @@ import type {
   ResolveChatResult,
   ResolveInviteParams,
   ResolveInviteResult,
+  SaveDraftParams,
+  SaveDraftResult,
   SearchContactsParams,
   SearchContactsResult,
   SetArchivedResult,
@@ -69,6 +73,13 @@ export const setAutoDelete = (chatId: PeerId, periodSeconds: number): Promise<Se
   rpc('setAutoDelete', { chatId, periodSeconds });
 
 /**
+Saves a chat's unsent draft on Telegram, or deletes it when the text is
+empty. The composer's debounced typing save; a refusal is the caller's to
+absorb silently — the next keystroke retries.
+*/
+export const saveDraft = (params: SaveDraftParams): Promise<SaveDraftResult> => rpc('saveDraft', { ...params });
+
+/**
 Leaves a group or channel the account has joined. Telegram does not let a
 creator leave their own chat, so the refusal is reported rather than hidden.
 */
@@ -93,11 +104,15 @@ The signed-in shell's first read: who the account is and the chat list.
 Both come back in one request, and the account's own profile is a failure
 that must not cost the chat list: the shell shows the chat list either way.
 */
-export async function fetchBootstrap(): Promise<{ me: MeDto | null; dialogs: DialogDto[] }> {
-  const outcomes = await rpcBatch([{ method: 'getMe' }, { method: 'getDialogs', params: { limit: 100 } }]);
+export async function fetchBootstrap(): Promise<{ me: MeDto | null; dialogs: DialogDto[]; drafts: DraftDto[] }> {
+  const outcomes = await rpcBatch([{ method: 'getMe' }, { method: 'getDialogs', params: { limit: 100 } }, { method: 'getDrafts' }]);
   const me = outcomes[0]?.ok ? (outcomes[0].result as GetMeResult).me : null;
   const dialogs = batchResult<GetDialogsResult>(outcomes[1], t('errors.chatListRead', 'The Chat List Could Not Be Read')).dialogs;
-  return { me, dialogs };
+  // Drafts are a courtesy read beside the boot: their absence costs a
+  // restored composer, not the chat list, so a failed read answers empty
+  // the way the account read does.
+  const drafts = outcomes[2]?.ok ? (outcomes[2].result as GetDraftsResult).drafts : [];
+  return { me, dialogs, drafts };
 }
 
 /**

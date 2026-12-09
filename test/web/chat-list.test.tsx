@@ -302,6 +302,7 @@ describe('ChatList context menu', () => {
     handlers: {
       onSelect?: () => void;
       onMarkRead?: () => void;
+      onSetUnreadMarked?: (chatId: number, marked: boolean) => void;
       onSetPinned?: (chatId: number, pinned: boolean) => void;
       onRequestMute?: (chatId: number) => void;
       onLeaveChat?: (chatId: number) => void;
@@ -315,6 +316,7 @@ describe('ChatList context menu', () => {
         loading={false}
         onSelect={handlers.onSelect ?? (() => {})}
         onMarkRead={handlers.onMarkRead}
+        onSetUnreadMarked={handlers.onSetUnreadMarked}
         onSetPinned={handlers.onSetPinned}
         onRequestMute={handlers.onRequestMute}
         onLeaveChat={handlers.onLeaveChat}
@@ -354,6 +356,25 @@ describe('ChatList context menu', () => {
     cleanup();
     renderWithHandlers([dialog(chat(1, { title: 'Bob' }), { unread: 3 })], {});
     expect(rowIn('Bob')?.querySelector<HTMLElement>('[data-badge="unread"]')?.dataset.muted).toBeUndefined();
+  });
+
+  it('badges a manually marked read chat as one unread message', () => {
+    renderWithHandlers([dialog(chat(1, { title: 'Bob' }), { unread: 0, unreadMarked: true })], {});
+
+    const badge = rowIn('Bob')?.querySelector<HTMLElement>('[data-badge="unread"]');
+    expect(badge?.textContent).toBe('1');
+    expect(rowIn('Bob').dataset.unread).toBe('true');
+  });
+
+  it('offers Mark As Unread from the row menu and reports its id', async () => {
+    const onSetUnreadMarked = vi.fn();
+    renderWithHandlers([dialog(chat(1, { title: 'Bob' }), { unread: 0 })], { onSetUnreadMarked });
+
+    fireEvent.contextMenu(rowIn('Bob'), { clientX: 20, clientY: 30 });
+    fireEvent.click(within(screen.getByRole('menu', { name: 'Chat actions' })).getByRole('menuitem', { name: 'Mark As Unread' }));
+
+    expect(onSetUnreadMarked).toHaveBeenCalledWith(1, true);
+    await waitFor(() => expect(screen.queryByRole('menu', { name: 'Chat actions' })).toBeNull());
   });
 
   it('shows an unsent draft as the row preview instead of the last message', () => {

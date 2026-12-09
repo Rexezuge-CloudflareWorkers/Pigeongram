@@ -13,6 +13,11 @@ export interface SelectedDialogState {
   archived: boolean;
   muted: boolean;
   /**
+  Whether the open chat carries the manual unread mark: the header offers
+  Mark As Read for a marked chat and Mark As Unread for an unmarked one.
+  */
+  unreadMarked: boolean;
+  /**
   The open chat's auto-delete period in seconds, as the loaded dialog carries
   it: `0` when off, null when the read did not carry one.
   */
@@ -43,6 +48,7 @@ export function selectedDialogState(selected: ChatDto | null, find: (chatId: Pee
       presence: null,
       archived: false,
       muted: false,
+      unreadMarked: false,
       autoDeletePeriodSeconds: null,
       canSetAutoDelete: false,
       blocked: false,
@@ -55,6 +61,7 @@ export function selectedDialogState(selected: ChatDto | null, find: (chatId: Pee
     presence: dialog?.chat.presence ?? null,
     archived: dialog?.archived ?? false,
     muted: dialog?.muted ?? false,
+    unreadMarked: dialog?.unreadMarked ?? false,
     autoDeletePeriodSeconds: dialog?.autoDeletePeriodSeconds ?? null,
     canSetAutoDelete: dialog !== undefined && dialog.chat.canSetAutoDelete,
     blocked: dialog?.chat.blocked ?? selected.blocked ?? false,

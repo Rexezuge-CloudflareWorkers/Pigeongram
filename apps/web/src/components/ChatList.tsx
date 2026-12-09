@@ -47,6 +47,10 @@ interface ChatListProps {
   */
   onMarkRead?: (chatId: PeerId) => void;
   /**
+  Marks a chat as unread, or clears its manual mark. Absent where the list cannot write.
+  */
+  onSetUnreadMarked?: (chatId: PeerId, marked: boolean) => void;
+  /**
   Pins the chat in this list, or unpins it.
   */
   onSetPinned?: (chatId: PeerId, pinned: boolean) => void;
@@ -90,6 +94,7 @@ export function ChatList({
   typingFor,
   onSelect,
   onMarkRead,
+  onSetUnreadMarked,
   onSetPinned,
   onRequestMute,
   onLeaveChat,
@@ -221,6 +226,9 @@ export function ChatList({
           // A composing peer outranks even the draft: the official clients
           // show the live state while it lasts, then hand the preview back.
           const typing = typingFor?.(dialog.chat.id) ?? null;
+          // The manual mark stands beside the count: a marked read chat badges as one unread message.
+          const markedUnread = dialog.unreadMarked === true;
+          const badgeCount = Math.max(dialog.unread, markedUnread ? 1 : 0);
           const isSwiped = swipedId === dialog.chat.id;
           return (
             <li
@@ -251,7 +259,7 @@ export function ChatList({
                 <button
                   type="button"
                   data-tappable
-                  data-unread={dialog.unread > 0 ? 'true' : undefined}
+                  data-unread={badgeCount > 0 ? 'true' : undefined}
                   className={`chat group${dialog.chat.id === activeChatId ? ' active' : ''}${isSwiped ? ' is-swiping' : ''}`}
                   style={isSwiped ? { transform: `translateX(${-SWIPE_REVEAL_PX}px)` } : undefined}
                   onClick={() => {
@@ -355,8 +363,8 @@ export function ChatList({
                       )}
                       {/* The count and the pin share one slot: the count has priority,
                         so an unread pinned chat drops the pin. */}
-                      {dialog.unread > 0 ? (
-                        <Badge count={dialog.unread} muted={dialog.muted} />
+                      {badgeCount > 0 ? (
+                        <Badge count={badgeCount} muted={dialog.muted} />
                       ) : dialog.pinned ? (
                         <span data-pin="pinned" aria-hidden="true" className="shrink-0 text-muted">
                           <Icon name="pin" size={14} />
@@ -377,6 +385,7 @@ export function ChatList({
             x={menu.x}
             y={menu.y}
             onMarkRead={(chatId) => onMarkRead?.(chatId)}
+            onSetUnreadMarked={onSetUnreadMarked}
             onSetPinned={onSetPinned}
             onRequestMute={onRequestMute}
             onLeaveChat={onLeaveChat}

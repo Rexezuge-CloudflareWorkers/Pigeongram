@@ -24,6 +24,8 @@ export type {
   SetMutedResult,
   SetPinnedParams,
   SetPinnedResult,
+  SetUnreadMarkedParams,
+  SetUnreadMarkedResult,
 } from './chat-action-types';
 export type { SearchContactsParams, SearchContactsResult } from './contact-types';
 export type { DraftDto, GetDraftsResult, SaveDraftParams, SaveDraftResult } from './draft-types';
@@ -106,6 +108,7 @@ export type RpcMethod =
   | 'setArchived'
   | 'setPinned'
   | 'setMuted'
+  | 'setUnreadMarked'
   | 'setAutoDelete'
   | 'getDrafts'
   | 'saveDraft'
@@ -148,7 +151,8 @@ Telegram's own ordering guarantees matter more than the round trip saved.
 mutates the account's read watermark. `setArchived` is excluded because it
 moves a chat between the chat list and the archive, `setPinned` because it
 changes the dialog's pinned block, `setMuted` because it changes the dialog's
-notification state, `setAutoDelete` because it changes the chat's history
+notification state, `setUnreadMarked` because it changes the dialog's unread
+badge, `setAutoDelete` because it changes the chat's history
 TTL, `setMessagePinned` because it changes which message a chat holds pinned, the profile writes because
 they change what the account or a chat is called and shown as, and `setBlocked` because it changes whether
 the other party can reach the account at all. `leaveChat` removes a chat from the account altogether, as

@@ -182,3 +182,26 @@ export interface SetPinnedResult {
   chatId: PeerId;
   pinned: boolean;
 }
+
+/**
+Marks a chat as unread, or clears the manual mark.
+
+`marked` is the state being asked for, so a retry is a set rather than a
+toggle. Marking a chat that already has genuinely unread messages is the
+caller's concern — the menus only offer it for a read chat — and the mark
+means nothing while a real unread count stands beside it. Opening the
+chat clears the mark on Telegram's side, as it clears the count.
+*/
+export interface SetUnreadMarkedParams {
+  chatId: PeerId;
+  marked: boolean;
+}
+
+/**
+The chat whose manual unread mark was set. The flag names this write to the
+echo builder without matching on prose, and reports the state applied.
+*/
+export interface SetUnreadMarkedResult {
+  chatId: PeerId;
+  unreadMarked: boolean;
+}

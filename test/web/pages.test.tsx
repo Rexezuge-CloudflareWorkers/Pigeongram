@@ -2852,6 +2852,31 @@ describe('App', () => {
         expect(calls.filter((call) => call.body?.method === 'readHistory').map((call) => call.body?.params)).toEqual([{ chatId: 2 }]);
       });
     });
+
+    it('marks a read chat as unread from its right-click menu', async () => {
+      const calls = installSignedInFetch({
+        dialogs: [{ ...dialogs[0], unread: 0 }],
+        rpc: (call) => {
+          if (call.body?.method !== 'setUnreadMarked') return;
+          const params = call.body?.params as { chatId: number; marked: boolean };
+          return json({ chatId: params.chatId, unreadMarked: params.marked });
+        },
+      });
+
+      render(<App />);
+      const row = (await screen.findByText('Bob')).closest('button');
+      if (!row) throw new Error('Bob has no chat row');
+      expect(row.querySelector('[data-badge="unread"]')).toBeNull();
+
+      fireEvent.contextMenu(row, { clientX: 20, clientY: 30 });
+      fireEvent.click(within(screen.getByRole('menu', { name: 'Chat actions' })).getByRole('menuitem', { name: 'Mark As Unread' }));
+
+      await waitFor(() => expect(document.querySelector('[data-badge="unread"]')?.textContent).toBe('1'));
+      expect(calls.filter((call) => call.body?.method === 'setUnreadMarked').map((call) => call.body?.params)).toEqual([
+        { chatId: 2, marked: true },
+      ]);
+      expect(await screen.findByText('Chat Marked As Unread')).toBeDefined();
+    });
   });
 
   describe('unread position', () => {
@@ -5036,6 +5061,29 @@ describe('App', () => {
       const move = calls.find((call) => call.body?.method === 'setArchived');
       expect(move?.body?.params).toEqual({ chatId: 2, archived: true });
       expect(await screen.findByText('Chat Archived')).toBeDefined();
+    });
+
+    it('marks the open chat as unread from its header menu and returns to the list', async () => {
+      const calls = installSignedInFetch({
+        rpc: (call) => {
+          if (call.body?.method !== 'setUnreadMarked') return;
+          const params = call.body?.params as { chatId: number; marked: boolean };
+          return json({ chatId: params.chatId, unreadMarked: params.marked });
+        },
+      });
+
+      render(<App />);
+      fireEvent.click(await screen.findByText('Bob'));
+      expect(await screen.findByRole('button', { name: 'Menu For Bob' })).toBeDefined();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Menu For Bob' }));
+      fireEvent.click(within(screen.getByRole('menu', { name: 'Menu For Bob' })).getByRole('menuitem', { name: 'Mark As Unread' }));
+
+      const mark = calls.find((call) => call.body?.method === 'setUnreadMarked');
+      expect(mark?.body?.params).toEqual({ chatId: 2, marked: true });
+      expect(await screen.findByText('Chat Marked As Unread')).toBeDefined();
+      // Marking leaves the thread, so no scroll-driven read receipt undoes it.
+      await waitFor(() => expect(location.pathname).toBe('/'));
     });
 
     it('puts an archived chat back into the chat list', async () => {

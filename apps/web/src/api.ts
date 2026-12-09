@@ -32,6 +32,7 @@ export {
   setMuted,
   setMyUsername,
   setPinned,
+  setUnreadMarked,
   updateChatProfile,
   updateMyProfile,
 } from './api/chats';

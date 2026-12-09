@@ -23,6 +23,20 @@ export function mutedEvent(result: unknown): UpdateEvent | null {
 }
 
 /**
+The `unread_marked` event a successful `setUnreadMarked` RPC implies.
+
+`messages.markDialogUnread` answers a bare boolean, so the state change
+reaches other tabs only if the engine broadcasts it itself — the raw update
+may also arrive, and folding it twice by chat id is free.
+*/
+export function unreadMarkedEvent(result: unknown): UpdateEvent | null {
+  if (typeof result !== 'object' || result === null) return null;
+  const { chatId, unreadMarked } = result as { chatId?: unknown; unreadMarked?: unknown };
+  if (typeof chatId !== 'number' || typeof unreadMarked !== 'boolean') return null;
+  return { type: 'unread_marked', chatId, marked: unreadMarked };
+}
+
+/**
 The `blocked` event a successful `setBlocked` RPC implies.
 
 Telegram sends no update for a blocked change this client can map, and

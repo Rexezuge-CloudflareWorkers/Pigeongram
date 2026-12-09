@@ -39,6 +39,9 @@ export function applyNewMessage(dialogs: DialogDto[], message: MessageDto, activ
     ...dialog,
     lastMessage: toDialogMessage(message),
     unread: read || continuesAlbum(message, dialog.lastMessage) ? dialog.unread : dialog.unread + 1,
+    // A live message supersedes the manual mark either way: read in the
+    // open thread it clears on read, unread it stands beside a real count.
+    unreadMarked: false,
   };
 
   if (updated.pinned) {
@@ -65,7 +68,9 @@ the position the thread opens at).
 */
 export function applyReadUpdate(dialogs: DialogDto[], chatId: PeerId, unread: number, readInboxMaxId: number): DialogDto[] {
   return dialogs.map((dialog) =>
-    dialog.chat.id === chatId ? { ...dialog, unread, readInboxMaxId: Math.max(dialog.readInboxMaxId, readInboxMaxId) } : dialog,
+    dialog.chat.id === chatId
+      ? { ...dialog, unread, unreadMarked: false, readInboxMaxId: Math.max(dialog.readInboxMaxId, readInboxMaxId) }
+      : dialog,
   );
 }
 
@@ -104,7 +109,8 @@ export function applyReadThrough(dialogs: DialogDto[], chatId: PeerId, maxId: nu
   return dialogs.map((dialog) => {
     if (dialog.chat.id !== chatId || maxId <= dialog.readInboxMaxId) return dialog;
     const read = countUnreadGroupsBetween(messages, dialog.readInboxMaxId, maxId);
-    return { ...dialog, readInboxMaxId: maxId, unread: Math.max(0, dialog.unread - read) };
+    // Scrolling into a marked chat reads it, mark included.
+    return { ...dialog, readInboxMaxId: maxId, unread: Math.max(0, dialog.unread - read), unreadMarked: false };
   });
 }
 

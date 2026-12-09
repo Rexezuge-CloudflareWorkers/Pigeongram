@@ -27,6 +27,7 @@ import { leaveChatFromTelegram } from './leave-chat';
 import { searchContacts } from './contacts';
 import { effectiveMuteUntil, setChatMuted, timedMuteUntil } from './mute';
 import { setChatPinned } from './pin';
+import { setChatUnreadMarked } from './unread-mark';
 import { readContactPresences } from './presence';
 import { readProfile } from './profile';
 import { joinChatTarget, resolveChatTarget } from './resolve-chat';
@@ -40,7 +41,8 @@ windows.
 
 The writes here change the account's own place in a chat: `setArchived` and
 `setPinned` move a dialog within its lists, `setMuted` changes its
-notification state, `setAutoDelete` changes its history TTL,
+notification state, `setUnreadMarked` changes its unread badge,
+`setAutoDelete` changes its history TTL,
 `joinChat`/`joinInvite` add a chat,
 and `leaveChat` removes one. `deleteChat` removes a private chat's history (or,
 for its creator, the group or channel itself) and
@@ -146,6 +148,16 @@ export const dialogsRpcMethods = {
       const muteUntil = effectiveMuteUntil(muted, requested);
       await setChatMuted(context.client, chatId, muteUntil);
       return { chatId, muted, muteUntil: timedMuteUntil(muteUntil) };
+    },
+  },
+
+  setUnreadMarked: {
+    readOnly: false,
+    run: async (context, params) => {
+      const chatId = requirePeerId(params.chatId);
+      const marked = requireBoolean(params.marked, 'marked');
+      await setChatUnreadMarked(context.client, chatId, marked);
+      return { chatId, unreadMarked: marked };
     },
   },
 

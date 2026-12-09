@@ -56,6 +56,14 @@ interface ThreadHeaderProps {
   */
   onRequestMute: () => void;
   /**
+  Whether the open chat carries the manual unread mark.
+  */
+  unreadMarked?: boolean;
+  /**
+  Marks the open chat as unread, or clears its mark. Absent with no dialog in the loaded list.
+  */
+  onSetUnreadMarked?: (marked: boolean) => void;
+  /**
   The open chat's auto-delete period in seconds, as the loaded dialog carries
   it: `0` when off, null when the read did not carry one.
   */
@@ -131,6 +139,8 @@ export function ThreadHeader({
   muted,
   canMute,
   onRequestMute,
+  unreadMarked = false,
+  onSetUnreadMarked,
   autoDeletePeriodSeconds,
   canSetAutoDelete,
   onSetAutoDelete,
@@ -318,6 +328,18 @@ export function ThreadHeader({
               closeMenu={() => setMenuOpen(false)}
               requestArchive={requestArchive}
               onRequestMute={onRequestMute}
+              unreadMarked={unreadMarked}
+              onToggleUnreadMarked={
+                onSetUnreadMarked === undefined
+                  ? undefined
+                  : () => {
+                      const marked = !unreadMarked;
+                      onSetUnreadMarked(marked);
+                      // Marking the chat being read would be undone by the next scroll-driven read
+                      // receipt, so marking leaves the thread; clearing the mark stays.
+                      if (marked) onBack();
+                    }
+              }
               requestAutoDelete={() => setAutoDeleteOpen(true)}
               onLeaveChat={onLeaveChat}
             />

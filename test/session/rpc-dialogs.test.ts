@@ -83,6 +83,22 @@ describe('chat-list RPC writes', () => {
     expect(call).not.toHaveBeenCalled();
   });
 
+  it('marks a chat as unread, and clears the mark by asking for it unmarked', async () => {
+    const { client, call } = stubClient();
+    await expect(dispatch(client, 'setUnreadMarked', { chatId: 7, marked: true })).resolves.toEqual({ chatId: 7, unreadMarked: true });
+    expect(call).toHaveBeenCalledWith({
+      _: 'messages.markDialogUnread',
+      unread: true,
+      peer: { _: 'inputDialogPeer', peer: { _: 'inputPeerUser', userId: 7, accessHash: 1n } },
+    });
+    await expect(dispatch(client, 'setUnreadMarked', { chatId: 7, marked: false })).resolves.toEqual({ chatId: 7, unreadMarked: false });
+    // Clearing asks for the mark's absence: the flag itself is not sent.
+    expect(call.mock.calls[1]?.[0]).toEqual({
+      _: 'messages.markDialogUnread',
+      peer: { _: 'inputDialogPeer', peer: { _: 'inputPeerUser', userId: 7, accessHash: 1n } },
+    });
+  });
+
   it('refuses a malformed flag before Telegram sees it', async () => {
     const { client, call } = stubClient();
     await expect(dispatch(client, 'setArchived', { chatId: 7, archived: 'yes' })).rejects.toMatchObject({
@@ -92,6 +108,10 @@ describe('chat-list RPC writes', () => {
     await expect(dispatch(client, 'setMuted', { chatId: 7, muted: 'yes' })).rejects.toMatchObject({
       status: 400,
     } satisfies Partial<EngineError>);
+    await expect(dispatch(client, 'setUnreadMarked', { chatId: 7, marked: 'yes' })).rejects.toMatchObject({
+      status: 400,
+    } satisfies Partial<EngineError>);
+    await expect(dispatch(client, 'setUnreadMarked', { chatId: 7 })).rejects.toMatchObject({ status: 400 });
     expect(call).not.toHaveBeenCalled();
   });
 });

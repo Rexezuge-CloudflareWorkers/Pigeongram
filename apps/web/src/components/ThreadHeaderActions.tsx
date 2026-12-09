@@ -7,7 +7,7 @@ import { Icon } from './Icon';
 
 /**
 The chat-level section of the thread header's ⋮ menu: archive, mute,
-auto-delete, block, leave and delete, behind a separator. Split out of
+unread mark, auto-delete, block, leave and delete, behind a separator. Split out of
 `ThreadHeader` to keep that module under the god-file cap; the header owns
 the menu, the profile and the confirms, and passes the asks down. The
 auto-delete dialog itself is the header's sibling (a portalled dialog must
@@ -41,6 +41,16 @@ interface ThreadHeaderActionsProps {
   (muting) and the write; unmuting writes at once.
   */
   onRequestMute: () => void;
+  /**
+  Whether the open chat carries the manual unread mark: a marked chat's
+  item reads Mark As Read, an unmarked one's Mark As Unread.
+  */
+  unreadMarked: boolean;
+  /**
+  Toggles the open chat's manual unread mark. Absent where the chat has no
+  dialog in the loaded list, which also hides the item.
+  */
+  onToggleUnreadMarked?: () => void;
   requestAutoDelete: () => void;
   onLeaveChat: () => void;
 }
@@ -152,11 +162,13 @@ export function ThreadHeaderActions({
   closeMenu,
   requestArchive,
   onRequestMute,
+  unreadMarked,
+  onToggleUnreadMarked,
   requestAutoDelete,
   onLeaveChat,
 }: ThreadHeaderActionsProps) {
   const { t } = useTranslation();
-  if (!canArchive && !canMute && !canSetAutoDelete && !canBlock && !canLeave && !onDeleteChat) return null;
+  if (!canArchive && !canMute && !canSetAutoDelete && !canBlock && !canLeave && !onDeleteChat && !onToggleUnreadMarked) return null;
   const item =
     'flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left font-medium transition-colors hover:bg-panel focus-visible:bg-panel focus-visible:outline-none';
   return (
@@ -183,6 +195,20 @@ export function ThreadHeaderActions({
         >
           <Icon name={muted ? 'notifications' : 'notifications-off'} className="text-muted" />
           <span>{muted ? t('chats.unmute', 'Unmute') : t('chats.mute', 'Mute')}</span>
+        </button>
+      ) : null}
+      {onToggleUnreadMarked ? (
+        <button
+          type="button"
+          role="menuitem"
+          className={item}
+          onClick={() => {
+            closeMenu();
+            onToggleUnreadMarked();
+          }}
+        >
+          <Icon name={unreadMarked ? 'done-all' : 'unread'} className="text-muted" />
+          <span>{unreadMarked ? t('chats.markAsRead', 'Mark As Read') : t('chats.markAsUnread', 'Mark As Unread')}</span>
         </button>
       ) : null}
       {canSetAutoDelete ? (

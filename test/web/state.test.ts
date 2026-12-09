@@ -44,6 +44,7 @@ import {
 import { applyBlockedDialog } from '../../apps/web/src/state/blocked';
 import { applyMutedDialog } from '../../apps/web/src/state/muted';
 import { applyPinnedDialog } from '../../apps/web/src/state/pinned';
+import { applyUnreadMarkedDialog } from '../../apps/web/src/state/unread-marked';
 import { firstUnread, readWatermark } from '../../apps/web/src/reading';
 import type { ChatDto, DialogDto, DialogMessageDto, MessageDto, MessageMediaDto, MessagePollDto } from '../../apps/web/src/types';
 import type { CommentsThread } from '../../apps/web/src/state';
@@ -228,6 +229,37 @@ describe('chat-list state', () => {
     expect(applyMutedDialog(dialogs, 99, true)).toBe(dialogs);
     expect(applyMutedDialog(dialogs, 1, true)).toBe(dialogs);
     expect(applyMutedDialog(dialogs, 2, false)).toBe(dialogs);
+  });
+
+  it('marks a chat unread in place, beside its genuine count', () => {
+    const dialogs = [dialog(1), dialog(2), dialog(3)];
+    const next = applyUnreadMarkedDialog(dialogs, 2, true);
+
+    expect(next.map((entry) => entry.chat.id)).toEqual([1, 2, 3]);
+    expect(next[1].unreadMarked).toBe(true);
+    expect(next[1].unread).toBe(0);
+    expect(dialogs[1].unreadMarked ?? false).toBe(false);
+    expect(next[0]).toBe(dialogs[0]);
+    expect(next[2]).toBe(dialogs[2]);
+  });
+
+  it('leaves an unknown chat or an unchanged mark alone', () => {
+    const dialogs = [dialog(1, { unreadMarked: true }), dialog(2)];
+
+    expect(applyUnreadMarkedDialog(dialogs, 99, true)).toBe(dialogs);
+    expect(applyUnreadMarkedDialog(dialogs, 1, true)).toBe(dialogs);
+    expect(applyUnreadMarkedDialog(dialogs, 2, false)).toBe(dialogs);
+  });
+
+  it('clears the manual mark when the chat is read, scrolled into, or messaged', () => {
+    const marked = [dialog(1, { unreadMarked: true, readInboxMaxId: 3 })];
+
+    expect(applyReadUpdate(marked, 1, 0, 10)[0].unreadMarked).toBe(false);
+    expect(applyReadThrough(marked, 1, 10, [])[0].unreadMarked).toBe(false);
+
+    const afterMessage = applyNewMessage(marked, message({ id: 5, chatId: 1 }), null);
+    expect(afterMessage[0].unreadMarked).toBe(false);
+    expect(afterMessage[0].unread).toBe(1);
   });
 
   it("blocks a chat's peer in place, without moving its row", () => {

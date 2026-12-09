@@ -255,6 +255,7 @@ an oversized total is rejected before the DO is touched; `UPLOAD_MAX_BYTES` caps
 | `setArchived`              | `{chatId, archived: boolean}`                                                     | `{chatId, archived}`                                                                                                                         |
 | `setPinned`                | `{chatId, pinned: boolean}`                                                       | `{chatId, pinned}`                                                                                                                           |
 | `setMuted`                 | `{chatId, muted: boolean, muteUntil?: number}`                                    | `{chatId, muted, muteUntil}` (permanent when `muteUntil` is null; echoes a `muted` update for the other tabs of the account)                 |
+| `setUnreadMarked`          | `{chatId, marked: boolean}`                                                       | `{chatId, unreadMarked}` (marks a read chat as unread, or clears the mark; echoes an `unread_marked` update for the other tabs)              |
 | `setAutoDelete`            | `{chatId, periodSeconds}`                                                         | `{chatId, periodSeconds, autoDelete: true}` (echoes an `auto_delete` update for the other tabs of the account)                               |
 | `getDrafts`                | —                                                                                 | `{drafts: DraftDto[]}` (every draft Telegram holds, including peers no dialog names)                                                         |
 | `saveDraft`                | `{chatId, text?: string \| null, replyTo?}`                                       | `{chatId, text: string \| null, replyToMsgId}` (an empty text deletes the draft; echoes a `draft` update)                                    |
@@ -312,6 +313,17 @@ and the `muted` event. It is a write like `setArchived`, and because the call an
 A muted chat's messages never reach the push notifier: the driver remembers the muted chats with their expiries — seeded
 from every dialog read, folded from every `muted` event, memory-only — and offers the notifier nothing for them while
 the mute is live; a timed mute lapses on its own clock, with no update from Telegram when it passes.
+
+`setUnreadMarked` marks a chat as unread, or clears the mark, without touching its read watermark. The engine resolves
+the peer server-side and calls `messages.markDialogUnread` with the `unread` flag set to mark, absent to clear — a set
+rather than a toggle, so a retry is idempotent — leaving the monoforum `parentPeer` unsent. The mark stands beside the
+genuine unread count rather than inside it: `DialogDto.unreadMarked` carries it (optional, for cached paints from before
+it existed), the album ledger is untouched because a marked chat has no unread members to subtract, and the SPA badges a
+marked read chat as one unread message. It is a write like `setArchived`, and because the call answers a bare boolean the
+engine echoes an `unread_marked` event itself; the raw `updateDialogUnreadMark` maps onto the same event, except a
+monoforum-topic mark (`savedPeerId`), which this client has no surface for. Clearing the mark from a menu writes this
+method, never a read receipt — there is nothing to read — while opening the chat clears it on Telegram's side, and the
+SPA's read folds clear it optimistically in step.
 
 `setAutoDelete` sets a chat's auto-delete timer, or clears it with `periodSeconds: 0`. The engine resolves the peer
 server-side and calls `messages.setHistoryTTL`: from then on Telegram deletes new messages in the chat once they are

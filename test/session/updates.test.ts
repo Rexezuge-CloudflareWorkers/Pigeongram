@@ -511,6 +511,52 @@ describe('mapRawUpdate', () => {
     ).toBeNull();
   });
 
+  it('turns a dialog-unread-mark update into an unread_marked event', () => {
+    expect(
+      mapRawUpdate(
+        info({
+          _: 'updateDialogUnreadMark',
+          unread: true,
+          peer: { _: 'dialogPeer', peer: { _: 'peerUser', userId: 1 } },
+        }),
+      ),
+    ).toEqual({ type: 'unread_marked', chatId: 1, marked: true });
+
+    // The flag's absence is the cleared mark.
+    expect(
+      mapRawUpdate(
+        info({
+          _: 'updateDialogUnreadMark',
+          peer: { _: 'dialogPeer', peer: { _: 'peerChannel', channelId: 20 } },
+        }),
+      ),
+    ).toEqual({ type: 'unread_marked', chatId: getMarkedPeerId(20, 'channel'), marked: false });
+  });
+
+  it('ignores a monoforum topic mark and a non-dialog peer wrapper', () => {
+    // A saved peer beside the mark names a monoforum topic, which this
+    // client has no surface for.
+    expect(
+      mapRawUpdate(
+        info({
+          _: 'updateDialogUnreadMark',
+          unread: true,
+          peer: { _: 'dialogPeer', peer: { _: 'peerUser', userId: 1 } },
+          savedPeerId: { _: 'peerUser', userId: 9 },
+        }),
+      ),
+    ).toBeNull();
+    expect(
+      mapRawUpdate(
+        info({
+          _: 'updateDialogUnreadMark',
+          unread: true,
+          peer: { _: 'dialogPeerFolder', folderId: 1 },
+        }),
+      ),
+    ).toBeNull();
+  });
+
   it('turns a history-TTL update into an auto_delete event', () => {
     expect(
       mapRawUpdate(
@@ -557,6 +603,21 @@ describe('mapRawUpdate', () => {
     });
     expect(echoEvent('setAutoDelete', { chatId: 1, periodSeconds: 604_800 })).toBeNull();
     expect(echoEvent('setAutoDelete', null)).toBeNull();
+  });
+
+  it('turns a settled unread-mark RPC into the echo event a second tab needs', () => {
+    expect(echoEvent('setUnreadMarked', { chatId: 1, unreadMarked: true })).toEqual({
+      type: 'unread_marked',
+      chatId: 1,
+      marked: true,
+    });
+    expect(echoEvent('setUnreadMarked', { chatId: 1, unreadMarked: false })).toEqual({
+      type: 'unread_marked',
+      chatId: 1,
+      marked: false,
+    });
+    expect(echoEvent('setUnreadMarked', { chatId: 1 })).toBeNull();
+    expect(echoEvent('setUnreadMarked', null)).toBeNull();
   });
 
   it('ignores updates the bridge has no event for', () => {

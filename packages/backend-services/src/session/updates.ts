@@ -16,6 +16,7 @@ import {
   scheduledDeletedEvent,
   scheduledEditEvent,
   scheduledNewEvent,
+  unreadMarkedEvent,
 } from './echo-events';
 import { presenceOf } from './presence';
 import { timedMuteUntil } from './mute';
@@ -155,6 +156,15 @@ export function mapRawUpdate(info: RawUpdateInfo, calls?: CallRegistry): UpdateE
       // into whichever list already holds it.
       if (update.peer._ !== 'dialogPeer') return null;
       return { type: 'pinned', chatId: getMarkedPeerId(update.peer.peer), pinned: update.pinned === true };
+    }
+    case 'updateDialogUnreadMark': {
+      // The update names a dialog peer, which wraps the actual peer, like
+      // the pin above. A `savedPeerId` beside it marks a monoforum topic,
+      // which this client has no surface for, so it is not folded under the
+      // parent peer. The `unread` flag is the mark itself: set when the
+      // chat was marked, absent when it was cleared.
+      if (update.peer._ !== 'dialogPeer' || update.savedPeerId !== undefined) return null;
+      return { type: 'unread_marked', chatId: getMarkedPeerId(update.peer.peer), marked: update.unread === true };
     }
     case 'updateNotifySettings': {
       // Only a single peer's settings name a chat the list can fold: the
@@ -349,6 +359,7 @@ export function echoEvent(method: string, result: unknown): UpdateEvent | null {
   if (method === 'editMessage') return scheduledEditEvent(result) ?? editedEvent(result);
   if (method === 'setMessagePinned') return messagePinnedEvent(result);
   if (method === 'setMuted') return mutedEvent(result);
+  if (method === 'setUnreadMarked') return unreadMarkedEvent(result);
   if (method === 'setBlocked') return blockedEvent(result);
   if (method === 'setAutoDelete') return autoDeleteEvent(result);
   if (method === 'saveDraft') return draftEvent(result);

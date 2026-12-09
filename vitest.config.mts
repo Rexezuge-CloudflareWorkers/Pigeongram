@@ -48,10 +48,10 @@ export default defineRepoVitestConfig({
   // regress below it.
   thresholds: {
     // Global safety net, ratcheted to the suite's current coverage.
-    lines: 95.4,
-    statements: 92.8,
-    branches: 87.4,
-    functions: 92.6,
+    lines: 95.6,
+    statements: 93.1,
+    branches: 88.1,
+    functions: 92.7,
 
     // Pure validation / DTO layer.
     'packages/shared/src/**': {

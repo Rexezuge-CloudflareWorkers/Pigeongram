@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import type { ReactNode } from 'react';
 import { mediaPreview, pollPreview, previewOf } from '../format';
+import { serviceActionLabel } from '../service-label';
 import { richTextOfMessage } from '../rich-flatten';
 import type { MessageDto, MessageReplyDto } from '../types';
 import { MessageText } from './MessageText';
@@ -42,6 +43,8 @@ export function MessageReplyQuote({
   const richOriginal = original ? richTextOfMessage(original) : null;
   if (reply.quote && reply.text) {
     body = <MessageText text={reply.text} entities={reply.entities} />;
+  } else if (original?.serviceAction) {
+    body = serviceActionLabel(t, original.serviceAction, original.outgoing);
   } else if (original?.text) {
     body = <MessageText text={original.text} entities={original.entities} />;
   } else if (richOriginal !== null && richOriginal.text.length > 0) {
@@ -91,7 +94,9 @@ export function ComposerReply({ message, onCancel }: { message: MessageDto; onCa
       <div className="composer-reply-body">
         <span className="reply-name">{t('thread.replyToName', 'Reply To {{name}}', { name })}</span>
         <span className="reply-text">
-          {richPreview && richPreview.length > 0 ? richPreview : previewOf(message.text, message.media, message.poll)}
+          {richPreview && richPreview.length > 0
+            ? richPreview
+            : previewOf(message.text, message.media, message.poll, message.serviceAction ?? null, message.outgoing)}
         </span>
       </div>
       <button

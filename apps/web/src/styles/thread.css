@@ -294,6 +294,27 @@
   text-align: center;
 }
 
+/* A service action's rich card: media the action names above its label, and
+   any text Telegram attached below it. */
+.message.service .service-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.message.service .service-media {
+  max-width: 168px;
+  max-height: 168px;
+  border-radius: var(--md-sys-shape-corner-medium);
+  object-fit: contain;
+}
+
+.message.service .service-attached {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .message .sender {
   color: var(--accent);
   font-size: 13px;

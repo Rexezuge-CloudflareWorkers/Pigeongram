@@ -4,6 +4,7 @@ export * from './text';
 export * from './lru';
 export * from './types';
 export * from './rich-types';
+export * from './service-types';
 export * from './rpc-types';
 export * from './chat-link-types';
 export * from './contact-types';

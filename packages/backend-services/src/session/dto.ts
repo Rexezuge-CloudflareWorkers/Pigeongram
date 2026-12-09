@@ -4,7 +4,8 @@ import { documentDimensions } from './dto-document';
 import { toMessageEntityDto } from './dto-entity';
 import { richPreviewText, toRichMessage } from './dto-rich';
 import { widgetFromRawMedia } from './dto-widget';
-import { serviceText } from './service-text';
+import { toServiceActionDto } from './dto-service';
+import { serviceFallbackText } from './service-fallback';
 import { toMessageMarkupDto, toMessageReplyKeyboardDto } from './markup';
 import { photoVersion, toChatDto } from './dto-chat';
 import { toMessageWebPageDto } from './web-page';
@@ -140,6 +141,7 @@ export function toMessageDto(message: Message): MessageDto {
   const sender = message.sender as Peer | null;
   const senderName = sender?.displayName ?? null;
   const media = message.media;
+  const serviceAction = message.isService ? toServiceActionDto(message, senderName) : null;
   return {
     id: message.id,
     chatId: message.chat.id,
@@ -154,7 +156,8 @@ export function toMessageDto(message: Message): MessageDto {
     // the message must still show as unedited. mtcute exposes that as
     // `hideEditMark`; the SPA renders its marker from `editDate` alone.
     editDate: message.hideEditMark ? null : (message.editDate?.getTime() ?? null),
-    text: message.isService ? serviceText(message, senderName) : message.text,
+    text: message.isService && serviceAction !== null ? serviceFallbackText(serviceAction, message, senderName) : message.text,
+    serviceAction,
     entities: message.entities.map(toMessageEntityDto),
     rich: toRichMessage(message),
     reactions: toMessageReactionDtos(message.reactions?.reactions ?? []),
@@ -354,12 +357,21 @@ timestamp and the media or poll label, and nothing else.
 */
 export function toDialogMessageDto(message: Message): DialogMessageDto {
   const media = message.media;
+  const senderName = (message.sender as Peer | null)?.displayName ?? null;
+  const serviceAction = message.isService ? toServiceActionDto(message, senderName) : null;
   return {
     id: message.id,
     date: message.date.getTime(),
     // A rich message has no `text`; flatten its blocks so the sidebar previews
-    // the post instead of showing an empty row.
-    text: message.text.length > 0 ? message.text : richPreviewText(message),
+    // the post instead of showing an empty row. A service message previews
+    // its fallback label, with the DTO beside it for the localised rendering.
+    text:
+      serviceAction === null
+        ? message.text.length > 0
+          ? message.text
+          : richPreviewText(message)
+        : serviceFallbackText(serviceAction, message, senderName),
+    serviceAction,
     // The `media` getter is typed non-null but answers `null` for a text-only
     // message and for a payload it could not read.
     media: toMessageMediaDto(media) ?? unsupportedMediaDto(message) ?? widgetFromRawMedia(message),

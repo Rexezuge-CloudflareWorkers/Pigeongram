@@ -36,7 +36,7 @@ export function PinnedBanner({ chat, message, onOpen }: PinnedBannerProps) {
         <span className="block truncate text-sm text-on-surface-variant">
           <span className="font-medium text-on-surface">{senderOf(message, chat, t('thread.you', 'You'))}</span>
           {': '}
-          {previewOf(message.text, message.media, message.poll)}
+          {previewOf(message.text, message.media, message.poll, message.serviceAction ?? null, message.outgoing)}
         </span>
       </span>
     </button>

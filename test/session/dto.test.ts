@@ -383,6 +383,7 @@ describe('toMessageDto', () => {
       rich: null,
       reactions: [],
       service: false,
+      serviceAction: null,
       media: null,
       webPage: null,
       poll: null,
@@ -855,7 +856,8 @@ describe('toMessageDto', () => {
     );
     const serviceDto = toMessageDto(service);
     expect(serviceDto.service).toBe(true);
-    expect(serviceDto.text).toBe('');
+    expect(serviceDto.text).toBe('Ada Lovelace pinned a message');
+    expect(serviceDto.serviceAction?.kind).toBe('message_pinned');
     expect(serviceDto.id).toBe(8);
   });
 

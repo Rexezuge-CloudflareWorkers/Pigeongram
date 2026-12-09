@@ -412,6 +412,45 @@ describe('streamMessageMedia', () => {
     });
   });
 
+  it('streams a service-action photo by id', async () => {
+    const photo = { ...PHOTO, id: Long.fromNumber(4242) };
+    const { client } = fakeClient(null);
+    vi.spyOn(client, 'getMessages').mockResolvedValue([
+      { media: null, richMessage: null, action: { type: 'photo_changed', photo } },
+    ] as never);
+
+    const download = await streamMessageMedia(client, 1, 2, { photoId: '4242' }, MEDIA_WINDOW_BYTES);
+    expect(await body(download)).toEqual(bytesAt(0, SIZE));
+    await expect(streamMessageMedia(client, 1, 2, { photoId: '88' }, MEDIA_WINDOW_BYTES)).rejects.toMatchObject({
+      status: 404,
+    });
+  });
+
+  it('streams a suggested service photo by id', async () => {
+    const photo = { ...PHOTO, id: Long.fromNumber(4243) };
+    const { client } = fakeClient(null);
+    vi.spyOn(client, 'getMessages').mockResolvedValue([
+      { media: null, richMessage: null, action: { type: 'photo_suggested', photo } },
+    ] as never);
+
+    const download = await streamMessageMedia(client, 1, 2, { photoId: '4243' }, MEDIA_WINDOW_BYTES);
+    expect(await body(download)).toEqual(bytesAt(0, SIZE));
+  });
+
+  it('streams a star-gift sticker by document id', async () => {
+    const sticker = { ...VIDEO, raw: { id: Long.fromNumber(800) } };
+    const { client } = fakeClient(null);
+    vi.spyOn(client, 'getMessages').mockResolvedValue([
+      { media: null, richMessage: null, action: { type: 'star_gift_sent', gift: { sticker } } },
+    ] as never);
+
+    const download = await streamMessageMedia(client, 1, 2, { documentId: '800' }, MEDIA_WINDOW_BYTES);
+    expect(await body(download)).toEqual(bytesAt(0, SIZE));
+    await expect(streamMessageMedia(client, 1, 2, { documentId: '44' }, MEDIA_WINDOW_BYTES)).rejects.toMatchObject({
+      status: 404,
+    });
+  });
+
   it('forgets a cached message when the download fails', async () => {
     const { client } = fakeClient(VIDEO);
     const getMessages = vi.spyOn(client, 'getMessages');

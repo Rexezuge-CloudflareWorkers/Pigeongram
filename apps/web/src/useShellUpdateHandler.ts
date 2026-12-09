@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import type { RefObject } from 'react';
-import type { PeerId, UpdateEvent } from './types';
+import type { MeDto, PeerId, UpdateEvent } from './types';
 import type { DraftsController } from './useDrafts';
 
 /**
@@ -25,6 +25,11 @@ export interface ShellUpdateHandlerOptions {
   folds, and a removed chat's draft goes with its row.
   */
   drafts: DraftsController;
+  /**
+  Folds the account's edited profile into the shell's identity: the one
+  event no thread, list or comments fold owns.
+  */
+  applyMe: (me: MeDto) => void;
   selectedRef: RefObject<PeerId | null>;
 }
 
@@ -37,10 +42,16 @@ export function useShellUpdateHandler({
   applyLeft,
   applyDeletedChat,
   drafts,
+  applyMe,
   selectedRef,
 }: ShellUpdateHandlerOptions): (update: UpdateEvent) => void {
   return useCallback(
     (update: UpdateEvent): void => {
+      if (update.type === 'me') {
+        applyMe(update.me);
+        // Not a return: the dialogs and thread folds still rename the
+        // account's own row and open Saved Messages thread from it.
+      }
       if (update.type === 'left') {
         applyLeft(update.chatId);
         drafts.prune(update.chatId);
@@ -58,6 +69,17 @@ export function useShellUpdateHandler({
       applyUpdate(update, selectedRef.current);
       pruneDeleted(update);
     },
-    [applyCommentUpdate, applyThreadUpdate, applyUpdate, pruneDeleted, pruneChatDeleted, applyLeft, applyDeletedChat, drafts, selectedRef],
+    [
+      applyCommentUpdate,
+      applyThreadUpdate,
+      applyUpdate,
+      pruneDeleted,
+      pruneChatDeleted,
+      applyLeft,
+      applyDeletedChat,
+      drafts,
+      applyMe,
+      selectedRef,
+    ],
   );
 }

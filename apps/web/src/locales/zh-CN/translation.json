@@ -410,7 +410,18 @@
     "memberCount_many": "{{count, number}} 位成员",
     "memberCount_other": "{{count, number}} 位成员",
     "autoDelete": "自动删除消息",
-    "autoDeleteOff": "关闭"
+    "autoDeleteOff": "关闭",
+    "editProfile": "编辑资料",
+    "chatTitle": "标题",
+    "chatTitleCount": "{{max}} 中的 {{count}}",
+    "chatDescription": "描述",
+    "chatDescriptionCount": "{{max}} 中的 {{count}}",
+    "descriptionLoading": "正在加载描述…",
+    "changePhoto": "更换照片",
+    "removePhoto": "删除照片",
+    "cancelPhoto": "取消更换照片",
+    "photoTooLarge": "照片太大了",
+    "photoNotImage": "该文件不是图片"
   },
   "settings": {
     "title": "设置",
@@ -477,7 +488,20 @@
     "cacheKindMedia": "媒体",
     "cacheItems": "已缓存 {{count}} 项",
     "cacheBrowserLimit": "浏览器上限：{{quota}}",
-    "cacheSizeMegabytes": "{{count}} MB"
+    "cacheSizeMegabytes": "{{count}} MB",
+    "account": "账户",
+    "accountFirstName": "名",
+    "accountLastName": "姓",
+    "accountBio": "简介",
+    "accountBioCount": "{{max}} 中的 {{count}}",
+    "accountBioLoading": "正在加载你的简介…",
+    "accountBioUnavailable": "无法读取你的简介",
+    "accountBioHint": "显示在你的个人资料中的一句简短介绍",
+    "accountUsername": "用户名",
+    "accountUsernameHint": "5 到 32 个字符：字母、数字和下划线。留空可删除用户名",
+    "accountSave": "保存资料",
+    "accountSaving": "正在保存…",
+    "accountSaved": "资料已保存"
   },
   "account": {
     "archivedChats": "归档聊天",

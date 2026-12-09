@@ -55,6 +55,8 @@ function renderSettings(
   const screenBody = (
     <SettingsScreen
       section={null}
+      me={null}
+      onMeChange={() => {}}
       theme="dark"
       onSetTheme={() => {}}
       seed="telegram"
@@ -75,6 +77,8 @@ function settingsElement(section: SettingsSection | null) {
   return (
     <SettingsScreen
       section={section}
+      me={null}
+      onMeChange={() => {}}
       theme="dark"
       onSetTheme={() => {}}
       seed="telegram"

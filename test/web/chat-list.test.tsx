@@ -20,6 +20,7 @@ function chat(id: number, overrides: Partial<ChatDto> = {}): ChatDto {
     canPinMessages: true,
     canLeave: false,
     canSetAutoDelete: false,
+    canEditProfile: false,
     presence: null,
     ...overrides,
   };

@@ -10,11 +10,13 @@ import { registerContractRoutes } from '../endpoints/contractRoutes';
 import { registerRawRoutes } from '../endpoints/rawRoutes';
 
 /**
-The two raw-body upload routes: the file's own bytes, with the query carrying
+The raw-body upload routes: the file's own bytes, with the query carrying
 everything else. They are the only paths with a larger body ceiling and a
-non-JSON content type.
+non-JSON content type. The profile-photo route shares the message
+upload's streaming ceiling here; its own, far smaller, photo ceiling is
+enforced by the shared parser at the edge and in the engine.
 */
-const UPLOAD_PATH = /^\/user\/upload(?:-group)?$/;
+const UPLOAD_PATH = /^\/user\/(?:upload(?:-group)?|profile-photo)$/;
 
 /**
 The worker's app: the kit's `createApiApp` and this repository's routes.
@@ -31,10 +33,10 @@ request id + logger → security headers → hardening → hooks (Access configu
 - **Methods:** `GET`, `HEAD` and `POST` only (the bridge uses nothing else); any
   other verb is a `405` with `Allow`.
 - **Body ceiling:** 256 KiB (the engine's own JSON bound) on every path, and
-  `UPLOAD_MAX_BYTES` on the two upload routes alone. The cap counts a chunked
+  `UPLOAD_MAX_BYTES` on the raw-body upload routes alone. The cap counts a chunked
   upload as it streams; it never buffers it.
 - **Content type:** JSON for every `/user/*` and `/api/*` mutation. The only
-  exception is `allowByPath` on the two upload routes, which take exactly
+  exception is `allowByPath` on the raw-body upload routes, which take exactly
   `application/octet-stream` (the SPA sets it) and nothing else, JSON included.
   No guard is switched off anywhere.
 - **Origin:** every `/user/*` mutation, and every WebSocket upgrade (the kit treats

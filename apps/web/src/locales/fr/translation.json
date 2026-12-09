@@ -410,7 +410,18 @@
     "memberCount_many": "{{count, number}} membres",
     "memberCount_other": "{{count, number}} membres",
     "autoDelete": "Suppression Automatique Des Messages",
-    "autoDeleteOff": "Désactivé"
+    "autoDeleteOff": "Désactivé",
+    "editProfile": "Modifier le profil",
+    "chatTitle": "Titre",
+    "chatTitleCount": "{{count}} sur {{max}}",
+    "chatDescription": "Description",
+    "chatDescriptionCount": "{{count}} sur {{max}}",
+    "descriptionLoading": "Chargement de la description…",
+    "changePhoto": "Changer la photo",
+    "removePhoto": "Supprimer la photo",
+    "cancelPhoto": "Annuler le changement de photo",
+    "photoTooLarge": "Cette photo est trop grande",
+    "photoNotImage": "Ce fichier n'est pas une image"
   },
   "settings": {
     "title": "Paramètres",
@@ -477,7 +488,20 @@
     "cacheKindMedia": "Médias",
     "cacheItems": "{{count}} éléments mis en cache",
     "cacheBrowserLimit": "Limite du navigateur : {{quota}}",
-    "cacheSizeMegabytes": "{{count}} MB"
+    "cacheSizeMegabytes": "{{count}} MB",
+    "account": "Compte",
+    "accountFirstName": "Prénom",
+    "accountLastName": "Nom",
+    "accountBio": "Bio",
+    "accountBioCount": "{{count}} sur {{max}}",
+    "accountBioLoading": "Chargement de votre bio…",
+    "accountBioUnavailable": "Votre bio n'a pas pu être lue",
+    "accountBioHint": "Une courte ligne sur vous, affichée sur votre profil",
+    "accountUsername": "Nom d'utilisateur",
+    "accountUsernameHint": "5 à 32 caractères : lettres, chiffres et traits de soulignement. Laissez vide pour supprimer votre nom d'utilisateur",
+    "accountSave": "Enregistrer le profil",
+    "accountSaving": "Enregistrement…",
+    "accountSaved": "Profil enregistré"
   },
   "account": {
     "archivedChats": "Discussions archivées",

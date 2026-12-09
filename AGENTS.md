@@ -511,6 +511,17 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
   the half-typed comment is held locally by `(channel, post)` and flushed once `getComments` resolves the group (a
   reload loses that hold). Restoring a reply target needs the loaded window to hold the message; until it does the
   text alone restores. Sync pauses while an edit owns the box, so cancelling an edit never deletes the prior draft.
+- **Profile editing is two surfaces over one photo route.** Settings → Account (`/settings/account`) edits the
+  account's own name and bio (`updateMyProfile`), username (`setMyUsername`, its own call because a taken handle must
+  not fail a landed name change) and photo; the profile popup's Edit Profile row edits a group or channel's title,
+  description and photo (`updateChatProfile`, gated by `ChatDto.canEditProfile` — the auto-delete matrix:
+  creator/basic-group admin/`change_info` admin, conservatively false for a non-member or `min` peer and always false
+  for a person). Both photos ride `POST /user/profile-photo` (raw body, shared parser, 20 MiB ceiling enforced at the
+  edge and in the engine, self decided from `users.getUsers` never the caller's claim), and every write answers the
+  fresh profile state and echoes a `me` or `chat_profile` event — the engine also folds `me` into `engine_meta`, the
+  only meta writes besides login, so the `getMe` read path stays write-free. `MeDto` deliberately does not carry the
+  bio: the account form seeds it from `getProfile(self)` on opening, and a failed seed disables the field rather than
+  risking clearing an unread bio. Chat username editing, video profile photos and a cropper are not exposed.
 - **Leaving is a membership write, and the row leaves every tab.** `leaveChat` calls mtcute's high-level `leaveChat`
   (`channels.leaveChannel` or `messages.deleteChatUser`) and stays off the batch whitelist. `ChatDto.canLeave` gates
   both the thread header's ⋮ menu and the chat-list row's context menu, through `useShellChatLeaving`: a joined group

@@ -1,4 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  deleteChatProfilePhoto,
+  deleteMyProfilePhoto,
+  setMyUsername,
+  updateChatProfile,
+  updateMyProfile,
+} from '../../apps/web/src/api/chats';
 import { fetchStickerLibrary, fetchStickerSet, installStickerSet, sendSticker, stickerUrl } from '../../apps/web/src/api/stickers';
 import { acceptCall, confirmCall, discardCall, fetchCallDhConfig, receivedCall, requestCall } from '../../apps/web/src/calls/api';
 
@@ -58,6 +65,38 @@ describe('sticker bridge client', () => {
   it('builds the registry-addressed sticker URL with a preview flag', () => {
     expect(stickerUrl('12345', 'v1')).toBe('/user/sticker?documentId=12345&v=v1&thumb=1');
     expect(stickerUrl('12345', 'v1', false)).toBe('/user/sticker?documentId=12345&v=v1');
+  });
+});
+
+describe('profile bridge client', () => {
+  const me = { id: 9, firstName: 'Ada', lastName: null, username: 'ada', phone: null, photo: null };
+
+  it('sends the own-profile writes with only the supplied params', async () => {
+    const nameFetch = installFetch({ me });
+    await expect(updateMyProfile({ firstName: 'Grace', about: 'Compilers.' })).resolves.toEqual({ me });
+    expect(sent(nameFetch)).toEqual({ method: 'updateMyProfile', params: { firstName: 'Grace', about: 'Compilers.' } });
+
+    const usernameFetch = installFetch({ me });
+    await expect(setMyUsername({ username: null })).resolves.toEqual({ me });
+    expect(sent(usernameFetch)).toEqual({ method: 'setMyUsername', params: { username: null } });
+
+    const photoFetch = installFetch({ me });
+    await expect(deleteMyProfilePhoto()).resolves.toEqual({ me });
+    expect(sent(photoFetch)).toEqual({ method: 'deleteMyProfilePhoto', params: {} });
+  });
+
+  it('sends the chat profile writes against the named chat', async () => {
+    const updateFetch = installFetch({ chatId: -10_020, title: 'News', chatProfile: true });
+    await expect(updateChatProfile({ chatId: -10_020, title: 'News' })).resolves.toEqual({
+      chatId: -10_020,
+      title: 'News',
+      chatProfile: true,
+    });
+    expect(sent(updateFetch)).toEqual({ method: 'updateChatProfile', params: { chatId: -10_020, title: 'News' } });
+
+    const deleteFetch = installFetch({ chatId: -10_020, photo: null, chatProfile: true });
+    await expect(deleteChatProfilePhoto({ chatId: -10_020 })).resolves.toEqual({ chatId: -10_020, photo: null, chatProfile: true });
+    expect(sent(deleteFetch)).toEqual({ method: 'deleteChatProfilePhoto', params: { chatId: -10_020 } });
   });
 });
 

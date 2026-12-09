@@ -410,7 +410,18 @@
     "memberCount_many": "{{count, number}} membros",
     "memberCount_other": "{{count, number}} membros",
     "autoDelete": "Exclusão Automática De Mensagens",
-    "autoDeleteOff": "Desativada"
+    "autoDeleteOff": "Desativada",
+    "editProfile": "Editar perfil",
+    "chatTitle": "Título",
+    "chatTitleCount": "{{count}} de {{max}}",
+    "chatDescription": "Descrição",
+    "chatDescriptionCount": "{{count}} de {{max}}",
+    "descriptionLoading": "A carregar a descrição…",
+    "changePhoto": "Mudar foto",
+    "removePhoto": "Remover foto",
+    "cancelPhoto": "Cancelar alteração da foto",
+    "photoTooLarge": "Essa foto é demasiado grande",
+    "photoNotImage": "Esse ficheiro não é uma imagem"
   },
   "settings": {
     "title": "Definições",
@@ -477,7 +488,20 @@
     "cacheKindMedia": "Multimédia",
     "cacheItems": "{{count}} itens em cache",
     "cacheBrowserLimit": "Limite do navegador: {{quota}}",
-    "cacheSizeMegabytes": "{{count}} MB"
+    "cacheSizeMegabytes": "{{count}} MB",
+    "account": "Conta",
+    "accountFirstName": "Nome",
+    "accountLastName": "Sobrenome",
+    "accountBio": "Bio",
+    "accountBioCount": "{{count}} de {{max}}",
+    "accountBioLoading": "A carregar a tua bio…",
+    "accountBioUnavailable": "Não foi possível ler a tua bio",
+    "accountBioHint": "Uma linha curta sobre ti, mostrada no teu perfil",
+    "accountUsername": "Nome de utilizador",
+    "accountUsernameHint": "De 5 a 32 caracteres: letras, dígitos e sublinhados. Deixa em branco para remover o teu nome de utilizador",
+    "accountSave": "Guardar perfil",
+    "accountSaving": "A guardar…",
+    "accountSaved": "Perfil guardado"
   },
   "account": {
     "archivedChats": "Conversas arquivadas",

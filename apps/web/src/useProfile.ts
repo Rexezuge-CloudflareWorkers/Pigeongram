@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 import { fetchProfile } from './api';
 import { isCacheAvailable, readProfile, writeProfile } from './cache';
 import { failureText } from './failure';
+import { applyChatProfileToProfile, type ChatProfileChange } from './state/chat-profile';
 import type { PeerId, ProfileDto } from './types';
 
 /**
@@ -42,6 +43,13 @@ interface ProfileController {
   stale cached value must not repaint the old timer.
   */
   noteAutoDelete: (chatId: PeerId, periodSeconds: number) => void;
+  /**
+  Folds a chat profile change into the kept profile, when one is kept: the
+  popup renders its read's title, description and photo, and a rename made
+  in the edit dialog (or another tab) must not be repainted over by a
+  later popup opening from the kept copy.
+  */
+  noteChatProfile: (chatId: PeerId, change: ChatProfileChange) => void;
 }
 
 /**
@@ -125,12 +133,29 @@ export function useProfile(peer: PeerId | null): ProfileController {
     );
   }, []);
 
+  const noteChatProfile = useCallback((chatId: PeerId, change: ChatProfileChange): void => {
+    const cached = cache.current.get(chatId);
+    if (cached !== undefined) {
+      const updated = applyChatProfileToProfile(cached, change);
+      if (updated !== cached) {
+        cache.current.set(chatId, updated);
+        void writeProfile(updated);
+      }
+    }
+    setRead((current) => {
+      if (current === null || current.chatId !== chatId) return current;
+      const profile = applyChatProfileToProfile(current.profile, change);
+      return profile === current.profile ? current : { chatId, profile };
+    });
+  }, []);
+
   return {
     profile: read !== null && read.chatId === peer ? read.profile : null,
     loading: loadingFor !== null && loadingFor === peer,
     error: failed !== null && failed.chatId === peer ? failed.message : null,
     read: load,
     noteAutoDelete,
+    noteChatProfile,
   };
 }
 

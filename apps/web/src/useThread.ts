@@ -10,6 +10,7 @@ import {
   updateThreadPoll,
 } from './state';
 import type { PollUpdateTarget } from './state';
+import { applyChatProfileToChat, applyMeToChat } from './state/chat-profile';
 import type { OpenThreadResult, ThreadController, UseThreadOptions } from './thread-controller';
 import { useThreadPositionMemory } from './thread-position';
 import { useLatestLayout } from './useLatest';
@@ -250,6 +251,20 @@ export function useThread({
       }
       if (update.type === 'message_pinned') {
         pinned.fold(update);
+        return;
+      }
+      if (update.type === 'chat_profile') {
+        // The open chat's own rename: header, avatar and every surface that
+        // reads the thread's chat move with the list row.
+        setThread((current) =>
+          current !== null && current.chat.id === update.chatId
+            ? { ...current, chat: applyChatProfileToChat(current.chat, update) }
+            : current,
+        );
+        return;
+      }
+      if (update.type === 'me') {
+        setThread((current) => (current === null ? current : { ...current, chat: applyMeToChat(current.chat, update.me) }));
         return;
       }
       if (update.type === 'read') setThread((current) => applyThreadReadUpdate(current, update));

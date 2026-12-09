@@ -418,6 +418,33 @@ describe('SessionEngine (configured client)', () => {
     await expect(response.json()).resolves.toMatchObject({ authorized: false, me: null });
   });
 
+  it('refreshes the stored profile snapshot when a me event lands', async () => {
+    const driver = fakeDriver({ authorized: true });
+    let emit: ((event: UpdateEvent | null) => void) | undefined;
+    (
+      driver.onEvent as unknown as { mockImplementation(fn: (cb: (event: UpdateEvent | null) => void) => () => void): void }
+    ).mockImplementation((cb) => {
+      emit = cb;
+      return () => {};
+    });
+    const before: MeDto = { id: 9, firstName: 'Before', lastName: null, username: 'before', phone: null, photo: null };
+    const { engine, db } = createHarness(
+      FAKE_CREDENTIALS,
+      (store) => {
+        store.exec('create table if not exists engine_meta (key text primary key, value text not null)');
+        store.exec(`insert into engine_meta (key, value) values ('me', '${JSON.stringify(before)}')`);
+      },
+      { driver: driver as unknown as TelegramDriver },
+    );
+    const after: MeDto = { ...before, firstName: 'After', username: 'after' };
+    emit?.({ type: 'me', me: after });
+
+    const response = await engine.fetch(request('GET', '/user/state'));
+    await expect(response.json()).resolves.toMatchObject({ authorized: true, me: after });
+    const row = db.prepare('select value from engine_meta where key = ?').get('me') as { value: string } | undefined;
+    expect(row?.value).toBe(JSON.stringify(after));
+  });
+
   it('400s a sendMessage with a malformed reply target before any network call', async () => {
     const { engine } = createHarness(FAKE_CREDENTIALS);
     const response = await engine.fetch(

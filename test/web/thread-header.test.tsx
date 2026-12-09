@@ -20,6 +20,7 @@ const chat: ChatDto = {
   canPinMessages: true,
   canLeave: false,
   canSetAutoDelete: false,
+  canEditProfile: false,
   presence: { status: 'online', lastSeenAt: null },
 };
 
@@ -102,6 +103,7 @@ function renderHeader(
       autoDeletePeriodSeconds={options.autoDeletePeriodSeconds ?? null}
       canSetAutoDelete={options.canSetAutoDelete ?? false}
       onSetAutoDelete={options.onSetAutoDelete ?? (async () => {})}
+      onError={() => {}}
       canLeave={options.canLeave ?? peer.canLeave}
       onLeaveChat={options.onLeaveChat ?? (() => {})}
       onSearch={options.onSearch ?? (() => {})}
@@ -128,6 +130,31 @@ describe('ThreadHeader', () => {
     expect(within(dialog).getByText('Ships things.')).toBeDefined();
     expect(within(dialog).getByText('@bob')).toBeDefined();
     expect(within(dialog).getByText('Online')).toBeDefined();
+  });
+
+  it('opens the profile editor for an editable chat and saves through it', async () => {
+    installProfileFetch();
+    const editable: ChatDto = {
+      ...chat,
+      id: -10_020,
+      kind: 'channel',
+      title: 'Announcements',
+      username: 'announce',
+      presence: null,
+      canEditProfile: true,
+    };
+    renderHeader(editable);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Announcements' }));
+    const popup = await screen.findByRole('dialog');
+    fireEvent.click(within(popup).getByRole('button', { name: 'Edit Profile' }));
+
+    const editor = await screen.findByRole('dialog');
+    expect((within(editor).getByLabelText(/Title/) as HTMLInputElement).value).toBe('Announcements');
+    fireEvent.change(within(editor).getByLabelText(/Title/), { target: { value: 'News' } });
+    fireEvent.click(within(editor).getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
   it('opens the profile from the picture', async () => {
@@ -227,6 +254,7 @@ describe('ThreadHeader', () => {
         autoDeletePeriodSeconds={null}
         canSetAutoDelete={false}
         onSetAutoDelete={async () => {}}
+        onError={() => {}}
         canLeave={false}
         onLeaveChat={async () => {}}
         onSearch={() => {}}
@@ -256,6 +284,7 @@ describe('ThreadHeader', () => {
         autoDeletePeriodSeconds={null}
         canSetAutoDelete={false}
         onSetAutoDelete={async () => {}}
+        onError={() => {}}
         canLeave={false}
         onLeaveChat={async () => {}}
         onSearch={() => {}}

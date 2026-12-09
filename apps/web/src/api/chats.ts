@@ -2,7 +2,10 @@ import type {
   BlockUserParams,
   BlockUserResult,
   DeleteChatParams,
+  DeleteChatProfilePhotoParams,
+  DeleteChatProfilePhotoResult,
   DeleteChatResult,
+  DeleteMyProfilePhotoResult,
   DialogDto,
   DraftDto,
   GetDialogsResult,
@@ -28,7 +31,13 @@ import type {
   SetArchivedResult,
   SetAutoDeleteResult,
   SetMutedResult,
+  SetMyUsernameParams,
+  SetMyUsernameResult,
   SetPinnedResult,
+  UpdateChatProfileParams,
+  UpdateChatProfileResult,
+  UpdateMyProfileParams,
+  UpdateMyProfileResult,
 } from '../types';
 import { t } from '../i18n';
 import { batchResult, rpc, rpcBatch } from './request';
@@ -122,6 +131,35 @@ reader asks for when they open it, and a thread open would otherwise pay for
 a read nobody looks at.
 */
 export const fetchProfile = (chatId: PeerId): Promise<GetProfileResult> => rpc('getProfile', { chatId });
+
+/**
+Edits the account's own name and bio: only the fields present are sent,
+and an empty `lastName` or `about` clears that field.
+*/
+export const updateMyProfile = (params: UpdateMyProfileParams): Promise<UpdateMyProfileResult> => rpc('updateMyProfile', { ...params });
+
+/**
+Sets the account's public username, or removes it with `null`.
+*/
+export const setMyUsername = (params: SetMyUsernameParams): Promise<SetMyUsernameResult> => rpc('setMyUsername', { ...params });
+
+/**
+Removes the account's own profile photo.
+*/
+export const deleteMyProfilePhoto = (): Promise<DeleteMyProfilePhotoResult> => rpc('deleteMyProfilePhoto', {});
+
+/**
+Edits a group or channel's title and description: only the fields present
+are sent, and an empty `about` clears the description.
+*/
+export const updateChatProfile = (params: UpdateChatProfileParams): Promise<UpdateChatProfileResult> =>
+  rpc('updateChatProfile', { ...params });
+
+/**
+Removes a group or channel's profile photo.
+*/
+export const deleteChatProfilePhoto = (params: DeleteChatProfilePhotoParams): Promise<DeleteChatProfilePhotoResult> =>
+  rpc('deleteChatProfilePhoto', { ...params });
 
 /**
 Resolves the chat a link or a forward names. The engine turns the username or

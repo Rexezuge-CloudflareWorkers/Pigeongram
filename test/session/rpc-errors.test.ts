@@ -82,6 +82,15 @@ describe('rpcErrorToEngineError', () => {
     expect(failure?.message).toBe('QUERY_TOO_SHORT');
   });
 
+  it('maps username refusals to the statuses the settings form acts on', () => {
+    expect(rpcErrorToEngineError(rpcError('USERNAME_OCCUPIED'))?.status).toBe(409);
+    expect(rpcErrorToEngineError(rpcError('USERNAME_OCCUPIED'))?.type).toBe('conflict');
+    expect(rpcErrorToEngineError(rpcError('USERNAME_OCCUPIED'))?.message).toContain('Taken');
+    expect(rpcErrorToEngineError(rpcError('USERNAME_NOT_MODIFIED'))?.status).toBe(409);
+    expect(rpcErrorToEngineError(rpcError('USERNAME_INVALID'))?.status).toBe(400);
+    expect(rpcErrorToEngineError(rpcError('USERNAME_INVALID'))?.type).toBe('validation');
+  });
+
   it('leaves a non-RPC failure to the boundary', () => {
     expect(rpcErrorToEngineError(new Error('boom'))).toBeNull();
     expect(rpcErrorToEngineError('PEER_ID_INVALID')).toBeNull();

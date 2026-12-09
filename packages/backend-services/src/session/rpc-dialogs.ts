@@ -9,7 +9,11 @@ import { deleteChatHistory } from './delete-chat';
 import { resolveDiscussion } from './comments';
 import { draftTextOf, readAllDrafts, saveChatDraft } from './draft';
 import { toDialogDto, toMeDto } from './dto';
+import { updateChatProfile } from './edit-chat-profile';
+import { setMyUsername, updateMyProfile } from './my-profile';
 import { clampInt, optionalBoolean, optionalMessageId, requireAutoDeletePeriod, requireBoolean, requirePeerId } from './params';
+import { parseChatProfileFields, parseMyProfileFields, requireUsername } from './profile-params';
+import { deleteChatProfilePhoto, deleteMyProfilePhoto } from './profile-photo';
 import { joinInviteTarget, resolveInviteTarget } from './invites';
 import { leaveChatFromTelegram } from './leave-chat';
 import { searchContacts } from './contacts';
@@ -39,6 +43,44 @@ export const dialogsRpcMethods = {
   getMe: {
     readOnly: true,
     run: async (context) => ({ me: toMeDto(await context.client.getMe()) }),
+  },
+
+  updateMyProfile: {
+    // The account's own name and bio: a write, like every settings change
+    // here, and never part of a batch.
+    readOnly: false,
+    run: async (context, params) => ({ me: await updateMyProfile(context.client, parseMyProfileFields(params)) }),
+  },
+
+  setMyUsername: {
+    // The public handle is its own Telegram call with its own refusals
+    // (taken, invalid), so it is its own bridge method beside the name
+    // edit, never a flag on it.
+    readOnly: false,
+    run: async (context, params) => ({ me: await setMyUsername(context.client, requireUsername(params.username)) }),
+  },
+
+  deleteMyProfilePhoto: {
+    readOnly: false,
+    run: async (context) => deleteMyProfilePhoto(context.client),
+  },
+
+  updateChatProfile: {
+    readOnly: false,
+    run: async (context, params) => {
+      const chatId = requirePeerId(params.chatId);
+      const fields = parseChatProfileFields(params);
+      const applied = await updateChatProfile(context.client, chatId, fields);
+      return { chatId, ...applied, chatProfile: true as const };
+    },
+  },
+
+  deleteChatProfilePhoto: {
+    readOnly: false,
+    run: async (context, params) => {
+      const chatId = requirePeerId(params.chatId);
+      return deleteChatProfilePhoto(context.client, chatId);
+    },
   },
 
   getDialogs: {

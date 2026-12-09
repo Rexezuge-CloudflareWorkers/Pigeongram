@@ -117,6 +117,17 @@ describe('the English catalogue', () => {
       'nl:settings.cacheKindStickers',
       'nl:settings.contrast',
       'pl:settings.cacheKindMedia',
+      // `Bio` is the word these languages use for the profile line, and
+      // `Account` is the loanword Italian and Dutch use for the section.
+      'de:settings.accountBio',
+      'es:settings.accountBio',
+      'fr:settings.accountBio',
+      'it:settings.accountBio',
+      'nl:settings.accountBio',
+      'pl:settings.accountBio',
+      'pt:settings.accountBio',
+      'it:settings.account',
+      'nl:settings.account',
     ]);
     for (const tag of SUPPORTED_LANGUAGES) {
       if (tag === 'en') continue;

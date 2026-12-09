@@ -229,57 +229,63 @@ an oversized total is rejected before the DO is touched; `UPLOAD_MAX_BYTES` caps
 
 ### RPC methods
 
-| Method                    | Params                                                                            | Returns                                                                                                                                      |
-| ------------------------- | --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `getMe`                   | —                                                                                 | `{me}`                                                                                                                                       |
-| `getDialogs`              | `{limit?: 1..200, archived?: boolean}`                                            | `{dialogs: DialogDto[]}` (pinned first)                                                                                                      |
-| `getHistory`              | `{chatId, limit?: 1..100, offsetId?, offsetDate?, addOffset?: -50..0, anchorId?}` | `{messages: MessageDto[]}` (oldest first; the oldest album at the window edge is completed; reply originals outside the window are resolved) |
-| `getPinnedMessages`       | `{chatId, limit?: 1..100, offsetId?}`                                             | `{messages: MessageDto[], nextOffsetId?}` (newest first; reads Telegram's pinned search)                                                     |
-| `getScheduledMessages`    | `{chatId}`                                                                        | `{messages: MessageDto[]}` (the queued messages, earliest send time first)                                                                   |
-| `sendMessage`             | `{chatId, text, replyTo?, randomId?, scheduleDate?}`                              | `{message, scheduled?}` (a queued send carries `scheduled: true` and echoes `scheduled_new`)                                                 |
-| `forwardMessages`         | `{chatId, toChatId, messageIds: number[]}`                                        | `{messages: MessageDto[]}` (the copies in `toChatId`)                                                                                        |
-| `deleteMessages`          | `{chatId, messageIds: number[]}`                                                  | `{chatId, messageIds}` (the ids the delete took; the engine also echoes a `deleted` update)                                                  |
-| `editMessage`             | `{chatId, messageId, text, scheduleDate?}`                                        | `{message, scheduled?}` (the server's copy, `editDate` included; echoes `edit_message`, or `scheduled_edit` for a queued message)            |
-| `deleteScheduledMessages` | `{chatId, messageIds: number[]}`                                                  | `{chatId, messageIds}` (echoes `scheduled_deleted`)                                                                                          |
-| `sendScheduled`           | `{chatId, messageIds: number[]}`                                                  | `{chatId, messageIds, messages}` (sends queued messages now; echoes `scheduled_deleted` with the live copies)                                |
-| `readHistory`             | `{chatId, maxId?}`                                                                | `{}`                                                                                                                                         |
-| `searchMessages`          | `{chatId, query, limit?, offsetId?}`                                              | `{messages, nextOffsetId?}`                                                                                                                  |
-| `searchGlobal`            | `{query, limit?, offset?: {rate, chatId, messageId}}`                             | `{messages, chats: ChatDto[], next?: {rate, chatId, messageId}}`                                                                             |
-| `sendReaction`            | `{chatId, messageId, emoji?\|customEmojiId?}`                                     | `{message: MessageDto \| null}`                                                                                                              |
-| `sendVote`                | `{chatId, messageId, options: number[] \| null}`                                  | `{poll}`                                                                                                                                     |
-| `pressCallbackButton`     | `{chatId, messageId, data}`                                                       | `{text: string \| null, alert: boolean, url: string \| null}`                                                                                |
-| `getPollResults`          | `{chatId, messageId}`                                                             | `{poll}`                                                                                                                                     |
-| `getComments`             | `{chatId, messageId, limit?: 1..100, offsetId?, offsetDate?}`                     | `{comments, count, discussionChatId, discussionMessageId, commands, nextOffsetId?, nextOffsetDate?}`                                         |
-| `sendComment`             | `{chatId, messageId, text, replyTo?, randomId?}`                                  | `{message}`                                                                                                                                  |
-| `getBotCommands`          | `{chatId, messageId?}`                                                            | `{commands: BotCommandDto[]}`                                                                                                                |
-| `setArchived`             | `{chatId, archived: boolean}`                                                     | `{chatId, archived}`                                                                                                                         |
-| `setPinned`               | `{chatId, pinned: boolean}`                                                       | `{chatId, pinned}`                                                                                                                           |
-| `setMuted`                | `{chatId, muted: boolean}`                                                        | `{chatId, muted}` (permanent mute; echoes a `muted` update for the other tabs of the account)                                                |
-| `setAutoDelete`           | `{chatId, periodSeconds}`                                                         | `{chatId, periodSeconds, autoDelete: true}` (echoes an `auto_delete` update for the other tabs of the account)                               |
-| `getDrafts`               | —                                                                                 | `{drafts: DraftDto[]}` (every draft Telegram holds, including peers no dialog names)                                                         |
-| `saveDraft`               | `{chatId, text?: string \| null, replyTo?}`                                       | `{chatId, text: string \| null, replyToMsgId}` (an empty text deletes the draft; echoes a `draft` update)                                    |
-| `leaveChat`               | `{chatId}`                                                                        | `{chatId, left: true}` (echoes a `left` update for the other tabs of the account)                                                            |
-| `deleteChat`              | `{chatId, revoke: boolean}` (private chats only)                                  | `{chatId, deleted: true, revoke}` (one `messages.deleteHistory`; echoes `chat_deleted`)                                                      |
-| `blockUser`               | `{chatId}`                                                                        | `{chatId, blocked: true}` (a separate `contacts.block` after a bot's chat was deleted; no echo)                                              |
-| `setMessagePinned`        | `{chatId, messageId, pinned: boolean}`                                            | `{chatId, messageId, pinned}` (the engine also echoes a `message_pinned` update)                                                             |
-| `getProfile`              | `{chatId}`                                                                        | `{profile: ProfileDto}`                                                                                                                      |
-| `searchContacts`          | `{query?, limit?: 1..50}`                                                         | `{people: ChatDto[], chats: ChatDto[]}` (a blank query reads the account's contacts)                                                         |
-| `getStickerLibrary`       | —                                                                                 | `StickerLibraryDto` (`recent`, `faved`, `sets`)                                                                                              |
-| `getStickerSet`           | `{shortName}` or `{id, accessHash}`                                               | `{set: StickerSetDto}` (a brief set carries no `stickers`)                                                                                   |
-| `sendSticker`             | `{chatId, documentId, replyTo?, randomId?, set?: {id, accessHash}}`               | `{message: MessageDto}`                                                                                                                      |
-| `installStickerSet`       | `{shortName}`                                                                     | `{set: StickerSetDto}`                                                                                                                       |
-| `resolveChat`             | `{username}\|{chatId}` (exactly one)                                              | `{chat: ChatDto, member: boolean}`                                                                                                           |
-| `joinChat`                | `{username}\|{chatId}` (exactly one)                                              | `{status: 'joined'\|'request_sent'\|'webview', chat: ChatDto \| null}`                                                                       |
-| `resolveInvite`           | `{invite}` (a hash, or the `t.me/+…` link)                                        | `{status: 'joined', chat: ChatDto}` \| `{status: 'preview', preview: ChatInvitePreviewDto}`                                                  |
-| `joinInvite`              | `{invite}` (a hash, or the `t.me/+…` link)                                        | `{status: 'joined'\|'request_sent'\|'webview', chat: ChatDto \| null}`                                                                       |
-| `getCallDhConfig`         | —                                                                                 | `{g: number, p: string (base64), version: number}`                                                                                           |
-| `requestCall`             | `{chatId, gAHash: string (base64, 32-byte SHA-256), randomId: string}`            | `{call: CallDto}`                                                                                                                            |
-| `receivedCall`            | `{callId}`                                                                        | `{}`                                                                                                                                         |
-| `acceptCall`              | `{callId, gB: string (base64)}`                                                   | `{call: CallDto}`                                                                                                                            |
-| `confirmCall`             | `{callId, gA: string (base64), keyFingerprint: string}`                           | `{call: CallDto}`                                                                                                                            |
-| `discardCall`             | `{callId, reason: 'missed'\|'disconnect'\|'hangup'\|'busy', duration, video?}`    | `{}`                                                                                                                                         |
-| `rateCall`                | `{callId, rating: 1..5, comment?}`                                                | `{}`                                                                                                                                         |
-| `batch`                   | `{calls: [{method, params?}]}` (1–8 calls)                                        | `{results: [{ok, result?, error?}]}`                                                                                                         |
+| Method                     | Params                                                                            | Returns                                                                                                                                      |
+| -------------------------- | --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `getMe`                    | —                                                                                 | `{me}`                                                                                                                                       |
+| `getDialogs`               | `{limit?: 1..200, archived?: boolean}`                                            | `{dialogs: DialogDto[]}` (pinned first)                                                                                                      |
+| `getHistory`               | `{chatId, limit?: 1..100, offsetId?, offsetDate?, addOffset?: -50..0, anchorId?}` | `{messages: MessageDto[]}` (oldest first; the oldest album at the window edge is completed; reply originals outside the window are resolved) |
+| `getPinnedMessages`        | `{chatId, limit?: 1..100, offsetId?}`                                             | `{messages: MessageDto[], nextOffsetId?}` (newest first; reads Telegram's pinned search)                                                     |
+| `getScheduledMessages`     | `{chatId}`                                                                        | `{messages: MessageDto[]}` (the queued messages, earliest send time first)                                                                   |
+| `sendMessage`              | `{chatId, text, replyTo?, randomId?, scheduleDate?}`                              | `{message, scheduled?}` (a queued send carries `scheduled: true` and echoes `scheduled_new`)                                                 |
+| `forwardMessages`          | `{chatId, toChatId, messageIds: number[]}`                                        | `{messages: MessageDto[]}` (the copies in `toChatId`)                                                                                        |
+| `deleteMessages`           | `{chatId, messageIds: number[]}`                                                  | `{chatId, messageIds}` (the ids the delete took; the engine also echoes a `deleted` update)                                                  |
+| `editMessage`              | `{chatId, messageId, text, scheduleDate?}`                                        | `{message, scheduled?}` (the server's copy, `editDate` included; echoes `edit_message`, or `scheduled_edit` for a queued message)            |
+| `deleteScheduledMessages`  | `{chatId, messageIds: number[]}`                                                  | `{chatId, messageIds}` (echoes `scheduled_deleted`)                                                                                          |
+| `sendScheduled`            | `{chatId, messageIds: number[]}`                                                  | `{chatId, messageIds, messages}` (sends queued messages now; echoes `scheduled_deleted` with the live copies)                                |
+| `readHistory`              | `{chatId, maxId?}`                                                                | `{}`                                                                                                                                         |
+| `searchMessages`           | `{chatId, query, limit?, offsetId?}`                                              | `{messages, nextOffsetId?}`                                                                                                                  |
+| `searchGlobal`             | `{query, limit?, offset?: {rate, chatId, messageId}}`                             | `{messages, chats: ChatDto[], next?: {rate, chatId, messageId}}`                                                                             |
+| `sendReaction`             | `{chatId, messageId, emoji?\|customEmojiId?}`                                     | `{message: MessageDto \| null}`                                                                                                              |
+| `sendVote`                 | `{chatId, messageId, options: number[] \| null}`                                  | `{poll}`                                                                                                                                     |
+| `pressCallbackButton`      | `{chatId, messageId, data}`                                                       | `{text: string \| null, alert: boolean, url: string \| null}`                                                                                |
+| `getPollResults`           | `{chatId, messageId}`                                                             | `{poll}`                                                                                                                                     |
+| `getComments`              | `{chatId, messageId, limit?: 1..100, offsetId?, offsetDate?}`                     | `{comments, count, discussionChatId, discussionMessageId, commands, nextOffsetId?, nextOffsetDate?}`                                         |
+| `sendComment`              | `{chatId, messageId, text, replyTo?, randomId?}`                                  | `{message}`                                                                                                                                  |
+| `getBotCommands`           | `{chatId, messageId?}`                                                            | `{commands: BotCommandDto[]}`                                                                                                                |
+| `setArchived`              | `{chatId, archived: boolean}`                                                     | `{chatId, archived}`                                                                                                                         |
+| `setPinned`                | `{chatId, pinned: boolean}`                                                       | `{chatId, pinned}`                                                                                                                           |
+| `setMuted`                 | `{chatId, muted: boolean}`                                                        | `{chatId, muted}` (permanent mute; echoes a `muted` update for the other tabs of the account)                                                |
+| `setAutoDelete`            | `{chatId, periodSeconds}`                                                         | `{chatId, periodSeconds, autoDelete: true}` (echoes an `auto_delete` update for the other tabs of the account)                               |
+| `getDrafts`                | —                                                                                 | `{drafts: DraftDto[]}` (every draft Telegram holds, including peers no dialog names)                                                         |
+| `saveDraft`                | `{chatId, text?: string \| null, replyTo?}`                                       | `{chatId, text: string \| null, replyToMsgId}` (an empty text deletes the draft; echoes a `draft` update)                                    |
+| `updateMyProfile`          | `{firstName?, lastName?, about?}` (present fields only; `''` clears)              | `{me}` (echoes a `me` update; the engine refreshes its stored snapshot from it)                                                              |
+| `setMyUsername`            | `{username: string \| null}` (`null` removes it)                                  | `{me}` (echoes `me`; `USERNAME_OCCUPIED` maps to 409)                                                                                        |
+| `deleteMyProfilePhoto`     | —                                                                                 | `{me}` (echoes `me`)                                                                                                                         |
+| `updateChatProfile`        | `{chatId, title?, about?}` (present fields only; `''` clears the description)     | `{chatId, title?, about?, chatProfile: true}` (echoes `chat_profile`)                                                                        |
+| `deleteChatProfilePhoto`   | `{chatId}`                                                                        | `{chatId, photo: null, chatProfile: true}` (echoes `chat_profile`)                                                                           |
+| `POST /user/profile-photo` | `?chatId=&size=` + raw image bytes (≤ 20 MiB)                                     | `{me}` for the account's own photo, `{chatId, title, photo, chatProfile: true}` for a chat's (echoes `me`/`chat_profile`)                    |
+| `leaveChat`                | `{chatId}`                                                                        | `{chatId, left: true}` (echoes a `left` update for the other tabs of the account)                                                            |
+| `deleteChat`               | `{chatId, revoke: boolean}` (private chats only)                                  | `{chatId, deleted: true, revoke}` (one `messages.deleteHistory`; echoes `chat_deleted`)                                                      |
+| `blockUser`                | `{chatId}`                                                                        | `{chatId, blocked: true}` (a separate `contacts.block` after a bot's chat was deleted; no echo)                                              |
+| `setMessagePinned`         | `{chatId, messageId, pinned: boolean}`                                            | `{chatId, messageId, pinned}` (the engine also echoes a `message_pinned` update)                                                             |
+| `getProfile`               | `{chatId}`                                                                        | `{profile: ProfileDto}`                                                                                                                      |
+| `searchContacts`           | `{query?, limit?: 1..50}`                                                         | `{people: ChatDto[], chats: ChatDto[]}` (a blank query reads the account's contacts)                                                         |
+| `getStickerLibrary`        | —                                                                                 | `StickerLibraryDto` (`recent`, `faved`, `sets`)                                                                                              |
+| `getStickerSet`            | `{shortName}` or `{id, accessHash}`                                               | `{set: StickerSetDto}` (a brief set carries no `stickers`)                                                                                   |
+| `sendSticker`              | `{chatId, documentId, replyTo?, randomId?, set?: {id, accessHash}}`               | `{message: MessageDto}`                                                                                                                      |
+| `installStickerSet`        | `{shortName}`                                                                     | `{set: StickerSetDto}`                                                                                                                       |
+| `resolveChat`              | `{username}\|{chatId}` (exactly one)                                              | `{chat: ChatDto, member: boolean}`                                                                                                           |
+| `joinChat`                 | `{username}\|{chatId}` (exactly one)                                              | `{status: 'joined'\|'request_sent'\|'webview', chat: ChatDto \| null}`                                                                       |
+| `resolveInvite`            | `{invite}` (a hash, or the `t.me/+…` link)                                        | `{status: 'joined', chat: ChatDto}` \| `{status: 'preview', preview: ChatInvitePreviewDto}`                                                  |
+| `joinInvite`               | `{invite}` (a hash, or the `t.me/+…` link)                                        | `{status: 'joined'\|'request_sent'\|'webview', chat: ChatDto \| null}`                                                                       |
+| `getCallDhConfig`          | —                                                                                 | `{g: number, p: string (base64), version: number}`                                                                                           |
+| `requestCall`              | `{chatId, gAHash: string (base64, 32-byte SHA-256), randomId: string}`            | `{call: CallDto}`                                                                                                                            |
+| `receivedCall`             | `{callId}`                                                                        | `{}`                                                                                                                                         |
+| `acceptCall`               | `{callId, gB: string (base64)}`                                                   | `{call: CallDto}`                                                                                                                            |
+| `confirmCall`              | `{callId, gA: string (base64), keyFingerprint: string}`                           | `{call: CallDto}`                                                                                                                            |
+| `discardCall`              | `{callId, reason: 'missed'\|'disconnect'\|'hangup'\|'busy', duration, video?}`    | `{}`                                                                                                                                         |
+| `rateCall`                 | `{callId, rating: 1..5, comment?}`                                                | `{}`                                                                                                                                         |
+| `batch`                    | `{calls: [{method, params?}]}` (1–8 calls)                                        | `{results: [{ok, result?, error?}]}`                                                                                                         |
 
 `getDialogs`'s `archived` flag reads the archive instead of the chat list: `true` returns the chats in Telegram's
 peer folder `1`, `false` (the default) the ones in folder `0`. The two are separate reads on purpose — one limit over
@@ -325,6 +331,28 @@ in progress in a linked discussion group, whose draft's peer is the group and wh
 (or the comment being replied to). Forum-topic and monoforum drafts ride the same envelopes with a topic attached and
 are skipped. The SPA debounces typing into saves (800 ms, flushed on unmount); a comment typed before its thread
 exists is held locally by `(channel, post)` and flushed to the server draft once `getComments` resolves the group.
+
+`updateMyProfile`, `setMyUsername`, `deleteMyProfilePhoto` and the photo upload edit the account's own profile from
+Settings → Account. Name and bio ride `account.updateProfile` (only the fields sent; `''` clears a last name or bio);
+the username is its own call because Telegram refuses a taken or invalid handle on its own terms, and its refusals map
+in `rpc-errors.ts` (`USERNAME_OCCUPIED`/`USERNAME_NOT_MODIFIED` to 409, `USERNAME_INVALID` to 400). Each write answers
+the fresh `MeDto` and echoes a `me` update, which the engine also folds into its stored `engine_meta` snapshot — the
+only meta writes besides login, so the `getMe` read path stays write-free. The bio is **not** on `MeDto`: it rides the
+profile read (`getProfile` on the account), which the settings form seeds from when it opens. Edits made in Telegram's
+own clients are picked up by the next boot's `getMe`, as before.
+
+`updateChatProfile` and `deleteChatProfilePhoto` edit a group or channel's title, description and photo from the
+profile popup's Edit Profile row. `ChatDto.canEditProfile` gates the row — the creator, a basic group's administrator,
+or a `change_info` administrator, conservatively false for a non-member or `min` peer, exactly the auto-delete matrix —
+and Telegram's right is the backstop. The peer is resolved server-side and refused unless it is a chat. Title
+(1–255 chars) and description (0–255) are validated in `params.ts`; the engine echoes a `chat_profile` event carrying
+only the fields the write touched (`null` photo/about means cleared). The photo itself arrives on
+`POST /user/profile-photo`, a raw-body route beside the message uploads: the shared parser caps it at 20 MiB and the
+edge pre-flights it like every upload, the engine branches on whether the named peer is the account itself (decided
+from `users.getUsers`, never the caller's claim), and the driver publishes the echo because the route never passes
+through the RPC dispatcher. Both set paths re-read the peer so the returned photo token is fresh — the SPA busts its
+avatar cache by token. Video profile photos, a cropper, and chat username editing (`channels.updateUsername`) are
+deliberately not part of this pass.
 
 `leaveChat` calls mtcute's high-level `leaveChat(chatId)` with a marked id — `channels.leaveChannel` for a channel or
 supergroup, `messages.deleteChatUser` for a basic group — and answers `{chatId, left: true}`. It is a write and stays off
@@ -392,7 +420,9 @@ write is a 400, because a batch runs its calls concurrently and a write would ha
 `setArchived` because it moves a chat between the chat list and the archive, `setPinned` because it changes the dialog's
 pinned block, `setMuted` because it changes the dialog's notification state, `setAutoDelete` because it changes the
 chat's history TTL, `setMessagePinned` because it changes which message a chat holds pinned, `saveDraft` because a
-debounced typing save has no defined place in a concurrent batch, and `joinChat`/`joinInvite`/
+debounced typing save has no defined place in a concurrent batch, the profile writes
+(`updateMyProfile`, `setMyUsername`, `deleteMyProfilePhoto`, `updateChatProfile`, `deleteChatProfilePhoto`) because
+they change what the account or a chat is called and shown as, and `joinChat`/`joinInvite`/
 `leaveChat` because they change the account's membership. Each call reports its own outcome, so
 one broken read (a post without a comments section) never takes the reads beside it down with it.
 
@@ -733,6 +763,13 @@ also emits it after its own `setMuted` RPC, whose answer is a bare boolean.
 The `auto_delete` update carries `{chatId, periodSeconds}`: the engine maps `updatePeerHistoryTTL` onto it (an absent
 TTL flag reads as `0`, the timer having been cleared) and also emits it after its own `setAutoDelete` RPC, folding
 twice by chat id being free.
+The `me` update carries `{me}` — the account's fresh profile after an own-profile edit (`updateMyProfile`,
+`setMyUsername`, `deleteMyProfilePhoto`, or the photo upload for the account itself). The engine emits it after its
+own writes and folds it into the stored `engine_meta` snapshot, so `/user/state` and every tab's account menu agree
+without a reload; edits made in Telegram's own clients still arrive by boot read.
+The `chat_profile` update carries `{chatId, title?, about?, photo?}` — only the fields the write touched, with
+`null` meaning cleared/removed — after `updateChatProfile`, `deleteChatProfilePhoto` or a chat photo upload. The
+SPA folds the title and photo token into the dialog row, the open thread's header and the kept profile.
 The `reactions` update carries `{chatId, messageId, reactions}` (no full message) whenever anyone reacts.
 The `views` update carries `{chatId, messageId, views}` (again no full message), mapped from Telegram's
 `updateChannelMessageViews`, so a channel post's counter ticks live for as long as the thread is loaded.

@@ -7,7 +7,7 @@ browser fetches with its own Access cookie: neither can ride `rpc`.
 */
 
 export type { UploadGroupInput, UploadGroupItem, UploadInput } from '../upload-api';
-export { uploadFile, uploadGroup } from '../upload-api';
+export { uploadFile, uploadGroup, uploadProfilePhoto } from '../upload-api';
 
 export function fileUrl(
   chatId: PeerId,

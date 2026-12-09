@@ -4,7 +4,9 @@ import type { TFunction } from 'i18next';
 import type { SettingsSection } from '../routes';
 import { Icon } from './Icon';
 import { AppearanceSection, DataSaverSection, NotificationsSection, SETTINGS_SECTION_ROWS, SettingsIndex } from './SettingsSections';
+import { AccountSection } from './AccountSection';
 import { StorageSection } from './StorageSection';
+import type { MeDto } from '../types';
 import { useMediaQuery } from './useMediaQuery';
 import type { Contrast, Seed } from './useDynamicColor';
 
@@ -31,6 +33,11 @@ interface SettingsScreenProps {
   The route's section, or null on the index.
   */
   section: SettingsSection | null;
+  /**
+  The signed-in account, for the account section's profile form.
+  */
+  me: MeDto | null;
+  onMeChange: (me: MeDto) => void;
   theme: 'dark' | 'light';
   onSetTheme: (theme: 'dark' | 'light') => void;
   seed: Seed;
@@ -58,6 +65,8 @@ type SettingsDirection = 'forward' | 'back' | 'tab';
 
 export function SettingsScreen({
   section,
+  me,
+  onMeChange,
   theme,
   onSetTheme,
   seed,
@@ -178,6 +187,8 @@ export function SettingsScreen({
                 ) : (
                   <SettingsSectionBody
                     section={active}
+                    me={me}
+                    onMeChange={onMeChange}
                     theme={theme}
                     onSetTheme={onSetTheme}
                     seed={seed}
@@ -286,6 +297,8 @@ function MobileHeader({ title, onClose, headingRef }: MobileHeaderProps) {
 
 interface SettingsSectionBodyProps {
   section: SettingsSection;
+  me: MeDto | null;
+  onMeChange: (me: MeDto) => void;
   theme: 'dark' | 'light';
   onSetTheme: (theme: 'dark' | 'light') => void;
   seed: Seed;
@@ -298,6 +311,8 @@ interface SettingsSectionBodyProps {
 
 function SettingsSectionBody({
   section,
+  me,
+  onMeChange,
   theme,
   onSetTheme,
   seed,
@@ -308,6 +323,11 @@ function SettingsSectionBody({
   onNotice,
 }: SettingsSectionBodyProps) {
   switch (section) {
+    case 'account': {
+      // No account, no form: the shell only mounts settings signed in, so
+      // a null here is the boot paint before the identity read lands.
+      return me === null ? null : <AccountSection me={me} onMeChange={onMeChange} onError={onError} onNotice={onNotice} />;
+    }
     case 'appearance': {
       return (
         <AppearanceSection
@@ -334,6 +354,9 @@ function SettingsSectionBody({
 
 function settingsLabel(t: TFunction, section: SettingsSection | null): string {
   switch (section) {
+    case 'account': {
+      return t('settings.account', 'Account');
+    }
     case 'appearance': {
       return t('settings.appearance', 'Appearance');
     }

@@ -80,6 +80,11 @@ export interface ThreadViewProps {
   */
   onSetAutoDelete: (periodSeconds: number) => Promise<void>;
   /**
+  Reports a failure to the shell's toast: the header's profile editor has
+  no toast of its own.
+  */
+  onError: (message: string) => void;
+  /**
   Whether the open chat is one the account can leave: a joined group or
   channel it did not create.
   */

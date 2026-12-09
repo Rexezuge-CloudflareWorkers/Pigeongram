@@ -93,6 +93,11 @@ interface ThreadPaneProps {
   */
   onSetAutoDelete: (periodSeconds: number) => Promise<void>;
   /**
+  Reports a failure to the shell's toast: the header's profile editor has
+  no toast of its own.
+  */
+  onError: (message: string) => void;
+  /**
   Whether the open chat is one the account can leave: a joined group or
   channel it did not create. Telegram's refusal is the backstop.
   */
@@ -161,6 +166,7 @@ export function ThreadPane({
   autoDeletePeriodSeconds,
   canSetAutoDelete,
   onSetAutoDelete,
+  onError,
   canLeave,
   onLeaveChat,
   onDeleteChat,
@@ -234,6 +240,7 @@ export function ThreadPane({
         autoDeletePeriodSeconds={autoDeletePeriodSeconds}
         canSetAutoDelete={canSetAutoDelete}
         onSetAutoDelete={onSetAutoDelete}
+        onError={onError}
         canLeave={canLeave}
         messages={threads.thread?.messages ?? []}
         loading={threads.loading}

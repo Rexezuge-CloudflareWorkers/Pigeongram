@@ -6,7 +6,7 @@ import { toCallDto } from './call-dto';
 import type { CallRegistry } from './call-registry';
 import { toMessageDto, toMessageReactionDtos, toPollDto } from './dto';
 import { draftFromRaw } from './draft';
-import { autoDeleteEvent, draftEvent, mutedEvent } from './echo-events';
+import { autoDeleteEvent, chatProfileEvent, draftEvent, meEvent, mutedEvent } from './echo-events';
 import { presenceOf } from './presence';
 
 /**
@@ -369,6 +369,7 @@ The event a successful write implies when mtcute swallowed Telegram's own
 update for it. The dispatcher names the method, so the driver does not have to
 remember which writes need the echo.
 */
+
 export function echoEvent(method: string, result: unknown): UpdateEvent | null {
   if (method === 'deleteMessages') return deletedEvent(result);
   if (method === 'sendMessage') return scheduledNewEvent(result);
@@ -377,6 +378,8 @@ export function echoEvent(method: string, result: unknown): UpdateEvent | null {
   if (method === 'setMuted') return mutedEvent(result);
   if (method === 'setAutoDelete') return autoDeleteEvent(result);
   if (method === 'saveDraft') return draftEvent(result);
+  if (method === 'updateMyProfile' || method === 'setMyUsername' || method === 'deleteMyProfilePhoto') return meEvent(result);
+  if (method === 'updateChatProfile' || method === 'deleteChatProfilePhoto') return chatProfileEvent(result);
   if (method === 'leaveChat') return leftEvent(result);
   if (method === 'deleteChat') return chatDeletedEvent(result);
   if (method === 'deleteScheduledMessages' || method === 'sendScheduled') return scheduledDeletedEvent(result);

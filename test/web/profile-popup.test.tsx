@@ -24,6 +24,7 @@ const chat: ChatDto = {
   canPinMessages: true,
   canLeave: false,
   canSetAutoDelete: false,
+  canEditProfile: false,
   presence: { status: 'online', lastSeenAt: null },
 };
 
@@ -48,6 +49,7 @@ function renderPopup(
     returnFocus?: () => void;
     autoDeletePeriodSeconds?: number | null;
     onOpenAutoDelete?: () => void;
+    onEditProfile?: () => void;
   } = {},
 ): void {
   render(
@@ -60,6 +62,7 @@ function renderPopup(
       returnFocus={options.returnFocus}
       autoDeletePeriodSeconds={options.autoDeletePeriodSeconds}
       onOpenAutoDelete={options.onOpenAutoDelete}
+      onEditProfile={options.onEditProfile}
     />,
   );
 }
@@ -72,6 +75,23 @@ describe('ProfilePopup', () => {
     expect(screen.getByText('@bob')).toBeDefined();
     expect(screen.getByText('Online')).toBeDefined();
     expect(screen.queryByText('Ships things.')).toBeNull();
+  });
+
+  it('offers Edit Profile only where the editor is offered, and asks to open it', () => {
+    renderPopup();
+    expect(screen.queryByRole('button', { name: 'Edit Profile' })).toBeNull();
+  });
+
+  it('asks to open the editor from the Edit Profile row', () => {
+    const onEditProfile = vi.fn();
+    renderPopup({
+      profile,
+      chat: { ...chat, kind: 'channel', canEditProfile: true },
+      onEditProfile,
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Profile' }));
+    expect(onEditProfile).toHaveBeenCalledTimes(1);
   });
 
   it('fills in the bio, the handle and the member count from the profile', () => {

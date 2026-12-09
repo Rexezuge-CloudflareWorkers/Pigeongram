@@ -13,6 +13,7 @@ export * from '@pigeongram/shared/rich-types';
 export * from '@pigeongram/shared/service-types';
 export * from '@pigeongram/shared/nonfile-media-types';
 export * from '@pigeongram/shared/rpc-types';
+export * from '@pigeongram/shared/profile-types';
 export * from '@pigeongram/shared/search-types';
 export * from '@pigeongram/shared/sticker-types';
 export * from '@pigeongram/shared/call-types';

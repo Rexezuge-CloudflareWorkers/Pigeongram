@@ -30,6 +30,9 @@ export function toChatDto(peer: Peer): ChatDto {
       // Either party may set a private chat's timer; the account's own
       // Saved Messages (the self peer) have no other party to agree with one.
       canSetAutoDelete: !peer.isSelf,
+      // A person's profile is not a chat setting: the account edits its own
+      // in Settings, and nobody edits another person's here.
+      canEditProfile: false,
     };
   }
   return {
@@ -40,6 +43,7 @@ export function toChatDto(peer: Peer): ChatDto {
     canPinMessages: canPinMessages(peer),
     canLeave: canLeave(peer),
     canSetAutoDelete: canSetAutoDelete(peer),
+    canEditProfile: canEditProfile(peer),
   };
 }
 
@@ -155,6 +159,17 @@ administrator may when the admin rights carry `change_info` — the right that
 governs changing the chat itself. Answered conservatively like the delete
 gate: a chat the account is not in, or an incomplete (`min`) peer, says no.
 */
+/**
+Whether the account may edit a group or channel's profile — its title,
+description and photo. The same administrator matrix as the auto-delete
+timer, because it is the same Telegram right: `change_info` is the right
+that governs changing the chat itself, a basic group's administrators hold
+it by being administrators, and the creator always may.
+*/
+function canEditProfile(chat: Chat): boolean {
+  return canSetAutoDelete(chat);
+}
+
 function canSetAutoDelete(chat: Chat): boolean {
   if (!chat.isMember || chat.isMin) return false;
   if (chat.isCreator) return true;

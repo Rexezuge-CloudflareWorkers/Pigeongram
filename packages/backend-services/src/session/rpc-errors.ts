@@ -84,6 +84,15 @@ export function rpcErrorToEngineError(error: unknown): EngineError | null {
     case 'MESSAGE_NOT_MODIFIED': {
       return fail('That change is already applied.', 409, 'conflict');
     }
+    case 'USERNAME_OCCUPIED': {
+      return fail('That Username Is Taken.', 409, 'conflict');
+    }
+    case 'USERNAME_NOT_MODIFIED': {
+      return fail('That Username Is Already Yours.', 409, 'conflict');
+    }
+    case 'USERNAME_INVALID': {
+      return fail('That Username Is Not Valid.', 400, 'validation');
+    }
     case 'FLOOD_WAIT_%d': {
       const seconds = floodWaitSeconds(error);
       const wait = seconds === null ? 'a few seconds' : `${String(seconds)} seconds`;

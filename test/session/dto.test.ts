@@ -148,6 +148,7 @@ describe('toChatDto', () => {
       canPinMessages: true,
       canLeave: false,
       canSetAutoDelete: true,
+      canEditProfile: false,
       presence: null,
     });
     expect(toChatDto(new User(rawBot))).toEqual({
@@ -161,6 +162,7 @@ describe('toChatDto', () => {
       canPinMessages: true,
       canLeave: false,
       canSetAutoDelete: true,
+      canEditProfile: false,
       presence: null,
     });
     expect(toChatDto(new Chat(rawGroup))).toEqual({
@@ -174,6 +176,7 @@ describe('toChatDto', () => {
       canPinMessages: true,
       canLeave: true,
       canSetAutoDelete: false,
+      canEditProfile: false,
       presence: null,
     });
     expect(toChatDto(new Chat(rawChannel))).toEqual({
@@ -187,6 +190,7 @@ describe('toChatDto', () => {
       canPinMessages: false,
       canLeave: true,
       canSetAutoDelete: false,
+      canEditProfile: false,
       presence: null,
     });
     expect(toChatDto(new Chat(rawSupergroup))).toEqual({
@@ -200,6 +204,7 @@ describe('toChatDto', () => {
       canPinMessages: false,
       canLeave: true,
       canSetAutoDelete: false,
+      canEditProfile: false,
       presence: null,
     });
   });
@@ -293,6 +298,33 @@ describe('toChatDto', () => {
     expect(toChatDto(new Chat(rawGroup)).canSetAutoDelete).toBe(false);
   });
 
+  it('lets only the creator or a change-info admin edit a chat profile', () => {
+    const creator = { ...rawChannel, creator: true } as unknown as tl.RawChannel;
+    expect(toChatDto(new Chat(creator)).canEditProfile).toBe(true);
+
+    const manager = {
+      ...rawSupergroup,
+      adminRights: { _: 'chatAdminRights', changeInfo: true },
+    } as unknown as tl.RawChannel;
+    expect(toChatDto(new Chat(manager)).canEditProfile).toBe(true);
+
+    const pinOnly = {
+      ...rawSupergroup,
+      adminRights: { _: 'chatAdminRights', pinMessages: true },
+    } as unknown as tl.RawChannel;
+    expect(toChatDto(new Chat(pinOnly)).canEditProfile).toBe(false);
+
+    const left = { ...rawChannel, left: true, creator: true } as unknown as tl.RawChannel;
+    expect(toChatDto(new Chat(left)).canEditProfile).toBe(false);
+
+    const min = { ...rawChannel, min: true, creator: true } as unknown as tl.RawChannel;
+    expect(toChatDto(new Chat(min)).canEditProfile).toBe(false);
+
+    expect(toChatDto(new Chat(rawGroup)).canEditProfile).toBe(false);
+    expect(toChatDto(new User(rawUser)).canEditProfile).toBe(false);
+    expect(toChatDto(new User(rawBot)).canEditProfile).toBe(false);
+  });
+
   it('lets the creator or a delete-messages admin delete in a channel', () => {
     const creator = { ...rawChannel, creator: true } as unknown as tl.RawChannel;
     expect(toChatDto(new Chat(creator)).canDeleteMessages).toBe(true);
@@ -380,6 +412,7 @@ describe('toChatDto', () => {
       canPinMessages: true,
       canLeave: false,
       canSetAutoDelete: true,
+      canEditProfile: false,
       presence: null,
     });
     expect(toChatDto(new Chat(rawGroupWithPhoto))).toEqual({
@@ -393,6 +426,7 @@ describe('toChatDto', () => {
       canPinMessages: true,
       canLeave: true,
       canSetAutoDelete: false,
+      canEditProfile: false,
       presence: null,
     });
   });
@@ -1455,6 +1489,7 @@ describe('toDialogDto', () => {
         canPinMessages: true,
         canLeave: false,
         canSetAutoDelete: true,
+        canEditProfile: false,
         presence: null,
       },
       lastMessage: null,

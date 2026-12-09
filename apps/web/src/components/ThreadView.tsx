@@ -56,6 +56,7 @@ export function ThreadView({
   autoDeletePeriodSeconds,
   canSetAutoDelete,
   onSetAutoDelete,
+  onError,
   canLeave,
   onLeaveChat,
   onDeleteChat,
@@ -259,6 +260,7 @@ export function ThreadView({
         autoDeletePeriodSeconds={autoDeletePeriodSeconds}
         canSetAutoDelete={canSetAutoDelete}
         onSetAutoDelete={onSetAutoDelete}
+        onError={onError}
         canLeave={canLeave}
         onLeaveChat={onLeaveChat}
         onDeleteChat={onDeleteChat}

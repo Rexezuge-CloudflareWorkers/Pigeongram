@@ -39,6 +39,7 @@ const ACTIVITY_PATHS: ReadonlySet<string> = new Set([
   '/user/rpc',
   '/user/upload',
   '/user/upload-group',
+  '/user/profile-photo',
   '/user/file',
   '/user/avatar',
   '/user/sticker',
@@ -327,6 +328,15 @@ export class SessionEngine {
   private handleEvent(event: UpdateEvent | null): void {
     this.lifecycle.countUpdate();
     if (!event) return;
+    // An own-profile edit refreshes the stored snapshot wherever it was
+    // made from: the echo of this client's writes and (when the mapper
+    // learns them) raw updates from the account's other clients alike.
+    // Best effort, like the login write: a spent write budget must not
+    // turn a successful edit into a failed request.
+    if (event.type === 'me') {
+      this.me = event.me;
+      this.writeMeta('me', JSON.stringify(event.me));
+    }
     if (this.lifecycle.isLive) {
       this.hub.broadcast({ type: 'update', update: event });
       return;

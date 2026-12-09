@@ -11,7 +11,7 @@ import { Presence } from './Presence';
 import { AutoDeleteDialog } from './AutoDeleteDialog';
 import { ProfilePopup } from './ProfilePopup';
 import { CopyUsernameMenuItem, ThreadHeaderActions } from './ThreadHeaderActions';
-import { ArchiveConfirmDialog } from './ThreadHeaderDialogs';
+import { ArchiveConfirmDialog, ChatProfileEditor } from './ThreadHeaderDialogs';
 import { AnchoredMenu, useAnchoredMenu } from './useAnchoredMenu';
 
 /**
@@ -65,6 +65,10 @@ interface ThreadHeaderProps {
   */
   onSetAutoDelete: (periodSeconds: number) => Promise<void>;
   /**
+  Reports a profile-edit failure to the shell's toast.
+  */
+  onError: (message: string) => void;
+  /**
   Whether this is a group or channel the account has joined and can leave.
   Telegram does not let a creator leave, so that case is withheld.
   */
@@ -109,6 +113,7 @@ export function ThreadHeader({
   autoDeletePeriodSeconds,
   canSetAutoDelete,
   onSetAutoDelete,
+  onError,
   canLeave,
   onLeaveChat,
   onDeleteChat,
@@ -118,9 +123,10 @@ export function ThreadHeader({
   onOpenScheduled,
 }: ThreadHeaderProps) {
   const { t } = useTranslation();
-  const { profile, loading, error, read, noteAutoDelete } = useProfile(chat.id);
+  const { profile, loading, error, read, noteAutoDelete, noteChatProfile } = useProfile(chat.id);
   const [menuOpen, setMenuOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [editProfileOpen, setEditProfileOpen] = useState(false);
   const [archiveConfirmOpen, setArchiveConfirmOpen] = useState(false);
   const [archiving, setArchiving] = useState(false);
   const [autoDeleteOpen, setAutoDeleteOpen] = useState(false);
@@ -190,6 +196,17 @@ export function ThreadHeader({
   useEffect(() => {
     if (autoDeletePeriodSeconds !== null) noteAutoDelete(chat.id, autoDeletePeriodSeconds);
   }, [autoDeletePeriodSeconds, chat.id, noteAutoDelete]);
+
+  // A rename folded into the header's chat (the edit dialog's save, another
+  // tab's echo) must not be repainted over by the popup's kept profile.
+  useEffect(() => {
+    noteChatProfile(chat.id, { title: chat.title, photo: chat.photo });
+  }, [chat.id, chat.photo, chat.title, noteChatProfile]);
+
+  const openEditProfile = useCallback((): void => {
+    setProfileOpen(false);
+    setEditProfileOpen(true);
+  }, []);
 
   const confirmAutoDelete = useCallback(
     async (periodSeconds: number): Promise<void> => {
@@ -341,9 +358,19 @@ export function ThreadHeader({
             returnFocus={() => openerRef.current?.focus()}
             autoDeletePeriodSeconds={autoDeletePeriodSeconds}
             onOpenAutoDelete={canSetAutoDelete ? openAutoDelete : undefined}
+            onEditProfile={chat.canEditProfile ? openEditProfile : undefined}
           />
         ) : null}
       </Presence>
+
+      <ChatProfileEditor
+        open={editProfileOpen}
+        chat={chat}
+        onClose={() => setEditProfileOpen(false)}
+        onSaved={(change) => noteChatProfile(chat.id, change)}
+        onError={onError}
+        returnFocus={() => openerRef.current?.focus()}
+      />
 
       <Presence visible={autoDeleteOpen}>
         {autoDeleteOpen ? (

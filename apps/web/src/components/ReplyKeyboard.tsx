@@ -1,7 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { launchTelegramApp, miniAppDeepLink } from '../links';
+import { isExternalWebLink, launchTelegramApp, miniAppDeepLink } from '../links';
 import { safeHref } from '../safe-url';
+import { useTelegramLinkHandler } from '../telegram-links';
 import type { ActiveReplyKeyboard } from '../reply-keyboard';
 import type { MessageReplyKeyboardButtonDto } from '../types';
 
@@ -48,6 +49,7 @@ function ReplyKeyboardButton({
   onPress: (button: MessageReplyKeyboardButtonDto) => void;
 }) {
   const { t } = useTranslation();
+  const handleLink = useTelegramLinkHandler();
   const className = replyButtonClass(button.style);
 
   if (button.kind === 'webview') {
@@ -62,7 +64,12 @@ function ReplyKeyboardButton({
         target="_blank"
         rel="noopener noreferrer"
         onClick={(event) => {
-          if (deepLink === null) return;
+          if (deepLink === null) {
+            // Not a Mini App link: an external URL asks first like any
+            // other outbound link; anything else keeps its new-tab default.
+            if (isExternalWebLink(href) && handleLink?.(href)) event.preventDefault();
+            return;
+          }
           event.preventDefault();
           launchTelegramApp(deepLink, href);
         }}

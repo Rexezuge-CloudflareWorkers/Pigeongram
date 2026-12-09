@@ -33,6 +33,7 @@ export function useSignedInNavigation({
   onArchiveContext,
   onError,
   onNotice,
+  promptExternalLink,
 }: UseSignedInNavigationOptions): SignedInNavigation {
   const { find: findDialog, applyRead, applyReadAll, load, loadArchive } = dialogs;
   const viewer = useMediaViewer({ thread: threads.thread, comments: comments.thread });
@@ -191,6 +192,7 @@ export function useSignedInNavigation({
     reload: load,
     onError,
     onNotice,
+    promptExternalLink,
   });
 
   /**

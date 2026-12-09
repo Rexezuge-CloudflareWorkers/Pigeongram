@@ -428,6 +428,8 @@
     "animateHint": "GIF、動画スタンプ、アニメーションスタンプを再生する",
     "pinned": "ピン留めされたメッセージ",
     "pinnedHint": "チャットを開いたときにピン留めされたメッセージを読み込む",
+    "confirmExternalLinks": "外部リンクを確認",
+    "confirmExternalLinksHint": "Telegram の外へのリンクを開く前に確認",
     "language": "言語",
     "languageHint": "表示言語を選択してください。",
     "notifications": "通知",
@@ -656,10 +658,12 @@
     "compactBillion": "{{value}}B"
   },
   "widget": {
-    "openLinkTitle": "このリンクを開きますか？",
-    "openLinkMessage": "新しいタブで {{url}} を開きますか？",
-    "openLinkConfirm": "リンクを開く",
     "stopped": "ウィジェットが停止しました"
+  },
+  "links": {
+    "openExternalTitle": "このリンクを開きますか？",
+    "openExternalMessage": "新しいタブで {{url}} を開きますか？",
+    "openExternalConfirm": "リンクを開く"
   },
   "service": {
     "you": "あなた",

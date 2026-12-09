@@ -428,6 +428,8 @@
     "animateHint": "GIF, 동영상 스티커 및 애니메이션 스티커 재생",
     "pinned": "고정된 메시지",
     "pinnedHint": "채팅을 열 때 고정된 메시지 불러오기",
+    "confirmExternalLinks": "외부 링크 확인",
+    "confirmExternalLinksHint": "Telegram 외부 링크를 열기 전에 확인",
     "language": "언어",
     "languageHint": "표시 언어를 선택하세요.",
     "notifications": "알림",
@@ -656,10 +658,12 @@
     "compactBillion": "{{value}}B"
   },
   "widget": {
-    "openLinkTitle": "이 링크를 열까요?",
-    "openLinkMessage": "새 탭에서 {{url}}을(를) 열까요?",
-    "openLinkConfirm": "링크 열기",
     "stopped": "위젯이 중지되었습니다"
+  },
+  "links": {
+    "openExternalTitle": "이 링크를 열까요?",
+    "openExternalMessage": "새 탭에서 {{url}}을(를) 열까요?",
+    "openExternalConfirm": "링크 열기"
   },
   "service": {
     "you": "당신",

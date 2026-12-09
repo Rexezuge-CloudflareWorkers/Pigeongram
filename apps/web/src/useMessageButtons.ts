@@ -4,6 +4,7 @@ import { writeClipboard } from './clipboard';
 import { t } from './i18n';
 import { safeHref } from './safe-url';
 import type { MessageButtonDto, MessageDto } from './types';
+import type { ExternalLinkPrompter } from './useExternalLinkPrompt';
 
 /**
 The button half of a message controller: the message ids with a callback in
@@ -26,7 +27,11 @@ interface MessageButtonController {
   press: (message: MessageDto, button: MessageButtonDto) => void;
 }
 
-export function useMessageButtons(onNotice: (text: string) => void, onError: (failure: unknown) => void): MessageButtonController {
+export function useMessageButtons(
+  onNotice: (text: string) => void,
+  onError: (failure: unknown) => void,
+  promptExternalLink?: ExternalLinkPrompter,
+): MessageButtonController {
   const [pressingIds, setPressingIds] = useState<ReadonlySet<number>>(new Set());
 
   const press = useCallback(
@@ -45,7 +50,11 @@ export function useMessageButtons(onNotice: (text: string) => void, onError: (fa
           // The answer comes from a bot. Only an allowlisted scheme may
           // become a navigation; the rest is ignored, not opened.
           const url = answer.url === null ? null : safeHref(answer.url);
-          if (url !== null && window.open(url, '_blank', 'noopener,noreferrer') === null) {
+          // The bot asked for this navigation, so an external URL asks the
+          // reader first (the confirm press is a gesture, which also lifts
+          // the popup block this direct open usually hits); only an
+          // unclaimed URL opens here.
+          if (url !== null && promptExternalLink?.(url) !== true && window.open(url, '_blank', 'noopener,noreferrer') === null) {
             onNotice(t('errors.botPopupBlocked', 'The Bot Asked To Open A Link; Allow Pop-Ups For This Site.'));
           }
           if (answer.text !== null && answer.text.length > 0) {
@@ -62,7 +71,7 @@ export function useMessageButtons(onNotice: (text: string) => void, onError: (fa
           });
         });
     },
-    [pressingIds, onNotice, onError],
+    [pressingIds, onNotice, onError, promptExternalLink],
   );
 
   return { pressingIds, press };

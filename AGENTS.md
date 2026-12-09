@@ -243,6 +243,13 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
   _Open In Telegram_ link. Nothing is sent, paid for, played or completed in this client, and `/user/file` does not
   serve these kinds (`isDownloadable` admits only the file kinds). Media mtcute parses into neither list (a giveaway
   post, a video stream) keeps the labelled unsupported card.
+- **An HTTP(S) link that leaves the Telegram hosts asks first.** `isExternalWebLink` (`links.ts`) names exactly those
+  links; the shell's one `useExternalLinkPrompt` state holds the pending URL and `ExternalLinkDialog` (a modal beside
+  the thread, not a history layer) shows it in full before anything opens — from message text, previews, URL and
+  web-view buttons, rich blocks, the non-file map links, widget `openLink` actions and bot callback answers alike.
+  Telegram hosts, `tg://` handoffs, `mailto:`/`tel:` and same-origin file links are exempt, and modified clicks prompt
+  too. The device-local switch (Settings → Data Saver, on by default, in `link-preferences.tsx`) turns the prompt off
+  globally; off, every surface keeps its previous direct-open behavior.
 - **Bridge failures carry a stable code, and the engine logs one JSON line per event.** `EngineError` derives a coarse
   `code` from its status (`validation`, `not_found`, `conflict`, `access`, `rate_limited`, `upstream`, `unavailable`,
   `internal`) and a call site may name a more specific one; `errorResponse` sends the canonical

@@ -264,4 +264,10 @@ export interface UseThreadOptions {
   A chat Telegram no longer offers: the chat list drops its row.
   */
   onUnavailable: (chatId: PeerId) => void;
+  /**
+  Claims a bot callback answer's external URL for the confirmation dialog
+  the shell paints, instead of opening it from the answer. Absent, the
+  answer's URL opens directly as it always did.
+  */
+  promptExternalLink?: (url: string) => boolean;
 }

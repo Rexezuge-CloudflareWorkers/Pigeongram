@@ -4,6 +4,7 @@ import type { Route, SettingsSection } from './routes';
 import type { ThreadController } from './thread-controller';
 import type { ChatDto, ChatInvitePreviewDto, MessageDto, MessageForwardDto, PeerId } from './types';
 import type { DialogsController } from './useDialogs';
+import type { ExternalLinkPrompter } from './useExternalLinkPrompt';
 import type { MediaViewerController } from './useMediaViewer';
 import type { Router } from './useRouter';
 
@@ -83,6 +84,13 @@ export interface UseSignedInNavigationOptions {
   request, or a guard bot's web view).
   */
   onNotice: (text: string) => void;
+  /**
+  Claims an HTTP(S) link outside the Telegram hosts for the confirmation
+  dialog the shell paints. Owned by the shell (created before the thread
+  and comments controllers, which ask through it for bot callback URLs);
+  absent, such links keep their default new-tab behavior.
+  */
+  promptExternalLink?: ExternalLinkPrompter;
 }
 
 export interface SignedInNavigation {

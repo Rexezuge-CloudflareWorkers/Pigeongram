@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { WidgetAction, WidgetHostOptions } from '@telegram/widget-sandbox/host/widget-host';
 import type { MessageDto, MessageMediaDto } from '../../apps/web/src/types';
@@ -153,18 +153,29 @@ describe('WidgetMedia', () => {
     expect(fixed.container.querySelector<HTMLElement>('[data-widget-message]')?.style.height).toBe('200px');
   });
 
-  it('confirms an ordinary link before opening it', async () => {
+  it('hands an ordinary link to the external-link confirmation before opening it', async () => {
+    const open = vi.fn();
+    vi.stubGlobal('open', open);
+    const promptExternalLink = vi.fn(() => true);
+    render(
+      <TelegramLinkProvider handler={vi.fn(() => false)} onExternalLink={promptExternalLink}>
+        <WidgetMedia message={message(widgetMedia())} media={widgetMedia()} />
+      </TelegramLinkProvider>,
+    );
+    await waitFor(() => expect(sandbox.action).not.toBeNull());
+
+    act(() => sandbox.action?.({ kind: 'openLink', url: 'https://example.com/page' }));
+    expect(promptExternalLink).toHaveBeenCalledWith('https://example.com/page');
+    expect(open).not.toHaveBeenCalled();
+  });
+
+  it('opens an ordinary link itself when no confirmation claims it', async () => {
     const open = vi.fn();
     vi.stubGlobal('open', open);
     render(<WidgetMedia message={message(widgetMedia())} media={widgetMedia()} />);
     await waitFor(() => expect(sandbox.action).not.toBeNull());
 
     act(() => sandbox.action?.({ kind: 'openLink', url: 'https://example.com/page' }));
-    expect(open).not.toHaveBeenCalled();
-    // A plain substring query keeps the URL out of a regex: the dialog text
-    // surrounds it with the rest of the confirmation sentence.
-    expect(screen.getByText('https://example.com/page', { exact: false })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Open Link' }));
     expect(open).toHaveBeenCalledWith('https://example.com/page', '_blank', 'noopener,noreferrer');
   });
 

@@ -37,7 +37,15 @@ actions and folding of live updates. A hook rather than state inside `App` so
 both stay readable (and under the god-file cap), mirroring `useComments`.
 */
 
-export function useThread({ onSent, onEdited, onError, onNotice, onDeleted, onUnavailable }: UseThreadOptions): ThreadController {
+export function useThread({
+  onSent,
+  onEdited,
+  onError,
+  onNotice,
+  onDeleted,
+  onUnavailable,
+  promptExternalLink,
+}: UseThreadOptions): ThreadController {
   const [thread, setThread] = useState<ChatThread | null>(null);
   const [keyboardSeed, setKeyboardSeed] = useState<MessageDto | null>(null);
   const [dismissedKeyboardId, setDismissedKeyboardId] = useState<number | null>(null);
@@ -193,7 +201,7 @@ export function useThread({ onSent, onEdited, onError, onNotice, onDeleted, onUn
   const refreshPoll = usePollRefresh(loadedMessages, applyPoll);
 
   const { votingIds, vote } = usePollVoting(applyPoll, onError);
-  const { pressingIds: pressingButtonIds, press: pressButton } = useMessageButtons(onNotice, onError);
+  const { pressingIds: pressingButtonIds, press: pressButton } = useMessageButtons(onNotice, onError, promptExternalLink);
 
   const applyUpdate = useCallback(
     (update: UpdateEvent): void => {

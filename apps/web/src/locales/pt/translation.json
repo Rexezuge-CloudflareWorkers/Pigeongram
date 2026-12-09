@@ -428,6 +428,8 @@
     "animateHint": "Reproduzir GIFs, autocolantes de vídeo e autocolantes animados",
     "pinned": "Mensagens fixadas",
     "pinnedHint": "Carregar mensagens fixadas ao abrir uma conversa",
+    "confirmExternalLinks": "Confirmar links externos",
+    "confirmExternalLinksHint": "Perguntar antes de abrir links fora do Telegram",
     "language": "Idioma",
     "languageHint": "Escolha o idioma de apresentação pretendido.",
     "notifications": "Notificações",
@@ -656,10 +658,12 @@
     "compactBillion": "{{value}}B"
   },
   "widget": {
-    "openLinkTitle": "Abrir este link?",
-    "openLinkMessage": "Abrir {{url}} em uma nova guia?",
-    "openLinkConfirm": "Abrir link",
     "stopped": "Widget interrompido"
+  },
+  "links": {
+    "openExternalTitle": "Abrir este link?",
+    "openExternalMessage": "Abrir {{url}} em uma nova guia?",
+    "openExternalConfirm": "Abrir link"
   },
   "service": {
     "you": "Você",

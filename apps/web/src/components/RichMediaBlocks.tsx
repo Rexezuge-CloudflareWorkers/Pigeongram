@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { fileUrl } from '../api';
 import { formatBytes } from '../format';
+import { isExternalWebLink } from '../links';
 import { safeHref } from '../safe-url';
+import { useTelegramLinkHandler } from '../telegram-links';
 import type { MessageDto, RichBlockDto, RichTextDto } from '../types';
 import { MessageText } from './MessageText';
 
@@ -34,13 +36,25 @@ export function inlineText(value: RichTextDto, message: MessageDto) {
 
 /**
 An outbound link through the same scheme allowlist as embed URLs: a safe
-scheme becomes an anchor, anything else stays visible as inert text.
+scheme becomes an anchor, anything else stays visible as inert text. A URL
+that leaves the Telegram hosts asks for confirmation first, through the
+same link router as a message-body link; a Telegram-hosted one (a rich
+channel block, a map) keeps its new-tab default.
 */
 export function ExternalLink({ url, className, children }: { url: string; className?: string; children: React.ReactNode }) {
+  const handleLink = useTelegramLinkHandler();
   const href = safeHref(url);
   if (href === null) return <span className={className}>{children ?? url}</span>;
   return (
-    <a className={className} href={href} target="_blank" rel="noreferrer">
+    <a
+      className={className}
+      href={href}
+      target="_blank"
+      rel="noreferrer"
+      onClick={(event) => {
+        if (isExternalWebLink(href) && handleLink?.(href)) event.preventDefault();
+      }}
+    >
       {children ?? url}
     </a>
   );

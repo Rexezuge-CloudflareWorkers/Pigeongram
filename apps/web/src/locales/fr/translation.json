@@ -428,6 +428,8 @@
     "animateHint": "Lire les GIF, les autocollants vidéo et les autocollants animés",
     "pinned": "Messages épinglés",
     "pinnedHint": "Charger les messages épinglés à l'ouverture d'une discussion",
+    "confirmExternalLinks": "Confirmer les liens externes",
+    "confirmExternalLinksHint": "Demander avant d'ouvrir les liens hors de Telegram",
     "language": "Langue",
     "languageHint": "Choisissez votre langue d'affichage préférée.",
     "notifications": "Notifications",
@@ -656,10 +658,12 @@
     "compactBillion": "{{value}}B"
   },
   "widget": {
-    "openLinkTitle": "Ouvrir ce lien ?",
-    "openLinkMessage": "Ouvrir {{url}} dans un nouvel onglet ?",
-    "openLinkConfirm": "Ouvrir le lien",
     "stopped": "Widget arrêté"
+  },
+  "links": {
+    "openExternalTitle": "Ouvrir ce lien ?",
+    "openExternalMessage": "Ouvrir {{url}} dans un nouvel onglet ?",
+    "openExternalConfirm": "Ouvrir le lien"
   },
   "service": {
     "you": "Vous",

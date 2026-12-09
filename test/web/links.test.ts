@@ -5,6 +5,7 @@ import {
   findLinkedChat,
   forwardOriginLink,
   forwardOriginTarget,
+  isExternalWebLink,
   launchTelegramApp,
   linkTarget,
   markedChatId,
@@ -177,6 +178,37 @@ describe('parseTelegramLink', () => {
       '',
     ]) {
       expect(parseTelegramLink(url), url).toBeNull();
+    }
+  });
+});
+
+describe('isExternalWebLink', () => {
+  it('claims HTTP(S) links outside the Telegram hosts', () => {
+    for (const url of [
+      'https://example.com/page',
+      'http://sub.example.co.uk/a?b=c',
+      '  https://EXAMPLE.com/page  ',
+      'https://www.openstreetmap.org/?mlat=1&mlon=2',
+      'https://t.me.evil.example/durov',
+    ]) {
+      expect(isExternalWebLink(url), url).toBe(true);
+    }
+  });
+
+  it('leaves Telegram hosts, other schemes and same-origin links alone', () => {
+    for (const url of [
+      'https://t.me/durov',
+      'https://www.telegram.me/durov',
+      'https://telegram.dog/durov/42',
+      'tg://resolve?domain=durov',
+      'mailto:a@b.co',
+      'tel:+123456',
+      'javascript:alert(1)',
+      '/user/file?documentId=1',
+      'not a url',
+      '',
+    ]) {
+      expect(isExternalWebLink(url), url).toBe(false);
     }
   });
 });

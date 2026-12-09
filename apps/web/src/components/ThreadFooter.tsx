@@ -6,11 +6,12 @@ import type { UploadRequest } from '../upload';
 import { Composer } from './Composer';
 
 /**
-The bottom of the thread: the composer, the Join action for a preview, or
-the notice that explains why the account cannot post here.
+The bottom of the thread: the composer, the Join action for a preview, the
+blocked notice, or the notice that explains why the account cannot post
+here.
 
 Split from `ThreadView.tsx` so the view keeps the scroll and read logic
-while this one decides which of the three takes the composer's place.
+while this one decides which of them takes the composer's place.
 */
 
 interface ThreadFooterProps {
@@ -20,6 +21,20 @@ interface ThreadFooterProps {
   */
   preview: { joining: boolean; requested: boolean } | null;
   onJoin: () => void;
+  /**
+  Whether the open chat's peer is blocked: the notice with the Unblock
+  action takes the composer's place, because a send would go nowhere.
+  */
+  blocked: boolean;
+  /**
+  Whether the peer may be unblocked from here (capability and a loaded
+  dialog). Without it the notice stands alone.
+  */
+  canBlock: boolean;
+  /**
+  Asks to unblock the open chat's peer; absent shaping is the caller's.
+  */
+  onRequestBlock: () => void;
   /**
   The message being edited, or null when the composer is composing a new
   message. The footer hands it to the composer with the reply target.
@@ -58,6 +73,9 @@ interface ThreadFooterProps {
 export function ThreadFooter({
   chat,
   preview,
+  blocked,
+  canBlock,
+  onRequestBlock,
   onJoin,
   editTarget,
   onCancelEdit,
@@ -91,6 +109,22 @@ export function ThreadFooter({
               ? t('common.requestSent', 'Request Sent')
               : t('common.join', 'Join')}
         </button>
+      </div>
+    );
+  }
+  if (blocked) {
+    return (
+      <div className="composer composer-notice flex items-center justify-between gap-3">
+        <span>{t('thread.blockedNotice', 'You Blocked This User. Unblock Them To Resume The Conversation.')}</span>
+        {canBlock ? (
+          <button
+            type="button"
+            className="shrink-0 rounded-full bg-accent px-4 py-2 font-semibold text-on-primary transition-colors hover:bg-accent/90 focus-visible:bg-accent/90 focus-visible:outline-none"
+            onClick={onRequestBlock}
+          >
+            {t('chats.unblockUser', 'Unblock User')}
+          </button>
+        ) : null}
       </div>
     );
   }

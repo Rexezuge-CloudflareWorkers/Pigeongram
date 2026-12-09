@@ -132,6 +132,7 @@ export function createEngineContainer(
           subscriptions: container.get(Tokens.pushSubscriptions),
           now: container.get(Tokens.now),
           isMuted: (chatId) => container.get(Tokens.driver).isMuted(chatId),
+          isBlocked: (chatId) => container.get(Tokens.driver).isBlocked(chatId),
           schedule: (work) => container.get(Tokens.lifecycle).background(work()),
         }),
     )

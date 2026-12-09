@@ -6,7 +6,7 @@ import { toCallDto } from './call-dto';
 import type { CallRegistry } from './call-registry';
 import { toMessageDto, toMessageReactionDtos, toPollDto } from './dto';
 import { draftFromRaw } from './draft';
-import { autoDeleteEvent, chatProfileEvent, draftEvent, meEvent, mutedEvent } from './echo-events';
+import { autoDeleteEvent, blockedEvent, chatProfileEvent, draftEvent, meEvent, mutedEvent } from './echo-events';
 import { presenceOf } from './presence';
 
 /**
@@ -376,6 +376,7 @@ export function echoEvent(method: string, result: unknown): UpdateEvent | null {
   if (method === 'editMessage') return scheduledEditEvent(result) ?? editedEvent(result);
   if (method === 'setMessagePinned') return messagePinnedEvent(result);
   if (method === 'setMuted') return mutedEvent(result);
+  if (method === 'setBlocked') return blockedEvent(result);
   if (method === 'setAutoDelete') return autoDeleteEvent(result);
   if (method === 'saveDraft') return draftEvent(result);
   if (method === 'updateMyProfile' || method === 'setMyUsername' || method === 'deleteMyProfilePhoto') return meEvent(result);

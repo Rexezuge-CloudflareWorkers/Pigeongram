@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { writeClipboard } from '../clipboard';
+import { launchTelegramApp, usernameAppLink } from '../links';
 import type { ChatDto } from '../types';
 import { Icon } from './Icon';
 
 /**
 The chat-level section of the thread header's ⋮ menu: archive, mute,
-auto-delete, leave and delete, behind a separator. Split out of
+auto-delete, block, leave and delete, behind a separator. Split out of
 `ThreadHeader` to keep that module under the god-file cap; the header owns
 the menu, the profile and the confirms, and passes the asks down. The
 auto-delete dialog itself is the header's sibling (a portalled dialog must
@@ -20,6 +21,9 @@ interface ThreadHeaderActionsProps {
   canArchive: boolean;
   canMute: boolean;
   canSetAutoDelete: boolean;
+  blocked: boolean;
+  canBlock: boolean;
+  onRequestBlock: () => void;
   canLeave: boolean;
   onDeleteChat?: () => void;
   /**
@@ -33,6 +37,49 @@ interface ThreadHeaderActionsProps {
 }
 
 /**
+The ⋮ menu's primary items: View Profile, Scheduled Messages, the copied
+handle and Open In Telegram. Split out of `ThreadHeader` to keep that module
+under the god-file cap; the header owns what each ask does and passes it down.
+*/
+export function ThreadHeaderMenuPrimary({
+  username,
+  onViewProfile,
+  onOpenScheduled,
+}: {
+  username: string | null;
+  onViewProfile: () => void;
+  onOpenScheduled: () => void;
+}) {
+  const { t } = useTranslation();
+  const openInTelegram = (): void => {
+    if (username === null) return;
+    const { deepLink, webUrl } = usernameAppLink(username);
+    launchTelegramApp(deepLink, webUrl);
+  };
+  const item =
+    'flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left font-medium transition-colors hover:bg-panel focus-visible:bg-panel focus-visible:outline-none';
+  return (
+    <>
+      <button type="button" role="menuitem" className={item} onClick={onViewProfile}>
+        <Icon name="person" className="text-muted" />
+        <span>{t('thread.viewProfile', 'View Profile')}</span>
+      </button>
+      <button type="button" role="menuitem" className={item} onClick={onOpenScheduled}>
+        <Icon name="schedule" className="text-muted" />
+        <span>{t('thread.scheduledMessages', 'Scheduled Messages')}</span>
+      </button>
+      <CopyUsernameMenuItem username={username} />
+      {username ? (
+        <button type="button" role="menuitem" className={item} onClick={openInTelegram}>
+          <Icon name="open-in-new" className="text-muted" />
+          <span>{t('thread.openInTelegram', 'Open In Telegram')}</span>
+        </button>
+      ) : null}
+    </>
+  );
+}
+
+/**
 How long the copied handle stays on the menu item, so the reader sees that
 the write happened before the menu goes away.
 */
@@ -42,7 +89,7 @@ const COPY_FEEDBACK_MS = 1600;
 The ⋮ menu's copy-handle item. It does not close the menu: the feedback
 (Copied / Copy Failed) has to be seen where the tap landed.
 */
-export function CopyUsernameMenuItem({ username }: { username: string | null }) {
+function CopyUsernameMenuItem({ username }: { username: string | null }) {
   const { t } = useTranslation();
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
 
@@ -87,6 +134,9 @@ export function ThreadHeaderActions({
   canArchive,
   canMute,
   canSetAutoDelete,
+  blocked,
+  canBlock,
+  onRequestBlock,
   canLeave,
   onDeleteChat,
   closeMenu,
@@ -96,7 +146,7 @@ export function ThreadHeaderActions({
   onLeaveChat,
 }: ThreadHeaderActionsProps) {
   const { t } = useTranslation();
-  if (!canArchive && !canMute && !canSetAutoDelete && !canLeave && !onDeleteChat) return null;
+  if (!canArchive && !canMute && !canSetAutoDelete && !canBlock && !canLeave && !onDeleteChat) return null;
   const item =
     'flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left font-medium transition-colors hover:bg-panel focus-visible:bg-panel focus-visible:outline-none';
   return (
@@ -137,6 +187,20 @@ export function ThreadHeaderActions({
         >
           <Icon name="hourglass" className="text-muted" />
           <span>{t('thread.autoDeleteMenu', 'Auto-Delete Messages')}</span>
+        </button>
+      ) : null}
+      {canBlock ? (
+        <button
+          type="button"
+          role="menuitem"
+          className={`${item} text-danger`}
+          onClick={() => {
+            closeMenu();
+            onRequestBlock();
+          }}
+        >
+          <Icon name="block" className="text-danger" />
+          <span>{blocked ? t('chats.unblockUser', 'Unblock User') : t('chats.blockUser', 'Block User')}</span>
         </button>
       ) : null}
       {canLeave ? (

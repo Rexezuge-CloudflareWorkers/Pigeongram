@@ -63,6 +63,15 @@ interface ProfilePopupProps {
   which also hides the row.
   */
   onEditProfile?: () => void;
+  /**
+  Whether the peer is blocked; only meaningful with `onRequestBlock`.
+  */
+  blocked?: boolean;
+  /**
+  Asks to block or unblock the peer; absent where blocking is not offered
+  (no capability, or the chat is a preview), which also hides the row.
+  */
+  onRequestBlock?: () => void;
 }
 
 export function ProfilePopup({
@@ -76,6 +85,8 @@ export function ProfilePopup({
   autoDeletePeriodSeconds,
   onOpenAutoDelete,
   onEditProfile,
+  blocked = false,
+  onRequestBlock,
 }: ProfilePopupProps) {
   const { t } = useTranslation();
   const titleId = useId();
@@ -201,6 +212,16 @@ export function ProfilePopup({
                 <span>{t('profile.autoDelete', 'Auto-Delete Messages')}</span>
               </span>
               {autoDeleteLabel === null ? null : <span className="text-sm font-normal text-muted">{autoDeleteLabel}</span>}
+            </button>
+          )}
+          {onRequestBlock === undefined || error ? null : (
+            <button
+              type="button"
+              onClick={onRequestBlock}
+              className="mt-1 flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-[15px] font-medium text-danger transition-colors hover:bg-panel focus-visible:bg-panel focus-visible:outline-none"
+            >
+              <Icon name="block" className="text-danger" />
+              <span>{blocked ? t('chats.unblockUser', 'Unblock User') : t('chats.blockUser', 'Block User')}</span>
             </button>
           )}
         </div>

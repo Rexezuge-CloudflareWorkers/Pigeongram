@@ -67,6 +67,17 @@ export type UpdateEvent =
       muted: boolean;
     }
   | {
+      type: 'blocked';
+      /**
+      Marked id of the chat whose blocked state changed.
+      */
+      chatId: PeerId;
+      /**
+      The chat's new state: `true` when blocked, `false` when unblocked.
+      */
+      blocked: boolean;
+    }
+  | {
       type: 'auto_delete';
       /**
       Marked id of the chat whose auto-delete timer changed.

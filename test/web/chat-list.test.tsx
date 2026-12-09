@@ -19,6 +19,7 @@ function chat(id: number, overrides: Partial<ChatDto> = {}): ChatDto {
     canDeleteMessages: true,
     canPinMessages: true,
     canLeave: false,
+    canBlock: false,
     canSetAutoDelete: false,
     canEditProfile: false,
     presence: null,

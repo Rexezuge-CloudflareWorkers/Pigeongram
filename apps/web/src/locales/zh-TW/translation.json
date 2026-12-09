@@ -195,7 +195,9 @@
     "kindSupergroup": "超級群組",
     "kindChannel": "頻道",
     "noArchived": "沒有已封存的聊天室。",
-    "deleteChat": "刪除聊天"
+    "deleteChat": "刪除聊天",
+    "blockUser": "封鎖使用者",
+    "unblockUser": "取消封鎖"
   },
   "thread": {
     "noChatSelected": "未選取聊天室",
@@ -279,7 +281,12 @@
     "deleteForBoth": "也替 {{title}} 刪除",
     "blockBot": "封鎖機器人",
     "deletingChat": "正在刪除…",
-    "autoDeleteMenu": "自動刪除訊息"
+    "autoDeleteMenu": "自動刪除訊息",
+    "blockConfirmTitle": "要封鎖此使用者嗎？",
+    "blockConfirmBody": "{{title}} 將無法再傳訊息給你或撥打電話。你隨時可以取消封鎖。",
+    "blockUser": "封鎖使用者",
+    "blocking": "正在封鎖…",
+    "blockedNotice": "你已封鎖此使用者。取消封鎖即可繼續對話。"
   },
   "composer": {
     "attachFiles": "附加檔案",
@@ -554,7 +561,9 @@
     "chatDeleted": "聊天已刪除",
     "chatDeletedBlockFailed": "聊天已刪除，但無法封鎖該機器人。",
     "autoDeleteOff": "自動刪除已關閉",
-    "autoDeleteSet": "訊息將在 {{period}} 後自動刪除"
+    "autoDeleteSet": "訊息將在 {{period}} 後自動刪除",
+    "userBlocked": "已封鎖該使用者",
+    "userUnblocked": "已取消封鎖"
   },
   "messages": {
     "retry": "重試",

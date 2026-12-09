@@ -267,6 +267,7 @@ an oversized total is rejected before the DO is touched; `UPLOAD_MAX_BYTES` caps
 | `leaveChat`                | `{chatId}`                                                                        | `{chatId, left: true}` (echoes a `left` update for the other tabs of the account)                                                            |
 | `deleteChat`               | `{chatId, revoke: boolean}` (private chats only)                                  | `{chatId, deleted: true, revoke}` (one `messages.deleteHistory`; echoes `chat_deleted`)                                                      |
 | `blockUser`                | `{chatId}`                                                                        | `{chatId, blocked: true}` (a separate `contacts.block` after a bot's chat was deleted; no echo)                                              |
+| `setBlocked`               | `{chatId, blocked: boolean}`                                                      | `{chatId, blocked}` (blocks or unblocks a user; echoes a `blocked` update for the other tabs of the account)                                 |
 | `setMessagePinned`         | `{chatId, messageId, pinned: boolean}`                                            | `{chatId, messageId, pinned}` (the engine also echoes a `message_pinned` update)                                                             |
 | `getProfile`               | `{chatId}`                                                                        | `{profile: ProfileDto}`                                                                                                                      |
 | `searchContacts`           | `{query?, limit?: 1..50}`                                                         | `{people: ChatDto[], chats: ChatDto[]}` (a blank query reads the account's contacts)                                                         |
@@ -372,6 +373,19 @@ is deliberately out of scope. Blocking a bot is its own `blockUser` RPC (`contac
 succeeds: a refusal there is reported as a toast, never as a failed deletion, and never rolls the chat back. Both are
 writes and stay off the batch whitelist.
 
+`setBlocked` is the standalone form: it blocks or unblocks a user without touching the chat's history, for the chat
+list's context menu, the thread header's ⋮ and the profile popup. Blocking asks for confirmation in the shell;
+unblocking writes at once, and both are optimistic with the mute's rollback. A basic user object carries no blocked
+flag (it lives on the full user, which is where `ProfileDto.blocked` reads it), so the dialog read learns the state
+from one `contacts.getBlocked` per session, run beside the list read and remembered in the driver's in-memory tracker
+alongside the muted chats — seeded once, folded from each `blocked` echo and each profile read, forgotten at sign-out.
+That tracker is also what keeps a blocked chat's messages out of browser push, exactly like a mute. The engine refuses
+the account's own peer and any non-user before Telegram is touched; `ChatDto.canBlock` gates the affordances (a person
+or bot, never the account itself, never a `min` peer). Telegram sends no blocked update this client can map and the
+call answers a bare boolean, so the engine echoes a `blocked` event itself; `blockUser` stays echo-less, because the
+delete's echo already dropped the row. In the SPA a blocked open chat replaces the composer with a notice and an
+Unblock action, since a send would go nowhere.
+
 `deleteHistory` answers with a quiet pts step, so like `deleteMessages` the engine broadcasts a `chat_deleted` echo:
 another tab drops the row and an open thread retreats to the list, while the tab that asked folds the same drop a
 second time. Dropping by id twice is free.
@@ -422,7 +436,8 @@ pinned block, `setMuted` because it changes the dialog's notification state, `se
 chat's history TTL, `setMessagePinned` because it changes which message a chat holds pinned, `saveDraft` because a
 debounced typing save has no defined place in a concurrent batch, the profile writes
 (`updateMyProfile`, `setMyUsername`, `deleteMyProfilePhoto`, `updateChatProfile`, `deleteChatProfilePhoto`) because
-they change what the account or a chat is called and shown as, and `joinChat`/`joinInvite`/
+they change what the account or a chat is called and shown as, `setBlocked` because it changes whether the other
+party can reach the account at all, and `joinChat`/`joinInvite`/
 `leaveChat` because they change the account's membership. Each call reports its own outcome, so
 one broken read (a post without a comments section) never takes the reads beside it down with it.
 

@@ -52,6 +52,11 @@ interface ChatListProps {
   */
   onLeaveChat?: (chatId: PeerId) => void;
   /**
+  Asks to block or unblock a row's peer from its context menu. Absent where
+  the list cannot write.
+  */
+  onRequestBlock?: (chatId: PeerId) => void;
+  /**
   Deletes a private chat from its row's context menu. Absent where the list
   cannot write.
   */
@@ -96,6 +101,7 @@ export function ChatList({
   onSetPinned,
   onSetMuted,
   onLeaveChat,
+  onRequestBlock,
   onDeleteChat,
   emptyLabel,
 }: ChatListProps) {
@@ -377,6 +383,7 @@ export function ChatList({
             onSetPinned={onSetPinned}
             onSetMuted={onSetMuted}
             onLeaveChat={onLeaveChat}
+            onRequestBlock={onRequestBlock}
             onDeleteChat={onDeleteChat}
             onClose={() => setMenu(null)}
           />

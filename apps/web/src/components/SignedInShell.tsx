@@ -2,10 +2,11 @@ import { useTranslation } from 'react-i18next';
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { useCallHost } from '../calls/host';
 import { TelegramLinkProvider } from '../telegram-links';
-import type { MeDto, MessageDto, PeerId } from '../types';
+import type { MeDto, PeerId } from '../types';
 import { useComments } from '../useComments';
 import { useDialogs } from '../useDialogs';
 import { useForwarding } from '../useForwarding';
+import { useShellChatBlocking } from '../useShellChatBlocking';
 import { useShellChatDeletion } from '../useShellChatDeletion';
 import { useShellChatLeaving } from '../useShellChatLeaving';
 import { useMessageFolds } from '../useMessageFolds';
@@ -13,12 +14,14 @@ import { useShellOverlays } from '../useShellOverlays';
 import { useShellBoot } from '../useShellBoot';
 import { useShellUpdateHandler } from '../useShellUpdateHandler';
 import { useShellLogout } from '../useShellLogout';
+import { useShellCommentSent, useShellSentHandlers } from '../useShellSentHandlers';
 import { useSignedInNavigation } from '../useSignedInNavigation';
 import { useThread } from '../useThread';
 import { selectedDialogState } from '../selected-dialog';
 import { useExternalLinkPrompt } from '../useExternalLinkPrompt';
 import { ArchiveBar } from './ArchiveBar';
 import { ChatList } from './ChatList';
+import { BlockUserDialog } from './BlockUserDialog';
 import { DeleteChatDialog } from './DeleteChatDialog';
 import { ExternalLinkDialog } from './ExternalLinkDialog';
 import { LeaveChatDialog } from './LeaveChatDialog';
@@ -78,28 +81,18 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
     setPinned,
     setMuted,
     setAutoDelete,
+    setBlocked,
     drop: dropDialog,
     clear: clearDialogs,
   } = dialogs;
 
   const { onSent: handleSentFold, onEdited: handleEdited, onDeleted: handleDeleted } = useMessageFolds(applyUpdate, applyDeleted);
-  // A first message can create a chat the list does not carry yet; the list
-  // stays the truth, so only that case pays for a read.
-  const handleSent = useCallback(
-    (message: MessageDto): void => {
-      handleSentFold(message);
-      if (findDialog(message.chatId) === undefined) void loadDialogs();
-    },
-    [handleSentFold, findDialog, loadDialogs],
-  );
-
-  // A 404 thread read drops the row locally; the next list read is the truth.
-  const handleUnavailable = useCallback(
-    (chatId: PeerId): void => {
-      dropDialog(chatId);
-    },
-    [dropDialog],
-  );
+  const { handleSent, handleUnavailable } = useShellSentHandlers({
+    onSentFold: handleSentFold,
+    findDialog,
+    loadDialogs,
+    dropDialog,
+  });
 
   // Before the thread/comments controllers: both ask through it for a callback URL.
   const externalLink = useExternalLinkPrompt();
@@ -120,17 +113,7 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
   const clearThreadPending = threads.clearPending;
   const bumpCommentCount = threads.bumpCommentCount;
 
-  // A comment sent into a discussion group folds into the dialogs too; the
-  // channel is the right target only for the first comment.
-  const handleCommentSent = useCallback(
-    (chatId: PeerId, postId: number, comment: MessageDto): void => {
-      bumpCommentCount(chatId, postId);
-      if (comment.chatId !== chatId) {
-        applyUpdate({ type: 'new_message', message: comment }, null);
-      }
-    },
-    [applyUpdate, bumpCommentCount],
-  );
+  const handleCommentSent = useShellCommentSent({ applyUpdate, bumpCommentCount });
 
   const comments = useComments({ onCommentSent: handleCommentSent, onError, onNotice: notify, promptExternalLink: externalLink.prompt });
   const closeComments = comments.close;
@@ -189,6 +172,11 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
     replaceTo: router.replaceTo,
     notify,
     onError,
+  });
+  const blocking = useShellChatBlocking({
+    selected,
+    findDialog,
+    setBlocked,
   });
   const deleting = useShellChatDeletion({
     selected,
@@ -291,6 +279,7 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
             onSetPinned={(chatId, pinned) => void setPinned(chatId, pinned)}
             onSetMuted={(chatId, muted) => void setMuted(chatId, muted)}
             onLeaveChat={leaving.requestFromList}
+            onRequestBlock={blocking.requestFromList}
             onDeleteChat={deleting.requestFromList}
             emptyLabel={showArchive ? t('chats.noArchived', 'No Archived Chats.') : undefined}
           />
@@ -326,6 +315,9 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
             if (selected) await setAutoDelete(selected.id, periodSeconds);
           }}
           onError={onError}
+          blocked={selectedDialog.blocked}
+          canBlock={selectedDialog.canBlock}
+          onRequestBlock={blocking.requestFromThread}
           canLeave={selected?.canLeave ?? false}
           onLeaveChat={leaving.requestFromThread}
           onDeleteChat={deleting.requestFromThread}
@@ -385,6 +377,7 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
         onNotice={notify}
       />
       <ExternalLinkDialog url={externalLink.pendingUrl} onConfirm={externalLink.confirm} onCancel={externalLink.dismiss} />
+      <BlockUserDialog {...blocking.dialogProps} returnFocus={() => {}} />
       <DeleteChatDialog {...deleting.dialogProps} returnFocus={() => {}} />
       <LeaveChatDialog {...leaving.dialogProps} returnFocus={() => {}} />
       {calls.overlay}

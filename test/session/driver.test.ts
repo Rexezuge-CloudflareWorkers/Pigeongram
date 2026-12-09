@@ -439,6 +439,62 @@ describe('TelegramDriver', () => {
     expect(seen).toContainEqual({ type: 'muted', chatId: 20, muted: false });
   });
 
+  it('remembers which chats are blocked, from the one seed read and its own writes', async () => {
+    const harness = fakeBundle();
+    const seen: unknown[] = [];
+    harness.driver.onEvent((event) => seen.push(event));
+
+    const fakeUserDialog = (id: number) => ({
+      peer: {
+        id,
+        displayName: `User ${id}`,
+        username: null,
+        photo: null,
+        type: 'user',
+        isBot: false,
+        isSelf: false,
+        isMin: false,
+        raw: {},
+      },
+      lastMessage: null,
+      unreadCount: 0,
+      lastReadIngoing: 0,
+      lastReadOutgoing: 0,
+      isPinned: false,
+      isMuted: false,
+      isArchived: false,
+    });
+    harness.client.iterDialogs.mockImplementation(async function* () {
+      yield fakeUserDialog(20);
+      yield fakeUserDialog(21);
+    });
+    let blockedReads = 0;
+    harness.client.call.mockImplementation(async (request: { _: string }) => {
+      if (request._ === 'contacts.getBlocked') {
+        blockedReads += 1;
+        return { _: 'contacts.blocked', users: [{ id: 21 }] };
+      }
+      if (request._ === 'contacts.getStatuses') return [];
+      if (request._ === 'contacts.block' || request._ === 'contacts.unblock') return true;
+      return { pts: 10, ptsCount: 1 };
+    });
+
+    await harness.driver.rpc('getDialogs', {});
+    expect(harness.driver.isBlocked(21)).toBe(true);
+    expect(harness.driver.isBlocked(20)).toBe(false);
+
+    // The seed is once per session: the next list read does not ask again.
+    await harness.driver.rpc('getDialogs', {});
+    expect(blockedReads).toBe(1);
+
+    // The driver's own writes fold through the echo it broadcasts.
+    await harness.driver.rpc('setBlocked', { chatId: 20, blocked: true });
+    expect(harness.driver.isBlocked(20)).toBe(true);
+    expect(seen).toContainEqual({ type: 'blocked', chatId: 20, blocked: true });
+    await harness.driver.rpc('setBlocked', { chatId: 20, blocked: false });
+    expect(harness.driver.isBlocked(20)).toBe(false);
+  });
+
   it('leaves the muted memory alone when a dialog read fails or carries none', async () => {
     const harness = fakeBundle();
     harness.client.iterDialogs.mockImplementation(() => {

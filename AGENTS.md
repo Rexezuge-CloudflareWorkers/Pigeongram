@@ -522,6 +522,19 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
   only meta writes besides login, so the `getMe` read path stays write-free. `MeDto` deliberately does not carry the
   bio: the account form seeds it from `getProfile(self)` on opening, and a failed seed disables the field rather than
   risking clearing an unread bio. Chat username editing, video profile photos and a cropper are not exposed.
+- **Blocking is a standalone write, confirmed, and remembered in memory.** `setBlocked` resolves the peer server-side
+  and calls `contacts.block`/`contacts.unblock` with the requested flag — a write, off the batch whitelist — where the
+  older `blockUser` stays the delete flow's echo-less follow-up. Blocking asks in a `ConfirmDialog` and the write is
+  optimistic with the mute's rollback; unblocking writes at once. Both menus and the profile popup offer it, gated by
+  `ChatDto.canBlock` (a person or bot, never the account itself, never a `min` peer; the engine also refuses the self
+  peer and any non-user) plus the shell's in-list rule. A basic user object carries no blocked flag — it lives on the
+  full user (`ProfileDto.blocked`, and `full.isBlocked` in the engine) — so the dialog read learns the state from one
+  `contacts.getBlocked` per session, run beside the list read inside `getDialogs`, and the driver's in-memory tracker
+  (the muted set's sibling half, seeded once, folded from each `blocked` echo and profile read, cleared on logout)
+  overlays it onto `ChatDto.blocked`; a failed seed read leaves the tracker unseeded and retries on the next list read.
+  Telegram sends no blocked update, so the engine echoes a `blocked` event after its own write like the mute echo; the
+  tracker also keeps a blocked chat's messages out of browser push. A blocked open chat replaces the composer with a
+  notice and an Unblock action.
 - **Leaving is a membership write, and the row leaves every tab.** `leaveChat` calls mtcute's high-level `leaveChat`
   (`channels.leaveChannel` or `messages.deleteChatUser`) and stays off the batch whitelist. `ChatDto.canLeave` gates
   both the thread header's ⋮ menu and the chat-list row's context menu, through `useShellChatLeaving`: a joined group

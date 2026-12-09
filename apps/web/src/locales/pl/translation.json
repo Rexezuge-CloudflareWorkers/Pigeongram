@@ -195,7 +195,9 @@
     "kindSupergroup": "Superskupina",
     "kindChannel": "Kanał",
     "noArchived": "Brak zarchiwizowanych czatów.",
-    "deleteChat": "Usuń Czat"
+    "deleteChat": "Usuń Czat",
+    "blockUser": "Zablokuj Użytkownika",
+    "unblockUser": "Odblokuj Użytkownika"
   },
   "thread": {
     "noChatSelected": "Nie wybrano czatu",
@@ -279,7 +281,12 @@
     "deleteForBoth": "Usuń Także Dla {{title}}",
     "blockBot": "Zablokuj Bota",
     "deletingChat": "Usuwanie…",
-    "autoDeleteMenu": "Automatyczne Usuwanie Wiadomości"
+    "autoDeleteMenu": "Automatyczne Usuwanie Wiadomości",
+    "blockConfirmTitle": "Zablokować Tego Użytkownika?",
+    "blockConfirmBody": "{{title}} Nie Będzie Mógł Już Pisać Ani Dzwonić. Możesz Odblokować W Dowolnym Momencie.",
+    "blockUser": "Zablokuj Użytkownika",
+    "blocking": "Blokowanie…",
+    "blockedNotice": "Zablokowałeś Tego Użytkownika. Odblokuj Go, Aby Wznowić Rozmowę."
   },
   "composer": {
     "attachFiles": "Dołącz pliki",
@@ -554,7 +561,9 @@
     "chatDeleted": "Czat Usunięty",
     "chatDeletedBlockFailed": "Czat Usunięty, Ale Nie Można Było Zablokować Bota.",
     "autoDeleteOff": "Automatyczne Usuwanie Wyłączone",
-    "autoDeleteSet": "Wiadomości Zostaną Automatycznie Usunięte Za {{period}}"
+    "autoDeleteSet": "Wiadomości Zostaną Automatycznie Usunięte Za {{period}}",
+    "userBlocked": "Użytkownik Zablokowany",
+    "userUnblocked": "Użytkownik Odblokowany"
   },
   "messages": {
     "retry": "Ponów",

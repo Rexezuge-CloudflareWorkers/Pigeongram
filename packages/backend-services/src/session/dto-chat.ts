@@ -33,6 +33,11 @@ export function toChatDto(peer: Peer): ChatDto {
       // A person's profile is not a chat setting: the account edits its own
       // in Settings, and nobody edits another person's here.
       canEditProfile: false,
+      // A basic user object carries no blocked flag — that lives on the full
+      // user — so the dialog read answers false here and the dialogs handler
+      // overlays the tracker's word (seeded once from `contacts.getBlocked`).
+      blocked: false,
+      canBlock: canBlock(peer),
     };
   }
   return {
@@ -44,6 +49,8 @@ export function toChatDto(peer: Peer): ChatDto {
     canLeave: canLeave(peer),
     canSetAutoDelete: canSetAutoDelete(peer),
     canEditProfile: canEditProfile(peer),
+    blocked: false,
+    canBlock: false,
   };
 }
 
@@ -149,6 +156,17 @@ chat the account holds as a dialog is always a full peer.
 */
 function canLeave(chat: Chat): boolean {
   return chat.isMember && !chat.isMin && !chat.isCreator;
+}
+
+/**
+Whether the account may block this user. Telegram refuses blocking the
+account itself, and a `min` user carries neither a trustworthy identity nor
+the blocked flag, so both say no — the same conservative reading as the
+leave gate above. A blocked user may still be unblocked, so the gate does
+not depend on the current state.
+*/
+function canBlock(user: User): boolean {
+  return !user.isSelf && !user.isMin;
 }
 
 /**

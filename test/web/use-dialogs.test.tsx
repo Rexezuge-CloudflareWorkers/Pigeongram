@@ -8,6 +8,7 @@ const setArchivedRpc = vi.fn<() => Promise<unknown>>();
 const setPinnedRpc = vi.fn<() => Promise<unknown>>();
 const setMutedRpc = vi.fn<() => Promise<unknown>>();
 const setAutoDeleteRpc = vi.fn<() => Promise<unknown>>();
+const setBlockedRpc = vi.fn<() => Promise<unknown>>();
 const isCacheAvailable = vi.hoisted(() => vi.fn(() => true));
 const readDialogs = vi.hoisted(() => vi.fn());
 
@@ -18,6 +19,7 @@ vi.mock('../../apps/web/src/api', () => ({
   setPinned: setPinnedRpc,
   setMuted: setMutedRpc,
   setAutoDelete: setAutoDeleteRpc,
+  setBlocked: setBlockedRpc,
 }));
 
 vi.mock('../../apps/web/src/cache', async (importOriginal) => {
@@ -45,6 +47,7 @@ function dialog(id: number): DialogDto {
       canDeleteMessages: true,
       canPinMessages: true,
       canLeave: false,
+      canBlock: false,
       canSetAutoDelete: false,
       canEditProfile: false,
       presence: null,
@@ -78,6 +81,7 @@ describe('useDialogs optimistic rollback', () => {
     setPinnedRpc.mockReset();
     setMutedRpc.mockReset();
     setAutoDeleteRpc.mockReset();
+    setBlockedRpc.mockReset();
     isCacheAvailable.mockReset().mockReturnValue(true);
     readDialogs.mockReset();
   });
@@ -255,6 +259,56 @@ describe('useDialogs optimistic rollback', () => {
     expect(setMutedRpc).toHaveBeenCalledWith(1, true);
     expect(result.current.find(1)?.muted).toBe(true);
     expect(onNotice).toHaveBeenCalledWith('Chat Muted');
+  });
+
+  it('undoes a block without discarding a live update received meanwhile', async () => {
+    const pending = deferred();
+    setBlockedRpc.mockReturnValue(pending.promise);
+    const onNotice = vi.fn();
+    const { result } = renderHook(() => useDialogs({ onError: vi.fn(), onNotice }));
+    await act(async () => {
+      await result.current.load();
+    });
+
+    let block!: Promise<void>;
+    await act(async () => {
+      block = result.current.setBlocked(1, true);
+    });
+    expect(result.current.find(1)?.chat.blocked).toBe(true);
+
+    await act(async () => {
+      result.current.applyUpdate({ type: 'blocked', chatId: 2, blocked: true } satisfies UpdateEvent, null);
+    });
+
+    await act(async () => {
+      pending.fail(new Error('refused'));
+      await block;
+    });
+
+    expect(result.current.find(1)?.chat.blocked ?? false).toBe(false);
+    expect(result.current.find(2)?.chat.blocked).toBe(true);
+    expect(onNotice).not.toHaveBeenCalled();
+  });
+
+  it('announces a block and an unblock once the bridge has answered', async () => {
+    setBlockedRpc.mockResolvedValue({ chatId: 1, blocked: true });
+    const onNotice = vi.fn();
+    const { result } = renderHook(() => useDialogs({ onError: vi.fn(), onNotice }));
+    await act(async () => {
+      await result.current.load();
+    });
+
+    await act(async () => {
+      await result.current.setBlocked(1, true);
+    });
+    expect(setBlockedRpc).toHaveBeenCalledWith(1, true);
+    expect(onNotice).toHaveBeenCalledWith('User Blocked');
+
+    await act(async () => {
+      await result.current.setBlocked(1, false);
+    });
+    expect(setBlockedRpc).toHaveBeenCalledWith(1, false);
+    expect(onNotice).toHaveBeenCalledWith('User Unblocked');
   });
 });
 

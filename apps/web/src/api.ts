@@ -28,6 +28,7 @@ export {
   searchContacts,
   setArchived,
   setAutoDelete,
+  setBlocked,
   setMuted,
   setMyUsername,
   setPinned,

@@ -23,6 +23,7 @@ function dialog(unread: number, overrides: Partial<DialogDto> = {}): DialogDto {
       canDeleteMessages: true,
       canPinMessages: true,
       canLeave: false,
+      canBlock: false,
       canSetAutoDelete: false,
       canEditProfile: false,
       presence: null,
@@ -46,6 +47,7 @@ function renderMenu(
     onSetPinned?: (chatId: number, pinned: boolean) => void;
     onSetMuted?: (chatId: number, muted: boolean) => void;
     onLeaveChat?: (chatId: number) => void;
+    onRequestBlock?: (chatId: number) => void;
     onClose?: () => void;
     pinned?: boolean;
     muted?: boolean;
@@ -56,6 +58,7 @@ function renderMenu(
   const onSetPinned = handlers.onSetPinned ?? vi.fn();
   const onSetMuted = handlers.onSetMuted ?? vi.fn();
   const onLeaveChat = handlers.onLeaveChat ?? vi.fn();
+  const onRequestBlock = handlers.onRequestBlock ?? vi.fn();
   const onClose = handlers.onClose ?? vi.fn();
   render(
     <ChatMenu
@@ -70,10 +73,11 @@ function renderMenu(
       onSetPinned={onSetPinned}
       onSetMuted={onSetMuted}
       onLeaveChat={onLeaveChat}
+      onRequestBlock={onRequestBlock}
       onClose={onClose}
     />,
   );
-  return { onMarkRead, onSetPinned, onSetMuted, onLeaveChat, onClose };
+  return { onMarkRead, onSetPinned, onSetMuted, onLeaveChat, onRequestBlock, onClose };
 }
 
 describe('ChatMenu', () => {
@@ -158,6 +162,32 @@ describe('ChatMenu', () => {
     renderMenu(0, { chat: { kind: 'supergroup', title: 'Team', canLeave: true } });
 
     expect(screen.getByRole('menuitem', { name: 'Leave Group' })).toBeDefined();
+  });
+
+  it('asks to block a peer the account can block', () => {
+    const { onRequestBlock, onClose } = renderMenu(0, { chat: { canBlock: true } });
+
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Block User' }));
+
+    expect(onRequestBlock).toHaveBeenCalledWith(2);
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it('offers Unblock User for a blocked peer', () => {
+    const { onRequestBlock } = renderMenu(0, { chat: { canBlock: true, blocked: true } });
+
+    expect(screen.queryByRole('menuitem', { name: 'Block User' })).toBeNull();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Unblock User' }));
+    expect(onRequestBlock).toHaveBeenCalledWith(2);
+  });
+
+  it('withholds Block from a peer that cannot be blocked', () => {
+    renderMenu(0, { chat: { canBlock: false } });
+    expect(screen.queryByRole('menuitem', { name: /Block User/ })).toBeNull();
+
+    cleanup();
+    renderMenu(0, { chat: { kind: 'group', canBlock: true } });
+    expect(screen.queryByRole('menuitem', { name: /Block User/ })).toBeNull();
   });
 
   it('withholds Leave from a private chat, a creator and a min peer', () => {

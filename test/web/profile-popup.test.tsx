@@ -23,6 +23,7 @@ const chat: ChatDto = {
   canDeleteMessages: true,
   canPinMessages: true,
   canLeave: false,
+  canBlock: false,
   canSetAutoDelete: false,
   canEditProfile: false,
   presence: { status: 'online', lastSeenAt: null },
@@ -50,6 +51,8 @@ function renderPopup(
     autoDeletePeriodSeconds?: number | null;
     onOpenAutoDelete?: () => void;
     onEditProfile?: () => void;
+    blocked?: boolean;
+    onRequestBlock?: () => void;
   } = {},
 ): void {
   render(
@@ -63,6 +66,8 @@ function renderPopup(
       autoDeletePeriodSeconds={options.autoDeletePeriodSeconds}
       onOpenAutoDelete={options.onOpenAutoDelete}
       onEditProfile={options.onEditProfile}
+      blocked={options.blocked}
+      onRequestBlock={options.onRequestBlock}
     />,
   );
 }
@@ -129,6 +134,26 @@ describe('ProfilePopup', () => {
     cleanup();
     renderPopup({ autoDeletePeriodSeconds: 604_800 });
     expect(screen.queryByRole('button', { name: /Auto-Delete Messages/ })).toBeNull();
+  });
+
+  it('shows the block row and asks to block the peer', () => {
+    const onRequestBlock = vi.fn();
+    renderPopup({ onRequestBlock });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Block User' }));
+    expect(onRequestBlock).toHaveBeenCalledOnce();
+  });
+
+  it('offers Unblock User for a blocked peer and hides the row without a callback', () => {
+    const onRequestBlock = vi.fn();
+    renderPopup({ blocked: true, onRequestBlock });
+    expect(screen.queryByRole('button', { name: 'Block User' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Unblock User' }));
+    expect(onRequestBlock).toHaveBeenCalledOnce();
+
+    cleanup();
+    renderPopup({});
+    expect(screen.queryByRole('button', { name: /block user/i })).toBeNull();
   });
 
   it('shows the read in flight and then its failure', () => {

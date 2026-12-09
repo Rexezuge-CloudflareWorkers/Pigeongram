@@ -10,8 +10,9 @@ block (or Unpin drops it back into the activity order); Mute silences the
 chat's notifications (or Unmute brings them back); Mark As Read clears
 an unread badge without opening the chat, and an already-read chat greys it
 out because the action would have nothing left to settle. Groups and channels
-the account can leave offer Leave; private chats offer Delete. Both ask for
-confirmation in the shell.
+the account can leave offer Leave; private chats offer Delete, and a peer the
+account can block offers Block (or Unblock). Blocking asks for confirmation
+in the shell; unblocking writes at once.
 */
 
 interface ChatMenuProps {
@@ -39,6 +40,11 @@ interface ChatMenuProps {
   */
   onLeaveChat?: (chatId: PeerId) => void;
   /**
+  Asks to block or unblock the chat's peer. Absent where the list cannot
+  write; the item itself is withheld where the peer cannot be blocked.
+  */
+  onRequestBlock?: (chatId: PeerId) => void;
+  /**
   Deletes a private chat. Absent for groups and channels, whose list
   management is Archive and Leave, and in places that cannot write.
   */
@@ -59,6 +65,7 @@ export function ChatMenu({
   onSetPinned,
   onSetMuted,
   onLeaveChat,
+  onRequestBlock,
   onDeleteChat,
   onClose,
   exiting = false,
@@ -75,6 +82,8 @@ export function ChatMenu({
   const groupChat = dialog.chat.kind === 'group' || dialog.chat.kind === 'supergroup' || dialog.chat.kind === 'channel';
   const leaveAction = onLeaveChat !== undefined && groupChat && dialog.chat.canLeave;
   const deleteAction = onDeleteChat !== undefined && privateChat;
+  const blockAction = onRequestBlock !== undefined && privateChat && dialog.chat.canBlock;
+  const blocked = dialog.chat.blocked === true;
 
   return (
     <AnchoredMenu
@@ -137,7 +146,7 @@ export function ChatMenu({
         <Icon name="done-all" className="text-muted" size={18} />
         <span>{t('chats.markAsRead', 'Mark As Read')}</span>
       </button>
-      {leaveAction || deleteAction ? (
+      {leaveAction || deleteAction || blockAction ? (
         <>
           <div className="my-1 h-px bg-line" role="separator" />
           {leaveAction ? (
@@ -170,6 +179,21 @@ export function ChatMenu({
             >
               <Icon name="delete" className="text-danger" size={18} />
               <span>{t('chats.deleteChat', 'Delete Chat')}</span>
+            </button>
+          ) : null}
+          {blockAction ? (
+            <button
+              type="button"
+              role="menuitem"
+              className="flex min-h-10 w-full items-center gap-3 rounded-lg px-3 text-left text-sm font-medium text-danger transition-colors hover:bg-panel focus-visible:bg-panel focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              data-chat-menu-item
+              onClick={() => {
+                onRequestBlock?.(dialog.chat.id);
+                onClose();
+              }}
+            >
+              <Icon name="block" className="text-danger" size={18} />
+              <span>{blocked ? t('chats.unblockUser', 'Unblock User') : t('chats.blockUser', 'Block User')}</span>
             </button>
           ) : null}
         </>

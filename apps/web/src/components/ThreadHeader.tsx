@@ -1,6 +1,5 @@
 import { useTranslation } from 'react-i18next';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { launchTelegramApp, usernameAppLink } from '../links';
 import { formatPresence } from '../format';
 import type { ChatDto, PresenceDto } from '../types';
 import { useProfile } from '../useProfile';
@@ -10,7 +9,7 @@ import { IconButton } from './IconButton';
 import { Presence } from './Presence';
 import { AutoDeleteDialog } from './AutoDeleteDialog';
 import { ProfilePopup } from './ProfilePopup';
-import { CopyUsernameMenuItem, ThreadHeaderActions } from './ThreadHeaderActions';
+import { ThreadHeaderActions, ThreadHeaderMenuPrimary } from './ThreadHeaderActions';
 import { ArchiveConfirmDialog, ChatProfileEditor } from './ThreadHeaderDialogs';
 import { AnchoredMenu, useAnchoredMenu } from './useAnchoredMenu';
 
@@ -69,6 +68,19 @@ interface ThreadHeaderProps {
   */
   onError: (message: string) => void;
   /**
+  Whether the open chat's peer is blocked.
+  */
+  blocked: boolean;
+  /**
+  Whether the peer may be blocked or unblocked from the open chat.
+  */
+  canBlock: boolean;
+  /**
+  Asks to block or unblock the open chat's peer. The shell owns the
+  confirmation and the write.
+  */
+  onRequestBlock: () => void;
+  /**
   Whether this is a group or channel the account has joined and can leave.
   Telegram does not let a creator leave, so that case is withheld.
   */
@@ -114,6 +126,9 @@ export function ThreadHeader({
   canSetAutoDelete,
   onSetAutoDelete,
   onError,
+  blocked,
+  canBlock,
+  onRequestBlock,
   canLeave,
   onLeaveChat,
   onDeleteChat,
@@ -160,12 +175,6 @@ export function ThreadHeader({
     openerRef.current = opener;
     setProfileOpen(true);
     read(chat.id);
-  };
-
-  const openInTelegram = (): void => {
-    if (!username) return;
-    const { deepLink, webUrl } = usernameAppLink(username);
-    launchTelegramApp(deepLink, webUrl);
   };
 
   /**
@@ -225,6 +234,11 @@ export function ThreadHeader({
     setProfileOpen(false);
     setAutoDeleteOpen(true);
   }, []);
+
+  const requestBlockFromProfile = useCallback((): void => {
+    setProfileOpen(false);
+    onRequestBlock();
+  }, [onRequestBlock]);
 
   return (
     <>
@@ -292,42 +306,17 @@ export function ThreadHeader({
             className="w-[220px] max-w-[calc(100vw-16px)] p-2"
             label={t('thread.menuFor', 'Menu For {{title}}', { title: chat.title })}
           >
-            <button
-              type="button"
-              role="menuitem"
-              className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left font-medium transition-colors hover:bg-panel focus-visible:bg-panel focus-visible:outline-none"
-              onClick={() => {
+            <ThreadHeaderMenuPrimary
+              username={username}
+              onViewProfile={() => {
                 setMenuOpen(false);
                 openProfile(triggerRef.current);
               }}
-            >
-              <Icon name="person" className="text-muted" />
-              <span>{t('thread.viewProfile', 'View Profile')}</span>
-            </button>
-            <button
-              type="button"
-              role="menuitem"
-              className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left font-medium transition-colors hover:bg-panel focus-visible:bg-panel focus-visible:outline-none"
-              onClick={() => {
+              onOpenScheduled={() => {
                 setMenuOpen(false);
                 onOpenScheduled();
               }}
-            >
-              <Icon name="schedule" className="text-muted" />
-              <span>{t('thread.scheduledMessages', 'Scheduled Messages')}</span>
-            </button>
-            <CopyUsernameMenuItem username={username} />
-            {username ? (
-              <button
-                type="button"
-                role="menuitem"
-                className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left font-medium transition-colors hover:bg-panel focus-visible:bg-panel focus-visible:outline-none"
-                onClick={openInTelegram}
-              >
-                <Icon name="open-in-new" className="text-muted" />
-                <span>{t('thread.openInTelegram', 'Open In Telegram')}</span>
-              </button>
-            ) : null}
+            />
             <ThreadHeaderActions
               kind={chat.kind}
               archived={archived}
@@ -335,6 +324,9 @@ export function ThreadHeader({
               canArchive={canArchive}
               canMute={canMute}
               canSetAutoDelete={canSetAutoDelete}
+              blocked={blocked}
+              canBlock={canBlock}
+              onRequestBlock={onRequestBlock}
               canLeave={canLeave}
               onDeleteChat={onDeleteChat}
               closeMenu={() => setMenuOpen(false)}
@@ -359,6 +351,8 @@ export function ThreadHeader({
             autoDeletePeriodSeconds={autoDeletePeriodSeconds}
             onOpenAutoDelete={canSetAutoDelete ? openAutoDelete : undefined}
             onEditProfile={chat.canEditProfile ? openEditProfile : undefined}
+            blocked={profile?.blocked ?? blocked}
+            onRequestBlock={canBlock ? requestBlockFromProfile : undefined}
           />
         ) : null}
       </Presence>

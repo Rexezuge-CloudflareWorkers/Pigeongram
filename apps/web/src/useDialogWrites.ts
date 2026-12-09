@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 import {
   setArchived as setArchivedRpc,
   setAutoDelete as setAutoDeleteRpc,
+  setBlocked as setBlockedRpc,
   setMuted as setMutedRpc,
   setPinned as setPinnedRpc,
 } from './api';
@@ -9,13 +10,14 @@ import { t } from './i18n';
 import { formatServicePeriod } from './service-format';
 import { moveDialog } from './state';
 import { applyAutoDeleteDialog } from './state/auto-delete';
+import { applyBlockedDialog } from './state/blocked';
 import { applyMutedDialog } from './state/muted';
 import { applyPinnedDialog } from './state/pinned';
 import type { DialogDto, PeerId } from './types';
 import type { DialogsController } from './useDialogs';
 
 /**
-The chat list's writes: archive, pin, mute and auto-delete.
+The chat list's writes: archive, pin, mute, auto-delete and block.
 
 Split out of `useDialogs` to keep that module under the god-file cap — the
 controller keeps the lists, the cache and the update folds, and these
@@ -46,7 +48,7 @@ export function useDialogWrites({
   commit,
   onError,
   onNotice,
-}: DialogWritesDeps): Pick<DialogsController, 'setArchived' | 'setPinned' | 'setMuted' | 'setAutoDelete'> {
+}: DialogWritesDeps): Pick<DialogsController, 'setArchived' | 'setPinned' | 'setMuted' | 'setAutoDelete' | 'setBlocked'> {
   /**
   Moves a chat into the archive, or back out of it.
 
@@ -166,5 +168,31 @@ export function useDialogWrites({
     [commit, onError, onNotice, ref, mainRef, archivedRef],
   );
 
-  return { setArchived, setPinned, setMuted, setAutoDelete };
+  /**
+  Blocks a chat's peer, or unblocks them.
+
+  Like the mute, the change is optimistic and a refused call puts the row's
+  state back; the outcome is announced only once the bridge has answered.
+  The row never moves: a block changes reachability, not the order. The
+  blocking ask confirms first in the shell; this callback only writes.
+  */
+  const setBlocked = useCallback(
+    async (chatId: PeerId, blocked: boolean): Promise<void> => {
+      const current = ref.current.find((dialog) => dialog.chat.id === chatId);
+      if (!current || (current.chat.blocked ?? false) === blocked) return;
+      commit(applyBlockedDialog(mainRef.current, chatId, blocked), applyBlockedDialog(archivedRef.current, chatId, blocked));
+      try {
+        await setBlockedRpc(chatId, blocked);
+        onNotice(blocked ? t('dialogs.userBlocked', 'User Blocked') : t('dialogs.userUnblocked', 'User Unblocked'));
+      } catch (failure) {
+        // Re-apply the inverse state to the current lists, so an unrelated
+        // update folded during the call is not thrown away with the snapshot.
+        commit(applyBlockedDialog(mainRef.current, chatId, !blocked), applyBlockedDialog(archivedRef.current, chatId, !blocked));
+        onError(failure);
+      }
+    },
+    [commit, onError, onNotice, ref, mainRef, archivedRef],
+  );
+
+  return { setArchived, setPinned, setMuted, setAutoDelete, setBlocked };
 }

@@ -98,6 +98,19 @@ interface ThreadPaneProps {
   */
   onError: (message: string) => void;
   /**
+  Whether the open chat's peer is blocked.
+  */
+  blocked: boolean;
+  /**
+  Whether the peer may be blocked or unblocked from the open chat.
+  */
+  canBlock: boolean;
+  /**
+  Asks to block or unblock the open chat's peer. The shell owns the
+  confirmation and the write.
+  */
+  onRequestBlock: () => void;
+  /**
   Whether the open chat is one the account can leave: a joined group or
   channel it did not create. Telegram's refusal is the backstop.
   */
@@ -167,6 +180,9 @@ export function ThreadPane({
   canSetAutoDelete,
   onSetAutoDelete,
   onError,
+  blocked,
+  canBlock,
+  onRequestBlock,
   canLeave,
   onLeaveChat,
   onDeleteChat,
@@ -241,6 +257,9 @@ export function ThreadPane({
         canSetAutoDelete={canSetAutoDelete}
         onSetAutoDelete={onSetAutoDelete}
         onError={onError}
+        blocked={blocked}
+        canBlock={canBlock}
+        onRequestBlock={onRequestBlock}
         canLeave={canLeave}
         messages={threads.thread?.messages ?? []}
         loading={threads.loading}

@@ -2,7 +2,7 @@ import type { TelegramClient } from '@mtcute/core/client.js';
 import type { Dialog } from '@mtcute/core';
 import type { DialogDto, PresenceDto } from '../types';
 import { readChatMenu } from './bot-commands';
-import { blockUserFromTelegram } from './block-user';
+import { blockUserFromTelegram, readBlockedUserIds, setUserBlockedFromTelegram } from './block-user';
 import { setChatArchived } from './archive';
 import { setChatAutoDelete } from './auto-delete';
 import { deleteChatHistory } from './delete-chat';
@@ -23,7 +23,7 @@ import { readContactPresences } from './presence';
 import { readProfile } from './profile';
 import { joinChatTarget, resolveChatTarget } from './resolve-chat';
 import { albumAwareUnread, reconcileUnreadAlbums } from './unread-albums';
-import type { PartialMethodTable } from './rpc-methods';
+import type { DispatchContext, PartialMethodTable } from './rpc-methods';
 
 /**
 The chat-list half of the bridge: who the account is, which chats it has,
@@ -35,7 +35,8 @@ The writes here change the account's own place in a chat: `setArchived` and
 notification state, `setAutoDelete` changes its history TTL,
 `joinChat`/`joinInvite` add a chat,
 and `leaveChat` removes one. `deleteChat` removes a private chat's history and
-`blockUser` is its optional bot follow-up. They all stay out of a batch. The album ledger is
+`blockUser` is its optional bot follow-up, and `setBlocked` is the standalone
+block/unblock write. They all stay out of a batch. The album ledger is
 consulted wherever a count is served, so the badge and the list agree on what
 an album is worth.
 */
@@ -92,11 +93,15 @@ export const dialogsRpcMethods = {
       const archived = optionalBoolean(params.archived, 'archived') === true;
       // The chat list and the contact presences are two independent Telegram
       // reads; running them together saves a round trip on every list load.
+      // The blocked seed rides the same event for the first list read of the
+      // session only: a basic user object carries no blocked flag, so the
+      // tracker has to learn the list once before it can overlay it.
       const [dialogs, presences] = await Promise.all([
         collectDialogs(context.client, limit, context.albums, archived),
         readContactPresences(context.client),
+        seedBlockedOnce(context),
       ]);
-      return { dialogs: overlayPresence(dialogs, presences) };
+      return { dialogs: overlayBlocked(overlayPresence(dialogs, presences), context.blocked) };
     },
   },
 
@@ -192,6 +197,18 @@ export const dialogsRpcMethods = {
     },
   },
 
+  setBlocked: {
+    // Blocking cuts the other party off from the account, so it is a write and
+    // stays out of a batch like the other chat-state writes.
+    readOnly: false,
+    run: async (context, params) => {
+      const chatId = requirePeerId(params.chatId);
+      const blocked = requireBoolean(params.blocked, 'blocked');
+      await setUserBlockedFromTelegram(context.client, chatId, blocked);
+      return { chatId, blocked };
+    },
+  },
+
   getBotCommands: {
     readOnly: true,
     run: async (context, params) => {
@@ -267,6 +284,35 @@ function overlayPresence(dialogs: DialogDto[], contacts: ReadonlyMap<number, Pre
     const presence = contacts.get(dialog.chat.id);
     if (!presence) return dialog;
     return { ...dialog, chat: { ...dialog.chat, presence } };
+  });
+}
+
+/**
+Seeds the blocked tracker from `contacts.getBlocked`, once per session.
+
+The read degrades like the presence read: a failed answer leaves the tracker
+unseeded (the next list read retries) and the list answers unblocked rows
+rather than failing outright. The tracker is the driver's, reached through
+the dispatch context, so a batch's inner read seeds the same memory.
+*/
+async function seedBlockedOnce(context: DispatchContext): Promise<void> {
+  if (!context.blocked.needsBlockedSeed()) return;
+  const ids = await readBlockedUserIds(context.client);
+  if (ids !== null) context.blocked.seedBlocked(ids);
+}
+
+/**
+Overlays the tracker's blocked state onto the dialog chats.
+
+Only a person can be blocked, and the tracker knows its ids by marked id —
+which for a user is the plain id the dialog carries. A row the tracker does
+not know keeps the false the DTO mapper answered.
+*/
+function overlayBlocked(dialogs: DialogDto[], blocked: DispatchContext['blocked']): DialogDto[] {
+  return dialogs.map((dialog) => {
+    if (dialog.chat.kind !== 'user' && dialog.chat.kind !== 'bot') return dialog;
+    if (!blocked.isBlocked(dialog.chat.id)) return dialog;
+    return { ...dialog, chat: { ...dialog.chat, blocked: true } };
   });
 }
 

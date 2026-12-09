@@ -41,6 +41,7 @@ import {
   updateThread,
   updateThreadPoll,
 } from '../../apps/web/src/state';
+import { applyBlockedDialog } from '../../apps/web/src/state/blocked';
 import { applyMutedDialog } from '../../apps/web/src/state/muted';
 import { applyPinnedDialog } from '../../apps/web/src/state/pinned';
 import { firstUnread, readWatermark } from '../../apps/web/src/reading';
@@ -114,6 +115,7 @@ function chat(id: number): ChatDto {
     canDeleteMessages: true,
     canPinMessages: true,
     canLeave: false,
+    canBlock: false,
     canSetAutoDelete: false,
     canEditProfile: false,
     presence: null,
@@ -210,6 +212,26 @@ describe('chat-list state', () => {
     expect(applyMutedDialog(dialogs, 99, true)).toBe(dialogs);
     expect(applyMutedDialog(dialogs, 1, true)).toBe(dialogs);
     expect(applyMutedDialog(dialogs, 2, false)).toBe(dialogs);
+  });
+
+  it("blocks a chat's peer in place, without moving its row", () => {
+    const dialogs = [dialog(1), dialog(2), dialog(3)];
+    const next = applyBlockedDialog(dialogs, 2, true);
+
+    expect(next.map((entry) => entry.chat.id)).toEqual([1, 2, 3]);
+    expect(next[1].chat.blocked).toBe(true);
+    expect(dialogs[1].chat.blocked).toBeUndefined();
+    expect(next[0]).toBe(dialogs[0]);
+    expect(next[2]).toBe(dialogs[2]);
+  });
+
+  it('leaves an unknown chat or an unchanged blocked state alone', () => {
+    const dialogs = [dialog(1), dialog(2)];
+    dialogs[0] = { ...dialogs[0], chat: { ...dialogs[0].chat, blocked: true } };
+
+    expect(applyBlockedDialog(dialogs, 99, true)).toBe(dialogs);
+    expect(applyBlockedDialog(dialogs, 1, true)).toBe(dialogs);
+    expect(applyBlockedDialog(dialogs, 2, false)).toBe(dialogs);
   });
 
   it('counts an album once, however many of its members arrive', () => {

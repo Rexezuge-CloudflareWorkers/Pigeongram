@@ -195,7 +195,9 @@
     "kindSupergroup": "Supergroupe",
     "kindChannel": "Canal",
     "noArchived": "Aucune discussion archivée.",
-    "deleteChat": "Supprimer Le Chat"
+    "deleteChat": "Supprimer Le Chat",
+    "blockUser": "Bloquer L'Utilisateur",
+    "unblockUser": "Débloquer L'Utilisateur"
   },
   "thread": {
     "noChatSelected": "Aucune discussion sélectionnée",
@@ -279,7 +281,12 @@
     "deleteForBoth": "Supprimer Aussi Pour {{title}}",
     "blockBot": "Bloquer Le Bot",
     "deletingChat": "Suppression…",
-    "autoDeleteMenu": "Suppression Automatique Des Messages"
+    "autoDeleteMenu": "Suppression Automatique Des Messages",
+    "blockConfirmTitle": "Bloquer Cet Utilisateur ?",
+    "blockConfirmBody": "{{title}} Ne Pourra Plus Vous Écrire Ni Vous Appeler. Vous Pouvez Le Débloquer À Tout Moment.",
+    "blockUser": "Bloquer L'Utilisateur",
+    "blocking": "Blocage…",
+    "blockedNotice": "Vous Avez Bloqué Cet Utilisateur. Débloquez-Le Pour Reprendre La Conversation."
   },
   "composer": {
     "attachFiles": "Joindre des fichiers",
@@ -554,7 +561,9 @@
     "chatDeleted": "Chat Supprimé",
     "chatDeletedBlockFailed": "Chat Supprimé, Mais Le Bot N'a Pas Pu Être Bloqué.",
     "autoDeleteOff": "Suppression Automatique Désactivée",
-    "autoDeleteSet": "Les Messages Seront Supprimés Automatiquement Dans {{period}}"
+    "autoDeleteSet": "Les Messages Seront Supprimés Automatiquement Dans {{period}}",
+    "userBlocked": "Utilisateur Bloqué",
+    "userUnblocked": "Utilisateur Débloqué"
   },
   "messages": {
     "retry": "Réessayer",

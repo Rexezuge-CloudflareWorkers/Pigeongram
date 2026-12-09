@@ -1,20 +1,19 @@
 import { useTranslation } from 'react-i18next';
-import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { composerSends } from '../composer-sends';
 import { useDataSaver } from '../data-saver';
-import { formatDay, isSameDay } from '../format';
 import { groupMessages } from '../groups';
-import { readWatermark } from '../reading';
 import { isAtBottom, jumpToMessage, positionThread, readThreadPosition, settleToBottom } from '../thread-position';
 import { isNearBottom, isNearTop, usePrependAnchor } from '../thread-paging';
 import type { ThreadViewProps } from '../thread-view-props';
 import { useDraftReplyRestore } from '../useDraftReplyRestore';
 import { useReadWatermark } from '../useReadWatermark';
+import { useReportVisible } from '../useReportVisible';
 import type { MessageDto } from '../types';
 import { DayPill } from './DayPill';
 import { JumpToLatest } from './JumpToLatest';
 import { MessageSkeleton } from './MessageSkeleton';
-import { PendingMessageRow } from './PendingMessageRow';
+import { PendingThreadRows } from './PendingThreadRows';
 import { PinnedBanner } from './PinnedBanner';
 import { Spinner } from './Spinner';
 import { ThreadEmpty } from './ThreadEmpty';
@@ -57,6 +56,9 @@ export function ThreadView({
   canSetAutoDelete,
   onSetAutoDelete,
   onError,
+  blocked,
+  canBlock,
+  onRequestBlock,
   canLeave,
   onLeaveChat,
   onDeleteChat,
@@ -125,33 +127,7 @@ export function ThreadView({
     return settleToBottom(element, () => stickToBottom.current);
   }, [chat]);
 
-  /**
-  Reduces the scroll container's current position to a read watermark: every
-  incoming message at least partially in view, or the newest one when pinned
-  to the bottom. An already-reported watermark is left alone.
-  */
-  const reportVisible = useCallback(
-    (element: HTMLDivElement): void => {
-      const atBottom = isAtBottom(element);
-      const visible = new Set<number>();
-      if (!atBottom) {
-        const container = element.getBoundingClientRect();
-        for (const node of element.querySelectorAll<HTMLElement>('[data-message-ids]')) {
-          const rect = node.getBoundingClientRect();
-          if (rect.top < container.bottom && rect.bottom > container.top) {
-            // An album is one element for several messages: a visible bubble
-            // proves every member seen.
-            for (const id of (node.dataset.messageIds ?? '').split(' ')) {
-              if (id) visible.add(Number(id));
-            }
-          }
-        }
-      }
-      const watermark = readWatermark(messages, visible, atBottom);
-      if (watermark !== null && chat) watermarkDebounce.schedule(chat.id, watermark);
-    },
-    [chat, messages, watermarkDebounce],
-  );
+  const reportVisible = useReportVisible({ chat, messages, watermarkDebounce });
 
   const lastId = messages.at(-1)?.id ?? 0;
   // Pending sends are filtered by the same stable scope the controller used
@@ -261,6 +237,9 @@ export function ThreadView({
         canSetAutoDelete={canSetAutoDelete}
         onSetAutoDelete={onSetAutoDelete}
         onError={onError}
+        blocked={blocked}
+        canBlock={canBlock}
+        onRequestBlock={onRequestBlock}
         canLeave={canLeave}
         onLeaveChat={onLeaveChat}
         onDeleteChat={onDeleteChat}
@@ -352,16 +331,12 @@ export function ThreadView({
                 )}
               </button>
             ) : null}
-            {pendingForChat.map((entry, index) => (
-              <Fragment key={entry.key}>
-                {index === 0 && (lastGroupDate === null || !isSameDay(lastGroupDate, entry.createdAt)) ? (
-                  <div className="day" data-day-separator>
-                    {formatDay(entry.createdAt)}
-                  </div>
-                ) : null}
-                <PendingMessageRow entry={entry} onRetry={onRetryPending} onDiscard={onDiscardPending} />
-              </Fragment>
-            ))}
+            <PendingThreadRows
+              entries={pendingForChat}
+              lastGroupDate={lastGroupDate}
+              onRetry={onRetryPending}
+              onDiscard={onDiscardPending}
+            />
           </div>
           <DayPill scrollRef={scrollRef} scope={chat.id} />
           <JumpToLatest
@@ -376,6 +351,9 @@ export function ThreadView({
         <ThreadFooter
           chat={chat}
           preview={preview}
+          blocked={blocked}
+          canBlock={canBlock}
+          onRequestBlock={onRequestBlock}
           onJoin={onJoin}
           replyTarget={replyTarget}
           editTarget={editing}

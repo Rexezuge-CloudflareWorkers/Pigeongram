@@ -42,6 +42,11 @@ interface PushNotifierHost {
   */
   readonly isMuted?: (chatId: number) => boolean;
   /**
+  Whether the chat is blocked, as the driver remembers it. Optional for the
+  same reason as `isMuted`; a blocked chat's messages never reach the batch.
+  */
+  readonly isBlocked?: (chatId: number) => boolean;
+  /**
   Runs the delivery outside the input gate (`lifecycle.background`).
   */
   readonly schedule: (work: () => Promise<void>) => void;
@@ -88,7 +93,7 @@ export class PushNotifier {
   offer(event: UpdateEvent | null): void {
     if (!this.host.env.VAPID_PRIVATE_KEY || event?.type !== 'new_message') return;
     const message = event.message;
-    if (message.outgoing || this.host.isMuted?.(message.chatId)) return;
+    if (message.outgoing || this.host.isMuted?.(message.chatId) || this.host.isBlocked?.(message.chatId)) return;
     const id = `${message.chatId}:${message.id}`;
     if (this.seen.has(id)) return;
     this.remember(id);

@@ -36,6 +36,7 @@ function chat(id: number, username: string | null = null): ChatDto {
     canDeleteMessages: true,
     canPinMessages: true,
     canLeave: false,
+    canBlock: false,
     canSetAutoDelete: false,
     canEditProfile: false,
     presence: null,

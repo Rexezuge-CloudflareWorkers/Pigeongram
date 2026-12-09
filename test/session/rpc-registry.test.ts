@@ -53,6 +53,7 @@ const CONTRACT_METHODS: readonly RpcMethod[] = [
   'leaveChat',
   'deleteChat',
   'blockUser',
+  'setBlocked',
   'getProfile',
   'searchContacts',
   'getStickerLibrary',

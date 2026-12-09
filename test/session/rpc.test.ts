@@ -138,7 +138,7 @@ function poll(results?: tl.RawPollResults): Poll {
 }
 
 describe('getDialogs dispatch', () => {
-  function fakeDialogsClient(options: { statuses?: unknown[]; fails?: boolean } = {}): {
+  function fakeDialogsClient(options: { statuses?: unknown[]; fails?: boolean; blockedUsers?: Array<{ id: number }> } = {}): {
     client: TelegramClient;
     calls: string[];
     reads: unknown[];
@@ -154,6 +154,7 @@ describe('getDialogs dispatch', () => {
       call: async (request: { _: string }) => {
         calls.push(request._);
         if (options.fails) throw new Error('METHOD_NOT_AVAILABLE');
+        if (request._ === 'contacts.getBlocked') return { _: 'contacts.blocked', users: options.blockedUsers ?? [] };
         return options.statuses ?? [];
       },
     } as unknown as TelegramClient;
@@ -167,9 +168,19 @@ describe('getDialogs dispatch', () => {
 
     const result = (await rpc(client, 'getDialogs', {})) as { dialogs: Array<{ chat: { presence: unknown } }> };
 
-    expect(calls).toEqual(['contacts.getStatuses']);
+    expect(calls).toEqual(['contacts.getStatuses', 'contacts.getBlocked']);
     expect(result.dialogs[0].chat.presence).toEqual({ status: 'online', lastSeenAt: null });
     expect(result.dialogs[1].chat.presence).toBeNull();
+  });
+
+  it('overlays the blocked state the session seed read', async () => {
+    const { client, calls } = fakeDialogsClient({ blockedUsers: [{ id: 5 }] });
+
+    const result = (await rpc(client, 'getDialogs', {})) as { dialogs: Array<{ chat: { blocked?: boolean } }> };
+
+    expect(calls).toEqual(['contacts.getStatuses', 'contacts.getBlocked']);
+    expect(result.dialogs[0].chat.blocked).toBe(false);
+    expect(result.dialogs[1].chat.blocked).toBe(true);
   });
 
   it('keeps the chat list when the contact statuses are unavailable', async () => {

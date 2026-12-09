@@ -195,7 +195,9 @@
     "kindSupergroup": "Supergruppe",
     "kindChannel": "Kanal",
     "noArchived": "Keine archivierten Chats.",
-    "deleteChat": "Chat Löschen"
+    "deleteChat": "Chat Löschen",
+    "blockUser": "Benutzer Blockieren",
+    "unblockUser": "Benutzer Freigeben"
   },
   "thread": {
     "noChatSelected": "Kein Chat ausgewählt",
@@ -279,7 +281,12 @@
     "deleteForBoth": "Auch Für {{title}} Löschen",
     "blockBot": "Bot Blockieren",
     "deletingChat": "Wird Gelöscht…",
-    "autoDeleteMenu": "Nachrichten Automatisch Löschen"
+    "autoDeleteMenu": "Nachrichten Automatisch Löschen",
+    "blockConfirmTitle": "Diesen Benutzer Blockieren?",
+    "blockConfirmBody": "{{title}} Kann Dir Nicht Mehr Schreiben Oder Dich Anrufen. Du Kannst Die Person Jederzeit Freigeben.",
+    "blockUser": "Benutzer Blockieren",
+    "blocking": "Blockieren…",
+    "blockedNotice": "Du Hast Diesen Benutzer Blockiert. Gib Die Person Frei, Um Das Gespräch Fortzusetzen."
   },
   "composer": {
     "attachFiles": "Dateien anhängen",
@@ -554,7 +561,9 @@
     "chatDeleted": "Chat Gelöscht",
     "chatDeletedBlockFailed": "Chat Gelöscht, Aber Der Bot Konnte Nicht Blockiert Werden.",
     "autoDeleteOff": "Automatisches Löschen Ausgeschaltet",
-    "autoDeleteSet": "Nachrichten Werden In {{period}} Automatisch Gelöscht"
+    "autoDeleteSet": "Nachrichten Werden In {{period}} Automatisch Gelöscht",
+    "userBlocked": "Benutzer Blockiert",
+    "userUnblocked": "Benutzer Freigegeben"
   },
   "messages": {
     "retry": "Erneut versuchen",

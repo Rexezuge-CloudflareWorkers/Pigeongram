@@ -1,6 +1,5 @@
 import { useTranslation } from 'react-i18next';
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
-import { logout } from '../api';
 import { useCallHost } from '../calls/host';
 import { TelegramLinkProvider } from '../telegram-links';
 import type { MeDto, MessageDto, PeerId } from '../types';
@@ -13,6 +12,7 @@ import { useMessageFolds } from '../useMessageFolds';
 import { useShellOverlays } from '../useShellOverlays';
 import { useShellBoot } from '../useShellBoot';
 import { useShellUpdateHandler } from '../useShellUpdateHandler';
+import { useShellLogout } from '../useShellLogout';
 import { useSignedInNavigation } from '../useSignedInNavigation';
 import { useThread } from '../useThread';
 import { useExternalLinkPrompt } from '../useExternalLinkPrompt';
@@ -52,11 +52,7 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
   const { theme, setTheme } = useTheme();
   const { seed, setSeed, contrast, setContrast } = useDynamicColor();
   const { pruneDeleted, pruneChatDeleted, purge } = useShellCache();
-  /**
-  Whether the sidebar is browsing the archive. The route owns the archive
-  screen (`/archived`), and a chat opened from it keeps the context: the list
-  is the chat's, so reading one of its chats does not leave it behind.
-  */
+  // Whether the sidebar is browsing the archive; a chat opened from it keeps the context.
   const [archiveContext, setArchiveContext] = useState(false);
 
   /**
@@ -104,9 +100,7 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
     [dropDialog],
   );
 
-  // The external-link confirmation is created before the thread and
-  // comments controllers: both ask through it for a bot callback answer's
-  // URL, and the navigation below asks through it for a message link.
+  // Before the thread/comments controllers: both ask through it for a callback URL.
   const externalLink = useExternalLinkPrompt();
 
   const threads = useThread({
@@ -146,8 +140,7 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
   const selected = threads.thread?.chat ?? null;
   // The open chat's presence comes from the list, which the live updates keep current.
   const selectedPresence = selected ? (findDialog(selected.id)?.chat.presence ?? null) : null;
-  // Whether the open chat sits in the archive: the thread header offers the
-  // move in the direction the chat is not in.
+  // Whether the open chat sits in the archive (the header offers the move the other way).
   const selectedArchived = selected ? (findDialog(selected.id)?.archived ?? false) : false;
   // The sidebar follows the reader's archive choice, not the open chat's.
   const showArchive = archiveContext;
@@ -213,9 +206,7 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
   // The search sheet and the new-message picker, and the actions that settle them.
   const overlays = useShellOverlays({ openSearchResult, openFoundChat });
 
-  // The socket handler is created once (when the socket attaches) but must
-  // always see the latest selection. A layout effect runs with the commit, so
-  // no socket event can observe the previous chat after a switch.
+  // The socket handler must always see the latest selection, so it is tracked in a layout effect.
   useLayoutEffect(() => {
     selectedRef.current = selected?.id ?? null;
   }, [selected]);
@@ -257,37 +248,21 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
   const calls = useCallHost({ enabled: true, onUpdate: handleUpdate, onResync: loadDialogs, findChat, onError });
   const connected = calls.connected;
 
-  const handleLogout = useCallback(async (): Promise<void> => {
-    try {
-      await logout();
-    } catch (failure) {
-      onError(failure);
-    }
-    closeThread();
-    closeComments();
-    clearThreadPending();
-    clearCommentsPending();
-    closeViewer();
-    forwarding.close();
-    resetRouter();
-    setArchiveContext(false);
-    clearDialogs();
-    purge();
-    setMe(null);
-    onSignedOut();
-  }, [
-    clearCommentsPending,
-    purge,
-    clearThreadPending,
-    closeComments,
+  const handleLogout = useShellLogout({
     closeThread,
+    closeComments,
+    clearThreadPending,
+    clearCommentsPending,
     closeViewer,
+    closeForwarding: forwarding.close,
+    resetRouter,
+    onArchiveContext: setArchiveContext,
     clearDialogs,
-    forwarding.close,
+    purge,
+    setMe,
     onError,
     onSignedOut,
-    resetRouter,
-  ]);
+  });
 
   const viewerExit = useExitAnimation(viewer.viewer !== null, 240);
 

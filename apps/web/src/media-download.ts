@@ -33,13 +33,27 @@ export function downloadFileName(message: MessageDto): string {
 }
 
 /**
-Whether `/user/file` can serve this message's bytes. Polls, geo points and
-other non-file media have no media DTO; a widget's HTML is inside its own
-message (not a file the engine can stream), and an `unsupported` payload has
-no bytes to ask Telegram for.
+The media kinds that are files `/user/file` can stream. Everything else
+carries its data in the DTO instead: polls and the non-file media (geo
+points, contacts, dice, invoices…) render from their payloads, a widget's
+HTML is inside its own message, and an `unsupported` payload has no bytes
+to ask Telegram for.
+*/
+const FILE_MEDIA_KINDS: ReadonlySet<MessageMediaDto['kind']> = new Set([
+  'photo',
+  'video',
+  'animation',
+  'audio',
+  'voice',
+  'sticker',
+  'document',
+]);
+
+/**
+Whether `/user/file` can serve this message's bytes.
 */
 export function isDownloadable(message: MessageDto): boolean {
-  return message.media != null && message.media.kind !== 'unsupported' && message.media.kind !== 'widget';
+  return message.media != null && FILE_MEDIA_KINDS.has(message.media.kind);
 }
 
 /**

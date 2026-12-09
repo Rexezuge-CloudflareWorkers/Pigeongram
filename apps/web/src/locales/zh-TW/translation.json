@@ -296,7 +296,13 @@
     "qualityAuto": "自動",
     "unsupportedTitle": "尚不支援此訊息",
     "unsupportedBody": "它使用了此應用程式無法顯示的較新 Telegram 功能。",
-    "qualityNumber": "畫質 {{number}}"
+    "qualityNumber": "畫質 {{number}}",
+    "openMap": "開啟地圖",
+    "locationRadius": "精確度 {{radius, number}} M",
+    "liveUntil": "即時至 {{time}}",
+    "testInvoice": "測試發票",
+    "starsAmount": "{{stars}} 星",
+    "storyMention": "你在這則限時動態中被提及"
   },
   "calls": {
     "unknown": "未知",
@@ -624,7 +630,17 @@
       "sticker": "貼圖",
       "document": "文件",
       "unsupported": "不支援的訊息",
-      "widget": "小工具"
+      "widget": "小工具",
+      "location": "位置",
+      "liveLocation": "即時位置",
+      "venue": "地點",
+      "contact": "聯絡人",
+      "dice": "骰子",
+      "game": "遊戲",
+      "invoice": "發票",
+      "todo": "待辦事項清單",
+      "paid": "付費媒體",
+      "story": "限時動態"
     },
     "minutes": "{{count}}分鐘",
     "hours": "{{count}}小時",

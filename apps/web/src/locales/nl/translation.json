@@ -296,7 +296,13 @@
     "qualityAuto": "Automatisch",
     "unsupportedTitle": "Dit bericht wordt nog niet ondersteund",
     "unsupportedBody": "Het gebruikt een nieuwere Telegram-functie die deze app niet kan weergeven.",
-    "qualityNumber": "Kwaliteit {{number}}"
+    "qualityNumber": "Kwaliteit {{number}}",
+    "openMap": "Kaart Openen",
+    "locationRadius": "Nauwkeurigheid {{radius, number}} M",
+    "liveUntil": "Live Tot {{time}}",
+    "testInvoice": "Testfactuur",
+    "starsAmount": "{{stars}} Sterren",
+    "storyMention": "Je Werd Genoemd In Dit Verhaal"
   },
   "calls": {
     "unknown": "Onbekend",
@@ -624,7 +630,17 @@
       "sticker": "Sticker",
       "document": "Document",
       "unsupported": "Niet-ondersteund bericht",
-      "widget": "Widget"
+      "widget": "Widget",
+      "location": "Locatie",
+      "liveLocation": "Live Locatie",
+      "venue": "Plaats",
+      "contact": "Contact",
+      "dice": "Dobbelsteen",
+      "game": "Spel",
+      "invoice": "Factuur",
+      "todo": "Takenlijst",
+      "paid": "Betaalde Media",
+      "story": "Story"
     },
     "minutes": "{{count}} min",
     "hours": "{{count}} uur",

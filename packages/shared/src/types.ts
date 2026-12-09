@@ -8,6 +8,18 @@ that re-exports these modules, so a change here reaches both ends of the
 bridge without a manual mirror.
 */
 
+import type {
+  ContactMediaDto,
+  DiceMediaDto,
+  GameMediaDto,
+  InvoiceMediaDto,
+  LiveLocationMediaDto,
+  LocationMediaDto,
+  PaidMediaDto,
+  StoryMediaDto,
+  TodoMediaDto,
+  VenueMediaDto,
+} from './nonfile-media-types';
 import type { RichMessageDto } from './rich-types';
 import type { MessageServiceDto } from './service-types';
 import type { UpdateEvent } from './update-types';
@@ -15,6 +27,19 @@ import type { UpdateEvent } from './update-types';
 export type { CallDto, CallConnectionDto, CallProtocolDto, CallState } from './call-types';
 export type { RichMessageDto } from './rich-types';
 export type { MessageServiceDto, ServiceActionKind, ServiceAttachedTextDto, ServicePeerRefDto } from './service-types';
+export type {
+  ContactMediaDto,
+  DiceMediaDto,
+  GameMediaDto,
+  InvoiceMediaDto,
+  LiveLocationMediaDto,
+  LocationMediaDto,
+  PaidMediaDto,
+  StoryMediaDto,
+  TodoItemDto,
+  TodoMediaDto,
+  VenueMediaDto,
+} from './nonfile-media-types';
 
 /**
 Marked Telegram peer id: users are positive, chats negative, channels `-100…`.
@@ -603,13 +628,37 @@ GIF-style silent video.
 payload and flags, and the SPA inflates and renders it in the official sandbox.
 It has no file of its own, so `/user/file` does not serve it.
 
+The kinds after `document` that are not files (`location`, `live_location`,
+`venue`, `contact`, `dice`, `game`, `invoice`, `todo`, `paid`, `story`) carry
+their data in the matching payload field on {@link MessageMediaDto} and
+render as read-only cards; `/user/file` does not serve them either.
+
 `unsupported` is not a media type of its own: it names a payload this client's
 MTProto layer is too old to read, or one the SPA cannot render. Telegram answers
 a media type newer than the advertised layer with `messageMediaUnsupported` and
 blanks its caption, so the DTO keeps the message addressable and the UI renders
 a labelled card with a link to the post in Telegram.
 */
-export type MessageMediaKind = 'photo' | 'video' | 'animation' | 'audio' | 'voice' | 'sticker' | 'document' | 'widget' | 'unsupported';
+export type MessageMediaKind =
+  | 'photo'
+  | 'video'
+  | 'animation'
+  | 'audio'
+  | 'voice'
+  | 'sticker'
+  | 'document'
+  | 'widget'
+  | 'location'
+  | 'live_location'
+  | 'venue'
+  | 'contact'
+  | 'dice'
+  | 'game'
+  | 'invoice'
+  | 'todo'
+  | 'paid'
+  | 'story'
+  | 'unsupported';
 
 /**
 The bridge shape of a Telegram Widget. All bytes and 64-bit numbers are
@@ -724,6 +773,47 @@ export interface MessageMediaDto {
   rather than asking the engine for the HTML.
   */
   widget?: WidgetMediaDto;
+  /**
+  The geo point. Present only when `kind === 'location'`.
+  */
+  location?: LocationMediaDto;
+  /**
+  The live geo point and its expiry. Present only when
+  `kind === 'live_location'`.
+  */
+  liveLocation?: LiveLocationMediaDto;
+  /**
+  The named place. Present only when `kind === 'venue'`.
+  */
+  venue?: VenueMediaDto;
+  /**
+  The shared contact card. Present only when `kind === 'contact'`.
+  */
+  contact?: ContactMediaDto;
+  /**
+  The dice roll. Present only when `kind === 'dice'`.
+  */
+  dice?: DiceMediaDto;
+  /**
+  The game card. Present only when `kind === 'game'`.
+  */
+  game?: GameMediaDto;
+  /**
+  The invoice product card. Present only when `kind === 'invoice'`.
+  */
+  invoice?: InvoiceMediaDto;
+  /**
+  The to-do list at its sent state. Present only when `kind === 'todo'`.
+  */
+  todo?: TodoMediaDto;
+  /**
+  The paid-media price card. Present only when `kind === 'paid'`.
+  */
+  paid?: PaidMediaDto;
+  /**
+  The story carried inside a message. Present only when `kind === 'story'`.
+  */
+  story?: StoryMediaDto;
 }
 
 /**

@@ -199,6 +199,36 @@ function mediaLabel(kind: MessageMediaDto['kind']): string {
     case 'widget': {
       return t('format.media.widget', 'Widget');
     }
+    case 'location': {
+      return t('format.media.location', 'Location');
+    }
+    case 'live_location': {
+      return t('format.media.liveLocation', 'Live Location');
+    }
+    case 'venue': {
+      return t('format.media.venue', 'Venue');
+    }
+    case 'contact': {
+      return t('format.media.contact', 'Contact');
+    }
+    case 'dice': {
+      return t('format.media.dice', 'Dice');
+    }
+    case 'game': {
+      return t('format.media.game', 'Game');
+    }
+    case 'invoice': {
+      return t('format.media.invoice', 'Invoice');
+    }
+    case 'todo': {
+      return t('format.media.todo', 'To-Do List');
+    }
+    case 'paid': {
+      return t('format.media.paid', 'Paid Media');
+    }
+    case 'story': {
+      return t('format.media.story', 'Story');
+    }
     case 'unsupported': {
       return t('format.media.unsupported', 'Unsupported Message');
     }

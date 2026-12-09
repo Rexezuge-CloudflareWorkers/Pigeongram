@@ -296,7 +296,13 @@
     "qualityAuto": "자동",
     "unsupportedTitle": "이 메시지는 아직 지원되지 않습니다",
     "unsupportedBody": "이 앱에서 표시할 수 없는 최신 Telegram 기능을 사용합니다.",
-    "qualityNumber": "화질 {{number}}"
+    "qualityNumber": "화질 {{number}}",
+    "openMap": "지도 열기",
+    "locationRadius": "정밀도 {{radius, number}} M",
+    "liveUntil": "{{time}}까지 실시간",
+    "testInvoice": "테스트 청구서",
+    "starsAmount": "{{stars}} 스타",
+    "storyMention": "이 스토리에서 멘션되었습니다"
   },
   "calls": {
     "unknown": "알 수 없음",
@@ -624,7 +630,17 @@
       "sticker": "스티커",
       "document": "문서",
       "unsupported": "지원되지 않는 메시지",
-      "widget": "위젯"
+      "widget": "위젯",
+      "location": "위치",
+      "liveLocation": "실시간 위치",
+      "venue": "장소",
+      "contact": "연락처",
+      "dice": "주사위",
+      "game": "게임",
+      "invoice": "청구서",
+      "todo": "할 일 목록",
+      "paid": "유료 미디어",
+      "story": "스토리"
     },
     "minutes": "{{count}}분",
     "hours": "{{count}}시간",

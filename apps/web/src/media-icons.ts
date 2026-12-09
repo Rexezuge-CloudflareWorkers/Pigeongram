@@ -21,6 +21,19 @@ const MEDIA_ICONS: Record<MessageMediaKind, IconName | null> = {
   // A widget's preview is its caption (or the "Widget" stub); a glyph would
   // only crowd a line that Telegram already gives a body.
   widget: null,
+  location: 'location',
+  live_location: 'location',
+  venue: 'location',
+  contact: 'person',
+  dice: 'emoji',
+  // A game's title is its preview line; a glyph beside it would only repeat
+  // the unsupported-game note the bubble already carries.
+  game: null,
+  invoice: 'document',
+  todo: 'check',
+  paid: 'star',
+  // A carried story names its peer in the preview text; no glyph is drawn.
+  story: null,
   unsupported: null,
 };
 

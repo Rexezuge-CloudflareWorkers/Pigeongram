@@ -11,6 +11,7 @@ import { Icon } from './Icon';
 import { MediaPlaceholder } from './MediaPlaceholder';
 import { MediaThumb } from './MediaThumb';
 import { MessageText } from './MessageText';
+import { NonFileMedia } from './NonFileMedia';
 import { StickerMedia } from './Sticker';
 import { WidgetMedia } from './WidgetMedia';
 
@@ -203,6 +204,20 @@ export function MessageMedia({
       ) : (
         <DocumentLink message={message} />
       );
+    }
+    // Non-file media (geo points, contacts, dice, invoices…) rides its
+    // payload DTO and renders as a read-only card; there is no file to link.
+    case 'location':
+    case 'live_location':
+    case 'venue':
+    case 'contact':
+    case 'dice':
+    case 'game':
+    case 'invoice':
+    case 'todo':
+    case 'paid':
+    case 'story': {
+      return <NonFileMedia media={media} link={link} />;
     }
     // An unsupported payload has no file to link: the bubble renders the
     // placeholder card instead (`MessageUnsupported` in `MessageRow`).

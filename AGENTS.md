@@ -234,6 +234,15 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
   poster only). Previews flatten blocks on every surface — chat list (`richPreviewText`), reply quotes (engine-filled and
   loaded-original alike) and push snippets — with image placeholders stripped; `MessageDto.text` stays empty for rich
   posts so the bubble never double-renders, and rich posts are not editable (`canEdit` excludes them).
+- **Non-file media rides payload DTOs and renders read-only.** Geo points, live locations, venues, contacts, dice,
+  games, invoices, to-do lists, paid media and carried stories are data, not files: `session/dto-media.ts` maps
+  mtcute's parsed media onto the payload shapes in `nonfile-media-types.ts` (money and prices as decimal strings,
+  story peers resolved server-side, a live location's expiry counted from the message date), and the SPA renders
+  `NonFileMedia` cards — coordinates with an external map link, a contact's name and number, the dice emoji and
+  value, a to-do list with completed items struck through, and labelled invoice/paid/game/story cards with an
+  _Open In Telegram_ link. Nothing is sent, paid for, played or completed in this client, and `/user/file` does not
+  serve these kinds (`isDownloadable` admits only the file kinds). Media mtcute parses into neither list (a giveaway
+  post, a video stream) keeps the labelled unsupported card.
 - **Bridge failures carry a stable code, and the engine logs one JSON line per event.** `EngineError` derives a coarse
   `code` from its status (`validation`, `not_found`, `conflict`, `access`, `rate_limited`, `upstream`, `unavailable`,
   `internal`) and a call site may name a more specific one; `errorResponse` sends the canonical

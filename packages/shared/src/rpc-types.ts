@@ -16,8 +16,14 @@ export type {
   LeaveChatResult,
   SetAutoDeleteParams,
   SetAutoDeleteResult,
+  SetArchivedParams,
+  SetArchivedResult,
+  SetBlockedParams,
+  SetBlockedResult,
   SetMutedParams,
   SetMutedResult,
+  SetPinnedParams,
+  SetPinnedResult,
 } from './chat-action-types';
 export type { SearchContactsParams, SearchContactsResult } from './contact-types';
 export type { DraftDto, GetDraftsResult, SaveDraftParams, SaveDraftResult } from './draft-types';
@@ -111,6 +117,7 @@ export type RpcMethod =
   | 'leaveChat'
   | 'deleteChat'
   | 'blockUser'
+  | 'setBlocked'
   | 'getProfile'
   | 'searchContacts'
   | 'getStickerLibrary'
@@ -142,8 +149,9 @@ mutates the account's read watermark. `setArchived` is excluded because it
 moves a chat between the chat list and the archive, `setPinned` because it
 changes the dialog's pinned block, `setMuted` because it changes the dialog's
 notification state, `setAutoDelete` because it changes the chat's history
-TTL, and `setMessagePinned` because it changes which message a chat holds pinned, the profile writes because they
-change what the account or a chat is called and shown as. `leaveChat` removes a chat from the account altogether, as
+TTL, `setMessagePinned` because it changes which message a chat holds pinned, the profile writes because
+they change what the account or a chat is called and shown as, and `setBlocked` because it changes whether
+the other party can reach the account at all. `leaveChat` removes a chat from the account altogether, as
 does `deleteChat` (a private chat's history) and its optional follow-up `blockUser`. `saveDraft` writes the account's
 draft — a debounced typing save has no defined place in a concurrent batch.
 */
@@ -207,28 +215,6 @@ export interface GetDialogsParams {
   main list the chats the archive holds.
   */
   archived?: boolean;
-}
-
-/**
-Moves a chat into the archive, or back out of it.
-*/
-export interface SetArchivedParams {
-  chatId: PeerId;
-  /**
-  `true` archives the chat, `false` brings it back into the main list.
-  */
-  archived: boolean;
-}
-
-/**
-Pins a chat in its list, or unpins it.
-*/
-export interface SetPinnedParams {
-  chatId: PeerId;
-  /**
-  `true` pins the chat, `false` unpins it.
-  */
-  pinned: boolean;
 }
 
 export interface GetHistoryParams {
@@ -320,22 +306,6 @@ export interface GetMeResult {
 
 export interface GetDialogsResult {
   dialogs: DialogDto[];
-}
-
-/**
-The state a chat was left in: `true` when it is in the archive.
-*/
-export interface SetArchivedResult {
-  chatId: PeerId;
-  archived: boolean;
-}
-
-/**
-The state a chat was left in: `true` when it is pinned in its list.
-*/
-export interface SetPinnedResult {
-  chatId: PeerId;
-  pinned: boolean;
 }
 
 export interface GetHistoryResult {

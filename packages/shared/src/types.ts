@@ -145,6 +145,18 @@ export interface ChatDto {
   */
   canEditProfile: boolean;
   /**
+  Whether the account has blocked this peer. Only a user carries the state;
+  a group or channel always answers false. Optional because a cached paint
+  from before blocking existed carries no field, and absence reads as false.
+  */
+  blocked?: boolean;
+  /**
+  Whether the account may block this peer: a person or a bot the account is
+  not itself, held as a full peer. The SPA gates Block/Unblock on it;
+  Telegram remains the backstop.
+  */
+  canBlock: boolean;
+  /**
   The peer's presence, or null when it has none (a bot, a group, a channel)
   or when Telegram did not tell us.
   */
@@ -186,6 +198,11 @@ export interface ProfileDto {
   (the dialog read may still carry the value the list folded in).
   */
   autoDeletePeriodSeconds: number | null;
+  /**
+  Whether the account has blocked this peer, as the full peer carries it.
+  Only a person has one; a group or channel answers false.
+  */
+  blocked?: boolean;
 }
 
 /**

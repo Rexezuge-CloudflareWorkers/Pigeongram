@@ -101,6 +101,14 @@ export class TelegramDriver {
   }
 
   /**
+  Whether the chat is blocked as far as this session knows. The push notifier
+  asks before it spends a notification; an unknown chat reads as unblocked.
+  */
+  isBlocked(chatId: number): boolean {
+    return this.#muted.isBlocked(chatId);
+  }
+
+  /**
   Subscribes to mapped updates. `null` marks a raw update the bridge has no
   event for — the soak counters still want to see it.
   */
@@ -289,7 +297,7 @@ export class TelegramDriver {
   async rpc(method: string, params: unknown): Promise<unknown> {
     const { client } = this.#ensure();
     const result = await withPeerRetry(client, peerIdsIn(params), () =>
-      dispatchRpc(client, method, params, this.#albums, this.#calls, this.#stickers),
+      dispatchRpc(client, method, params, this.#albums, this.#calls, this.#stickers, this.#muted),
     );
     this.#muted.seed(method, result);
     // mtcute can turn a write's own update into a quiet pts step, so the raw

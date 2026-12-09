@@ -36,6 +36,21 @@ export interface DispatchContext {
   calls: CallRegistry;
   stickers: StickerRegistry;
   dispatch: (method: string, params: unknown) => Promise<unknown>;
+  /**
+  The session's blocked-chat memory: the dialog read overlays it (a basic
+  user object carries no blocked flag) and seeds it once per session from
+  `contacts.getBlocked`.
+  */
+  blocked: BlockedTracker;
+}
+
+/**
+The blocked half of the driver's session memory, as the RPC surface needs it.
+*/
+export interface BlockedTracker {
+  isBlocked(chatId: number): boolean;
+  needsBlockedSeed(): boolean;
+  seedBlocked(ids: readonly number[]): void;
 }
 
 export type MethodTable<M extends RpcMethod = RpcMethod> = { readonly [K in M]: MethodSpec };

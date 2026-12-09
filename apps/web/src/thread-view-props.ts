@@ -85,6 +85,21 @@ export interface ThreadViewProps {
   */
   onError: (message: string) => void;
   /**
+  Whether the open chat's peer is blocked: the composer is replaced by the
+  blocked notice with an Unblock action.
+  */
+  blocked: boolean;
+  /**
+  Whether the peer may be blocked or unblocked from the open chat: the
+  capability and a dialog in the loaded list.
+  */
+  canBlock: boolean;
+  /**
+  Asks to block or unblock the open chat's peer. The shell owns the
+  confirmation (blocking) and the write; unblocking writes at once.
+  */
+  onRequestBlock: () => void;
+  /**
   Whether the open chat is one the account can leave: a joined group or
   channel it did not create.
   */

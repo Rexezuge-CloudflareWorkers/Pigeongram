@@ -195,7 +195,9 @@
     "kindSupergroup": "超级群组",
     "kindChannel": "频道",
     "noArchived": "没有已归档的聊天。",
-    "deleteChat": "删除聊天"
+    "deleteChat": "删除聊天",
+    "blockUser": "拉黑用户",
+    "unblockUser": "取消拉黑"
   },
   "thread": {
     "noChatSelected": "未选择聊天",
@@ -279,7 +281,12 @@
     "deleteForBoth": "也替 {{title}} 删除",
     "blockBot": "屏蔽机器人",
     "deletingChat": "正在删除…",
-    "autoDeleteMenu": "自动删除消息"
+    "autoDeleteMenu": "自动删除消息",
+    "blockConfirmTitle": "要拉黑此用户吗？",
+    "blockConfirmBody": "{{title}} 将无法再向你发送消息或拨打电话。你可以随时取消拉黑。",
+    "blockUser": "拉黑用户",
+    "blocking": "正在拉黑…",
+    "blockedNotice": "你已拉黑此用户。取消拉黑即可继续对话。"
   },
   "composer": {
     "attachFiles": "附加文件",
@@ -554,7 +561,9 @@
     "chatDeleted": "聊天已删除",
     "chatDeletedBlockFailed": "聊天已删除，但无法屏蔽该机器人。",
     "autoDeleteOff": "自动删除已关闭",
-    "autoDeleteSet": "消息将在 {{period}} 后自动删除"
+    "autoDeleteSet": "消息将在 {{period}} 后自动删除",
+    "userBlocked": "已拉黑该用户",
+    "userUnblocked": "已取消拉黑"
   },
   "messages": {
     "retry": "重试",

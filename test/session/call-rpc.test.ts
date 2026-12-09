@@ -90,6 +90,7 @@ function harness(): Harness {
     albums: {} as never,
     stickers: {} as never,
     dispatch: vi.fn(),
+    blocked: { isBlocked: () => false, needsBlockedSeed: () => false, seedBlocked: () => {} },
   } as DispatchContext;
   return { context, calls, client, responses };
 }

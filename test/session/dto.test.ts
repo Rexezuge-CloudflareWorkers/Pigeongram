@@ -147,6 +147,8 @@ describe('toChatDto', () => {
       canDeleteMessages: false,
       canPinMessages: true,
       canLeave: false,
+      canBlock: true,
+      blocked: false,
       canSetAutoDelete: true,
       canEditProfile: false,
       presence: null,
@@ -161,6 +163,8 @@ describe('toChatDto', () => {
       canDeleteMessages: false,
       canPinMessages: true,
       canLeave: false,
+      canBlock: true,
+      blocked: false,
       canSetAutoDelete: true,
       canEditProfile: false,
       presence: null,
@@ -175,6 +179,8 @@ describe('toChatDto', () => {
       canDeleteMessages: false,
       canPinMessages: true,
       canLeave: true,
+      canBlock: false,
+      blocked: false,
       canSetAutoDelete: false,
       canEditProfile: false,
       presence: null,
@@ -189,6 +195,8 @@ describe('toChatDto', () => {
       canDeleteMessages: false,
       canPinMessages: false,
       canLeave: true,
+      canBlock: false,
+      blocked: false,
       canSetAutoDelete: false,
       canEditProfile: false,
       presence: null,
@@ -203,6 +211,8 @@ describe('toChatDto', () => {
       canDeleteMessages: false,
       canPinMessages: false,
       canLeave: true,
+      canBlock: false,
+      blocked: false,
       canSetAutoDelete: false,
       canEditProfile: false,
       presence: null,
@@ -263,6 +273,16 @@ describe('toChatDto', () => {
     const min = { ...rawChannel, min: true } as unknown as tl.RawChannel;
     expect(toChatDto(new Chat(min)).canLeave).toBe(false);
     expect(toChatDto(new User(rawUser)).canLeave).toBe(false);
+  });
+
+  it('offers a block for a person or bot, but not for the account itself or a min peer', () => {
+    expect(toChatDto(new User(rawUser)).canBlock).toBe(true);
+    expect(toChatDto(new User(rawBot)).canBlock).toBe(true);
+    const self = { ...rawUser, self: true } as unknown as tl.RawUser;
+    expect(toChatDto(new User(self)).canBlock).toBe(false);
+    const min = { ...rawUser, min: true } as unknown as tl.RawUser;
+    expect(toChatDto(new User(min)).canBlock).toBe(false);
+    expect(toChatDto(new Chat(rawChannel)).canBlock).toBe(false);
   });
 
   it('lets either party of a private chat set auto-delete, but not Saved Messages', () => {
@@ -411,6 +431,8 @@ describe('toChatDto', () => {
       canDeleteMessages: false,
       canPinMessages: true,
       canLeave: false,
+      canBlock: true,
+      blocked: false,
       canSetAutoDelete: true,
       canEditProfile: false,
       presence: null,
@@ -425,6 +447,8 @@ describe('toChatDto', () => {
       canDeleteMessages: false,
       canPinMessages: true,
       canLeave: true,
+      canBlock: false,
+      blocked: false,
       canSetAutoDelete: false,
       canEditProfile: false,
       presence: null,
@@ -1488,6 +1512,8 @@ describe('toDialogDto', () => {
         canDeleteMessages: false,
         canPinMessages: true,
         canLeave: false,
+        canBlock: true,
+        blocked: false,
         canSetAutoDelete: true,
         canEditProfile: false,
         presence: null,

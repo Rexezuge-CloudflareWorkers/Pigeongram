@@ -195,7 +195,9 @@
     "kindSupergroup": "Supergroep",
     "kindChannel": "Kanaal",
     "noArchived": "Geen gearchiveerde chats.",
-    "deleteChat": "Chat Verwijderen"
+    "deleteChat": "Chat Verwijderen",
+    "blockUser": "Gebruiker Blokkeren",
+    "unblockUser": "Gebruiker Deblokkeren"
   },
   "thread": {
     "noChatSelected": "Geen chat geselecteerd",
@@ -279,7 +281,12 @@
     "deleteForBoth": "Ook Verwijderen Voor {{title}}",
     "blockBot": "Bot Blokkeren",
     "deletingChat": "Verwijderen…",
-    "autoDeleteMenu": "Berichten Automatisch Verwijderen"
+    "autoDeleteMenu": "Berichten Automatisch Verwijderen",
+    "blockConfirmTitle": "Deze Gebruiker Blokkeren?",
+    "blockConfirmBody": "{{title}} Kan Je Niet Meer Berichten Of Bellen. Je Kunt De Blokering Op Elk Moment Opheffen.",
+    "blockUser": "Gebruiker Blokkeren",
+    "blocking": "Blokkeren…",
+    "blockedNotice": "Je Hebt Deze Gebruiker Geblokkeerd. Hef De Blokering Op Om Het Gesprek Te Hervatten."
   },
   "composer": {
     "attachFiles": "Bestanden toevoegen",
@@ -554,7 +561,9 @@
     "chatDeleted": "Chat Verwijderd",
     "chatDeletedBlockFailed": "Chat Verwijderd, Maar De Bot Kon Niet Worden Geblokkeerd.",
     "autoDeleteOff": "Automatisch Verwijderen Uitgeschakeld",
-    "autoDeleteSet": "Berichten Worden Automatisch Verwijderd Over {{period}}"
+    "autoDeleteSet": "Berichten Worden Automatisch Verwijderd Over {{period}}",
+    "userBlocked": "Gebruiker Geblokkeerd",
+    "userUnblocked": "Gebruiker Gedeblokkeerd"
   },
   "messages": {
     "retry": "Opnieuw proberen",

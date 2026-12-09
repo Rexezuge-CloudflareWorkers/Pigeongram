@@ -60,6 +60,28 @@ export interface BlockUserResult {
 }
 
 /**
+Blocks or unblocks a user.
+
+The standalone form of {@link BlockUserParams}: `blockUser` stays the delete
+flow's follow-up, while this write is the chat-action the menus ask for. Like
+`setMuted`, it names the flag, so a retried call is a set rather than a
+toggle.
+*/
+export interface SetBlockedParams {
+  chatId: PeerId;
+  blocked: boolean;
+}
+
+/**
+The chat whose blocked state was set. The flag names this write to the echo
+builder without matching on prose, and reports the state applied.
+*/
+export interface SetBlockedResult {
+  chatId: PeerId;
+  blocked: boolean;
+}
+
+/**
 Mutes or unmutes a chat's notifications.
 
 The mute is permanent in this pass: Telegram's `muteUntil` carries the
@@ -101,4 +123,42 @@ export interface SetAutoDeleteResult {
   chatId: PeerId;
   periodSeconds: number;
   autoDelete: true;
+}
+
+/**
+Moves a chat into the archive, or back out of it.
+*/
+export interface SetArchivedParams {
+  chatId: PeerId;
+  /**
+  `true` archives the chat, `false` brings it back into the main list.
+  */
+  archived: boolean;
+}
+
+/**
+Pins a chat in its list, or unpins it.
+*/
+export interface SetPinnedParams {
+  chatId: PeerId;
+  /**
+  `true` pins the chat, `false` unpins it.
+  */
+  pinned: boolean;
+}
+
+/**
+The state a chat was left in: `true` when it is in the archive.
+*/
+export interface SetArchivedResult {
+  chatId: PeerId;
+  archived: boolean;
+}
+
+/**
+The state a chat was left in: `true` when it is pinned in its list.
+*/
+export interface SetPinnedResult {
+  chatId: PeerId;
+  pinned: boolean;
 }

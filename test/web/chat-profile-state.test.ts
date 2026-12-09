@@ -26,6 +26,7 @@ const CHAT: ChatDto = {
   canLeave: true,
   canSetAutoDelete: false,
   canEditProfile: true,
+  canBlock: false,
   presence: null,
 };
 

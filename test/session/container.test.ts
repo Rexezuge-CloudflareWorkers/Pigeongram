@@ -69,7 +69,8 @@ describe('engine composition root', () => {
     // The notifier's muted check is wired to the driver's memory here, not
     // to a stub: a muted chat must never reach the pending batch.
     const isMuted = vi.fn(() => true);
-    const driver = { isMuted } as unknown as TelegramDriver;
+    const isBlocked = vi.fn(() => true);
+    const driver = { isMuted, isBlocked } as unknown as TelegramDriver;
     const transaction = createNodeTransactionalStorage(openNodeDatabase());
     const state = {
       storage: {
@@ -93,6 +94,35 @@ describe('engine composition root', () => {
     });
 
     expect(isMuted).toHaveBeenCalledWith(42);
+  });
+
+  it('asks the driver whether a chat is blocked before notifying', () => {
+    const isMuted = vi.fn(() => false);
+    const isBlocked = vi.fn(() => true);
+    const driver = { isMuted, isBlocked } as unknown as TelegramDriver;
+    const transaction = createNodeTransactionalStorage(openNodeDatabase());
+    const state = {
+      storage: {
+        sql: transaction.sql,
+        transactionSync: transaction.transactionSync,
+        getAlarm: async () => null,
+        setAlarm: async () => {},
+        getWebSockets: () => [],
+        waitUntil: () => {},
+      },
+    } as unknown as DurableObjectState;
+    const container = createEngineContainer(state, { VAPID_PRIVATE_KEY: 'test-key' } as CloudflareEnv, { driver }, () => 1_000_000, {
+      onLoginSettled: () => {},
+      onLoginFailed: () => {},
+      stateSnapshot: async () => ({ phase: 'unauthorized', authorized: false, me: null }),
+    });
+
+    container.get(Tokens.notifier).offer({
+      type: 'new_message',
+      message: { chatId: 42, id: 1, outgoing: false } as MessageDto,
+    });
+
+    expect(isBlocked).toHaveBeenCalledWith(42);
   });
 
   it('honours a replaced notifier and push subscription table', () => {

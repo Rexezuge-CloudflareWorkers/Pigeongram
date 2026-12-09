@@ -30,6 +30,7 @@ import type {
   SearchContactsResult,
   SetArchivedResult,
   SetAutoDeleteResult,
+  SetBlockedResult,
   SetMutedResult,
   SetMyUsernameParams,
   SetMyUsernameResult,
@@ -106,6 +107,12 @@ Blocks a bot after its chat was deleted. Its own bridge call so a refusal
 has its own outcome and cannot look like a failed deletion.
 */
 export const blockUser = (params: BlockUserParams): Promise<BlockUserResult> => rpc('blockUser', { ...params });
+
+/**
+Blocks or unblocks a user. The engine holds the list; the browser only names
+the chat and the state it asked for, so a retry is a set, not a toggle.
+*/
+export const setBlocked = (chatId: PeerId, blocked: boolean): Promise<SetBlockedResult> => rpc('setBlocked', { chatId, blocked });
 
 /**
 The signed-in shell's first read: who the account is and the chat list.

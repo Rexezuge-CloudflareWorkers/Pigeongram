@@ -15,6 +15,7 @@ describe('readProfile', () => {
           username: 'ada',
           bio: 'Mathematician.',
           ttlPeriod: 86_400,
+          isBlocked: true,
           full: {},
         };
       },
@@ -29,6 +30,7 @@ describe('readProfile', () => {
       photo: null,
       membersCount: null,
       autoDeletePeriodSeconds: 86_400,
+      blocked: true,
     });
     expect(calls).toEqual([1]);
   });
@@ -78,6 +80,7 @@ describe('readProfile', () => {
       photo: null,
       membersCount: null,
       autoDeletePeriodSeconds: 604_800,
+      blocked: false,
     });
     expect(calls).toEqual([-100]);
   });

@@ -195,7 +195,9 @@
     "kindSupergroup": "Supergrupo",
     "kindChannel": "Canal",
     "noArchived": "No hay chats archivados.",
-    "deleteChat": "Eliminar Chat"
+    "deleteChat": "Eliminar Chat",
+    "blockUser": "Bloquear Usuario",
+    "unblockUser": "Desbloquear Usuario"
   },
   "thread": {
     "noChatSelected": "Ningún chat seleccionado",
@@ -279,7 +281,12 @@
     "deleteForBoth": "Eliminar También Para {{title}}",
     "blockBot": "Bloquear Bot",
     "deletingChat": "Eliminando…",
-    "autoDeleteMenu": "Eliminación Automática De Mensajes"
+    "autoDeleteMenu": "Eliminación Automática De Mensajes",
+    "blockConfirmTitle": "¿Bloquear A Este Usuario?",
+    "blockConfirmBody": "{{title}} Ya No Podrá Enviarte Mensajes Ni Llamarte. Puedes Desbloquearlo Cuando Quieras.",
+    "blockUser": "Bloquear Usuario",
+    "blocking": "Bloqueando…",
+    "blockedNotice": "Has Bloqueado A Este Usuario. Desbloquéalo Para Continuar La Conversación."
   },
   "composer": {
     "attachFiles": "Adjuntar archivos",
@@ -554,7 +561,9 @@
     "chatDeleted": "Chat Eliminado",
     "chatDeletedBlockFailed": "Chat Eliminado, Pero No Se Pudo Bloquear El Bot.",
     "autoDeleteOff": "Eliminación Automática Desactivada",
-    "autoDeleteSet": "Los Mensajes Se Eliminarán Automáticamente En {{period}}"
+    "autoDeleteSet": "Los Mensajes Se Eliminarán Automáticamente En {{period}}",
+    "userBlocked": "Usuario Bloqueado",
+    "userUnblocked": "Usuario Desbloqueado"
   },
   "messages": {
     "retry": "Reintentar",

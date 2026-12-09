@@ -23,6 +23,21 @@ export function mutedEvent(result: unknown): UpdateEvent | null {
 }
 
 /**
+The `blocked` event a successful `setBlocked` RPC implies.
+
+Telegram sends no update for a blocked change this client can map, and
+`contacts.block`/`contacts.unblock` answer a bare boolean, so the state
+change reaches other tabs only if the engine broadcasts it itself. The tab
+that asked folds it a second time, and folding by chat id twice is free.
+*/
+export function blockedEvent(result: unknown): UpdateEvent | null {
+  if (typeof result !== 'object' || result === null) return null;
+  const { chatId, blocked } = result as { chatId?: unknown; blocked?: unknown };
+  if (typeof chatId !== 'number' || typeof blocked !== 'boolean') return null;
+  return { type: 'blocked', chatId, blocked };
+}
+
+/**
 The `auto_delete` event a successful `setAutoDelete` RPC implies.
 
 `messages.setHistoryTTL` answers with an update set, but whether mtcute

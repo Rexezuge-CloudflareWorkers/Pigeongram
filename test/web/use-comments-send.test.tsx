@@ -74,6 +74,7 @@ function thread(overrides: Partial<CommentsThread> = {}): CommentsThread {
       canDeleteMessages: true,
       canPinMessages: true,
       canLeave: false,
+      canBlock: false,
       canSetAutoDelete: false,
       canEditProfile: false,
       presence: null,

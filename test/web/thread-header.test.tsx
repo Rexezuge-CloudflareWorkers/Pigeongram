@@ -19,6 +19,7 @@ const chat: ChatDto = {
   canDeleteMessages: true,
   canPinMessages: true,
   canLeave: false,
+  canBlock: false,
   canSetAutoDelete: false,
   canEditProfile: false,
   presence: { status: 'online', lastSeenAt: null },
@@ -83,6 +84,9 @@ function renderHeader(
     autoDeletePeriodSeconds?: number | null;
     canSetAutoDelete?: boolean;
     onSetAutoDelete?: (periodSeconds: number) => Promise<void>;
+    blocked?: boolean;
+    canBlock?: boolean;
+    onRequestBlock?: () => void;
     onSearch?: () => void;
     onCall?: () => void;
     callActive?: boolean;
@@ -104,6 +108,9 @@ function renderHeader(
       canSetAutoDelete={options.canSetAutoDelete ?? false}
       onSetAutoDelete={options.onSetAutoDelete ?? (async () => {})}
       onError={() => {}}
+      blocked={options.blocked ?? false}
+      canBlock={options.canBlock ?? false}
+      onRequestBlock={options.onRequestBlock ?? (() => {})}
       canLeave={options.canLeave ?? peer.canLeave}
       onLeaveChat={options.onLeaveChat ?? (() => {})}
       onSearch={options.onSearch ?? (() => {})}
@@ -255,6 +262,9 @@ describe('ThreadHeader', () => {
         canSetAutoDelete={false}
         onSetAutoDelete={async () => {}}
         onError={() => {}}
+        blocked={false}
+        canBlock={false}
+        onRequestBlock={() => {}}
         canLeave={false}
         onLeaveChat={async () => {}}
         onSearch={() => {}}
@@ -285,6 +295,9 @@ describe('ThreadHeader', () => {
         canSetAutoDelete={false}
         onSetAutoDelete={async () => {}}
         onError={() => {}}
+        blocked={false}
+        canBlock={false}
+        onRequestBlock={() => {}}
         canLeave={false}
         onLeaveChat={async () => {}}
         onSearch={() => {}}
@@ -401,6 +414,33 @@ describe('ThreadHeader', () => {
 
     const menu = openMenu();
     expect(within(menu).queryByRole('menuitem', { name: 'Mute' })).toBeNull();
+  });
+
+  it('asks the shell to block the open chat peer, which owns the confirmation', async () => {
+    installProfileFetch();
+    const onRequestBlock = vi.fn();
+    renderHeader(chat, { onRequestBlock, canBlock: true });
+
+    const menu = openMenu();
+    fireEvent.click(within(menu).getByRole('menuitem', { name: 'Block User' }));
+
+    await waitFor(() => expect(onRequestBlock).toHaveBeenCalledOnce());
+  });
+
+  it('offers Unblock User for a blocked peer and withholds Block without the capability', async () => {
+    installProfileFetch();
+    const onRequestBlock = vi.fn();
+    renderHeader(chat, { onRequestBlock, canBlock: true, blocked: true });
+
+    const menu = openMenu();
+    expect(within(menu).queryByRole('menuitem', { name: 'Block User' })).toBeNull();
+    fireEvent.click(within(menu).getByRole('menuitem', { name: 'Unblock User' }));
+    await waitFor(() => expect(onRequestBlock).toHaveBeenCalledOnce());
+
+    cleanup();
+    renderHeader(chat, { onRequestBlock, canBlock: false });
+    const bare = openMenu();
+    expect(within(bare).queryByRole('menuitem', { name: /Block User/ })).toBeNull();
   });
 
   it('asks the shell to leave a channel, which owns the confirmation', async () => {

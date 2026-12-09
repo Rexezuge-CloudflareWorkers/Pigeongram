@@ -195,7 +195,9 @@
     "kindSupergroup": "スーパーグループ",
     "kindChannel": "チャンネル",
     "noArchived": "アーカイブ済みのチャットはありません。",
-    "deleteChat": "チャットを削除"
+    "deleteChat": "チャットを削除",
+    "blockUser": "ユーザーをブロック",
+    "unblockUser": "ブロックを解除"
   },
   "thread": {
     "noChatSelected": "チャットが選択されていません",
@@ -279,7 +281,12 @@
     "deleteForBoth": "{{title}} 側も削除",
     "blockBot": "ボットをブロック",
     "deletingChat": "削除中…",
-    "autoDeleteMenu": "メッセージの自動削除"
+    "autoDeleteMenu": "メッセージの自動削除",
+    "blockConfirmTitle": "このユーザーをブロックしますか？",
+    "blockConfirmBody": "{{title}} からメッセージや通話を受け取れなくなります。いつでもブロックを解除できます。",
+    "blockUser": "ユーザーをブロック",
+    "blocking": "ブロック中…",
+    "blockedNotice": "このユーザーをブロックしています。会話を再開するにはブロックを解除してください。"
   },
   "composer": {
     "attachFiles": "ファイルを添付",
@@ -554,7 +561,9 @@
     "chatDeleted": "チャットを削除しました",
     "chatDeletedBlockFailed": "チャットを削除しましたが、ボットをブロックできませんでした。",
     "autoDeleteOff": "自動削除をオフにしました",
-    "autoDeleteSet": "メッセージは{{period}}後に自動的に削除されます"
+    "autoDeleteSet": "メッセージは{{period}}後に自動的に削除されます",
+    "userBlocked": "ユーザーをブロックしました",
+    "userUnblocked": "ブロックを解除しました"
   },
   "messages": {
     "retry": "再試行",

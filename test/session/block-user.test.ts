@@ -27,6 +27,10 @@ function dispatch(target: TelegramClient, params: Record<string, unknown>): Prom
   return dispatchRpc(target, 'blockUser', params, albumLedger(), new CallRegistry(), new StickerRegistry());
 }
 
+function dispatchSetBlocked(target: TelegramClient, params: Record<string, unknown>): Promise<unknown> {
+  return dispatchRpc(target, 'setBlocked', params, albumLedger(), new CallRegistry(), new StickerRegistry());
+}
+
 describe('blockUser', () => {
   it('blocks the user by the id the SPA names', async () => {
     const { client, call } = stubClient();
@@ -55,5 +59,47 @@ describe('blockUser', () => {
 
   it('has no echo of its own', () => {
     expect(echoEvent('blockUser', { chatId: 7, blocked: true })).toBeNull();
+  });
+});
+
+describe('setBlocked', () => {
+  it('blocks the user by the id the SPA names', async () => {
+    const { client, call } = stubClient();
+    await expect(dispatchSetBlocked(client, { chatId: 7, blocked: true })).resolves.toEqual({ chatId: 7, blocked: true });
+    expect(call).toHaveBeenCalledWith({ _: 'contacts.block', id: { _: 'inputPeerUser', userId: 7, accessHash: 1n } });
+  });
+
+  it('unblocks the user when the flag is false', async () => {
+    const { client, call } = stubClient();
+    await expect(dispatchSetBlocked(client, { chatId: 7, blocked: false })).resolves.toEqual({ chatId: 7, blocked: false });
+    expect(call).toHaveBeenCalledWith({ _: 'contacts.unblock', id: { _: 'inputPeerUser', userId: 7, accessHash: 1n } });
+  });
+
+  it('refuses a malformed flag before Telegram sees it', async () => {
+    const { client, call } = stubClient();
+    await expect(dispatchSetBlocked(client, { chatId: 7 })).rejects.toMatchObject({ status: 400 } satisfies Partial<EngineError>);
+    expect(call).not.toHaveBeenCalled();
+  });
+
+  it('refuses a non-user peer before Telegram sees it', async () => {
+    const { client, call } = stubClient({ _: 'inputPeerChannel', channelId: 9, accessHash: 1n });
+    await expect(dispatchSetBlocked(client, { chatId: 7, blocked: true })).rejects.toMatchObject({
+      status: 400,
+    } satisfies Partial<EngineError>);
+    expect(call).not.toHaveBeenCalled();
+  });
+
+  it('refuses the account itself', async () => {
+    const { client, call } = stubClient({ _: 'inputPeerSelf' });
+    await expect(dispatchSetBlocked(client, { chatId: 7, blocked: true })).rejects.toMatchObject({
+      status: 400,
+    } satisfies Partial<EngineError>);
+    expect(call).not.toHaveBeenCalled();
+  });
+
+  it('echoes the blocked state for the other tabs', () => {
+    expect(echoEvent('setBlocked', { chatId: 7, blocked: true })).toEqual({ type: 'blocked', chatId: 7, blocked: true });
+    expect(echoEvent('setBlocked', { chatId: 7, blocked: false })).toEqual({ type: 'blocked', chatId: 7, blocked: false });
+    expect(echoEvent('setBlocked', { chatId: 7 })).toBeNull();
   });
 });

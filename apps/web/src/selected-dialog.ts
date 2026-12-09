@@ -22,12 +22,33 @@ export interface SelectedDialogState {
   and a dialog in the loaded list (a transient preview has neither).
   */
   canSetAutoDelete: boolean;
+  /**
+  Whether the open chat's peer is blocked. The dialog's chat carries it (the
+  live fold keeps it current); the open chat's own snapshot stands in when
+  no dialog is loaded.
+  */
+  blocked: boolean;
+  /**
+  Whether the peer may be blocked or unblocked from the open chat: the
+  chat's capability and a dialog in the loaded list (a transient preview
+  has neither, so its writes would fold nowhere).
+  */
+  canBlock: boolean;
   inList: boolean;
 }
 
 export function selectedDialogState(selected: ChatDto | null, find: (chatId: PeerId) => DialogDto | undefined): SelectedDialogState {
   if (selected === null) {
-    return { presence: null, archived: false, muted: false, autoDeletePeriodSeconds: null, canSetAutoDelete: false, inList: false };
+    return {
+      presence: null,
+      archived: false,
+      muted: false,
+      autoDeletePeriodSeconds: null,
+      canSetAutoDelete: false,
+      blocked: false,
+      canBlock: false,
+      inList: false,
+    };
   }
   const dialog = find(selected.id);
   return {
@@ -36,6 +57,8 @@ export function selectedDialogState(selected: ChatDto | null, find: (chatId: Pee
     muted: dialog?.muted ?? false,
     autoDeletePeriodSeconds: dialog?.autoDeletePeriodSeconds ?? null,
     canSetAutoDelete: dialog !== undefined && dialog.chat.canSetAutoDelete,
+    blocked: dialog?.chat.blocked ?? selected.blocked ?? false,
+    canBlock: dialog !== undefined && dialog.chat.canBlock,
     inList: dialog !== undefined,
   };
 }

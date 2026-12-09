@@ -195,7 +195,9 @@
     "kindSupergroup": "Supergroup",
     "kindChannel": "Channel",
     "noArchived": "No Archived Chats.",
-    "deleteChat": "Delete Chat"
+    "deleteChat": "Delete Chat",
+    "blockUser": "Block User",
+    "unblockUser": "Unblock User"
   },
   "thread": {
     "noChatSelected": "No Chat Selected",
@@ -279,7 +281,12 @@
     "deleteForBoth": "Also Delete For {{title}}",
     "blockBot": "Block Bot",
     "deletingChat": "Deleting…",
-    "autoDeleteMenu": "Auto-Delete Messages"
+    "autoDeleteMenu": "Auto-Delete Messages",
+    "blockConfirmTitle": "Block This User?",
+    "blockConfirmBody": "{{title}} Will No Longer Be Able To Message You Or Call You. You Can Unblock Them At Any Time.",
+    "blockUser": "Block User",
+    "blocking": "Blocking…",
+    "blockedNotice": "You Blocked This User. Unblock Them To Resume The Conversation."
   },
   "composer": {
     "attachFiles": "Attach Files",
@@ -554,7 +561,9 @@
     "chatDeleted": "Chat Deleted",
     "chatDeletedBlockFailed": "Chat Deleted, But The Bot Could Not Be Blocked.",
     "autoDeleteOff": "Auto-Delete Turned Off",
-    "autoDeleteSet": "Messages Will Auto-Delete In {{period}}"
+    "autoDeleteSet": "Messages Will Auto-Delete In {{period}}",
+    "userBlocked": "User Blocked",
+    "userUnblocked": "User Unblocked"
   },
   "messages": {
     "retry": "Retry",

@@ -12,6 +12,7 @@
     "./types": "./src/types.ts",
     "./rich-types": "./src/rich-types.ts",
     "./service-types": "./src/service-types.ts",
+    "./nonfile-media-types": "./src/nonfile-media-types.ts",
     "./rpc-types": "./src/rpc-types.ts",
     "./message-types": "./src/message-types.ts",
     "./contact-types": "./src/contact-types.ts",

@@ -1300,14 +1300,23 @@ describe('toMessageDto', () => {
     });
   });
 
-  it('leaves non-file media out of the DTO', () => {
+  it('maps a geo point onto its payload DTO instead of dropping it', () => {
     const geo = message({
       media: {
         _: 'messageMediaGeo',
         geo: { _: 'geoPoint', lat: 51.5, long: -0.12, accuracyRadius: 5 },
       },
     });
-    expect(toMessageDto(geo).media).toBeNull();
+    expect(toMessageDto(geo).media).toEqual({
+      kind: 'location',
+      fileName: null,
+      mime: null,
+      size: null,
+      width: null,
+      height: null,
+      duration: null,
+      location: { latitude: 51.5, longitude: -0.12, radius: 5 },
+    });
   });
 
   it('maps a poll beside media, with the results Telegram shared', () => {

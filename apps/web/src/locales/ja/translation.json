@@ -296,7 +296,13 @@
     "qualityAuto": "自動",
     "unsupportedTitle": "このメッセージはまだサポートされていません",
     "unsupportedBody": "このアプリでは表示できない、新しい Telegram の機能が使われています。",
-    "qualityNumber": "画質 {{number}}"
+    "qualityNumber": "画質 {{number}}",
+    "openMap": "地図を開く",
+    "locationRadius": "精度 {{radius, number}} M",
+    "liveUntil": "{{time}}までライブ",
+    "testInvoice": "テスト請求書",
+    "starsAmount": "{{stars}}スター",
+    "storyMention": "このストーリーでメンションされました"
   },
   "calls": {
     "unknown": "不明",
@@ -624,7 +630,17 @@
       "sticker": "スタンプ",
       "document": "ドキュメント",
       "unsupported": "サポートされていないメッセージ",
-      "widget": "ウィジェット"
+      "widget": "ウィジェット",
+      "location": "位置",
+      "liveLocation": "ライブ位置情報",
+      "venue": "場所",
+      "contact": "連絡先",
+      "dice": "ダイス",
+      "game": "ゲーム",
+      "invoice": "請求書",
+      "todo": "To-Do リスト",
+      "paid": "有料メディア",
+      "story": "ストーリー"
     },
     "minutes": "{{count}}分",
     "hours": "{{count}}時間",

@@ -296,7 +296,13 @@
     "qualityAuto": "Automática",
     "unsupportedTitle": "Este mensaje aún no es compatible",
     "unsupportedBody": "Usa una función más reciente de Telegram que esta aplicación no puede mostrar.",
-    "qualityNumber": "Calidad {{number}}"
+    "qualityNumber": "Calidad {{number}}",
+    "openMap": "Abrir Mapa",
+    "locationRadius": "Radio De Precisión {{radius, number}} M",
+    "liveUntil": "En Vivo Hasta {{time}}",
+    "testInvoice": "Factura De Prueba",
+    "starsAmount": "{{stars}} Estrellas",
+    "storyMention": "Te Mencionaron En Esta Historia"
   },
   "calls": {
     "unknown": "Desconocido",
@@ -624,7 +630,17 @@
       "sticker": "Pegatina",
       "document": "Documento",
       "unsupported": "Mensaje no compatible",
-      "widget": "Widget"
+      "widget": "Widget",
+      "location": "Ubicación",
+      "liveLocation": "Ubicación En Vivo",
+      "venue": "Lugar",
+      "contact": "Contacto",
+      "dice": "Dado",
+      "game": "Juego",
+      "invoice": "Factura",
+      "todo": "Lista De Tareas",
+      "paid": "Media Pagada",
+      "story": "Historia"
     },
     "minutes": "{{count}} min",
     "hours": "{{count}} h",

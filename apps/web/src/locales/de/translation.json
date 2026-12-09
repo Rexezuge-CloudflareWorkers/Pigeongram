@@ -296,7 +296,13 @@
     "qualityAuto": "Automatisch",
     "unsupportedTitle": "Diese Nachricht wird noch nicht unterstützt",
     "unsupportedBody": "Sie nutzt eine neuere Telegram-Funktion, die diese App nicht anzeigen kann.",
-    "qualityNumber": "Qualität {{number}}"
+    "qualityNumber": "Qualität {{number}}",
+    "openMap": "Karte öffnen",
+    "locationRadius": "Genauigkeitsradius {{radius, number}} M",
+    "liveUntil": "Live bis {{time}}",
+    "testInvoice": "Testrechnung",
+    "starsAmount": "{{stars}} Sterne",
+    "storyMention": "Du wurdest in dieser Story erwähnt"
   },
   "calls": {
     "unknown": "Unbekannt",
@@ -624,7 +630,17 @@
       "sticker": "Sticker",
       "document": "Dokument",
       "unsupported": "Nicht unterstützte Nachricht",
-      "widget": "Widget"
+      "widget": "Widget",
+      "location": "Standort",
+      "liveLocation": "Live-Standort",
+      "venue": "Ort",
+      "contact": "Kontakt",
+      "dice": "Würfel",
+      "game": "Spiel",
+      "invoice": "Rechnung",
+      "todo": "Aufgabenliste",
+      "paid": "Bezahlte Medien",
+      "story": "Story"
     },
     "minutes": "{{count}} Min.",
     "hours": "{{count}} Std.",

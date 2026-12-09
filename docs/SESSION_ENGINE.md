@@ -162,7 +162,10 @@ backslashes, and CR/LF are rejected) and defaults to `/`.
 
 `GET /user/file` serves every downloadable kind (photo/video/audio/voice/sticker/document) and a link preview's
 photo, with the right content type, resolved fresh from the message on each request — no file location or
-`file_reference` ever reaches the browser. `thumb=1` answers with the best thumbnail instead (video posters). Videos
+`file_reference` ever reaches the browser. The non-file media (geo points, contacts, dice, games, invoices, to-do
+lists, paid media, carried stories) is never served here: `session/dto-media.ts` maps mtcute's parsed payload onto
+the `nonfile-media-types` DTOs and the SPA renders read-only cards (coordinates with an external map link, the rest
+labelled, with an _Open In Telegram_ link where the message has one). `thumb=1` answers with the best thumbnail instead (video posters). Videos
 and documents are served with `accept-ranges`/`content-range` so `<video>` seeking works; the engine owns each byte
 window (`session/media-stream.ts`): it requests from an offset aligned to the part size mtcute will use for that file
 (128/256/512/1024 KB, all divisors of 1 MB, so no part straddles a 1 MB block and nothing is rejected with

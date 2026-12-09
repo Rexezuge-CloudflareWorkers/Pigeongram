@@ -1,4 +1,4 @@
-import type { MessageDto, MessageMediaDto } from './types';
+import type { MessageDto, MessageMediaDto, MessageMediaKind } from './types';
 
 /**
 Display rules for one message bubble that depend on more than the media kind:
@@ -15,6 +15,25 @@ the player is the message.
 function isAudioMedia(media: MessageMediaDto | null): boolean {
   return media?.kind === 'audio' || media?.kind === 'voice';
 }
+
+/**
+The non-file media kinds. They render as labelled cards inside the bubble
+(`NonFileMedia`), so they are never bare media — a card with no bubble
+chrome around it would read as a loose fragment, and the card's own chrome
+is the bubble's job.
+*/
+const CARD_MEDIA_KINDS: ReadonlySet<MessageMediaKind> = new Set([
+  'location',
+  'live_location',
+  'venue',
+  'contact',
+  'dice',
+  'game',
+  'invoice',
+  'todo',
+  'paid',
+  'story',
+]);
 
 /**
 Whether a message renders as bare media: one plain media item with no caption,
@@ -83,6 +102,7 @@ function isBareMediaMessage(
     !options.album &&
     message.media != null &&
     !isAudioMedia(message.media) &&
+    !CARD_MEDIA_KINDS.has(message.media.kind) &&
     !options.unsupported &&
     message.poll === null &&
     !message.service &&

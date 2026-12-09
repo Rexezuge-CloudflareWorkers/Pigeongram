@@ -1,6 +1,7 @@
 import type { Dialog, Message, MessageMedia, Peer, Poll, ReactionCount, User } from '@mtcute/core';
 import { encodeBase64 } from './base64';
 import { documentDimensions } from './dto-document';
+import { toNonFileMediaDto } from './dto-media';
 import { toMessageEntityDto } from './dto-entity';
 import { richPreviewText, toRichMessage } from './dto-rich';
 import { widgetFromRawMedia } from './dto-widget';
@@ -81,7 +82,7 @@ function toMessageReplyDto(message: Message): MessageReplyDto | null {
     date: reply.date?.getTime() ?? null,
     text: reply.quoteText,
     entities: reply.quoteEntities.map(toMessageEntityDto),
-    mediaKind: media ? (toMessageMediaDto(media)?.kind ?? null) : null,
+    mediaKind: media ? (toMessageMediaDto(media, { dateMs: reply.date?.getTime() ?? null })?.kind ?? null) : null,
     // The getter is typed `boolean` but passes the raw optional flag through.
     quote: reply.isQuote ?? false,
   };
@@ -162,7 +163,10 @@ export function toMessageDto(message: Message): MessageDto {
     rich: toRichMessage(message),
     reactions: toMessageReactionDtos(message.reactions?.reactions ?? []),
     service: message.isService,
-    media: toMessageMediaDto(media, { qualities: true }) ?? unsupportedMediaDto(message) ?? widgetFromRawMedia(message),
+    media:
+      toMessageMediaDto(media, { qualities: true, dateMs: message.date.getTime() }) ??
+      unsupportedMediaDto(message) ??
+      widgetFromRawMedia(message),
     webPage: toMessageWebPageDto(media),
     poll: media?.type === 'poll' ? toPollDto(media) : null,
     markup: toMessageMarkupDto(message),
@@ -174,7 +178,7 @@ export function toMessageDto(message: Message): MessageDto {
   };
 }
 
-function toMessageMediaDto(media: MessageMedia, options: { qualities?: boolean } = {}): MessageMediaDto | null {
+function toMessageMediaDto(media: MessageMedia, options: { qualities?: boolean; dateMs?: number | null } = {}): MessageMediaDto | null {
   if (!media) return null;
   switch (media.type) {
     case 'photo': {
@@ -268,10 +272,10 @@ function toMessageMediaDto(media: MessageMedia, options: { qualities?: boolean }
       };
     }
     default: {
-      // Geo points, contacts, games and other non-file media stay text-only
-      // in the UI; polls ride beside `media` through `toPollDto`, and link
-      // previews through `toMessageWebPageDto`.
-      return null;
+      // Geo points, contacts, dice, games and the other non-file media ride
+      // their own payload DTOs (`dto-media.ts`); polls ride beside `media`
+      // through `toPollDto`, and link previews through `toMessageWebPageDto`.
+      return toNonFileMediaDto(media, options.dateMs ?? null);
     }
   }
 }
@@ -374,7 +378,7 @@ export function toDialogMessageDto(message: Message): DialogMessageDto {
     serviceAction,
     // The `media` getter is typed non-null but answers `null` for a text-only
     // message and for a payload it could not read.
-    media: toMessageMediaDto(media) ?? unsupportedMediaDto(message) ?? widgetFromRawMedia(message),
+    media: toMessageMediaDto(media, { dateMs: message.date.getTime() }) ?? unsupportedMediaDto(message) ?? widgetFromRawMedia(message),
     poll: media?.type === 'poll' ? toPollDto(media) : null,
     outgoing: message.isOutgoing,
     service: message.isService,

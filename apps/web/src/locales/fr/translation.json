@@ -296,7 +296,13 @@
     "qualityAuto": "Auto",
     "unsupportedTitle": "Ce message n'est pas encore pris en charge",
     "unsupportedBody": "Il utilise une fonctionnalité plus récente de Telegram que cette application ne peut pas afficher.",
-    "qualityNumber": "Qualité {{number}}"
+    "qualityNumber": "Qualité {{number}}",
+    "openMap": "Ouvrir La Carte",
+    "locationRadius": "Rayon De Précision {{radius, number}} M",
+    "liveUntil": "En Direct Jusqu'À {{time}}",
+    "testInvoice": "Facture De Test",
+    "starsAmount": "{{stars}} Étoiles",
+    "storyMention": "Vous Avez Été Mentionné Dans Cette Story"
   },
   "calls": {
     "unknown": "Inconnu",
@@ -624,7 +630,17 @@
       "sticker": "Autocollant",
       "document": "Document",
       "unsupported": "Message non pris en charge",
-      "widget": "Widget"
+      "widget": "Widget",
+      "location": "Emplacement",
+      "liveLocation": "Emplacement En Direct",
+      "venue": "Lieu",
+      "contact": "Contact",
+      "dice": "Dé",
+      "game": "Jeu",
+      "invoice": "Facture",
+      "todo": "Liste De Tâches",
+      "paid": "Média Payant",
+      "story": "Story"
     },
     "minutes": "{{count}} min",
     "hours": "{{count}} h",

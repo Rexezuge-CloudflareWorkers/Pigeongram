@@ -246,6 +246,36 @@ function mediaLabel(kind: MessageMediaKind): string {
     case 'document': {
       return 'Document';
     }
+    case 'location': {
+      return 'Location';
+    }
+    case 'live_location': {
+      return 'Live Location';
+    }
+    case 'venue': {
+      return 'Venue';
+    }
+    case 'contact': {
+      return 'Contact';
+    }
+    case 'dice': {
+      return 'Dice';
+    }
+    case 'game': {
+      return 'Game';
+    }
+    case 'invoice': {
+      return 'Invoice';
+    }
+    case 'todo': {
+      return 'To-Do List';
+    }
+    case 'paid': {
+      return 'Paid Media';
+    }
+    case 'story': {
+      return 'Story';
+    }
     default: {
       return 'Unsupported Message';
     }

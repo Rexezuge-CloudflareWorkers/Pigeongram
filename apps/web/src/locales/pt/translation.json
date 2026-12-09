@@ -296,7 +296,13 @@
     "qualityAuto": "Automático",
     "unsupportedTitle": "Esta mensagem ainda não é suportada",
     "unsupportedBody": "Utiliza uma funcionalidade mais recente do Telegram que esta aplicação não consegue apresentar.",
-    "qualityNumber": "Qualidade {{number}}"
+    "qualityNumber": "Qualidade {{number}}",
+    "openMap": "Abrir Mapa",
+    "locationRadius": "Raio De Precisão {{radius, number}} M",
+    "liveUntil": "Ao Vivo Até {{time}}",
+    "testInvoice": "Fatura De Teste",
+    "starsAmount": "{{stars}} Estrelas",
+    "storyMention": "Você Foi Mencionado Neste Story"
   },
   "calls": {
     "unknown": "Desconhecido",
@@ -624,7 +630,17 @@
       "sticker": "Autocolante",
       "document": "Documento",
       "unsupported": "Mensagem não suportada",
-      "widget": "Widget"
+      "widget": "Widget",
+      "location": "Localização",
+      "liveLocation": "Localização Ao Vivo",
+      "venue": "Local",
+      "contact": "Contato",
+      "dice": "Dado",
+      "game": "Jogo",
+      "invoice": "Fatura",
+      "todo": "Lista De Tarefas",
+      "paid": "Mídia Paga",
+      "story": "Story"
     },
     "minutes": "{{count}} min",
     "hours": "{{count}} h",

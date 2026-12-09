@@ -26,9 +26,9 @@
   color: var(--muted);
   border-radius: 50%;
   transition:
-    color 140ms var(--ease-out),
-    background-color 140ms var(--ease-out),
-    transform 150ms var(--ease-out);
+    color var(--dur-state) var(--ease-standard),
+    background-color var(--dur-state) var(--ease-standard),
+    transform var(--dur-state) var(--ease-standard);
 }
 
 .composer .attach:hover:not(:disabled) {
@@ -53,7 +53,7 @@
 }
 
 .composer .slash .icon {
-  transition: transform 180ms var(--spring);
+  transition: transform var(--dur-enter-sm) var(--ease-pop);
 }
 
 .composer .slash[aria-expanded='true'] .icon {
@@ -143,9 +143,9 @@
   border-radius: 22px;
   box-shadow: var(--md-sys-elevation-1);
   transition:
-    border-color 150ms var(--ease-out),
-    box-shadow 150ms var(--ease-out),
-    height 220ms var(--ease-out);
+    border-color var(--dur-state) var(--ease-standard),
+    box-shadow var(--dur-state) var(--ease-standard),
+    height var(--dur-enter-sm) var(--ease-standard);
 }
 
 /* The mic↔send morph: the two icons cross-fade around a quarter turn, so
@@ -164,9 +164,9 @@
   background: var(--accent);
   box-shadow: var(--md-sys-elevation-1);
   transition:
-    transform 160ms var(--ease-out),
-    background-color 160ms var(--ease-out),
-    opacity 160ms var(--ease-out);
+    transform var(--dur-state) var(--ease-standard),
+    background-color var(--dur-state) var(--ease-standard),
+    opacity var(--dur-state) var(--ease-standard);
 }
 
 .composer .send-morph.is-mic {
@@ -192,8 +192,8 @@
 .composer .send-morph .icon {
   position: absolute;
   transition:
-    opacity 140ms var(--ease-out),
-    transform 160ms var(--spring);
+    opacity var(--dur-state) var(--ease-standard),
+    transform var(--dur-state) var(--ease-pop);
 }
 
 .composer .send-morph .icon.is-send {
@@ -232,7 +232,7 @@
   height: 8px;
   border-radius: 50%;
   background: var(--danger);
-  animation: recording-pulse 1.4s ease-in-out infinite;
+  animation: recording-pulse var(--dur-recording) var(--ease-in-out) infinite;
 }
 
 .composer .recording-time {
@@ -260,9 +260,9 @@
   color: var(--muted);
   border-radius: 50%;
   transition:
-    color 140ms var(--ease-out),
-    background-color 140ms var(--ease-out),
-    transform 150ms var(--ease-out);
+    color var(--dur-state) var(--ease-standard),
+    background-color var(--dur-state) var(--ease-standard),
+    transform var(--dur-state) var(--ease-standard);
 }
 
 .composer .recording-action:hover:not(:disabled) {
@@ -308,8 +308,6 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .composer .recording-dot {
-    animation: none;
-  }
-}
+/* No reduced-motion block here on purpose: the kill switch in shell.css
+ * collapses the pulse to one instant turn, landing on the dot's base style
+ * (full opacity, unscaled) — the static recording state. */

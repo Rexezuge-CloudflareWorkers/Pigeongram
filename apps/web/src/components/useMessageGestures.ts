@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { POP_MS } from '../motion';
 
 /**
 The swipe-to-reply and reaction-burst state for a message row.
@@ -8,7 +9,7 @@ reply fires and the offset resets. The burst marker is the reaction the
 last tap adopted; it fades out after one frame timeout.
 */
 const SWIPE_REPLY_PX = 56;
-const BURST_MS = 340;
+const BURST_MS = POP_MS;
 
 export function useMessageGestures(): {
   swipeOffset: number;

@@ -1,6 +1,7 @@
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useMessageGestures } from '../../apps/web/src/components/useMessageGestures';
+import { POP_MS } from '../../apps/web/src/motion';
 
 /**
 The swipe-to-reply and reaction-burst state for a message row: the drag
@@ -83,7 +84,7 @@ describe('useMessageGestures', () => {
     expect(result.current.burstKey).toBe('❤️');
     expect(vibrate).toHaveBeenCalledWith(10);
 
-    void act(() => vi.advanceTimersByTime(339));
+    void act(() => vi.advanceTimersByTime(POP_MS - 1));
     expect(result.current.burstKey).toBe('❤️');
 
     void act(() => vi.advanceTimersByTime(1));

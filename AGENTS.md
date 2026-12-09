@@ -745,6 +745,13 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
 - **No `backup-d1.yml`.** The family's database backup exports D1, which this repo does not have; the DO's SQLite is
   covered by Cloudflare's point-in-time recovery, and it holds only the mtcute session, update state and small caches.
   `docs/DEPLOYMENT.md` says so where a reader would look for the CI workflows.
+- **Motion is one token system, mirrored in JS.** Durations and easings are tiers in `tokens.css` (`--dur-press/state/enter-sm/enter/pop/page/hero/data/loading/exit`,
+  `--ease-enter/exit/standard/pop` over the MD3 scale), named by every legacy sheet; Tailwind inherits the state tier through the `--default-transition-*` theme keys
+  in `tailwind.css`, so a bare `transition-*` utility in TSX lands on the same timing as the CSS sheets. `test/web/motion-system.test.ts` fails on a duration literal
+  or raw easing keyword outside `tokens.css`. JS timers that wait out a keyframe (the `Presence`/`useExitAnimation` exit beat, the toast preempt beat, the delete
+  exit, the reaction burst, the chat-list FLIP) read `EXIT_MS`/`ENTER_MS`/`POP_MS` from `apps/web/src/motion.ts` instead of private literals, and its
+  `prefersReducedMotion()` is the one JS reduced-motion check — CSS reduced motion is the `shell.css` kill switch plus the few rules whose end state differs from
+  the base style (the landing hero's staggered delays, the launch sheen, the reply-flash outline, the row stagger).
 - **pnpm's release-age wait exempts only the kit.** `pnpm-workspace.yaml` keeps the 24-hour `minimumReleaseAge` (pnpm 11
   reads settings from there, not `.npmrc`) as the defence against a freshly published, compromised version, and
   `minimumReleaseAgeExclude: ['@rexezuge/*']` lets a just-published kit release install the day it lands. Dependabot never

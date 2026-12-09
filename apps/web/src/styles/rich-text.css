@@ -18,8 +18,8 @@
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
   transition:
-    background-color 120ms var(--ease-out),
-    color 120ms var(--ease-out);
+    background-color var(--dur-press) var(--ease-standard),
+    color var(--dur-press) var(--ease-standard);
 }
 
 :is(.message .text, .media-viewer-caption) a:hover {
@@ -38,14 +38,14 @@
 :is(.message .text, .media-viewer-caption) a.link-pending {
   background-color: color-mix(in oklab, var(--accent) 20%, transparent);
   text-decoration: underline;
-  animation: link-pending-pulse 900ms var(--ease-out) 200ms infinite alternate;
+  animation: link-pending-pulse var(--dur-link-pulse) var(--ease-enter) var(--dur-pulse-delay) infinite alternate;
 }
 
 /* A hashtag is a button that reads like a link, so it takes the same press
    pill; thread.css owns its base paint. */
 :is(.message .text, .media-viewer-caption) .hashtag {
   border-radius: 4px;
-  transition: background-color 120ms var(--ease-out);
+  transition: background-color var(--dur-press) var(--ease-standard);
 }
 
 :is(.message .text, .media-viewer-caption) .hashtag:active {
@@ -58,7 +58,7 @@
   border-radius: 4px;
   cursor: pointer;
   filter: blur(4px);
-  transition: filter 120ms ease;
+  transition: filter var(--dur-press) var(--ease-standard);
 }
 
 :is(.message .text, .media-viewer-caption) .spoiler:hover,

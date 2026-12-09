@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { deleteMessages } from './api';
+import { EXIT_MS, prefersReducedMotion } from './motion';
 import type { MessageDto, PeerId } from './types';
 
 /**
@@ -63,21 +64,12 @@ interface UseMessageDeleteOptions {
   onError: (error: unknown) => void;
 }
 
-/**
-How long the exit beat runs; matches the `.message.is-exiting` keyframe.
-*/
-const DELETE_EXIT_MS = 180;
-
 interface PendingRemoval {
   group: readonly MessageDto[];
   chatId: PeerId;
   ids: readonly number[];
   removed: boolean;
   timer: ReturnType<typeof setTimeout> | null;
-}
-
-function prefersReducedMotion(): boolean {
-  return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
 export function useMessageDelete({ remove, restore, onError }: UseMessageDeleteOptions): MessageDeletion {
@@ -146,7 +138,7 @@ export function useMessageDelete({ remove, restore, onError }: UseMessageDeleteO
         pending.removed = true;
         remove(chatId, ids);
         setExitingIds(new Set());
-      }, DELETE_EXIT_MS);
+      }, EXIT_MS);
     }
     void deleteMessages(chatId, ids).catch((failure: unknown) => {
       if (pending.removed) {

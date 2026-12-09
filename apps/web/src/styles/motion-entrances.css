@@ -1,12 +1,13 @@
 /* Entrance/state motion split out of motion-overlay.css to keep both sheets
  * under the god-file cap: composer popovers, the small generic entrance
  * classes, the message delete exit, and the settings travel choreography.
- * Same rules as the overlay sheet: transform/opacity only, entrances ~200-250ms
- * emphasized-decelerate, exits ~150ms emphasized-accelerate. */
+ * Same rules as the overlay sheet: transform/opacity only, durations and
+ * easings named from the tier tokens in tokens.css, exits exact mirrors of
+ * their entrances on the exit tier. */
 
 /* Composer popovers (the sticker/emoji picker, the bot command list): they
- * rise from the composer they belong to, anchored to its bottom edge. Same
- * 250ms-in / 150ms-out pairing as the menus above. */
+ * rise from the composer they belong to, anchored to its bottom edge, on the
+ * same enter/exit pairing as the menus above. */
 @keyframes popover-in {
   from {
     opacity: 0;
@@ -27,17 +28,17 @@
 
   to {
     opacity: 0;
-    transform: translateY(6px) scale(0.98);
+    transform: translateY(8px) scale(0.98);
   }
 }
 
 .popover-panel {
-  animation: popover-in 250ms var(--md-sys-motion-easing-emphasized-decelerate);
+  animation: popover-in var(--dur-enter) var(--ease-enter);
   transform-origin: bottom left;
 }
 
 .popover-panel.is-exiting {
-  animation: popover-out 150ms var(--md-sys-motion-easing-emphasized-accelerate) forwards;
+  animation: popover-out var(--dur-exit) var(--ease-exit) forwards;
   pointer-events: none;
 }
 
@@ -57,7 +58,7 @@
 }
 
 .anim-banner-in {
-  animation: banner-in 200ms var(--ease-out-strong) both;
+  animation: banner-in var(--dur-enter-sm) var(--ease-enter) both;
 }
 
 @keyframes fade-only {
@@ -71,15 +72,15 @@
 }
 
 .anim-fade {
-  animation: fade-only 200ms var(--ease-out) both;
+  animation: fade-only var(--dur-enter-sm) var(--ease-enter) both;
 }
 
 .anim-fade-in {
-  animation: fade-in-up 240ms var(--ease-out-strong) both;
+  animation: fade-in-up var(--dur-enter) var(--ease-enter) both;
 }
 
 .anim-badge-pop {
-  animation: badge-pop 300ms var(--spring);
+  animation: badge-pop var(--dur-pop) var(--ease-pop);
 }
 
 /* A message on its way out after a confirmed delete: the bubble fades and
@@ -98,7 +99,7 @@
 }
 
 .message.is-exiting {
-  animation: message-out 180ms var(--ease-out) forwards;
+  animation: message-out var(--dur-exit) var(--ease-exit) forwards;
 }
 
 /* Settings travel: the narrow layout pushes a section in from the edge it
@@ -142,15 +143,15 @@
 }
 
 .settings-nav-forward {
-  animation: settings-in-forward 250ms var(--md-sys-motion-easing-emphasized-decelerate) both;
+  animation: settings-in-forward var(--dur-enter) var(--ease-enter) both;
 }
 
 .settings-nav-back {
-  animation: settings-in-back 250ms var(--md-sys-motion-easing-emphasized-decelerate) both;
+  animation: settings-in-back var(--dur-enter) var(--ease-enter) both;
 }
 
 .settings-nav-tab {
-  animation: settings-in-tab 200ms var(--ease-out-strong) both;
+  animation: settings-in-tab var(--dur-enter-sm) var(--ease-enter) both;
 }
 
 @keyframes settings-out-forward {
@@ -190,12 +191,12 @@
 }
 
 .settings-screen.is-exiting[data-direction='forward'] {
-  animation: settings-out-forward 150ms var(--md-sys-motion-easing-emphasized-accelerate) forwards;
+  animation: settings-out-forward var(--dur-exit) var(--ease-exit) forwards;
 }
 
 .settings-screen.is-exiting[data-direction='back'],
 .settings-screen.is-exiting[data-direction='tab'] {
-  animation: settings-out-back 150ms var(--md-sys-motion-easing-emphasized-accelerate) forwards;
+  animation: settings-out-back var(--dur-exit) var(--ease-exit) forwards;
 }
 
 .settings-screen.is-exiting[data-direction='tab'] {

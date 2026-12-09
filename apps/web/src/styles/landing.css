@@ -17,43 +17,41 @@
 .landing-hero {
   width: min(720px, 100%);
   text-align: center;
-  animation: hero-in 500ms var(--md-sys-motion-easing-emphasized-decelerate) both;
+  animation: hero-in var(--dur-hero) var(--ease-enter) both;
 }
 
 .landing-hero .eyebrow,
 .landing-hero h1,
 .landing-hero .lead,
 .landing-hero .cta {
-  animation: hero-in 500ms var(--md-sys-motion-easing-emphasized-decelerate) both;
+  animation: hero-in var(--dur-hero) var(--ease-enter) both;
 }
 
 .landing-hero .eyebrow {
-  animation-delay: 0ms;
+  animation-delay: calc(var(--motion-stagger-hero) * 0);
 }
 
 .landing-hero h1 {
-  animation-delay: 80ms;
+  animation-delay: calc(var(--motion-stagger-hero) * 1);
 }
 
 .landing-hero .lead {
-  animation-delay: 160ms;
+  animation-delay: calc(var(--motion-stagger-hero) * 2);
 }
 
 .landing-hero .cta {
-  animation-delay: 240ms;
+  animation-delay: calc(var(--motion-stagger-hero) * 3);
 }
 
 @keyframes hero-in {
   from {
     opacity: 0;
     transform: translateY(8px);
-    filter: blur(4px);
   }
 
   to {
     opacity: 1;
     transform: none;
-    filter: blur(0);
   }
 }
 
@@ -113,9 +111,9 @@
     var(--md-sys-elevation-1),
     0 10px 30px color-mix(in oklab, var(--accent) 30%, transparent);
   transition:
-    filter 140ms var(--ease-out),
-    transform 140ms var(--ease-out),
-    box-shadow 140ms var(--ease-out);
+    filter var(--dur-state) var(--ease-standard),
+    transform var(--dur-state) var(--ease-standard),
+    box-shadow var(--dur-state) var(--ease-standard);
 }
 
 .landing .cta:hover {
@@ -147,7 +145,7 @@
 .feature {
   /* The cards follow the hero's stagger, one beat behind the call to action.
    * `backwards` (not `both`) so the fill releases the hover lift afterwards. */
-  animation: hero-in 500ms var(--md-sys-motion-easing-emphasized-decelerate) backwards;
+  animation: hero-in var(--dur-hero) var(--ease-enter) backwards;
   padding: 22px;
   background: var(--md-sys-color-surface-container);
   border: 1px solid transparent;
@@ -155,9 +153,9 @@
   box-shadow: var(--md-sys-elevation-1);
   text-align: left;
   transition:
-    transform 180ms var(--ease-out),
-    border-color 180ms var(--ease-out),
-    box-shadow 180ms var(--ease-out);
+    transform var(--dur-enter-sm) var(--ease-standard),
+    border-color var(--dur-enter-sm) var(--ease-standard),
+    box-shadow var(--dur-enter-sm) var(--ease-standard);
 }
 
 .feature:hover {
@@ -171,15 +169,15 @@
 }
 
 .landing-features .feature:nth-child(1) {
-  animation-delay: 320ms;
+  animation-delay: calc(var(--motion-stagger-hero) * 4);
 }
 
 .landing-features .feature:nth-child(2) {
-  animation-delay: 400ms;
+  animation-delay: calc(var(--motion-stagger-hero) * 5);
 }
 
 .landing-features .feature:nth-child(3) {
-  animation-delay: 480ms;
+  animation-delay: calc(var(--motion-stagger-hero) * 6);
 }
 
 .feature h2 {

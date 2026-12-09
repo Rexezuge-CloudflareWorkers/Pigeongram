@@ -1,5 +1,6 @@
 import { cloneElement, isValidElement, useState } from 'react';
 import type { ReactElement, ReactNode } from 'react';
+import { EXIT_MS } from '../motion';
 import { useExitAnimation } from './useExitAnimation';
 
 interface PresenceProps {
@@ -9,7 +10,8 @@ interface PresenceProps {
   */
   visible: boolean;
   /**
-  How long the exit keyframe runs. The default matches the 150ms exits.
+  How long the exit keyframe runs. The default is the shared exit tier
+  (`EXIT_MS` in motion.ts, matching `--dur-exit`).
   */
   exitMs?: number;
   children: ReactNode;
@@ -25,7 +27,7 @@ A caller closes an overlay by nulling its state, so the child it had while
 open is remembered for the exit beat — the alternative is every caller
 keeping the closed overlay's data alive by hand.
 */
-export function Presence({ visible, exitMs = 150, children }: PresenceProps) {
+export function Presence({ visible, exitMs = EXIT_MS, children }: PresenceProps) {
   const { mounted, exiting } = useExitAnimation(visible, exitMs);
   const [lastVisible, setLastVisible] = useState({ visible, child: children });
   if (lastVisible.visible !== visible) {

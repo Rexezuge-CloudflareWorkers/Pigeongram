@@ -1,7 +1,7 @@
 /* Reply quotes, the composer's reply banner and the jump highlight. */
 
 .message.reply-flash {
-  animation: reply-flash 1200ms var(--ease-out);
+  animation: reply-flash var(--dur-highlight) var(--ease-enter);
 }
 
 .message .reply-quote {
@@ -55,7 +55,7 @@
   min-width: 0;
   /* The banner settles in above the field (and replays per target, keyed by
    * the caller) instead of pushing the composer down in one step. */
-  animation: banner-in 200ms var(--ease-out-strong) both;
+  animation: banner-in var(--dur-enter-sm) var(--ease-enter) both;
 }
 
 .composer-reply-body {

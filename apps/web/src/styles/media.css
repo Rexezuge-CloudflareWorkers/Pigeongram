@@ -34,7 +34,7 @@
   height: auto;
   border-radius: inherit;
   opacity: 0;
-  transition: opacity 160ms ease;
+  transition: opacity var(--dur-state) var(--ease-standard);
 }
 
 .message .media-thumb.is-loaded img {
@@ -182,8 +182,8 @@
 .message .audio-toggle .audio-icon {
   position: absolute;
   transition:
-    opacity 140ms var(--ease-out),
-    transform 160ms var(--spring);
+    opacity var(--dur-state) var(--ease-standard),
+    transform var(--dur-state) var(--ease-pop);
 }
 
 .message .audio-toggle .audio-icon-off {
@@ -228,7 +228,7 @@
   background: var(--accent);
   /* `timeupdate` fires a few times a second; the short linear glide between
    * updates keeps the fill from stepping. */
-  transition: width 200ms linear;
+  transition: width var(--dur-enter-sm) var(--ease-linear);
 }
 
 .message .audio-time {

@@ -4,16 +4,17 @@
 
 /* Motion system: shared entrance/exit keyframes beyond the per-surface ones
  * in shell.css and thread.css. Every animation here moves transform/opacity
- * (plus blur where noted) only, and all of them collapse under the
- * prefers-reduced-motion kill switch in shell.css (or run the no-anim
- * fallback where one is given). Motions are opt-in: static is the default,
- * movement only under `prefers-reduced-motion: no-preference` where the
- * surface does not already gate itself. */
+ * only, names its duration and easing from the tier tokens in tokens.css,
+ * and collapses under the prefers-reduced-motion kill switch in shell.css.
+ * Motions are opt-in: static is the default, movement only under
+ * `prefers-reduced-motion: no-preference` where the surface does not already
+ * gate itself. */
 
-/* Exit keyframes: the reverse of the *-in entrances. Overlays pair an enter
- * animation with a `.is-exiting` class that runs the matching *-out as
- * Forwards so the component can stay mounted one beat longer. Exits run
- * ~150ms against ~250ms entrances, i.e. roughly 70% of the entrance. */
+/* Exit keyframes: the exact reverse of the *-in entrances. Overlays pair an
+ * enter animation with a `.is-exiting` class that runs the matching *-out
+ * forwards so the component can stay mounted one beat longer. Every exit
+ * runs the exit tier (`--dur-exit`/`--ease-exit`, in `motion.ts` as
+ * `EXIT_MS` for the JS timers that hold the mount). */
 @keyframes dialog-out {
   from {
     opacity: 1;
@@ -44,7 +45,7 @@
 
   to {
     opacity: 0;
-    transform: translateY(14px) scale(0.96);
+    transform: translateY(12px) scale(0.96);
   }
 }
 
@@ -72,32 +73,30 @@
   }
 }
 
-/* The shared menu surface (AnchoredMenu): a 250ms emphasized-decelerate
- * entrance from a small offset/scale so the menu belongs to its anchor.
- * `transform-origin` is set by the caller (top-left for point menus,
- * top-start for trigger menus); the default here is top-left. Exits mirror
- * it with the accelerate easing at ~70% duration. */
+/* The shared menu surface (AnchoredMenu): the enter tier's entrance from a
+ * small offset/scale so the menu belongs to its anchor. `transform-origin`
+ * is set by the caller (top-left for point menus, top-start for trigger
+ * menus); the default here is top-left. The exit mirrors it on the exit
+ * tier. */
 @keyframes menu-in {
   from {
     opacity: 0;
     transform: translateY(4px) scale(0.97);
-    filter: blur(4px);
   }
 
   to {
     opacity: 1;
     transform: none;
-    filter: blur(0);
   }
 }
 
 .anchored-menu {
-  animation: menu-in 250ms var(--md-sys-motion-easing-emphasized-decelerate);
+  animation: menu-in var(--dur-enter) var(--ease-enter);
   transform-origin: top left;
 }
 
 .anchored-menu.is-exiting {
-  animation: menu-out 150ms var(--md-sys-motion-easing-emphasized-accelerate) forwards;
+  animation: menu-out var(--dur-exit) var(--ease-exit) forwards;
   /* A menu on its way out must not swallow the press that dismissed it. */
   pointer-events: none;
 }
@@ -105,7 +104,7 @@
 @keyframes fab-in {
   from {
     opacity: 0;
-    transform: translateY(8px) scale(0.9);
+    transform: translateY(8px) scale(0.94);
   }
 
   to {
@@ -122,16 +121,16 @@
 
   to {
     opacity: 0;
-    transform: translateY(8px) scale(0.9);
+    transform: translateY(8px) scale(0.94);
   }
 }
 
 .fab-jump {
-  animation: fab-in 200ms var(--ease-out-strong);
+  animation: fab-in var(--dur-enter-sm) var(--ease-enter);
 }
 
 .fab-jump.is-exiting {
-  animation: fab-out 150ms var(--ease-in) forwards;
+  animation: fab-out var(--dur-exit) var(--ease-exit) forwards;
 }
 
 @keyframes call-in {
@@ -159,11 +158,11 @@
 }
 
 .call-overlay {
-  animation: call-in 250ms var(--md-sys-motion-easing-emphasized-decelerate);
+  animation: call-in var(--dur-enter) var(--ease-enter);
 }
 
 .call-overlay.is-exiting {
-  animation: call-out 150ms var(--md-sys-motion-easing-emphasized-accelerate) forwards;
+  animation: call-out var(--dur-exit) var(--ease-exit) forwards;
 }
 
 /* The receiving pill floats over a restored chat list: it settles in from
@@ -172,7 +171,7 @@
 @keyframes receiving-pill-in {
   from {
     opacity: 0;
-    transform: translateY(-6px) scale(0.96);
+    transform: translateY(-8px) scale(0.94);
   }
 
   to {
@@ -189,14 +188,14 @@
 
   to {
     opacity: 0;
-    transform: translateY(-6px) scale(0.96);
+    transform: translateY(-8px) scale(0.94);
   }
 }
 
 .receiving-pill {
-  animation: receiving-pill-in 240ms var(--ease-out-strong);
+  animation: receiving-pill-in var(--dur-enter) var(--ease-enter);
 }
 
 .receiving-pill.is-exiting {
-  animation: receiving-pill-out 150ms var(--ease-in) forwards;
+  animation: receiving-pill-out var(--dur-exit) var(--ease-exit) forwards;
 }

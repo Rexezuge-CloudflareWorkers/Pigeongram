@@ -20,7 +20,7 @@ that pushes every row down for the length of the read.
 */
 export function ReceivingBanner({ visible }: ReceivingBannerProps) {
   const { t } = useTranslation();
-  const { mounted, exiting } = useExitAnimation(visible, 160);
+  const { mounted, exiting } = useExitAnimation(visible);
   if (!mounted) return null;
   return (
     <div className="pointer-events-none absolute inset-x-0 top-2 z-20 flex justify-center">

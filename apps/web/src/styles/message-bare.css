@@ -21,14 +21,8 @@
   color: rgb(233 238 243 / 88%);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 140ms var(--ease-out);
+  transition: opacity var(--dur-state) var(--ease-standard);
   z-index: 1;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .message.bare .meta {
-    transition: none;
-  }
 }
 
 .message.bare .ticks {

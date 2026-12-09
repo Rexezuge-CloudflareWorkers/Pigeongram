@@ -247,7 +247,7 @@ export function WidgetMedia({ message, media, link = null }: { message: MessageD
         aria-label={t('a11y.widget', 'Widget')}
         data-widget-message
       >
-        {html === null ? <div className="h-full w-full animate-pulse bg-surface-container" aria-hidden="true" /> : null}
+        {html === null ? <div className="skeleton h-full w-full" aria-hidden="true" /> : null}
       </div>
     </>
   );

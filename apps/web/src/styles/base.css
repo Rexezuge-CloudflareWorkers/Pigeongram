@@ -121,8 +121,8 @@ textarea {
   padding: 10px 12px;
   outline: none;
   transition:
-    border-color 150ms var(--ease-out),
-    box-shadow 150ms var(--ease-out);
+    border-color var(--dur-state) var(--ease-standard),
+    box-shadow var(--dur-state) var(--ease-standard);
 }
 
 input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='search']):not([type='text']):not([type='tel']):not(
@@ -144,9 +144,9 @@ button[type='submit'] {
   padding: 10px 20px;
   font-weight: 600;
   transition:
-    filter 140ms var(--ease-out),
-    transform 150ms var(--ease-out),
-    opacity 140ms var(--ease-out);
+    filter var(--dur-state) var(--ease-standard),
+    transform var(--dur-state) var(--ease-standard),
+    opacity var(--dur-state) var(--ease-standard);
 }
 
 button[type='submit']:hover:not(:disabled) {
@@ -174,10 +174,10 @@ button.ghost {
   color: var(--accent);
   font-weight: 500;
   transition:
-    color 140ms var(--ease-out),
-    border-color 140ms var(--ease-out),
-    background-color 140ms var(--ease-out),
-    transform 150ms var(--ease-out);
+    color var(--dur-state) var(--ease-standard),
+    border-color var(--dur-state) var(--ease-standard),
+    background-color var(--dur-state) var(--ease-standard),
+    transform var(--dur-state) var(--ease-standard);
 }
 
 button.ghost:hover {
@@ -267,7 +267,7 @@ textarea,
   gap: 14px;
   text-align: center;
   box-shadow: var(--md-sys-elevation-3);
-  animation: card-in 360ms var(--ease-out);
+  animation: card-in var(--dur-page) var(--ease-enter);
 }
 
 .card h1 {

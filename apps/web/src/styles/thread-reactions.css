@@ -17,9 +17,9 @@
   border: 1px solid transparent;
   color: inherit;
   transition:
-    border-color 140ms var(--ease-out),
-    background-color 140ms var(--ease-out),
-    transform 140ms var(--ease-out);
+    border-color var(--dur-state) var(--ease-standard),
+    background-color var(--dur-state) var(--ease-standard),
+    transform var(--dur-state) var(--ease-standard);
 }
 
 .message .reaction:hover:not(:disabled) {
@@ -66,26 +66,17 @@
 
 .ticks.read {
   color: var(--accent);
-  animation: read-tick-pop 300ms var(--spring);
+  animation: read-tick-pop var(--dur-pop) var(--ease-pop);
 }
 
 /* The jump flash: a reply quote click jumps and the row flashes so the
    jump reads as a jump. The flash is opacity-only (no scale) under reduced
    motion; it is never the only cue — the row also has the accent outline. */
 .message.reply-flash {
-  animation: reply-flash 1200ms var(--ease-out);
+  animation: reply-flash var(--dur-highlight) var(--ease-enter);
 }
 
-@keyframes reply-flash {
-  0%,
-  60% {
-    box-shadow: 0 0 0 2px var(--accent);
-  }
-
-  100% {
-    box-shadow: none;
-  }
-}
+/* The reply-flash keyframes live in motion.css with the other shared pops. */
 
 @media (prefers-reduced-motion: reduce) {
   .message,

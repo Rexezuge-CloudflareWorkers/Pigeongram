@@ -61,7 +61,7 @@
      `display: none`, so the two never share a frame to slide between. */
   .app.thread-open .thread,
   .app:not(.thread-open) .sidebar {
-    animation: pane-fade-in 200ms var(--ease-out) both;
+    animation: pane-fade-in var(--dur-enter-sm) var(--ease-enter) both;
   }
 }
 
@@ -116,7 +116,7 @@
   /* The photo fades in over the initials when its bytes land (the component
    * drives the opacity); under reduced motion the global switch collapses
    * the transition to an instant swap. */
-  transition: opacity 180ms var(--ease-out);
+  transition: opacity var(--dur-enter-sm) var(--ease-standard);
 }
 
 .avatar.kind-bot {
@@ -158,11 +158,11 @@
 
 .toast-stack > * {
   grid-area: 1 / 1;
-  animation: toast-in 240ms var(--ease-out);
+  animation: toast-in var(--dur-enter) var(--ease-enter);
 }
 
 .toast-stack > *.is-exiting {
-  animation: toast-out 220ms var(--ease-out) forwards;
+  animation: toast-out var(--dur-exit) var(--ease-exit) forwards;
 }
 
 .toast-swipe-track {
@@ -187,13 +187,13 @@
   height: 100%;
   background: currentColor;
   opacity: 0.8;
-  transition: width 50ms linear;
+  transition: width var(--dur-tick) var(--ease-linear);
 }
 
 @keyframes toast-in {
   from {
     opacity: 0;
-    transform: translateY(14px) scale(0.96);
+    transform: translateY(12px) scale(0.96);
   }
 
   to {
@@ -207,25 +207,25 @@
 /* The scrim fades and the surface pops: the entrance the official clients
    give every modal, kept small so it reads as a reply to the tap. Motion is
    opt-in: it only moves under `prefers-reduced-motion: no-preference`.
-   Exits run at ~70% of entrances (150ms against 250ms). */
+   Exits mirror the entrances on the exit tier. */
 .dialog-scrim {
-  animation: scrim-in 200ms ease-out;
+  animation: scrim-in var(--dur-enter-sm) var(--ease-enter);
 }
 
 .dialog-panel {
   border-radius: var(--md-sys-shape-corner-extra-large-increased);
-  animation: dialog-in 250ms var(--md-sys-motion-easing-emphasized-decelerate);
+  animation: dialog-in var(--dur-enter) var(--ease-enter);
 }
 
 .dialog-scrim.is-exiting {
-  animation: scrim-out 150ms var(--md-sys-motion-easing-emphasized-accelerate) forwards;
+  animation: scrim-out var(--dur-exit) var(--ease-exit) forwards;
   /* A dialog on its way out must not swallow the tap that dismissed it (or
      the next one) while it is still on screen. */
   pointer-events: none;
 }
 
 .dialog-panel.is-exiting {
-  animation: dialog-out 150ms var(--md-sys-motion-easing-emphasized-accelerate) forwards;
+  animation: dialog-out var(--dur-exit) var(--ease-exit) forwards;
 }
 
 @keyframes scrim-in {

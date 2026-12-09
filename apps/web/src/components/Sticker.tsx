@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { AnimationItem } from 'lottie-web';
 import { fileUrl } from '../api';
 import { useDataSaver } from '../data-saver';
+import { prefersReducedMotion } from '../motion';
 import type { MessageDto, MessageMediaDto } from '../types';
 import { DocumentLink } from './DocumentLink';
 
@@ -108,7 +109,7 @@ function AnimatedSticker({ message, media }: StickerProps) {
         const { default: lottie } = await import('lottie-web/build/player/lottie_light');
         if (disposed) return;
 
-        const animate = typeof matchMedia !== 'function' || !matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const animate = !prefersReducedMotion();
         animation = lottie.loadAnimation({
           container: target,
           renderer: 'svg',

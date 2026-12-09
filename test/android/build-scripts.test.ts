@@ -186,6 +186,8 @@ describe('the committed native template', () => {
     const gradle = readFileSync(path.join(TEMPLATE_DIRECTORY, 'app', 'build.gradle'), 'utf8');
     expect(gradle).toContain("applicationId = '__PACKAGE_ID__'");
     expect(gradle).toContain("implementation 'androidx.browser:browser:");
+    // The AndroidX Browser dependency above is only resolvable with AndroidX enabled.
+    expect(readFileSync(path.join(TEMPLATE_DIRECTORY, 'gradle.properties'), 'utf8')).toContain('android.useAndroidX=true');
     expect(
       readFileSync(path.join(TEMPLATE_DIRECTORY, 'app', 'src', 'main', 'java', '__PACKAGE_PATH__', 'MainActivity.java'), 'utf8'),
     ).toContain('package __PACKAGE_ID__;');

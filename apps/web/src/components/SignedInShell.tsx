@@ -6,9 +6,7 @@ import type { MeDto, PeerId } from '../types';
 import { useComments } from '../useComments';
 import { useDialogs } from '../useDialogs';
 import { useForwarding } from '../useForwarding';
-import { useShellChatBlocking } from '../useShellChatBlocking';
-import { useShellChatDeletion } from '../useShellChatDeletion';
-import { useShellChatLeaving } from '../useShellChatLeaving';
+import { useShellChatActions } from '../useShellChatActions';
 import { useMessageFolds } from '../useMessageFolds';
 import { useShellOverlays } from '../useShellOverlays';
 import { useShellBoot } from '../useShellBoot';
@@ -23,6 +21,7 @@ import { useExternalLinkPrompt } from '../useExternalLinkPrompt';
 import { ArchiveBar } from './ArchiveBar';
 import { ChatList } from './ChatList';
 import { BlockUserDialog } from './BlockUserDialog';
+import { MuteChatDialog } from './MuteChatDialog';
 import { DeleteChatDialog } from './DeleteChatDialog';
 import { ExternalLinkDialog } from './ExternalLinkDialog';
 import { LeaveChatDialog } from './LeaveChatDialog';
@@ -165,7 +164,7 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
     promptExternalLink: externalLink.prompt,
   });
 
-  const leaving = useShellChatLeaving({
+  const { leaving, blocking, muting, deleting } = useShellChatActions({
     selected,
     findDialog,
     drop: dropDialog,
@@ -173,20 +172,8 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
     replaceTo: router.replaceTo,
     notify,
     onError,
-  });
-  const blocking = useShellChatBlocking({
-    selected,
-    findDialog,
     setBlocked,
-  });
-  const deleting = useShellChatDeletion({
-    selected,
-    findDialog,
-    drop: dropDialog,
-    closeThread,
-    replaceTo: router.replaceTo,
-    notify,
-    onError,
+    setMuted,
   });
 
   const selectedPreview = selected !== null && preview?.chatId === selected.id ? preview : null;
@@ -282,7 +269,7 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
             onSelect={openChat}
             onMarkRead={markAllRead}
             onSetPinned={(chatId, pinned) => void setPinned(chatId, pinned)}
-            onSetMuted={(chatId, muted) => void setMuted(chatId, muted)}
+            onRequestMute={muting.requestFromList}
             onLeaveChat={leaving.requestFromList}
             onRequestBlock={blocking.requestFromList}
             onDeleteChat={deleting.requestFromList}
@@ -312,9 +299,7 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
           canArchive={selectedDialog.inList}
           muted={selectedDialog.muted}
           canMute={selectedDialog.inList}
-          onSetMuted={async (muted) => {
-            if (selected) await setMuted(selected.id, muted);
-          }}
+          onRequestMute={muting.requestFromThread}
           autoDeletePeriodSeconds={selectedDialog.autoDeletePeriodSeconds}
           canSetAutoDelete={selectedDialog.canSetAutoDelete}
           onSetAutoDelete={async (periodSeconds) => {
@@ -384,6 +369,7 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
       />
       <ExternalLinkDialog url={externalLink.pendingUrl} onConfirm={externalLink.confirm} onCancel={externalLink.dismiss} />
       <BlockUserDialog {...blocking.dialogProps} returnFocus={() => {}} />
+      <MuteChatDialog {...muting.dialogProps} returnFocus={() => {}} />
       <DeleteChatDialog {...deleting.dialogProps} returnFocus={() => {}} />
       <LeaveChatDialog {...leaving.dialogProps} returnFocus={() => {}} />
       {calls.overlay}

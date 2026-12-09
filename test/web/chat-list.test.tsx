@@ -303,7 +303,7 @@ describe('ChatList context menu', () => {
       onSelect?: () => void;
       onMarkRead?: () => void;
       onSetPinned?: (chatId: number, pinned: boolean) => void;
-      onSetMuted?: (chatId: number, muted: boolean) => void;
+      onRequestMute?: (chatId: number) => void;
       onLeaveChat?: (chatId: number) => void;
       onDeleteChat?: (chatId: number) => void;
     } = {},
@@ -316,7 +316,7 @@ describe('ChatList context menu', () => {
         onSelect={handlers.onSelect ?? (() => {})}
         onMarkRead={handlers.onMarkRead}
         onSetPinned={handlers.onSetPinned}
-        onSetMuted={handlers.onSetMuted}
+        onRequestMute={handlers.onRequestMute}
         onLeaveChat={handlers.onLeaveChat}
         onDeleteChat={handlers.onDeleteChat}
       />,
@@ -335,13 +335,13 @@ describe('ChatList context menu', () => {
   });
 
   it('offers Mute and reports the chat from the menu', async () => {
-    const onSetMuted = vi.fn();
-    renderWithHandlers([dialog(chat(1, { title: 'Bob' }))], { onSetMuted });
+    const onRequestMute = vi.fn();
+    renderWithHandlers([dialog(chat(1, { title: 'Bob' }))], { onRequestMute });
 
     fireEvent.contextMenu(rowIn('Bob'), { clientX: 20, clientY: 30 });
     fireEvent.click(within(screen.getByRole('menu', { name: 'Chat actions' })).getByRole('menuitem', { name: 'Mute' }));
 
-    expect(onSetMuted).toHaveBeenCalledWith(1, true);
+    expect(onRequestMute).toHaveBeenCalledWith(1);
     await waitFor(() => expect(screen.queryByRole('menu', { name: 'Chat actions' })).toBeNull());
   });
 

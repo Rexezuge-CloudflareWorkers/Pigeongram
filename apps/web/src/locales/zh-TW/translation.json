@@ -124,7 +124,8 @@
     "cacheFreshness": "最長快取時間",
     "cacheMessages": "每個聊天室的訊息數",
     "showSpoilerPhoto": "顯示劇透照片",
-    "autoDeletePeriod": "自動刪除時間"
+    "autoDeletePeriod": "自動刪除時間",
+    "mutePeriod": "靜音期間"
   },
   "landing": {
     "title": "你的 Telegram，運行於 Cloudflare Workers",
@@ -559,6 +560,7 @@
     "chatPinned": "已釘選聊天",
     "chatUnpinned": "已取消釘選聊天",
     "chatMuted": "已靜音該聊天",
+    "chatMutedTimed": "已靜音 {{period}}",
     "chatUnmuted": "已取消靜音該聊天",
     "channelLeft": "已退出頻道",
     "groupLeft": "已退出群組",
@@ -872,6 +874,11 @@
     "boostApply_other": "已应用 {{count}} 次Boost",
     "peersShared_one": "已與機器人分享 {{count}} 位聯絡人",
     "peersShared_other": "已與機器人分享 {{count}} 位聯絡人"
+  },
+  "mute": {
+    "title": "將通知靜音",
+    "body": "{{title}} 的通知將在選定的期間內靜音。",
+    "forever": "永久"
   },
   "autoDelete": {
     "title": "自動刪除訊息",

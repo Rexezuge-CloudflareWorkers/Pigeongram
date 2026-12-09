@@ -124,7 +124,8 @@
     "cacheFreshness": "최대 캐시 보관 기간",
     "cacheMessages": "채팅당 메시지 수",
     "showSpoilerPhoto": "스포일러 사진 표시",
-    "autoDeletePeriod": "자동 삭제 기간"
+    "autoDeletePeriod": "자동 삭제 기간",
+    "mutePeriod": "음소거 기간"
   },
   "landing": {
     "title": "Cloudflare Workers에서 만나는 Telegram",
@@ -559,6 +560,7 @@
     "chatPinned": "채팅을 고정했습니다",
     "chatUnpinned": "채팅 고정을 해제했습니다",
     "chatMuted": "채팅을 음소거했습니다",
+    "chatMutedTimed": "{{period}} 동안 채팅 음소거됨",
     "chatUnmuted": "채팅 음소거를 해제했습니다",
     "channelLeft": "채널을 나갔습니다",
     "groupLeft": "그룹을 나갔습니다",
@@ -872,6 +874,11 @@
     "boostApply_other": "부스트 {{count}}개가 적용되었습니다",
     "peersShared_one": "연락처 {{count}}명을 봇과 공유했습니다",
     "peersShared_other": "연락처 {{count}}명을 봇과 공유했습니다"
+  },
+  "mute": {
+    "title": "알림 음소거",
+    "body": "{{title}}의 알림이 선택한 기간 동안 음소거됩니다.",
+    "forever": "영원히"
   },
   "autoDelete": {
     "title": "메시지 자동 삭제",

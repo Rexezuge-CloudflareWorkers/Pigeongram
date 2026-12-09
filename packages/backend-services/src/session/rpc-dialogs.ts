@@ -11,13 +11,21 @@ import { draftTextOf, readAllDrafts, saveChatDraft } from './draft';
 import { toDialogDto, toMeDto } from './dto';
 import { updateChatProfile } from './edit-chat-profile';
 import { setMyUsername, updateMyProfile } from './my-profile';
-import { clampInt, optionalBoolean, optionalMessageId, requireAutoDeletePeriod, requireBoolean, requirePeerId } from './params';
+import {
+  clampInt,
+  optionalBoolean,
+  optionalMessageId,
+  optionalMuteUntil,
+  requireAutoDeletePeriod,
+  requireBoolean,
+  requirePeerId,
+} from './params';
 import { parseChatProfileFields, parseMyProfileFields, requireUsername } from './profile-params';
 import { deleteChatProfilePhoto, deleteMyProfilePhoto } from './profile-photo';
 import { joinInviteTarget, resolveInviteTarget } from './invites';
 import { leaveChatFromTelegram } from './leave-chat';
 import { searchContacts } from './contacts';
-import { setChatMuted } from './mute';
+import { effectiveMuteUntil, setChatMuted, timedMuteUntil } from './mute';
 import { setChatPinned } from './pin';
 import { readContactPresences } from './presence';
 import { readProfile } from './profile';
@@ -131,8 +139,13 @@ export const dialogsRpcMethods = {
     run: async (context, params) => {
       const chatId = requirePeerId(params.chatId);
       const muted = requireBoolean(params.muted, 'muted');
-      await setChatMuted(context.client, chatId, muted);
-      return { chatId, muted };
+      // A timed mute names its expiry; its absence mutes permanently. The
+      // expiry is validated whenever it rides along, even on an unmute that
+      // will not use it, so a malformed clock never reaches Telegram.
+      const requested = optionalMuteUntil(params.muteUntil);
+      const muteUntil = effectiveMuteUntil(muted, requested);
+      await setChatMuted(context.client, chatId, muteUntil);
+      return { chatId, muted, muteUntil: timedMuteUntil(muteUntil) };
     },
   },
 

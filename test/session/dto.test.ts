@@ -1547,6 +1547,7 @@ describe('toDialogDto', () => {
       readOutboxMaxId: 7,
       pinned: false,
       muted: false,
+      muteUntil: null,
       draft: null,
       archived: false,
       autoDeletePeriodSeconds: null,
@@ -1590,6 +1591,28 @@ describe('toDialogDto', () => {
       notifySettings: { _: 'peerNotifySettings', silent: false },
     } as unknown as tl.RawDialog;
     expect(toDialogDto(new Dialog(withoutTtl, index(), new Map())).autoDeletePeriodSeconds).toBeNull();
+  });
+
+  it('carries a timed mute expiry, and null for a permanent one', () => {
+    const future = Math.floor(Date.now() / 1000) + 3600;
+    const timed = {
+      _: 'dialog',
+      peer: { _: 'peerUser', userId: 1 },
+      notifySettings: { _: 'peerNotifySettings', muteUntil: future },
+    } as unknown as tl.RawDialog;
+    const timedDto = toDialogDto(new Dialog(timed, index(), new Map()));
+    expect(timedDto.muted).toBe(true);
+    expect(timedDto.muteUntil).toBe(future);
+
+    // The sentinel another client sent for "forever" carries no expiry.
+    const permanent = {
+      _: 'dialog',
+      peer: { _: 'peerUser', userId: 1 },
+      notifySettings: { _: 'peerNotifySettings', muteUntil: 0x7f_ff_ff_ff },
+    } as unknown as tl.RawDialog;
+    const permanentDto = toDialogDto(new Dialog(permanent, index(), new Map()));
+    expect(permanentDto.muted).toBe(true);
+    expect(permanentDto.muteUntil).toBeNull();
   });
 
   it('takes the unread count the caller corrected', () => {

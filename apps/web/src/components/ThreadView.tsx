@@ -52,7 +52,7 @@ export function ThreadView({
   canArchive,
   muted,
   canMute,
-  onSetMuted,
+  onRequestMute,
   autoDeletePeriodSeconds,
   canSetAutoDelete,
   onSetAutoDelete,
@@ -234,7 +234,7 @@ export function ThreadView({
         canArchive={canArchive}
         muted={muted}
         canMute={canMute}
-        onSetMuted={onSetMuted}
+        onRequestMute={onRequestMute}
         autoDeletePeriodSeconds={autoDeletePeriodSeconds}
         canSetAutoDelete={canSetAutoDelete}
         onSetAutoDelete={onSetAutoDelete}

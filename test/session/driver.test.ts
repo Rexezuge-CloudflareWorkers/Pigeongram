@@ -436,7 +436,7 @@ describe('TelegramDriver', () => {
     // The driver's own write folds through the echo it broadcasts.
     await harness.driver.rpc('setMuted', { chatId: 20, muted: false });
     expect(harness.driver.isMuted(20)).toBe(false);
-    expect(seen).toContainEqual({ type: 'muted', chatId: 20, muted: false });
+    expect(seen).toContainEqual({ type: 'muted', chatId: 20, muted: false, muteUntil: null });
   });
 
   it('remembers which chats are blocked, from the one seed read and its own writes', async () => {

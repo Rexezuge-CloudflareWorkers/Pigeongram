@@ -94,22 +94,32 @@ export interface SetBlockedResult {
 /**
 Mutes or unmutes a chat's notifications.
 
-The mute is permanent in this pass: Telegram's `muteUntil` carries the
-far-future sentinel, and the unmute clears it. A timed mute would need the
-expiry on the dialog DTO, which carries the boolean only.
+`muteUntil` is Telegram's own clock, in unix seconds: a future time mutes
+until then, and its absence mutes permanently (the far-future sentinel the
+official clients send for "forever"). The unmute clears it whatever was
+there. The picker offers only the official presets, but any in-bounds
+future time the bridge accepts is forwarded.
 */
 export interface SetMutedParams {
   chatId: PeerId;
   muted: boolean;
+  /**
+  The timed mute's expiry in unix seconds. Absent mutes permanently;
+  ignored when unmuting, but validated whenever it is present.
+  */
+  muteUntil?: number;
 }
 
 /**
 The chat whose notification state was set. The flag names this write to the
-echo builder without matching on prose, and reports the state applied.
+echo builder without matching on prose, and reports the state applied:
+`muteUntil` is the timed expiry when there is one, and null for a permanent
+mute or an unmute.
 */
 export interface SetMutedResult {
   chatId: PeerId;
   muted: boolean;
+  muteUntil: number | null;
 }
 
 /**

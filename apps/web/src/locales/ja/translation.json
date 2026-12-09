@@ -124,7 +124,8 @@
     "cacheFreshness": "キャッシュの最大保持期間",
     "cacheMessages": "チャットごとのメッセージ数",
     "showSpoilerPhoto": "スポイラーの写真を表示",
-    "autoDeletePeriod": "自動削除の期間"
+    "autoDeletePeriod": "自動削除の期間",
+    "mutePeriod": "ミュート期間"
   },
   "landing": {
     "title": "Cloudflare Workers 上の Telegram",
@@ -559,6 +560,7 @@
     "chatPinned": "チャットをピン留めしました",
     "chatUnpinned": "チャットのピン留めを解除しました",
     "chatMuted": "チャットをミュートしました",
+    "chatMutedTimed": "{{period}} ミュートしました",
     "chatUnmuted": "チャットのミュートを解除しました",
     "channelLeft": "チャンネルを退出しました",
     "groupLeft": "グループを退出しました",
@@ -872,6 +874,11 @@
     "boostApply_other": "ブーストが{{count}}件適用されました",
     "peersShared_one": "{{count}}人の連絡先がボットと共有されました",
     "peersShared_other": "{{count}}人の連絡先がボットと共有されました"
+  },
+  "mute": {
+    "title": "通知をミュート",
+    "body": "{{title}} からの通知は、選択した期間ミュートされます。",
+    "forever": "ずっと"
   },
   "autoDelete": {
     "title": "メッセージの自動削除",

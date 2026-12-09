@@ -65,6 +65,12 @@ export type UpdateEvent =
       The chat's new state: `true` when muted, `false` when unmuted.
       */
       muted: boolean;
+      /**
+      When the timed mute expires, in unix seconds, or null for a permanent
+      mute (and for an unmute). Optional because an event from before timed
+      mutes existed carries no field; it then reads as permanent.
+      */
+      muteUntil?: number | null;
     }
   | {
       type: 'blocked';

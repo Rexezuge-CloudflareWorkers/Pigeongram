@@ -453,7 +453,7 @@ describe('mapRawUpdate', () => {
           notifySettings: { _: 'peerNotifySettings', muteUntil: future },
         }),
       ),
-    ).toEqual({ type: 'muted', chatId: 1, muted: true });
+    ).toEqual({ type: 'muted', chatId: 1, muted: true, muteUntil: future });
 
     // A `muteUntil` in the past reads as unmuted, whatever `silent` says:
     // the timestamp is the one mtcute's own dialog reading trusts.
@@ -465,7 +465,7 @@ describe('mapRawUpdate', () => {
           notifySettings: { _: 'peerNotifySettings', muteUntil: 0, silent: true },
         }),
       ),
-    ).toEqual({ type: 'muted', chatId: getMarkedPeerId(20, 'channel'), muted: false });
+    ).toEqual({ type: 'muted', chatId: getMarkedPeerId(20, 'channel'), muted: false, muteUntil: null });
 
     // Without a timestamp, the silent flag decides.
     expect(
@@ -476,7 +476,18 @@ describe('mapRawUpdate', () => {
           notifySettings: { _: 'peerNotifySettings', silent: true },
         }),
       ),
-    ).toEqual({ type: 'muted', chatId: 1, muted: true });
+    ).toEqual({ type: 'muted', chatId: 1, muted: true, muteUntil: null });
+
+    // The forever sentinel another client sent is a permanent mute: no expiry.
+    expect(
+      mapRawUpdate(
+        info({
+          _: 'updateNotifySettings',
+          peer: { _: 'notifyPeer', peer: { _: 'peerUser', userId: 1 } },
+          notifySettings: { _: 'peerNotifySettings', muteUntil: 0x7f_ff_ff_ff },
+        }),
+      ),
+    ).toEqual({ type: 'muted', chatId: 1, muted: true, muteUntil: null });
   });
 
   it('ignores account-wide notification scopes, which name no chat', () => {

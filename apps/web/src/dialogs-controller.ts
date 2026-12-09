@@ -85,9 +85,10 @@ export interface DialogsController {
   */
   setPinned: (chatId: PeerId, pinned: boolean) => Promise<void>;
   /**
-  Mutes a chat's notifications permanently, or unmutes them.
+  Mutes a chat's notifications — permanently, or until `muteUntil` (unix
+  seconds) when one is named — or unmutes them.
   */
-  setMuted: (chatId: PeerId, muted: boolean) => Promise<void>;
+  setMuted: (chatId: PeerId, muted: boolean, muteUntil?: number) => Promise<void>;
   /**
   Sets a chat's auto-delete timer, or clears it with `0`.
   */

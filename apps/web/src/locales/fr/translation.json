@@ -124,7 +124,8 @@
     "cacheFreshness": "Âge maximal du cache",
     "cacheMessages": "Messages par discussion",
     "showSpoilerPhoto": "Afficher la photo spoiler",
-    "autoDeletePeriod": "Délai de suppression automatique"
+    "autoDeletePeriod": "Délai de suppression automatique",
+    "mutePeriod": "Durée de sourdine"
   },
   "landing": {
     "title": "Votre Telegram, sur Cloudflare Workers",
@@ -559,6 +560,7 @@
     "chatPinned": "Discussion épinglée",
     "chatUnpinned": "Discussion désépinglée",
     "chatMuted": "Discussion mise en sourdine",
+    "chatMutedTimed": "Discussion mise en sourdine pour {{period}}",
     "chatUnmuted": "Discussion réactivée",
     "channelLeft": "Canal quitté",
     "groupLeft": "Groupe quitté",
@@ -872,6 +874,11 @@
     "boostApply_other": "{{count}} Boosts Appliqués",
     "peersShared_one": "{{count}} Contact Partagé Avec Le Bot",
     "peersShared_other": "{{count}} Contacts Partagés Avec Le Bot"
+  },
+  "mute": {
+    "title": "Mettre les notifications en sourdine",
+    "body": "Les notifications de {{title}} seront mises en sourdine pendant la période sélectionnée.",
+    "forever": "Pour toujours"
   },
   "autoDelete": {
     "title": "Suppression Automatique Des Messages",

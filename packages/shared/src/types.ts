@@ -948,6 +948,13 @@ export interface DialogDto {
   pinned: boolean;
   muted: boolean;
   /**
+  When a timed mute expires, in unix seconds, or null when the mute is
+  permanent (or there is none). Optional because a cached chat-list paint
+  from before timed mutes existed carries no field; absence then reads
+  through `muted` alone, as a permanent mute.
+  */
+  muteUntil?: number | null;
+  /**
   The unsent draft Telegram holds for this chat, or null when there is none.
   The list renders it as the row's preview; the thread restores it into the
   composer. A draft on a peer the list does not carry (a comment in progress

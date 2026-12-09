@@ -51,9 +51,10 @@ interface ThreadHeaderProps {
   */
   canMute: boolean;
   /**
-  Mutes the open chat's notifications, or unmutes them.
+  Asks to mute or unmute the open chat's notifications. The shell owns the
+  duration picker and the write; unmuting writes at once.
   */
-  onSetMuted: (muted: boolean) => Promise<void>;
+  onRequestMute: () => void;
   /**
   The open chat's auto-delete period in seconds, as the loaded dialog carries
   it: `0` when off, null when the read did not carry one.
@@ -129,7 +130,7 @@ export function ThreadHeader({
   canArchive,
   muted,
   canMute,
-  onSetMuted,
+  onRequestMute,
   autoDeletePeriodSeconds,
   canSetAutoDelete,
   onSetAutoDelete,
@@ -316,7 +317,7 @@ export function ThreadHeader({
               onDeleteChat={onDeleteChat}
               closeMenu={() => setMenuOpen(false)}
               requestArchive={requestArchive}
-              onSetMuted={onSetMuted}
+              onRequestMute={onRequestMute}
               requestAutoDelete={() => setAutoDeleteOpen(true)}
               onLeaveChat={onLeaveChat}
             />

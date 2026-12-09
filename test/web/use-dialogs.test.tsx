@@ -256,9 +256,28 @@ describe('useDialogs optimistic rollback', () => {
       await result.current.setMuted(1, true);
     });
 
-    expect(setMutedRpc).toHaveBeenCalledWith(1, true);
+    expect(setMutedRpc).toHaveBeenCalledWith(1, true, undefined);
     expect(result.current.find(1)?.muted).toBe(true);
     expect(onNotice).toHaveBeenCalledWith('Chat Muted');
+  });
+
+  it('announces a timed mute with its duration once the bridge has answered', async () => {
+    setMutedRpc.mockResolvedValue({ chatId: 1, muted: true, muteUntil: 1_700_028_800 });
+    const onNotice = vi.fn();
+    const { result } = renderHook(() => useDialogs({ onError: vi.fn(), onNotice }));
+    await act(async () => {
+      await result.current.load();
+    });
+
+    const muteUntil = Math.floor(Date.now() / 1000) + 28_800;
+    await act(async () => {
+      await result.current.setMuted(1, true, muteUntil);
+    });
+
+    expect(setMutedRpc).toHaveBeenCalledWith(1, true, muteUntil);
+    expect(result.current.find(1)?.muted).toBe(true);
+    expect(result.current.find(1)?.muteUntil).toBe(muteUntil);
+    expect(onNotice).toHaveBeenCalledWith('Chat Muted For 8 Hours');
   });
 
   it('undoes a block without discarding a live update received meanwhile', async () => {

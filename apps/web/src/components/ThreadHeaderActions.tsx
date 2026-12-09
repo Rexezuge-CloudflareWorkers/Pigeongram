@@ -36,7 +36,11 @@ interface ThreadHeaderActionsProps {
   */
   closeMenu: () => void;
   requestArchive: () => void;
-  onSetMuted: (muted: boolean) => Promise<void>;
+  /**
+  Asks to mute or unmute the open chat. The shell owns the duration picker
+  (muting) and the write; unmuting writes at once.
+  */
+  onRequestMute: () => void;
   requestAutoDelete: () => void;
   onLeaveChat: () => void;
 }
@@ -147,7 +151,7 @@ export function ThreadHeaderActions({
   onDeleteChat,
   closeMenu,
   requestArchive,
-  onSetMuted,
+  onRequestMute,
   requestAutoDelete,
   onLeaveChat,
 }: ThreadHeaderActionsProps) {
@@ -174,7 +178,7 @@ export function ThreadHeaderActions({
           className={item}
           onClick={() => {
             closeMenu();
-            void onSetMuted(!muted);
+            onRequestMute();
           }}
         >
           <Icon name={muted ? 'notifications' : 'notifications-off'} className="text-muted" />

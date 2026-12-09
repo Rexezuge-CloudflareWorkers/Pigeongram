@@ -254,7 +254,7 @@ an oversized total is rejected before the DO is touched; `UPLOAD_MAX_BYTES` caps
 | `getBotCommands`           | `{chatId, messageId?}`                                                            | `{commands: BotCommandDto[]}`                                                                                                                |
 | `setArchived`              | `{chatId, archived: boolean}`                                                     | `{chatId, archived}`                                                                                                                         |
 | `setPinned`                | `{chatId, pinned: boolean}`                                                       | `{chatId, pinned}`                                                                                                                           |
-| `setMuted`                 | `{chatId, muted: boolean}`                                                        | `{chatId, muted}` (permanent mute; echoes a `muted` update for the other tabs of the account)                                                |
+| `setMuted`                 | `{chatId, muted: boolean, muteUntil?: number}`                                    | `{chatId, muted, muteUntil}` (permanent when `muteUntil` is null; echoes a `muted` update for the other tabs of the account)                 |
 | `setAutoDelete`            | `{chatId, periodSeconds}`                                                         | `{chatId, periodSeconds, autoDelete: true}` (echoes an `auto_delete` update for the other tabs of the account)                               |
 | `getDrafts`                | —                                                                                 | `{drafts: DraftDto[]}` (every draft Telegram holds, including peers no dialog names)                                                         |
 | `saveDraft`                | `{chatId, text?: string \| null, replyTo?}`                                       | `{chatId, text: string \| null, replyToMsgId}` (an empty text deletes the draft; echoes a `draft` update)                                    |
@@ -301,13 +301,17 @@ the archive each pin independently; the engine resolves the peer server-side and
 the requested `pinned` flag, which makes a retried call a set rather than a toggle. It is a write like `setArchived`, and
 the SPA folds the `pinned` update into whichever list already holds the chat.
 
-`setMuted` mutes a chat's notifications permanently or unmutes them. The engine resolves the peer server-side and calls
-`account.updateNotifySettings` with `muteUntil` set to the far-future sentinel the official clients send for "forever"
-(`0` clears it), leaving the peer's other notification choices untouched. It is a write like `setArchived`, and because
-the call answers a bare boolean the engine echoes a `muted` event itself; the raw `updateNotifySettings` maps onto the
-same event, considering only a single peer's settings. A muted chat's messages never reach the push notifier: the driver
-remembers the muted chats — seeded from every dialog read, folded from every `muted` event, memory-only — and offers
-the notifier nothing for them.
+`setMuted` mutes a chat's notifications — permanently, or until the requested `muteUntil` (unix seconds) — or unmutes
+them. The engine resolves the peer server-side and calls `account.updateNotifySettings` with that `muteUntil`, the
+far-future sentinel the official clients send for "forever" when none was named, or `0` to clear it, leaving the peer's
+other notification choices untouched. The expiry is validated at the bridge (a future time at most up to the sentinel)
+and the picker offers only the presets — 1 Hour, 8 Hours, 2 Days, 1 Week and Forever. On the bridge a permanent mute's
+expiry is `null` everywhere: `DialogDto.muteUntil` carries it (from the raw dialog's notify settings), as do the result
+and the `muted` event. It is a write like `setArchived`, and because the call answers a bare boolean the engine echoes a
+`muted` event itself; the raw `updateNotifySettings` maps onto the same event, considering only a single peer's settings.
+A muted chat's messages never reach the push notifier: the driver remembers the muted chats with their expiries — seeded
+from every dialog read, folded from every `muted` event, memory-only — and offers the notifier nothing for them while
+the mute is live; a timed mute lapses on its own clock, with no update from Telegram when it passes.
 
 `setAutoDelete` sets a chat's auto-delete timer, or clears it with `periodSeconds: 0`. The engine resolves the peer
 server-side and calls `messages.setHistoryTTL`: from then on Telegram deletes new messages in the chat once they are

@@ -26,6 +26,7 @@ import { ThreadUnavailable } from './ThreadUnavailable';
 export function ThreadView({
   chat,
   presence,
+  typing,
   archived,
   preview,
   onJoin,
@@ -226,6 +227,7 @@ export function ThreadView({
       <ThreadHeader
         chat={chat}
         presence={presence}
+        typing={typing}
         archived={archived}
         onBack={onBack}
         onSetArchived={onSetArchived}

@@ -511,6 +511,18 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
   the half-typed comment is held locally by `(channel, post)` and flushed once `getComments` resolves the group (a
   reload loses that hold). Restoring a reply target needs the loaded window to hold the message; until it does the
   text alone restores. Sync pauses while an edit owns the box, so cancelling an edit never deletes the prior draft.
+- **Typing is incoming-only, and lives outside the dialog DTOs.** The engine maps `updateUserTyping`,
+  `updateChatUserTyping` and `updateChannelUserTyping` onto one `typing` event (`session/typing.ts`): the peer's
+  display name is resolved engine-side from the update's peer index (an anonymous group admin, whom Telegram names
+  only by the chat itself, stays unnamed), only the typing and record-audio actions surface (uploads and the rest map
+  to nothing), forum-topic envelopes are not folded under the plain peer, and the account's own typing is dropped.
+  The SPA holds the state in a memory-only map (`state/typing.ts`, `useTypingIndicators.ts`) with Telegram's
+  six-second validity as its expiry — a renewal re-enters the fold, a cancel or the peer's own new message clears it,
+  and one timer prunes what lapses. It deliberately never rides `DialogDto` (typing exists only as a live update, so
+  it must not enter the persisted chat-list snapshots): the thread header shows it in place of presence and the chat
+  list as a preview above the draft, both as overlays that hand their surface back on expiry. Outgoing typing is not
+  sent: mtcute's auto-renewing `setTyping` would spend a DO event every few seconds against the Free plan's budgets,
+  and its cost can only be measured after M1.
 - **Profile editing is two surfaces over one photo route.** Settings → Account (`/settings/account`) edits the
   account's own name and bio (`updateMyProfile`), username (`setMyUsername`, its own call because a taken handle must
   not fail a landed name change) and photo; the profile popup's Edit Profile row edits a group or channel's title,

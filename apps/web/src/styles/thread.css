@@ -80,6 +80,12 @@
   color: var(--md-sys-color-primary);
 }
 
+/* A composing peer, in place of the presence underneath: the accent the
+   official clients tint the state with, like the draft preview's. */
+.thread-presence.typing {
+  color: var(--accent);
+}
+
 .thread-title strong,
 .thread-title > span {
   overflow: hidden;

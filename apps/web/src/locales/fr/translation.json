@@ -665,6 +665,10 @@
     "presenceWeek": "Vu dans la semaine",
     "presenceMonth": "Vu dans le mois",
     "presenceLastSeen": "Vu {{day}} à {{time}}",
+    "typing": "Écrit…",
+    "recording": "Enregistre…",
+    "typingNamed": "{{name}} Écrit…",
+    "recordingNamed": "{{name}} Enregistre…",
     "pollPreview": "Sondage : {{question}}",
     "stickerWithEmoji": "Autocollant {{emoji}}",
     "media": {

@@ -665,6 +665,10 @@
     "presenceWeek": "Binnen een week gezien",
     "presenceMonth": "Binnen een maand gezien",
     "presenceLastSeen": "Laatst gezien {{day}} om {{time}}",
+    "typing": "Typen…",
+    "recording": "Neemt Op…",
+    "typingNamed": "{{name}} Typt…",
+    "recordingNamed": "{{name}} Neemt Op…",
     "pollPreview": "Peiling: {{question}}",
     "stickerWithEmoji": "{{emoji}}-sticker",
     "media": {

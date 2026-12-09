@@ -190,6 +190,31 @@ export type UpdateEvent =
       presence: PresenceDto | null;
     }
   | {
+      type: 'typing';
+      /**
+      Marked id of the chat the peer is typing in.
+      */
+      chatId: PeerId;
+      /**
+      Marked id of the peer typing: the user's plain id, or — for an
+      anonymous group admin, whom Telegram names only by the chat itself —
+      the chat's own marked id.
+      */
+      userId: PeerId;
+      /**
+      The typing peer's display name, resolved by the engine from the update's
+      peer index; null for an anonymous admin or a peer the index does not
+      carry.
+      */
+      userTitle: string | null;
+      /**
+      What the peer is doing. `cancel` ends the state at once; the others are
+      valid for a few seconds and the peer's client renews them while it
+      lasts, so the SPA also expires them on a timer.
+      */
+      action: 'typing' | 'recording' | 'cancel';
+    }
+  | {
       type: 'call';
       /**
       The call, and where it stands.

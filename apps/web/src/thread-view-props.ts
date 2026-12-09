@@ -13,6 +13,7 @@ import type {
   PresenceDto,
   StickerDto,
 } from './types';
+import type { TypingIndicator } from './state/typing';
 import type { UploadRequest } from './upload';
 
 /**
@@ -28,6 +29,12 @@ export interface ThreadViewProps {
   effects depend on.
   */
   presence: PresenceDto | null;
+  /**
+  Who is composing in the open chat right now, while anyone is. It rides
+  beside the presence for the same reason: an ephemeral live state must not
+  replace the chat object underneath it.
+  */
+  typing: TypingIndicator | null;
   /**
   Whether the open chat sits in the account's archive. The header offers the
   move in the direction the chat is not in: an archived chat can be brought

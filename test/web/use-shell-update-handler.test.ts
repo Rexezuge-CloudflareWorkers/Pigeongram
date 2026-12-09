@@ -10,6 +10,7 @@ account's own row), while removals keep owning their event outright.
 */
 function setup() {
   const drafts = { prune: vi.fn(), applyEvent: vi.fn() };
+  const typing = { prune: vi.fn(), applyEvent: vi.fn() };
   const options = {
     applyCommentUpdate: vi.fn(),
     applyThreadUpdate: vi.fn(),
@@ -19,11 +20,12 @@ function setup() {
     applyLeft: vi.fn(),
     applyDeletedChat: vi.fn(),
     drafts: drafts as never,
+    typing: typing as never,
     applyMe: vi.fn(),
     selectedRef: { current: 7 as number | null },
   };
   const hook = renderHook(() => useShellUpdateHandler(options));
-  return { hook, options, drafts };
+  return { hook, options, drafts, typing };
 }
 
 const ME: MeDto = { id: 9, firstName: 'Ada', lastName: null, username: 'ada', phone: null, photo: null };
@@ -41,14 +43,25 @@ describe('useShellUpdateHandler', () => {
   });
 
   it('keeps a leave owning its event', () => {
-    const { hook, options, drafts } = setup();
+    const { hook, options, drafts, typing } = setup();
 
     hook.result.current({ type: 'left', chatId: 7 });
 
     expect(options.applyLeft).toHaveBeenCalledWith(7);
     expect(drafts.prune).toHaveBeenCalledWith(7);
+    expect(typing.prune).toHaveBeenCalledWith(7);
     expect(options.applyUpdate).not.toHaveBeenCalled();
     expect(options.applyMe).not.toHaveBeenCalled();
+  });
+
+  it('folds a typing event into the typing map ahead of the list folds', () => {
+    const { hook, options, typing } = setup();
+    const update: UpdateEvent = { type: 'typing', chatId: 7, userId: 7, userTitle: 'Bob', action: 'typing' };
+
+    hook.result.current(update);
+
+    expect(typing.applyEvent).toHaveBeenCalledWith(update);
+    expect(options.applyUpdate).toHaveBeenCalledWith(update, 7);
   });
 
   it('does not touch the identity for other events', () => {

@@ -665,6 +665,10 @@
     "presenceWeek": "一周内在线",
     "presenceMonth": "一个月内在线",
     "presenceLastSeen": "上次在线时间为 {{day}} {{time}}",
+    "typing": "正在输入…",
+    "recording": "正在录音…",
+    "typingNamed": "{{name}}正在输入…",
+    "recordingNamed": "{{name}}正在录音…",
     "pollPreview": "投票：{{question}}",
     "stickerWithEmoji": "{{emoji}} 贴纸",
     "media": {

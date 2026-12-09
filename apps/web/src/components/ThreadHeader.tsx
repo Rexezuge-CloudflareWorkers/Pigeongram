@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { formatPresence } from '../format';
+import { formatPresence, formatTyping } from '../format';
+import type { TypingIndicator } from '../state/typing';
 import type { ChatDto, PresenceDto } from '../types';
 import { useProfile } from '../useProfile';
 import { Avatar } from './Avatar';
@@ -23,6 +24,12 @@ clamped to the viewport, with focus returned to the trigger on close.
 interface ThreadHeaderProps {
   chat: ChatDto;
   presence: PresenceDto | null;
+  /**
+  Who is composing in this chat right now, while anyone is: the subtitle
+  shows it in place of the presence underneath, the way the official clients
+  do, and hands the line back when the entry expires or cancels.
+  */
+  typing: TypingIndicator | null;
   archived: boolean;
   onBack: () => void;
   /**
@@ -115,6 +122,7 @@ interface ThreadHeaderProps {
 export function ThreadHeader({
   chat,
   presence,
+  typing,
   archived,
   onBack,
   onSetArchived,
@@ -151,6 +159,10 @@ export function ThreadHeader({
   const menuId = useId();
   const username = chat.username;
   const presenceLabel = formatPresence(presence);
+  // A private chat's peer is never named here — the header already says who
+  // they are — while a group's composer is, when the engine resolved a name.
+  const typingLabel = typing === null ? null : formatTyping(typing, chat.kind !== 'user' && chat.kind !== 'bot');
+  const subtitle = typingLabel ?? presenceLabel;
   const isOnline = presence?.status === 'online';
 
   const closeProfile = useCallback((): void => {
@@ -265,8 +277,11 @@ export function ThreadHeader({
             {chat.title}
           </button>
           {/* The official header always says where the peer stands; it rides
-              the same presence the avatar badge shows. */}
-          {presenceLabel === null ? null : <span className={`thread-presence${isOnline ? ' online' : ''}`}>{presenceLabel}</span>}
+              the same presence the avatar badge shows. A composing peer
+              outranks it for as long as their entry lives. */}
+          {subtitle === null ? null : (
+            <span className={`thread-presence${typingLabel !== null ? ' typing' : isOnline ? ' online' : ''}`}>{subtitle}</span>
+          )}
         </div>
         <div className="ml-auto flex shrink-0 items-center gap-1">
           <IconButton size="small" onClick={onSearch} aria-label={t('thread.searchIn', 'Search In {{title}}', { title: chat.title })}>

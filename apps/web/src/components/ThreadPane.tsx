@@ -4,6 +4,7 @@ import type { ThreadController } from '../thread-controller';
 import { threadReachesLatest } from '../thread-state';
 import type { ChatDto, DraftDto, MessageDto, PeerId, PresenceDto } from '../types';
 import type { DraftsController } from '../useDrafts';
+import type { TypingIndicator } from '../state/typing';
 import type { ChatPreview } from '../navigation-types';
 import { usePinnedMessages } from '../usePinnedMessages';
 import { CommentsView } from './CommentsView';
@@ -47,6 +48,11 @@ interface ThreadPaneProps {
   The open chat's live presence, kept current by the dialogs.
   */
   presence: PresenceDto | null;
+  /**
+  Who is composing in the open chat right now, while anyone is; the header
+  shows it in place of the presence underneath it.
+  */
+  typing: TypingIndicator | null;
   /**
   Whether the open chat sits in the account's archive.
   */
@@ -169,6 +175,7 @@ export function ThreadPane({
   comments,
   selected,
   presence,
+  typing,
   archived,
   preview,
   onJoin,
@@ -246,6 +253,7 @@ export function ThreadPane({
       <ThreadView
         chat={selected}
         presence={presence}
+        typing={typing}
         archived={archived}
         preview={preview === null ? null : { joining: preview.joining, requested: preview.requested }}
         onJoin={onJoin}

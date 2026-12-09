@@ -8,6 +8,7 @@ import { toMessageDto, toMessageReactionDtos, toPollDto } from './dto';
 import { draftFromRaw } from './draft';
 import { autoDeleteEvent, blockedEvent, chatProfileEvent, draftEvent, meEvent, mutedEvent } from './echo-events';
 import { presenceOf } from './presence';
+import { chatTypingEvent, userTypingEvent } from './typing';
 
 /**
 Maps the raw updates the engine cares about onto bridge events.
@@ -205,6 +206,21 @@ export function mapRawUpdate(info: RawUpdateInfo, calls?: CallRegistry): UpdateE
         userId: update.userId,
         presence: presenceOf(update.status),
       };
+    }
+    case 'updateUserTyping': {
+      // A peer composing in a private chat: the user is the chat.
+      return userTypingEvent(info, update);
+    }
+    case 'updateChatUserTyping': {
+      // A member composing in a basic group, named by the group-wide envelope.
+      return chatTypingEvent(info, getMarkedPeerId(update.chatId, 'chat'), update.fromId, update.action);
+    }
+    case 'updateChannelUserTyping': {
+      // A member composing in a supergroup or channel. A topic envelope names
+      // the forum thread beside the channel; this client has no topic
+      // surface, so it is not folded under the parent channel.
+      if (update.topMsgId !== undefined) return null;
+      return chatTypingEvent(info, getMarkedPeerId(update.channelId, 'channel'), update.fromId, update.action);
     }
     case 'updatePhoneCall': {
       // A call moved on: it was requested, accepted, confirmed or discarded.

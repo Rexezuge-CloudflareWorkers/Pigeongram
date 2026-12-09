@@ -557,15 +557,21 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
   the list explicitly, because the 404 `unavailable` fold only drops the row. mtcute swallows the leave's own update,
   so the engine echoes a `left` event; another tab drops the row and retreats from that chat too, while the tab that
   asked folds the same change twice by id. `USER_NOT_PARTICIPANT` maps to `404` and `USER_CREATOR` to `403`.
-- **Deleting a chat is private-only, and the block is a second call.** `deleteChat({chatId, revoke})` calls mtcute's
+- **Deleting a chat picks its Telegram call from the resolved peer, and the block is a second call.**
+  `deleteChat({chatId, revoke?})` is one bridge method with two shapes: a private chat calls mtcute's
   `deleteHistory` once — `mode: 'delete'` removes the dialog and history on this account, the `revoke` flag on that
-  same call deletes for both parties — and the engine refuses a non-user peer, so a group or channel cannot slip
-  through the UI's gating. Creator-owned channel deletion is out of scope. The action lives in both the thread header's
-  ⋮ menu and the chat-row context menu but opens one confirm dialog: a person's "Also Delete For …" checkbox sets
-  `revoke`, a bot's "Block Bot" checkbox issues a separate `blockUser` RPC after the delete succeeds. A failed block
-  never restores the chat; it toasts on its own, while a refused delete keeps the row. `deleteHistory` answers with a
-  quiet pts step, so the engine echoes `chat_deleted` and every tab drops the row, retreats an open thread and prunes
-  the chat's cached projections (`dropChat`); the requesting tab folds the echo a second time without a toast.
+  same call deletes for both parties — while a group or channel the account created is deleted itself, for
+  everyone (`channels.deleteChannel`; mtcute's legacy deletion for a basic group), because a creator cannot leave
+  their own chat. `ChatDto.canDeleteChat` (creator, member, not `min`, not a monoforum) gates the owned form and
+  the engine re-checks the resolved chat, refusing a non-creator with a 403 before Telegram is touched, so the
+  rule does not depend on the UI's gating; the answer reports `revoke: true` for an owned chat, the mode actually
+  applied. The action lives in both the thread header's ⋮ menu and the chat-row context menu but opens one confirm
+  dialog: a person's "Also Delete For …" checkbox sets `revoke`, a bot's "Block Bot" checkbox issues a separate
+  `blockUser` RPC after the delete succeeds, and an owned chat's dialog has no checkbox — its body says it deletes
+  the chat for everyone. A failed block never restores the chat; it toasts on its own, while a refused delete keeps
+  the row. Every path answers with a quiet pts step, so the engine echoes `chat_deleted` and every tab drops the
+  row, retreats an open thread and prunes the chat's cached projections (`dropChat`); the requesting tab folds the
+  echo a second time without a toast.
 - **A sticker is named by an id the engine minted, and the picker is a popover.** The composer's emoji button opens
   `apps/web/src/components/StickerPicker.tsx` (stickers) and `EmojiPicker.tsx` (emoji) above the composer — a popover,
   not a `history.state` layer, so Back leaves the thread. The library (`getStickerLibrary`: recents, saved stickers and

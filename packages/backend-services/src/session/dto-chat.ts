@@ -27,6 +27,7 @@ export function toChatDto(peer: Peer): ChatDto {
       canDeleteMessages: false,
       canPinMessages: true,
       canLeave: false,
+      canDeleteChat: false,
       // Either party may set a private chat's timer; the account's own
       // Saved Messages (the self peer) have no other party to agree with one.
       canSetAutoDelete: !peer.isSelf,
@@ -47,6 +48,7 @@ export function toChatDto(peer: Peer): ChatDto {
     canDeleteMessages: canDeleteMessages(peer),
     canPinMessages: canPinMessages(peer),
     canLeave: canLeave(peer),
+    canDeleteChat: canDeleteChat(peer),
     canSetAutoDelete: canSetAutoDelete(peer),
     canEditProfile: canEditProfile(peer),
     blocked: false,
@@ -156,6 +158,19 @@ chat the account holds as a dialog is always a full peer.
 */
 function canLeave(chat: Chat): boolean {
   return chat.isMember && !chat.isMin && !chat.isCreator;
+}
+
+/**
+Whether the account may delete this group or channel itself. The mirror of
+`canLeave`: Telegram makes a creator delete their own chat instead of
+leaving it, so the creator — and only the creator — gets the delete. A
+`min` peer's creator flag cannot be trusted, so it says no like the leave
+gate.
+*/
+function canDeleteChat(chat: Chat): boolean {
+  // A monoforum is a channel's direct-message space, not a chat of its own
+  // to delete, so its creator flag never offers the action.
+  return chat.isMember && !chat.isMin && chat.isCreator && chat.chatType !== 'monoforum';
 }
 
 /**

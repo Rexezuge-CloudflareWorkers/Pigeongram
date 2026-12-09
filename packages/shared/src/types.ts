@@ -126,6 +126,14 @@ export interface ChatDto {
   */
   canLeave: boolean;
   /**
+  Whether the account may delete this group or channel itself: its creator, a
+  member, and not a `min` peer. Telegram gives a creator no leave — deletion
+  is their only way out — while everyone else's way out is `canLeave`.
+  Optional because a cached paint from before deletion existed carries no
+  field, and absence reads as false.
+  */
+  canDeleteChat?: boolean;
+  /**
   Whether the account may set this chat's auto-delete timer: either party of
   a private chat (never the account's own Saved Messages), or — in a group or
   channel — its creator or an administrator with the `change_info` right (a

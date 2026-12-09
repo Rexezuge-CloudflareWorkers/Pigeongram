@@ -217,8 +217,9 @@ export interface ThreadViewProps {
   */
   onLeaveChat: () => void;
   /**
-  Asks for the open private chat's history to be deleted. Absent for groups,
-  channels and previews, which have no such write.
+  Asks for the open chat to be deleted: a private chat's history, or a
+  group or channel the account created. Absent for other groups, channels
+  and previews, which have no such write.
   */
   onDeleteChat?: () => void;
   /**

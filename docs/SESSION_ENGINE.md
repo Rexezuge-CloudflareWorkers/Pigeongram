@@ -265,7 +265,7 @@ an oversized total is rejected before the DO is touched; `UPLOAD_MAX_BYTES` caps
 | `deleteChatProfilePhoto`   | `{chatId}`                                                                        | `{chatId, photo: null, chatProfile: true}` (echoes `chat_profile`)                                                                           |
 | `POST /user/profile-photo` | `?chatId=&size=` + raw image bytes (≤ 20 MiB)                                     | `{me}` for the account's own photo, `{chatId, title, photo, chatProfile: true}` for a chat's (echoes `me`/`chat_profile`)                    |
 | `leaveChat`                | `{chatId}`                                                                        | `{chatId, left: true}` (echoes a `left` update for the other tabs of the account)                                                            |
-| `deleteChat`               | `{chatId, revoke: boolean}` (private chats only)                                  | `{chatId, deleted: true, revoke}` (one `messages.deleteHistory`; echoes `chat_deleted`)                                                      |
+| `deleteChat`               | `{chatId, revoke?: boolean}` (private chats; a created group/channel ignores it)  | `{chatId, deleted: true, revoke}` (one `messages.deleteHistory`, or `channels.deleteChannel` for its creator; echoes `chat_deleted`)         |
 | `blockUser`                | `{chatId}`                                                                        | `{chatId, blocked: true}` (a separate `contacts.block` after a bot's chat was deleted; no echo)                                              |
 | `setBlocked`               | `{chatId, blocked: boolean}`                                                      | `{chatId, blocked}` (blocks or unblocks a user; echoes a `blocked` update for the other tabs of the account)                                 |
 | `setMessagePinned`         | `{chatId, messageId, pinned: boolean}`                                            | `{chatId, messageId, pinned}` (the engine also echoes a `message_pinned` update)                                                             |
@@ -364,14 +364,19 @@ instead and a `min` peer's flags cannot be trusted. Telegram's `USER_CREATOR` re
 through `handleClientUpdate`, so the engine broadcasts a `left` event itself: another tab of the account drops the row
 and retreats from the chat at once, while the tab that asked folds the same change locally.
 
-`deleteChat` removes a **private chat's** history and dialog on this account: mtcute's `deleteHistory` with
-`mode: 'delete'` sends `messages.deleteHistory` with `justClear: false, revoke: false`. The optional `revoke` flag is
-on that same call — it deletes the messages for both parties — not a second request, because there is no history left
-to revoke after the first one ran. The engine resolves the peer itself and refuses a group or channel with a 400, so
-the private-only rule does not depend on the SPA hiding the action. A creator-owned channel's `channels.deleteChannel`
-is deliberately out of scope. Blocking a bot is its own `blockUser` RPC (`contacts.block`) issued after the delete
-succeeds: a refusal there is reported as a toast, never as a failed deletion, and never rolls the chat back. Both are
-writes and stay off the batch whitelist.
+`deleteChat` has two Telegram shapes, chosen by the engine from the peer it resolves itself. For a **private
+chat** it removes the history and dialog on this account: mtcute's `deleteHistory` with `mode: 'delete'` sends
+`messages.deleteHistory` with `justClear: false, revoke: false`. The `revoke` flag (`{chatId, revoke?}`, absent
+meaning this account only) is on that same call — it deletes the messages for both parties — not a second request,
+because there is no history left to revoke after the first one ran. For a **group or channel the account created**
+it deletes the chat itself, for everyone: `channels.deleteChannel` for a channel or supergroup, mtcute's legacy
+deletion (`messages.deleteChatUser` with revoke, then `messages.deleteChat`) for a basic group. A creator cannot
+leave their own chat, so this is their only way out; `ChatDto.canDeleteChat` gates it (creator, member, not a
+`min` peer, not a monoforum) and the engine re-checks the resolved chat before touching Telegram — a non-creator
+is a 403, so the rule does not depend on the SPA hiding the action. The answer reports the mode actually applied:
+an owned chat always answers `revoke: true`. Blocking a bot is its own `blockUser` RPC (`contacts.block`) issued
+after a private delete succeeds: a refusal there is reported as a toast, never as a failed deletion, and never
+rolls the chat back. Both are writes and stay off the batch whitelist.
 
 `setBlocked` is the standalone form: it blocks or unblocks a user without touching the chat's history, for the chat
 list's context menu, the thread header's ⋮ and the profile popup. Blocking asks for confirmation in the shell;

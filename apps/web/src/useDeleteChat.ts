@@ -94,7 +94,13 @@ export function useDeleteChat({ selectedId, drop, closeThread, replaceTo, notify
     try {
       await deleteChatRpc({ chatId: chat.chatId, revoke });
       retreat(chat.chatId);
-      notify(t('dialogs.chatDeleted', 'Chat Deleted'));
+      notify(
+        chat.kind === 'channel'
+          ? t('dialogs.channelDeleted', 'Channel Deleted')
+          : chat.kind === 'group' || chat.kind === 'supergroup'
+            ? t('dialogs.groupDeleted', 'Group Deleted')
+            : t('dialogs.chatDeleted', 'Chat Deleted'),
+      );
       if (chat.kind === 'bot' && block) {
         try {
           await blockUserRpc({ chatId: chat.chatId });

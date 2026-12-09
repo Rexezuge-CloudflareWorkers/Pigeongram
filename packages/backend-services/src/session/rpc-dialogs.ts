@@ -34,7 +34,8 @@ The writes here change the account's own place in a chat: `setArchived` and
 `setPinned` move a dialog within its lists, `setMuted` changes its
 notification state, `setAutoDelete` changes its history TTL,
 `joinChat`/`joinInvite` add a chat,
-and `leaveChat` removes one. `deleteChat` removes a private chat's history and
+and `leaveChat` removes one. `deleteChat` removes a private chat's history (or,
+for its creator, the group or channel itself) and
 `blockUser` is its optional bot follow-up, and `setBlocked` is the standalone
 block/unblock write. They all stay out of a batch. The album ledger is
 consulted wherever a count is served, so the badge and the list agree on what
@@ -177,14 +178,17 @@ export const dialogsRpcMethods = {
   },
 
   deleteChat: {
-    // A private chat's history is gone after this call; it can never be part
-    // of a concurrent batch, like the other chat-removing write.
+    // A deleted chat is gone after this call; it can never be part of a
+    // concurrent batch, like the other chat-removing write. `revoke` is a
+    // private chat's both-parties flag, absent meaning this account only;
+    // a creator deleting their own group or channel reports the mode
+    // Telegram applied instead.
     readOnly: false,
     run: async (context, params) => {
       const chatId = requirePeerId(params.chatId);
-      const revoke = requireBoolean(params.revoke, 'revoke');
-      await deleteChatHistory(context.client, chatId, revoke);
-      return { chatId, deleted: true as const, revoke };
+      const revoke = optionalBoolean(params.revoke, 'revoke') ?? false;
+      const applied = await deleteChatHistory(context.client, chatId, revoke);
+      return { chatId, deleted: true as const, revoke: applied.revoke };
     },
   },
 

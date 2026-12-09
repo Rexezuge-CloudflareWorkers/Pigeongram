@@ -25,6 +25,11 @@ interface ThreadHeaderActionsProps {
   canBlock: boolean;
   onRequestBlock: () => void;
   canLeave: boolean;
+  /**
+  Whether the account created this group or channel, so delete is its way
+  out (a creator cannot leave). Private chats delete without this flag.
+  */
+  canDeleteChat: boolean;
   onDeleteChat?: () => void;
   /**
   Closes the menu; every ask here closes it before opening its own layer.
@@ -138,6 +143,7 @@ export function ThreadHeaderActions({
   canBlock,
   onRequestBlock,
   canLeave,
+  canDeleteChat,
   onDeleteChat,
   closeMenu,
   requestArchive,
@@ -217,7 +223,7 @@ export function ThreadHeaderActions({
           <span>{kind === 'channel' ? t('thread.leaveChannelMenu', 'Leave Channel') : t('thread.leaveGroupMenu', 'Leave Group')}</span>
         </button>
       ) : null}
-      {onDeleteChat && (kind === 'user' || kind === 'bot') ? (
+      {onDeleteChat && (kind === 'user' || kind === 'bot' || canDeleteChat) ? (
         <button
           type="button"
           role="menuitem"
@@ -228,7 +234,13 @@ export function ThreadHeaderActions({
           }}
         >
           <Icon name="delete" className="text-danger" />
-          <span>{t('thread.deleteChatMenu', 'Delete Chat')}</span>
+          <span>
+            {canDeleteChat && kind !== 'user' && kind !== 'bot'
+              ? kind === 'channel'
+                ? t('thread.deleteChannelMenu', 'Delete Channel')
+                : t('thread.deleteGroupMenu', 'Delete Group')
+              : t('thread.deleteChatMenu', 'Delete Chat')}
+          </span>
         </button>
       ) : null}
     </>

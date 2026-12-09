@@ -23,16 +23,25 @@ export interface LeaveChatResult {
 }
 
 /**
-Deletes a private chat's history on this account and removes the dialog.
+Deletes a chat and removes its dialog. One method, two Telegram shapes,
+chosen by the engine from the peer it resolves itself:
 
-`revoke` is Telegram's own flag on the one `messages.deleteHistory` call:
-false deletes for this account only, true deletes the messages for both
-parties. It is a flag, not a second call — there is no history left to
-revoke after the first one has run.
+- a private chat: its history for this account (`revoke` deletes it for
+  both parties on the same `messages.deleteHistory` call — a flag, not a
+  second call, because there is no history left to revoke afterwards);
+- a group or channel the account created: the chat itself, for everyone
+  (`channels.deleteChannel`, or mtcute's legacy-group deletion). A creator
+  cannot leave their own chat, so this is their only way out; `revoke` is
+  meaningless there and ignored, and the engine refuses a non-creator
+  before Telegram is touched.
 */
 export interface DeleteChatParams {
   chatId: PeerId;
-  revoke: boolean;
+  /**
+  Private chats only: also delete the messages for the other party.
+  Absent reads as false.
+  */
+  revoke?: boolean;
 }
 
 /**
@@ -44,9 +53,10 @@ export interface BlockUserParams {
 }
 
 /**
-The chat whose history was deleted. The flag names this write to the echo
+The chat that was deleted. The flag names this write to the echo
 builder without matching on prose; `revoke` reports which mode Telegram
-actually applied.
+actually applied — for a creator's own group or channel that is always
+true, because the chat itself is gone for everyone.
 */
 export interface DeleteChatResult {
   chatId: PeerId;

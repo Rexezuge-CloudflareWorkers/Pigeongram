@@ -119,15 +119,10 @@
   --md-sys-shape-corner-extra-extra-large: 48px;
   --md-sys-shape-corner-full: 9999px;
 
-  /* Motion — the one system every surface draws from. Components name a
-     tier, never a literal: MD3 emphasized-decelerate for entrances,
-     emphasized-accelerate for exits (so leaving reads faster than arriving,
-     at a fixed 150ms), standard for in-place state changes, and the spring
-     for pops that celebrate a state change. Durations follow the reference
-     scale: 100ms tactile, 150ms baseline, 200ms small reveals, 250ms
-     menus/modals/popovers/panes, 300ms pops, 400ms page entrances, 500ms
-     hero, 800ms loading. `test/web/motion-system.test.ts` fails on a
-     duration literal or raw easing keyword anywhere outside this block, and
+  /* Motion — the one system every surface draws from: components name a
+     tier, never a literal. Entrances decelerate, exits accelerate at a
+     fixed 150ms, state changes use standard, pops use the spring.
+     `test/web/motion-system.test.ts` fails on a literal outside this block;
      `motion.ts` mirrors the tiers JS timers wait on. */
   --md-sys-motion-easing-emphasized: cubic-bezier(0.2, 0, 0, 1);
   --md-sys-motion-easing-emphasized-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1);
@@ -135,8 +130,6 @@
   --md-sys-motion-easing-standard: cubic-bezier(0.2, 0, 0, 1);
   --md-sys-motion-easing-standard-decelerate: cubic-bezier(0, 0, 0, 1);
   --md-sys-motion-easing-standard-accelerate: cubic-bezier(0.3, 0, 1, 1);
-  /* Baseline 150ms; entrances use emphasized-decelerate, exits
-     emphasized-accelerate so leaving feels faster than arriving. */
   --md-sys-motion-duration-short1: 100ms;
   --md-sys-motion-duration-short2: 150ms;
   --md-sys-motion-duration-short3: 200ms;
@@ -150,14 +143,11 @@
   --md-sys-motion-duration-standard: 300ms;
   --md-sys-motion-duration-standard-decelerate: 250ms;
   --md-sys-motion-duration-standard-accelerate: 200ms;
-  /* The tiers components actually name. A surface picks exactly one duration
-     tier and one easing by what it is doing, so two overlays cannot drift
-     apart again. */
+  /* The tiers components actually name — one duration + one easing per job. */
   --ease-enter: var(--md-sys-motion-easing-emphasized-decelerate);
   --ease-exit: var(--md-sys-motion-easing-emphasized-accelerate);
   --ease-standard: var(--md-sys-motion-easing-standard);
-  /* A spring with a slight overshoot, for pops: badges, reactions, read
-     ticks, the viewer settle-back. */
+  /* Spring overshoot for pops: badges, reactions, read ticks, viewer settle. */
   --ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
   /* Symmetric travel for the ambient loops, which ease both ways. */
   --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
@@ -175,8 +165,7 @@
   --dur-exit: var(--md-sys-motion-duration-short2);
   /* Data-driven fills (poll bars) settle slower than chrome moves. */
   --dur-data: 600ms;
-  /* The toast countdown's per-tick smoothing and the reply highlight's
-     dwell: named so the literals live here, not at the call site. */
+  /* Toast tick smoothing and reply-highlight dwell, named here, not inline. */
   --dur-tick: 50ms;
   --dur-highlight: 1200ms;
   /* Ambient choreography: loops and pulses that run while something is

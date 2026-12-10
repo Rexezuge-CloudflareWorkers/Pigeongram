@@ -47,6 +47,7 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
   const { t } = useTranslation();
   const [me, setMe] = useState<MeDto | null>(initialMe);
   const [memberChange, setMemberChange] = useState<{ chatId: PeerId; seq: number } | null>(null);
+  const [topicChange, setTopicChange] = useState<{ chatId: PeerId; seq: number } | null>(null);
   const { notice, notify, clearNotice } = useDropNotice();
   const { theme, setTheme } = useTheme();
   const { seed, setSeed, contrast, setContrast } = useDynamicColor();
@@ -219,6 +220,7 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
     typing,
     applyMe: (next) => setMe(next),
     applyChatMember: (update) => setMemberChange((previous) => ({ chatId: update.chatId, seq: (previous?.seq ?? 0) + 1 })),
+    applyTopicChange: (chatId) => setTopicChange((previous) => ({ chatId, seq: (previous?.seq ?? 0) + 1 })),
     selectedRef,
   });
 
@@ -292,6 +294,7 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
           threads={threads}
           comments={comments}
           topicsChat={topicsChat}
+          topicsChange={topicChange}
           onOpenTopic={openTopic}
           onBackToTopics={backToTopics}
           drafts={drafts}

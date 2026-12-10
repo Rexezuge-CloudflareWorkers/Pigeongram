@@ -134,7 +134,10 @@
     "inviteLinkUsageLimit": "使用回数の上限",
     "removeOption": "選択肢を削除",
     "answerOption": "回答 {{index}}",
-    "attachMenu": "添付オプション"
+    "attachMenu": "添付オプション",
+    "newTopic": "新しいトピック",
+    "topicActions": "トピックの操作",
+    "topicIconColor": "トピックの色 {{color}}"
   },
   "landing": {
     "title": "Cloudflare Workers 上の Telegram",
@@ -1000,6 +1003,23 @@
     "closed": "閉鎖中",
     "draft": "下書き",
     "loadError": "トピックを読み込めませんでした。",
-    "retry": "再試行"
+    "retry": "再試行",
+    "newTopic": "新しいトピック",
+    "createTopic": "トピックを作成",
+    "topicTitle": "トピックのタイトル",
+    "titleCount": "{{count}} / {{max}}",
+    "iconColor": "アイコンの色",
+    "editTopic": "トピックを編集",
+    "saveTitle": "タイトルを保存",
+    "closeTopic": "トピックを閉じる",
+    "reopenTopic": "トピックを再開",
+    "pinTopic": "トピックを固定",
+    "unpinTopic": "固定を解除",
+    "moveUp": "上へ移動",
+    "moveDown": "下へ移動",
+    "deleteTopicHistory": "トピックの履歴を削除",
+    "deleteConfirmTitle": "このトピックとその履歴を削除しますか？",
+    "hideGeneral": "一般トピックを隠す",
+    "showGeneral": "一般トピックを表示"
   }
 }

@@ -62,6 +62,7 @@ export function ThreadPane({
   drafts,
   selectedDialogDraft,
   topicsChat,
+  topicsChange,
   onOpenTopic,
   onBackToTopics,
 }: ThreadPaneProps) {
@@ -111,7 +112,8 @@ export function ThreadPane({
     );
   }
   if (topicsChat !== null) {
-    return <TopicsView chat={topicsChat} onBack={onBack} onOpenTopic={onOpenTopic} />;
+    const topicRevision = topicsChange && topicsChange.chatId === topicsChat.id ? topicsChange.seq : 0;
+    return <TopicsView chat={topicsChat} onBack={onBack} onOpenTopic={onOpenTopic} onError={onError} topicRevision={topicRevision} />;
   }
   return (
     <>

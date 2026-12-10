@@ -14,6 +14,7 @@ import { searchRpcMethods } from './rpc-search';
 import type { StickerRegistry } from './sticker-registry';
 import { stickerRpcMethods } from './stickers';
 import { topicsRpcMethods } from './rpc-topics';
+import { topicWriteRpcMethods } from './rpc-topic-writes';
 import type { UnreadAlbumLedger } from './unread-albums';
 
 /**
@@ -79,6 +80,7 @@ export const RPC_METHODS = {
   ...searchRpcMethods,
   ...stickerRpcMethods,
   ...topicsRpcMethods,
+  ...topicWriteRpcMethods,
 
   batch: {
     // A batch is a read of many reads; the batch parser refuses every write

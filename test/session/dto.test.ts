@@ -171,6 +171,7 @@ describe('toChatDto', () => {
       canEditUsername: false,
       canManageMembers: false,
       canManageInviteLinks: false,
+      canManageTopics: false,
       isForum: false,
       presence: null,
     });
@@ -192,6 +193,7 @@ describe('toChatDto', () => {
       canEditUsername: false,
       canManageMembers: false,
       canManageInviteLinks: false,
+      canManageTopics: false,
       isForum: false,
       presence: null,
     });
@@ -213,6 +215,7 @@ describe('toChatDto', () => {
       canEditUsername: false,
       canManageMembers: false,
       canManageInviteLinks: false,
+      canManageTopics: false,
       isForum: false,
       presence: null,
     });
@@ -234,6 +237,7 @@ describe('toChatDto', () => {
       canEditUsername: false,
       canManageMembers: false,
       canManageInviteLinks: false,
+      canManageTopics: false,
       isForum: false,
       presence: null,
     });
@@ -255,6 +259,7 @@ describe('toChatDto', () => {
       canEditUsername: false,
       canManageMembers: false,
       canManageInviteLinks: false,
+      canManageTopics: false,
       isForum: false,
       presence: null,
     });
@@ -527,6 +532,7 @@ describe('toChatDto', () => {
       canEditUsername: false,
       canManageMembers: false,
       canManageInviteLinks: false,
+      canManageTopics: false,
       isForum: false,
       presence: null,
     });
@@ -548,6 +554,7 @@ describe('toChatDto', () => {
       canEditUsername: false,
       canManageMembers: false,
       canManageInviteLinks: false,
+      canManageTopics: false,
       isForum: false,
       presence: null,
     });
@@ -1619,6 +1626,7 @@ describe('toDialogDto', () => {
         canEditUsername: false,
         canManageMembers: false,
         canManageInviteLinks: false,
+        canManageTopics: false,
         isForum: false,
         presence: null,
       },

@@ -134,7 +134,10 @@
     "inviteLinkUsageLimit": "Numero massimo di utilizzi",
     "removeOption": "Rimuovi opzione",
     "answerOption": "Risposta {{index}}",
-    "attachMenu": "Opzioni allegato"
+    "attachMenu": "Opzioni allegato",
+    "newTopic": "Nuovo argomento",
+    "topicActions": "Azioni argomento",
+    "topicIconColor": "Colore dell'argomento {{color}}"
   },
   "landing": {
     "title": "Il tuo Telegram, su Cloudflare Workers",
@@ -1000,6 +1003,23 @@
     "closed": "Chiuso",
     "draft": "Bozza",
     "loadError": "Impossibile Caricare Gli Argomenti.",
-    "retry": "Riprova"
+    "retry": "Riprova",
+    "newTopic": "Nuovo Argomento",
+    "createTopic": "Crea Argomento",
+    "topicTitle": "Titolo Dell'Argomento",
+    "titleCount": "{{count}} Di {{max}}",
+    "iconColor": "Colore Dell'Icona",
+    "editTopic": "Modifica Argomento",
+    "saveTitle": "Salva Titolo",
+    "closeTopic": "Chiudi Argomento",
+    "reopenTopic": "Riapri Argomento",
+    "pinTopic": "Fissa Argomento",
+    "unpinTopic": "Annulla Fissaggio",
+    "moveUp": "Sposta Su",
+    "moveDown": "Sposta Giù",
+    "deleteTopicHistory": "Elimina Cronologia Argomento",
+    "deleteConfirmTitle": "Eliminare Questo Argomento E La Sua Cronologia?",
+    "hideGeneral": "Nascondi Argomento Generale",
+    "showGeneral": "Mostra Argomento Generale"
   }
 }

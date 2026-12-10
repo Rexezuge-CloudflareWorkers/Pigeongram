@@ -37,6 +37,12 @@ export interface TopicDto {
   */
   isPinned: boolean;
   /**
+  Whether the General topic (`id` 1) is hidden. Only meaningful there; from
+  the raw flag wherever Telegram sent one. Optional because a cached paint
+  from before topic management existed carries no field.
+  */
+  isGeneralHidden?: boolean;
+  /**
   Marked id of whoever created the topic, or null when Telegram did not
   name one (or the creator no longer resolves).
   */
@@ -125,4 +131,98 @@ export interface GetTopicsResult {
   topics: TopicDto[];
   count: number;
   nextOffset: TopicOffset | null;
+}
+
+/**
+Creates a forum topic. A write, so it never rides a batch. `iconColor` is
+one of Telegram's topic colour constants; a custom-emoji icon is out of
+scope, and a colour cannot be changed after creation.
+*/
+export interface CreateTopicParams {
+  chatId: PeerId;
+  title: string;
+  iconColor?: number;
+}
+
+export interface CreateTopicResult {
+  topic: TopicDto;
+}
+
+/**
+Renames a forum topic. Title only: closing and pinning are their own
+writes below, and the icon colour is fixed at creation.
+*/
+export interface EditTopicParams {
+  chatId: PeerId;
+  topicId: number;
+  title: string;
+}
+
+export interface EditTopicResult {
+  topic: TopicDto;
+}
+
+/**
+Closes or reopens a topic (`closed` names the state asked for, so a retry
+is a set rather than a toggle). The engine does not special-case the
+General topic here; Telegram refuses closing it and that refusal stands.
+*/
+export interface SetTopicClosedParams {
+  chatId: PeerId;
+  topicId: number;
+  closed: boolean;
+}
+
+export interface SetTopicClosedResult {
+  ok: true;
+}
+
+/**
+Pins or unpins a topic in the list's pinned block.
+*/
+export interface SetTopicPinnedParams {
+  chatId: PeerId;
+  topicId: number;
+  pinned: boolean;
+}
+
+export interface SetTopicPinnedResult {
+  ok: true;
+}
+
+/**
+Orders the pinned topics: `topicIds` is the full pinned order, first
+pinned topic first.
+*/
+export interface ReorderPinnedTopicsParams {
+  chatId: PeerId;
+  topicIds: number[];
+}
+
+export interface ReorderPinnedTopicsResult {
+  ok: true;
+}
+
+/**
+Deletes a topic and all its history.
+*/
+export interface DeleteTopicHistoryParams {
+  chatId: PeerId;
+  topicId: number;
+}
+
+export interface DeleteTopicHistoryResult {
+  ok: true;
+}
+
+/**
+Shows or hides the General topic.
+*/
+export interface SetGeneralTopicHiddenParams {
+  chatId: PeerId;
+  hidden: boolean;
+}
+
+export interface SetGeneralTopicHiddenResult {
+  ok: true;
 }

@@ -184,6 +184,11 @@ export interface ThreadPaneProps {
   null while a thread shows.
   */
   topicsChat: ChatDto | null;
+  /**
+  The latest live topic change the shell folded (a topic service message
+  for its chat), for the topics pane to re-read its first page on.
+  */
+  topicsChange?: { chatId: PeerId; seq: number } | null;
   onOpenTopic: (chatId: PeerId, topic: TopicDto) => void;
   /**
   Leaves the open topic for the topics list (the header's back in a topic).

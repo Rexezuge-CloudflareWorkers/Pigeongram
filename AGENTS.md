@@ -628,7 +628,21 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
   scope), the thread header matches the open topic exactly and the chat-list preview any topic. Outbox entries
   are keyed by chat-and-topic (chains and thread scope alike), and a pending send addressed to any topic —
   General included — never folds into the dialog preview, which stays the last received message; it shows only
-  in its own topic's thread. Creating/editing/closing topics stays out of scope.
+  in its own topic's thread. Managing topics is seven writes (`createTopic`, `editTopic`, `setTopicClosed`,
+  `setTopicPinned`, `reorderPinnedTopics`, `deleteTopicHistory`, `setGeneralTopicHidden` in
+  `session/rpc-topic-writes.ts`, all off the batch whitelist), gated by `ChatDto.canManageTopics` — the creator or a
+  `manageTopics` administrator of a full (non-`min`) forum supergroup — which the engine re-checks on the resolved
+  chat before Telegram is touched (an unresolved chat is a 404, a chat that may not be managed a 403, the member
+  writes' shape). They are answer-first in the SPA (`TopicActionsDialog` behind `TopicsView`'s header and row
+  affordances, shown only under that gate): no write echoes, Telegram's `topic_created`/`topic_edited` service
+  messages carry the change, the shell folds them into a topic revision the open pane refetches on, and a write's
+  own answer refetches the list the same way (the dialog, passed the list's row by id, stays open on the refreshed
+  topic for rename/close/pin/move and closes for create/delete). Titles are trimmed to 1..128 characters at the
+  bridge, the icon colour is one of the six RGB palette values mtcute names `ForumTopic.COLOR_*` and is set only at creation (mtcute's edit takes a
+  custom-emoji icon, never a colour, and Telegram fixes the colour at creation), and a reorder de-duplicates to at
+  most 100 ids. Closing the General topic is not special-cased engine-side; the SPA hides that affordance.
+  `TopicDto.isGeneralHidden` carries the General row's raw `hidden` flag for the footer's Hide/Show toggle.
+  Turning the whole forum on or off (`toggleForum`, owner-only) and custom-emoji topic icons stay out of scope.
 - **Creating a poll is answer-first, and the attach button grew a menu.** `sendPoll` (a write, off the batch whitelist)
   sends mtcute's poll/quiz media: question and answers validated in `session/poll-params.ts` (2–10 trimmed, unrepeated
   answers; a quiz names one `correctIndex` and an optional `solution`, single-choice always), `commentTo` routing a

@@ -13,6 +13,13 @@ about a second calling convention.
 export {
   blockUser,
   createChatInviteLink,
+  createTopic,
+  deleteTopicHistory,
+  editTopic,
+  reorderPinnedTopics,
+  setGeneralTopicHidden,
+  setTopicClosed,
+  setTopicPinned,
   deleteChat,
   deleteChatProfilePhoto,
   deleteMyProfilePhoto,

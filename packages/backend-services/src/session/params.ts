@@ -135,6 +135,18 @@ builds `inputReplyToMessage{replyToMsgId: replyTo ?? threadId, topMsgId:
 threadId}` from it, so a real reply inside a topic passes both and the wire
 names the message and its topic.
 */
+/**
+Like {@link optionalTopicId}, but the topic id has to be there: the topic
+management writes all address one.
+*/
+export function requireTopicId(value: unknown): number {
+  const topicId = optionalTopicId(value);
+  if (topicId === undefined) {
+    throw new EngineError('topicId must be a positive forum topic id', 400);
+  }
+  return topicId;
+}
+
 export function topicThreadFragment(topicId: number | undefined): { threadId?: number } {
   return topicId !== undefined && topicId > 1 ? { threadId: topicId } : {};
 }

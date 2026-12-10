@@ -57,7 +57,26 @@ export type {
   RevokeChatInviteLinkResult,
 } from './invite-link-types';
 export type { DraftDto, GetDraftsResult, SaveDraftParams, SaveDraftResult } from './draft-types';
-export type { GetTopicsParams, GetTopicsResult, TopicDto, TopicOffset } from './topic-types';
+export type {
+  CreateTopicParams,
+  CreateTopicResult,
+  DeleteTopicHistoryParams,
+  DeleteTopicHistoryResult,
+  EditTopicParams,
+  EditTopicResult,
+  GetTopicsParams,
+  GetTopicsResult,
+  ReorderPinnedTopicsParams,
+  ReorderPinnedTopicsResult,
+  SetGeneralTopicHiddenParams,
+  SetGeneralTopicHiddenResult,
+  SetTopicClosedParams,
+  SetTopicClosedResult,
+  SetTopicPinnedParams,
+  SetTopicPinnedResult,
+  TopicDto,
+  TopicOffset,
+} from './topic-types';
 export type {
   ChatInvitePreviewDto,
   JoinChatParams,
@@ -158,6 +177,13 @@ export type RpcMethod =
   | 'getProfile'
   | 'getChatMembers'
   | 'getTopics'
+  | 'createTopic'
+  | 'editTopic'
+  | 'setTopicClosed'
+  | 'setTopicPinned'
+  | 'reorderPinnedTopics'
+  | 'deleteTopicHistory'
+  | 'setGeneralTopicHidden'
   | 'setChatMemberRole'
   | 'setChatMemberRestricted'
   | 'setChatMemberBanned'

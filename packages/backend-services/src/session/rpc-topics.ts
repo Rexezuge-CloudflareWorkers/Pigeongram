@@ -81,6 +81,9 @@ export function toTopicDto(topic: ForumTopic): TopicDto {
     iconColor: topic.raw.iconColor ?? null,
     isClosed: topic.raw.closed === true,
     isPinned: topic.raw.pinned === true,
+    // Only meaningful for the General topic (id 1), but carried from the
+    // raw flag wherever Telegram sent one.
+    isGeneralHidden: topic.raw.hidden === true,
     creatorId,
     creatorName,
     date: topic.date.getTime(),
@@ -156,8 +159,9 @@ function nextTopicOffset(page: readonly ForumTopic[] & { next?: TopicOffset }): 
 }
 
 /**
-The topic methods' place in the bridge table. The read is batch-whitelisted
-like the member and invite-link reads beside it.
+The topic read's place in the bridge table. Batch-whitelisted like the
+member and invite-link reads beside it; the writes live in
+`rpc-topic-writes.ts`, under the god-file cap.
 */
 export const topicsRpcMethods = {
   getTopics: {

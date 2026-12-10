@@ -134,7 +134,10 @@
     "inviteLinkUsageLimit": "Maximum aantal gebruiken",
     "removeOption": "Optie verwijderen",
     "answerOption": "Antwoord {{index}}",
-    "attachMenu": "Bijlageopties"
+    "attachMenu": "Bijlageopties",
+    "newTopic": "Nieuw onderwerp",
+    "topicActions": "Onderwerpsacties",
+    "topicIconColor": "OnderwerpKleur {{color}}"
   },
   "landing": {
     "title": "Jouw Telegram, op Cloudflare Workers",
@@ -1000,6 +1003,23 @@
     "closed": "Gesloten",
     "draft": "Concept",
     "loadError": "Onderwerpen Konden Niet Worden Geladen.",
-    "retry": "Opnieuw Proberen"
+    "retry": "Opnieuw Proberen",
+    "newTopic": "Nieuw Onderwerp",
+    "createTopic": "Onderwerp Maken",
+    "topicTitle": "Onderwerptitel",
+    "titleCount": "{{count}} Van {{max}}",
+    "iconColor": "Pictogramkleur",
+    "editTopic": "Onderwerp Bewerken",
+    "saveTitle": "Titel Opslaan",
+    "closeTopic": "Onderwerp Sluiten",
+    "reopenTopic": "Onderwerp Heropenen",
+    "pinTopic": "Onderwerp Vastpinnen",
+    "unpinTopic": "Vastpinnen Opheffen",
+    "moveUp": "Omhoog Verplaatsen",
+    "moveDown": "Omlaag Verplaatsen",
+    "deleteTopicHistory": "Onderwerpgeschiedenis Wissen",
+    "deleteConfirmTitle": "Dit Onderwerp En Zijn Geschiedenis Wissen?",
+    "hideGeneral": "Algemeen Onderwerp Verbergen",
+    "showGeneral": "Algemeen Onderwerp Tonen"
   }
 }

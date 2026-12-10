@@ -134,7 +134,10 @@
     "inviteLinkUsageLimit": "최대 사용 횟수",
     "removeOption": "옵션 제거",
     "answerOption": "답변 {{index}}",
-    "attachMenu": "첨부 옵션"
+    "attachMenu": "첨부 옵션",
+    "newTopic": "새 주제",
+    "topicActions": "주제 작업",
+    "topicIconColor": "주제 색상 {{color}}"
   },
   "landing": {
     "title": "Cloudflare Workers에서 만나는 Telegram",
@@ -1000,6 +1003,23 @@
     "closed": "닫힘",
     "draft": "임시 저장",
     "loadError": "토픽을 불러올 수 없습니다.",
-    "retry": "다시 시도"
+    "retry": "다시 시도",
+    "newTopic": "새 주제",
+    "createTopic": "주제 만들기",
+    "topicTitle": "주제 제목",
+    "titleCount": "{{count}} / {{max}}",
+    "iconColor": "아이콘 색상",
+    "editTopic": "주제 편집",
+    "saveTitle": "제목 저장",
+    "closeTopic": "주제 닫기",
+    "reopenTopic": "주제 다시 열기",
+    "pinTopic": "주제 고정",
+    "unpinTopic": "고정 해제",
+    "moveUp": "위로 이동",
+    "moveDown": "아래로 이동",
+    "deleteTopicHistory": "주제 기록 삭제",
+    "deleteConfirmTitle": "이 주제와 기록을 삭제할까요?",
+    "hideGeneral": "일반 주제 숨기기",
+    "showGeneral": "일반 주제 표시"
   }
 }

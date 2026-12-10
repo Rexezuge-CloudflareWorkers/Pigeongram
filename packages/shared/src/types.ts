@@ -171,6 +171,12 @@ export interface ChatDto {
   */
   canManageInviteLinks?: boolean;
   /**
+  Whether the account may manage this forum supergroup's topics: its
+  creator, or an administrator holding the `manageTopics` right. Optional,
+  so absence reads false on old paints.
+  */
+  canManageTopics?: boolean;
+  /**
   Whether the account has blocked this peer. Only a user carries the state;
   a group or channel always answers false. Optional because a cached paint
   from before blocking existed carries no field, and absence reads as false.

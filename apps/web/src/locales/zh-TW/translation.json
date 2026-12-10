@@ -134,7 +134,10 @@
     "inviteLinkUsageLimit": "最大使用次數",
     "removeOption": "移除選項",
     "answerOption": "答案 {{index}}",
-    "attachMenu": "附件選項"
+    "attachMenu": "附件選項",
+    "newTopic": "新建話題",
+    "topicActions": "話題操作",
+    "topicIconColor": "話題顏色 {{color}}"
   },
   "landing": {
     "title": "你的 Telegram，運行於 Cloudflare Workers",
@@ -1000,6 +1003,23 @@
     "closed": "已關閉",
     "draft": "草稿",
     "loadError": "話題載入失敗。",
-    "retry": "重試"
+    "retry": "重試",
+    "newTopic": "新建話題",
+    "createTopic": "建立話題",
+    "topicTitle": "話題標題",
+    "titleCount": "{{count}} / {{max}}",
+    "iconColor": "圖示顏色",
+    "editTopic": "編輯話題",
+    "saveTitle": "儲存標題",
+    "closeTopic": "關閉話題",
+    "reopenTopic": "重新開啟話題",
+    "pinTopic": "釘選話題",
+    "unpinTopic": "取消釘選話題",
+    "moveUp": "上移",
+    "moveDown": "下移",
+    "deleteTopicHistory": "刪除話題記錄",
+    "deleteConfirmTitle": "刪除此話題及其記錄？",
+    "hideGeneral": "隱藏一般話題",
+    "showGeneral": "顯示一般話題"
   }
 }

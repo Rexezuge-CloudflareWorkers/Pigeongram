@@ -281,6 +281,13 @@ an oversized total is rejected before the DO is touched; `UPLOAD_MAX_BYTES` caps
 | `kickChatMember`           | `{chatId, userId}`                                                                                                   | `{chatId, userId, member, chatMember: true}` (Telegram's kick: ban lifted at once; echoes `chat_member`)                                                 |
 | `getChatInviteLinks`       | `{chatId}`                                                                                                           | `{links: ChatInviteLinkDto[]}` (the account's own links, primary first; a batch-whitelisted read)                                                        |
 | `getTopics`                | `{chatId, query?, offsetDate?: seconds, offsetId?, offsetTopic?, limit?: 1..100}`                                    | `{topics: TopicDto[], count, nextOffset}` (one forum topic page; a batch-whitelisted read)                                                               |
+| `createTopic`              | `{chatId, title, iconColor?}`                                                                                        | `{topic}` (the fresh topic read back by id; `canManageTopics`-gated)                                                                                     |
+| `editTopic`                | `{chatId, topicId, title}`                                                                                           | `{topic}` (rename only; read back by id)                                                                                                                 |
+| `setTopicClosed`           | `{chatId, topicId, closed: boolean}`                                                                                 | `{ok: true}`                                                                                                                                             |
+| `setTopicPinned`           | `{chatId, topicId, pinned: boolean}`                                                                                 | `{ok: true}`                                                                                                                                             |
+| `reorderPinnedTopics`      | `{chatId, topicIds: number[]}` (de-duplicated, ≤100)                                                                 | `{ok: true}` (the pinned order; topics the order omits are not unpinned)                                                                                 |
+| `deleteTopicHistory`       | `{chatId, topicId}`                                                                                                  | `{ok: true}`                                                                                                                                             |
+| `setGeneralTopicHidden`    | `{chatId, hidden: boolean}`                                                                                          | `{ok: true}`                                                                                                                                             |
 | `createChatInviteLink`     | `{chatId, expiresAt?, usageLimit?, approvalNeeded?}`                                                                 | `{chatId, link}` (an additional link with the named term, cap and approval)                                                                              |
 | `revokeChatInviteLink`     | `{chatId, link}`                                                                                                     | `{chatId, link, primaryReplaced}` (revoking the primary answers its minted replacement)                                                                  |
 | `regenerateChatInviteLink` | `{chatId}`                                                                                                           | `{chatId, link}` (a newly minted primary link)                                                                                                           |
@@ -514,8 +521,27 @@ proceeds and lets Telegram answer. `TopicDto.date` is creation time in unix mill
 verbatim, like `getHistory`'s `offsetDate`. A topic whose top message the response did not carry — mtcute's
 `lastMessage` getter throws there — lists with `lastMessage: null` instead of failing the page. Messages carry
 their topic on `MessageDto.topicId`/`DialogMessageDto.topicId` (null outside a forum, `1` for General), computed
-engine-side from the raw reply header; `ChatDto.isForum` names the forum supergroups. No SPA surface consumes
-this yet.
+engine-side from the raw reply header; `ChatDto.isForum` names the forum supergroups. `TopicDto.isGeneralHidden`
+carries the General topic's raw `hidden` flag.
+
+The seven topic writes — `createTopic`, `editTopic`, `setTopicClosed`, `setTopicPinned`, `reorderPinnedTopics`,
+`deleteTopicHistory` and `setGeneralTopicHidden` — go through the matching mtcute calls (`createForumTopic`,
+`editForumTopic` with the title only, `toggleForumTopicClosed`, `toggleForumTopicPinned`,
+`reorderPinnedForumTopics`, `deleteForumTopicHistory(chatId, topicId)` and `toggleGeneralTopicHidden`) and are
+writes, off the batch whitelist. Every one re-checks the account's standing before Telegram is touched: the
+resolved chat must say the account may manage its topics (`canManageTopics`: the creator or a `manageTopics`
+administrator of a full forum supergroup; never a `min` peer, a monoforum, a plain supergroup or a chat the
+account is not in), or it is a 403 here rather than Telegram's refusal after the fact — and a chat Telegram no
+longer offers is a 404, the member writes' shape. Titles are trimmed to 1..128 characters at the bridge and an
+icon colour is one of the six RGB palette values mtcute names `ForumTopic.COLOR_*`; a colour is set only at creation (mtcute's edit takes a
+custom-emoji icon only, and Telegram fixes the colour then). A reorder de-duplicates its ids keeping the first
+occurrence and caps the result at 100. Create and edit answer with the topic read back through
+`getForumTopicsById` — mtcute's create answers the service message, whose reply thread (or its own id for a user
+account) names the new topic — falling back to a minimal DTO built from the write itself when the read-back comes
+back empty. No write echoes an update: Telegram's own `topic_created`/`topic_edited` service messages carry the
+change (a close or a General hide rides the edited message's flags), and the SPA refetches its list on them and
+on its own writes' answers. Closing the General topic is not special-cased at the bridge; Telegram refuses it.
+Turning the whole forum on or off (`toggleForum`, owner-only) and custom-emoji topic icons are not exposed.
 
 `searchGlobal` searches every chat the account can read, and it answers the chats its page names as well as the
 messages: a hit may belong to a chat the loaded dialog list does not carry, and the row still has to say where it came

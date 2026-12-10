@@ -23,6 +23,7 @@ function setup() {
     typing: typing as never,
     applyMe: vi.fn(),
     applyChatMember: vi.fn(),
+    applyTopicChange: vi.fn(),
     selectedRef: { current: 7 as number | null },
   };
   const hook = renderHook(() => useShellUpdateHandler(options));
@@ -73,6 +74,31 @@ describe('useShellUpdateHandler', () => {
 
     expect(options.applyChatMember).toHaveBeenCalledWith(update);
     expect(options.applyUpdate).toHaveBeenCalledWith(update, 7);
+  });
+
+  it('folds a topic service message into the topic counter and still passes it through', () => {
+    const { hook, options } = setup();
+    const update = {
+      type: 'new_message',
+      message: { chatId: 7, serviceAction: { kind: 'topic_edited' } },
+    } as unknown as UpdateEvent;
+
+    hook.result.current(update);
+
+    expect(options.applyTopicChange).toHaveBeenCalledWith(7);
+    expect(options.applyUpdate).toHaveBeenCalledWith(update, 7);
+  });
+
+  it('does not fold an ordinary new message into the topic counter', () => {
+    const { hook, options } = setup();
+    const update = {
+      type: 'new_message',
+      message: { chatId: 7, serviceAction: null },
+    } as unknown as UpdateEvent;
+
+    hook.result.current(update);
+
+    expect(options.applyTopicChange).not.toHaveBeenCalled();
   });
 
   it('does not touch the identity for other events', () => {

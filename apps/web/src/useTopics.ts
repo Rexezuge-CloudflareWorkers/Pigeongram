@@ -50,9 +50,14 @@ export interface TopicsController {
   Reads the next page, when one remains.
   */
   loadOlder: () => void;
+  /**
+  Re-reads the first page, replacing what loaded: the write answers and
+  the live topic service messages both land here.
+  */
+  refetch: () => void;
 }
 
-export function useTopics(chatId: PeerId): TopicsController {
+export function useTopics(chatId: PeerId, revision = 0): TopicsController {
   const [answer, setAnswer] = useState<TopicsAnswer | null>(null);
   const [moreInFlight, setMoreInFlight] = useState(false);
   const sequence = useRef(0);
@@ -74,10 +79,11 @@ export function useTopics(chatId: PeerId): TopicsController {
       });
   }, [chatId]);
 
-  // The first page on open (and when the forum changes under the pane).
+  // The first page on open (and when the forum changes under the pane), and
+  // again whenever the shell's topic revision moves for this chat.
   useEffect(() => {
     readFirstPage();
-  }, [readFirstPage]);
+  }, [readFirstPage, revision]);
 
   const loadOlder = useCallback((): void => {
     if (current === null || current.nextOffset === null || moreRef.current) return;
@@ -126,5 +132,6 @@ export function useTopics(chatId: PeerId): TopicsController {
     error: current?.error ?? null,
     retry,
     loadOlder,
+    refetch: readFirstPage,
   };
 }

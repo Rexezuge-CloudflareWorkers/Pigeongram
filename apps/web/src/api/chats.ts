@@ -6,6 +6,12 @@ import type {
   DeleteChatProfilePhotoResult,
   DeleteChatResult,
   CreateChatInviteLinkParams,
+  CreateTopicParams,
+  CreateTopicResult,
+  DeleteTopicHistoryParams,
+  DeleteTopicHistoryResult,
+  EditTopicParams,
+  EditTopicResult,
   CreateChatInviteLinkResult,
   DeleteMyProfilePhotoResult,
   DialogDto,
@@ -28,6 +34,8 @@ import type {
   LeaveChatResult,
   MeDto,
   PeerId,
+  ReorderPinnedTopicsParams,
+  ReorderPinnedTopicsResult,
   ResolveChatParams,
   ResolveChatResult,
   RegenerateChatInviteLinkResult,
@@ -53,7 +61,13 @@ import type {
   SetMutedResult,
   SetMyUsernameParams,
   SetMyUsernameResult,
+  SetGeneralTopicHiddenParams,
+  SetGeneralTopicHiddenResult,
   SetPinnedResult,
+  SetTopicClosedParams,
+  SetTopicClosedResult,
+  SetTopicPinnedParams,
+  SetTopicPinnedResult,
   SetUnreadMarkedResult,
   UpdateChatProfileParams,
   UpdateChatProfileResult,
@@ -187,6 +201,44 @@ verbatim as the next page's cursor). A directory read like the member list:
 memory-only in the SPA, never an IndexedDB paint.
 */
 export const fetchTopics = (params: GetTopicsParams): Promise<GetTopicsResult> => rpc('getTopics', { ...params });
+
+/**
+Creates a forum topic, answering-first with the fresh topic.
+*/
+export const createTopic = (params: CreateTopicParams): Promise<CreateTopicResult> => rpc('createTopic', { ...params });
+
+/**
+Renames a forum topic, answering with the fresh topic.
+*/
+export const editTopic = (params: EditTopicParams): Promise<EditTopicResult> => rpc('editTopic', { ...params });
+
+/**
+Closes or reopens a forum topic.
+*/
+export const setTopicClosed = (params: SetTopicClosedParams): Promise<SetTopicClosedResult> => rpc('setTopicClosed', { ...params });
+
+/**
+Pins or unpins a forum topic.
+*/
+export const setTopicPinned = (params: SetTopicPinnedParams): Promise<SetTopicPinnedResult> => rpc('setTopicPinned', { ...params });
+
+/**
+Orders the pinned forum topics.
+*/
+export const reorderPinnedTopics = (params: ReorderPinnedTopicsParams): Promise<ReorderPinnedTopicsResult> =>
+  rpc('reorderPinnedTopics', { ...params });
+
+/**
+Deletes a forum topic and all its history.
+*/
+export const deleteTopicHistory = (params: DeleteTopicHistoryParams): Promise<DeleteTopicHistoryResult> =>
+  rpc('deleteTopicHistory', { ...params });
+
+/**
+Shows or hides the General topic.
+*/
+export const setGeneralTopicHidden = (params: SetGeneralTopicHiddenParams): Promise<SetGeneralTopicHiddenResult> =>
+  rpc('setGeneralTopicHidden', { ...params });
 
 /**
 Promotes a member to administrator (or demotes them), carrying the rights

@@ -134,7 +134,10 @@
     "inviteLinkUsageLimit": "Maximum number of uses",
     "removeOption": "Remove option",
     "answerOption": "Answer {{index}}",
-    "attachMenu": "Attachment options"
+    "attachMenu": "Attachment options",
+    "newTopic": "New topic",
+    "topicActions": "Topic actions",
+    "topicIconColor": "Topic colour {{color}}"
   },
   "landing": {
     "title": "Your Telegram, On Cloudflare Workers",
@@ -1000,6 +1003,23 @@
     "closed": "Closed",
     "draft": "Draft",
     "loadError": "Topics Could Not Be Loaded.",
-    "retry": "Retry"
+    "retry": "Retry",
+    "newTopic": "New Topic",
+    "createTopic": "Create Topic",
+    "topicTitle": "Topic Title",
+    "titleCount": "{{count}} Of {{max}}",
+    "iconColor": "Icon Color",
+    "editTopic": "Edit Topic",
+    "saveTitle": "Save Title",
+    "closeTopic": "Close Topic",
+    "reopenTopic": "Reopen Topic",
+    "pinTopic": "Pin Topic",
+    "unpinTopic": "Unpin Topic",
+    "moveUp": "Move Up",
+    "moveDown": "Move Down",
+    "deleteTopicHistory": "Delete Topic History",
+    "deleteConfirmTitle": "Delete This Topic And Its History?",
+    "hideGeneral": "Hide General Topic",
+    "showGeneral": "Show General Topic"
   }
 }

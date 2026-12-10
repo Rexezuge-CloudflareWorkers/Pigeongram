@@ -46,9 +46,7 @@ interface ChatListProps {
   thread has loaded.
   */
   onMarkRead?: (chatId: PeerId) => void;
-  /**
-  Marks a chat as unread, or clears its manual mark. Absent where the list cannot write.
-  */
+  // Marks a chat as unread, or clears its manual mark (absent where the list cannot write).
   onSetUnreadMarked?: (chatId: PeerId, marked: boolean) => void;
   /**
   Pins the chat in this list, or unpins it.

@@ -55,13 +55,9 @@ interface ThreadHeaderProps {
   duration picker and the write; unmuting writes at once.
   */
   onRequestMute: () => void;
-  /**
-  Whether the open chat carries the manual unread mark.
-  */
+  // Whether the open chat carries the manual unread mark (its menu item reads accordingly).
   unreadMarked?: boolean;
-  /**
-  Marks the open chat as unread, or clears its mark. Absent with no dialog in the loaded list.
-  */
+  // Marks the open chat as unread, or clears its mark (absent with no dialog in the loaded list).
   onSetUnreadMarked?: (marked: boolean) => void;
   /**
   The open chat's auto-delete period in seconds, as the loaded dialog carries
@@ -335,8 +331,7 @@ export function ThreadHeader({
                   : () => {
                       const marked = !unreadMarked;
                       onSetUnreadMarked(marked);
-                      // Marking the chat being read would be undone by the next scroll-driven read
-                      // receipt, so marking leaves the thread; clearing the mark stays.
+                      // Marking would be undone by the next scroll-driven read receipt, so it leaves the thread.
                       if (marked) onBack();
                     }
               }

@@ -129,7 +129,10 @@
     "memberActions": "成員操作",
     "searchMembers": "搜尋成員",
     "inviteLinkExpiry": "邀請連結過期時間",
-    "inviteLinkUsageLimit": "最大使用次數"
+    "inviteLinkUsageLimit": "最大使用次數",
+    "removeOption": "移除選項",
+    "answerOption": "答案 {{index}}",
+    "attachMenu": "附件選項"
   },
   "landing": {
     "title": "你的 Telegram，運行於 Cloudflare Workers",
@@ -687,7 +690,21 @@
     "voteCount_one": "{{count, number}} 票",
     "voteCount_few": "{{count, number}} 票",
     "voteCount_many": "{{count, number}} 票",
-    "voteCount_other": "{{count, number}} 票"
+    "voteCount_other": "{{count, number}} 票",
+    "createPoll": "建立投票",
+    "creating": "建立中…",
+    "question": "問題",
+    "questionPlaceholder": "提出問題",
+    "questionCount": "{{count}} / {{max}}",
+    "answers": "答案",
+    "answer": "答案",
+    "addOption": "新增選項",
+    "multipleAnswers": "允許多選",
+    "quizMode": "測驗",
+    "correctAnswerHint": "標記正確答案",
+    "solution": "解析",
+    "solutionPlaceholder": "投票後顯示的解析",
+    "createFailed": "建立投票失敗"
   },
   "errors": {
     "clipboardUnavailable": "剪貼簿無法使用",

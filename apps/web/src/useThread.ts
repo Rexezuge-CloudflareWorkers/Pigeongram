@@ -140,7 +140,17 @@ export function useThread({
     setThread((current) => updateThread(current, chatId, (messages) => applyCommentCountDelta(messages, postId)));
   }, []);
 
-  const { send, attach, sendSticker: sendStickerMessage } = useThreadSends({ thread, outbox, setThread, onSent });
+  const {
+    send,
+    attach,
+    sendSticker: sendStickerMessage,
+    sendPoll: sendPollMessage,
+  } = useThreadSends({
+    thread,
+    outbox,
+    setThread,
+    onSent,
+  });
 
   /**
   Presses a reply keyboard button: a text button sends its text, exactly as
@@ -307,6 +317,7 @@ export function useThread({
     saveEdit: edit.saveEdit,
     attach,
     sendSticker: sendStickerMessage,
+    sendPoll: sendPollMessage,
     retryPending: outbox.retry,
     discardPending: outbox.discard,
     clearPending: outbox.clear,

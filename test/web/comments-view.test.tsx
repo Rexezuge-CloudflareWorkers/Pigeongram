@@ -134,6 +134,7 @@ function renderView(
         onLoadOlder={NOOP}
         onSend={onSend ?? NOOP_ASYNC}
         onAttach={onAttach ?? NOOP_ASYNC}
+        onCreatePoll={NOOP_ASYNC}
         onRetryPending={NOOP}
         onDiscardPending={NOOP}
         onReact={onReact ?? NOOP}

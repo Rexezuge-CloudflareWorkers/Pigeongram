@@ -262,6 +262,7 @@ export function ThreadPane({
           onLoadOlder={() => void comments.loadOlder()}
           onSend={comments.send}
           onAttach={comments.attach}
+          onCreatePoll={comments.sendPoll}
           onRetryPending={comments.retryPending}
           onDiscardPending={comments.discardPending}
           onReact={comments.react}
@@ -352,6 +353,7 @@ export function ThreadPane({
         onSaveEdit={threads.saveEdit}
         onAttach={threads.attach}
         onSendSticker={threads.sendSticker}
+        onCreatePoll={threads.sendPoll}
         onRetryPending={threads.retryPending}
         onDiscardPending={threads.discardPending}
         onReact={threads.react}

@@ -9,6 +9,7 @@ import type {
   MessageReactionDto,
   MessageReplyKeyboardButtonDto,
   PeerId,
+  PollDraft,
   UpdateEvent,
 } from './types';
 import type { UploadRequest } from './upload';
@@ -81,6 +82,10 @@ export interface CommentsController {
   loadOlder: () => Promise<void>;
   send: (text: string, replyTo?: number) => Promise<void>;
   attach: (request: UploadRequest) => Promise<void>;
+  /**
+  Creates a poll comment from the dialog and folds the answer into the thread.
+  */
+  sendPoll: (draft: PollDraft, replyTo?: number) => Promise<void>;
   retryPending: (key: string) => void;
   discardPending: (key: string) => void;
   clearPending: () => void;

@@ -13,7 +13,7 @@
     "typecheck:scripts": "tsc -p scripts/tsconfig.json --noEmit",
     "typecheck:functions": "tsc -p functions/tsconfig.json --noEmit",
     "typecheck:web-build": "tsc -p apps/web/build/tsconfig.json --noEmit && tsc -p apps/web/sw/tsconfig.json --noEmit",
-    "check:god-files": "rexezuge god-files",
+    "check:god-files": "rexezuge god-files --fail-on-hard",
     "check:dead-code": "KNIP_DISABLE_RAW_TRANSFER=1 knip",
     "test": "NODE_ENV=test vitest run",
     "test:coverage": "NODE_ENV=test vitest run --coverage",

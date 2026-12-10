@@ -129,7 +129,10 @@
     "memberActions": "Azioni membro",
     "searchMembers": "Cerca membri",
     "inviteLinkExpiry": "Scadenza del link di invito",
-    "inviteLinkUsageLimit": "Numero massimo di utilizzi"
+    "inviteLinkUsageLimit": "Numero massimo di utilizzi",
+    "removeOption": "Rimuovi opzione",
+    "answerOption": "Risposta {{index}}",
+    "attachMenu": "Opzioni allegato"
   },
   "landing": {
     "title": "Il tuo Telegram, su Cloudflare Workers",
@@ -687,7 +690,21 @@
     "voteCount_one": "{{count, number}} voto",
     "voteCount_few": "{{count, number}} voti",
     "voteCount_many": "{{count, number}} voti",
-    "voteCount_other": "{{count, number}} voti"
+    "voteCount_other": "{{count, number}} voti",
+    "createPoll": "Crea Un Sondaggio",
+    "creating": "Creazione…",
+    "question": "Domanda",
+    "questionPlaceholder": "Fai Una Domanda",
+    "questionCount": "{{count}} Di {{max}}",
+    "answers": "Risposte",
+    "answer": "Risposta",
+    "addOption": "Aggiungi Opzione",
+    "multipleAnswers": "Consenti Risposte Multiple",
+    "quizMode": "Quiz",
+    "correctAnswerHint": "Segna La Risposta Corretta",
+    "solution": "Soluzione",
+    "solutionPlaceholder": "Spiegazione Mostrata Dopo Il Voto",
+    "createFailed": "Impossibile Creare Il Sondaggio"
   },
   "errors": {
     "clipboardUnavailable": "Gli appunti non sono disponibili",

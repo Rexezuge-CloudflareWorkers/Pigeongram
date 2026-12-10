@@ -129,7 +129,10 @@
     "memberActions": "Mitgliederaktionen",
     "searchMembers": "Mitglieder suchen",
     "inviteLinkExpiry": "Ablauf des Einladungslinks",
-    "inviteLinkUsageLimit": "Maximale Anzahl der Verwendungen"
+    "inviteLinkUsageLimit": "Maximale Anzahl der Verwendungen",
+    "removeOption": "Option entfernen",
+    "answerOption": "Antwort {{index}}",
+    "attachMenu": "Anhangsoptionen"
   },
   "landing": {
     "title": "Dein Telegram auf Cloudflare Workers",
@@ -687,7 +690,21 @@
     "voteCount_one": "{{count, number}} Stimme",
     "voteCount_few": "{{count, number}} Stimmen",
     "voteCount_many": "{{count, number}} Stimmen",
-    "voteCount_other": "{{count, number}} Stimmen"
+    "voteCount_other": "{{count, number}} Stimmen",
+    "createPoll": "Umfrage Erstellen",
+    "creating": "Wird Erstellt…",
+    "question": "Frage",
+    "questionPlaceholder": "Eine Frage Stellen",
+    "questionCount": "{{count}} Von {{max}}",
+    "answers": "Antworten",
+    "answer": "Antwort",
+    "addOption": "Option Hinzufügen",
+    "multipleAnswers": "Mehrere Antworten Zulassen",
+    "quizMode": "Quiz",
+    "correctAnswerHint": "Die Richtige Antwort Markieren",
+    "solution": "Lösung",
+    "solutionPlaceholder": "Erklärung Wird Nach Der Abstimmung Gezeigt",
+    "createFailed": "Die Umfrage Konnte Nicht Erstellt Werden"
   },
   "errors": {
     "clipboardUnavailable": "Die Zwischenablage ist nicht verfügbar",

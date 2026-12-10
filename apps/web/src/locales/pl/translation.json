@@ -129,7 +129,10 @@
     "memberActions": "Akcje członka",
     "searchMembers": "Szukaj członków",
     "inviteLinkExpiry": "Wygasanie linku zaproszenia",
-    "inviteLinkUsageLimit": "Maksymalna liczba użyć"
+    "inviteLinkUsageLimit": "Maksymalna liczba użyć",
+    "removeOption": "Usuń opcję",
+    "answerOption": "Odpowiedź {{index}}",
+    "attachMenu": "Opcje załącznika"
   },
   "landing": {
     "title": "Twój Telegram na Cloudflare Workers",
@@ -687,7 +690,21 @@
     "voteCount_one": "{{count, number}} głos",
     "voteCount_few": "{{count, number}} głosy",
     "voteCount_many": "{{count, number}} głosów",
-    "voteCount_other": "{{count, number}} głosu"
+    "voteCount_other": "{{count, number}} głosu",
+    "createPoll": "Utwórz Ankietę",
+    "creating": "Tworzenie…",
+    "question": "Pytanie",
+    "questionPlaceholder": "Zadaj Pytanie",
+    "questionCount": "{{count}} Z {{max}}",
+    "answers": "Odpowiedzi",
+    "answer": "Odpowiedź",
+    "addOption": "Dodaj Opcję",
+    "multipleAnswers": "Zezwalaj Na Wiele Odpowiedzi",
+    "quizMode": "Quiz",
+    "correctAnswerHint": "Zaznacz Prawidłową Odpowiedź",
+    "solution": "Rozwiązanie",
+    "solutionPlaceholder": "Wyjaśnienie Pokazywane Po Głosowaniu",
+    "createFailed": "Nie Udało Się Utworzyć Ankiety"
   },
   "errors": {
     "clipboardUnavailable": "Schowek nie jest dostępny",

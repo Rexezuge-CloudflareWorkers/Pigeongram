@@ -1,19 +1,22 @@
 import { useCallback } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
-import { sendMessage, sendSticker } from './api';
+import { sendMessage, sendPoll, sendSticker } from './api';
 import type { ChatThread } from './thread-state';
 import { applyThreadSentMessages } from './thread-state';
-import type { MessageDto, StickerDto } from './types';
+import type { MessageDto, PollDraft, StickerDto } from './types';
 import { sendUploadBatch } from './upload';
 import type { UploadRequest } from './upload';
 import type { useOutbox } from './useOutbox';
 
 /**
-The thread's three sends: text, an attachment and a sticker.
+The thread's sends: text, an attachment and a sticker — and a poll, which
+is answer-first rather than optimistic (its dialog owns the form while the
+create is in flight, so there is no pending row to retry from).
 
 Split from `useThread.ts` so the controller stays under the god-file cap.
-Every one is optimistic: the outbox owns the bridge round trip, the progress
-and the retry, and the fold below only runs when the real message arrives.
+The optimistic three run through the outbox, which owns the bridge round
+trip, the progress and the retry; their fold below only runs when the real
+message arrives.
 */
 interface ThreadSendsOptions {
   thread: ChatThread | null;
@@ -26,6 +29,12 @@ interface ThreadSends {
   send: (text: string, replyTo?: number) => Promise<void>;
   attach: (request: UploadRequest) => Promise<void>;
   sendSticker: (sticker: StickerDto, set: { id: string; accessHash: string } | null, replyTo?: number) => Promise<void>;
+  /**
+  Creates a poll from the dialog, folded once the bridge answers: no
+  optimistic row, since the dialog itself holds the form and its busy
+  state while the create is in flight.
+  */
+  sendPoll: (draft: PollDraft, replyTo?: number) => Promise<void>;
 }
 
 export function useThreadSends({ thread, outbox, setThread, onSent }: ThreadSendsOptions): ThreadSends {
@@ -121,5 +130,16 @@ export function useThreadSends({ thread, outbox, setThread, onSent }: ThreadSend
     [thread, outbox, setThread, onSent],
   );
 
-  return { send, attach, sendSticker: sendStickerMessage };
+  const sendPollMessage = useCallback(
+    async (draft: PollDraft, replyTo?: number): Promise<void> => {
+      const chat = thread?.chat;
+      if (!chat) return;
+      const result = await sendPoll(chat.id, draft, { ...(replyTo !== undefined && { replyTo }) });
+      setThread((current) => applyThreadSentMessages(current, chat.id, [result.message]));
+      onSent(result.message);
+    },
+    [thread, onSent, setThread],
+  );
+
+  return { send, attach, sendSticker: sendStickerMessage, sendPoll: sendPollMessage };
 }

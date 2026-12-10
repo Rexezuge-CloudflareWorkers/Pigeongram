@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import type { BotCommandDto } from '../types';
+import { AttachButton } from './AttachButton';
 import { CommandMenu } from './CommandMenu';
 import { Icon } from './Icon';
 import { Presence } from './Presence';
@@ -38,6 +39,11 @@ interface ComposerActionsProps {
   pickerOpen: boolean;
   onTogglePicker: () => void;
   onAttach: () => void;
+  /**
+  Opens the poll dialog from the attach button's menu; absent keeps the
+  attach button a plain file-picker button.
+  */
+  onCreatePoll?: () => void;
 }
 
 export function ComposerActions({
@@ -48,6 +54,7 @@ export function ComposerActions({
   pickerOpen,
   onTogglePicker,
   onAttach,
+  onCreatePoll,
 }: ComposerActionsProps) {
   const { t } = useTranslation();
   return (
@@ -81,18 +88,7 @@ export function ComposerActions({
           <Icon name="emoji" size={18} />
         </button>
       ) : null}
-      {showAttach ? (
-        <button
-          type="button"
-          className="attach"
-          data-icon-only
-          aria-label={t('composer.attachFiles', 'Attach Files')}
-          title={t('composer.attachFiles', 'Attach Files')}
-          onClick={onAttach}
-        >
-          <Icon name="attach" size={18} />
-        </button>
-      ) : null}
+      {showAttach ? <AttachButton onAttach={onAttach} {...(onCreatePoll !== undefined && { onCreatePoll })} /> : null}
       <Presence visible={commands.showMenu}>
         {commands.showMenu ? (
           <CommandMenu

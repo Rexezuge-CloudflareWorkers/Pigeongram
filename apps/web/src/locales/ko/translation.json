@@ -129,7 +129,10 @@
     "memberActions": "멤버 작업",
     "searchMembers": "멤버 검색",
     "inviteLinkExpiry": "초대 링크 만료",
-    "inviteLinkUsageLimit": "최대 사용 횟수"
+    "inviteLinkUsageLimit": "최대 사용 횟수",
+    "removeOption": "옵션 제거",
+    "answerOption": "답변 {{index}}",
+    "attachMenu": "첨부 옵션"
   },
   "landing": {
     "title": "Cloudflare Workers에서 만나는 Telegram",
@@ -687,7 +690,21 @@
     "voteCount_one": "{{count, number}}표",
     "voteCount_few": "{{count, number}}표",
     "voteCount_many": "{{count, number}}표",
-    "voteCount_other": "{{count, number}}표"
+    "voteCount_other": "{{count, number}}표",
+    "createPoll": "설문조사 만들기",
+    "creating": "만드는 중…",
+    "question": "질문",
+    "questionPlaceholder": "질문하기",
+    "questionCount": "{{count}} / {{max}}",
+    "answers": "답변",
+    "answer": "답변",
+    "addOption": "옵션 추가",
+    "multipleAnswers": "여러 답변 허용",
+    "quizMode": "퀴즈",
+    "correctAnswerHint": "정답 표시",
+    "solution": "해설",
+    "solutionPlaceholder": "투표 후 표시되는 해설",
+    "createFailed": "설문조사를 만들 수 없었습니다"
   },
   "errors": {
     "clipboardUnavailable": "클립보드를 사용할 수 없습니다",

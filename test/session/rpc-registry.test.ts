@@ -34,6 +34,7 @@ const CONTRACT_METHODS: readonly RpcMethod[] = [
   'searchGlobal',
   'sendReaction',
   'sendVote',
+  'sendPoll',
   'pressCallbackButton',
   'getPollResults',
   'getComments',

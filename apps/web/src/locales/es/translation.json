@@ -129,7 +129,10 @@
     "memberActions": "Acciones del miembro",
     "searchMembers": "Buscar miembros",
     "inviteLinkExpiry": "Vencimiento del enlace de invitación",
-    "inviteLinkUsageLimit": "Número máximo de usos"
+    "inviteLinkUsageLimit": "Número máximo de usos",
+    "removeOption": "Quitar opción",
+    "answerOption": "Respuesta {{index}}",
+    "attachMenu": "Opciones de adjuntos"
   },
   "landing": {
     "title": "Tu Telegram, en Cloudflare Workers",
@@ -687,7 +690,21 @@
     "voteCount_one": "{{count, number}} voto",
     "voteCount_few": "{{count, number}} votos",
     "voteCount_many": "{{count, number}} votos",
-    "voteCount_other": "{{count, number}} votos"
+    "voteCount_other": "{{count, number}} votos",
+    "createPoll": "Crear Encuesta",
+    "creating": "Creando…",
+    "question": "Pregunta",
+    "questionPlaceholder": "Hacer Una Pregunta",
+    "questionCount": "{{count}} De {{max}}",
+    "answers": "Respuestas",
+    "answer": "Respuesta",
+    "addOption": "Añadir Opción",
+    "multipleAnswers": "Permitir Varias Respuestas",
+    "quizMode": "Cuestionario",
+    "correctAnswerHint": "Marcar La Respuesta Correcta",
+    "solution": "Solución",
+    "solutionPlaceholder": "Explicación Que Se Muestra Tras Votar",
+    "createFailed": "No Se Pudo Crear La Encuesta"
   },
   "errors": {
     "clipboardUnavailable": "El portapapeles no está disponible",

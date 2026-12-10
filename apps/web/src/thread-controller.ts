@@ -13,6 +13,7 @@ import type {
   MessageReactionDto,
   MessageReplyKeyboardButtonDto,
   PeerId,
+  PollDraft,
   StickerDto,
   UpdateEvent,
 } from './types';
@@ -172,6 +173,11 @@ export interface ThreadController {
   cold-start fallback for the engine's registry.
   */
   sendSticker: (sticker: StickerDto, set: { id: string; accessHash: string } | null, replyTo?: number) => Promise<void>;
+  /**
+  Creates a poll from the composer's dialog and folds the answer message
+  into the thread; the dialog holds the form until the bridge answers.
+  */
+  sendPoll: (draft: PollDraft, replyTo?: number) => Promise<void>;
   retryPending: (key: string) => void;
   discardPending: (key: string) => void;
   clearPending: () => void;

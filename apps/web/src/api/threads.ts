@@ -14,8 +14,10 @@ import type {
   PeerId,
   PressCallbackButtonResult,
   RpcBatchCall,
+  PollDraft,
   SendCommentResult,
   SendMessageResult,
+  SendPollResult,
   SendScheduledResult,
   SendReactionResult,
   SendVoteResult,
@@ -273,6 +275,30 @@ message's button carried; the bridge decodes it and forwards it unchanged.
 */
 export const pressCallbackButton = (chatId: PeerId, messageId: number, data: string): Promise<PressCallbackButtonResult> =>
   rpc('pressCallbackButton', { chatId, messageId, data });
+
+/**
+Creates a poll or quiz from the composer's poll dialog. `commentTo` makes
+it a comment on a channel post, with `replyTo` then naming a comment
+inside the discussion thread. The answer is not optimistic: the caller
+folds it once the bridge answers, like a scheduled send.
+*/
+export const sendPoll = (
+  chatId: PeerId,
+  draft: PollDraft,
+  options: { replyTo?: number; commentTo?: number } = {},
+): Promise<SendPollResult> =>
+  rpc('sendPoll', {
+    chatId,
+    question: draft.question,
+    answers: draft.answers,
+    ...(draft.multiple !== undefined && { multiple: draft.multiple }),
+    ...(draft.quiz !== undefined && { quiz: draft.quiz }),
+    ...(draft.correctIndex !== undefined && { correctIndex: draft.correctIndex }),
+    ...(draft.solution !== undefined && { solution: draft.solution }),
+    ...(draft.randomId !== undefined && { randomId: draft.randomId }),
+    ...(options.replyTo !== undefined && { replyTo: options.replyTo }),
+    ...(options.commentTo !== undefined && { commentTo: options.commentTo }),
+  });
 
 /**
 Re-reads a poll the bridge could only announce (a short update): the answer is

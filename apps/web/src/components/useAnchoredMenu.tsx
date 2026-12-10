@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent, ReactNode, RefObject } from 'react';
+import type {
+  CSSProperties,
+  KeyboardEvent as ReactKeyboardEvent,
+  MouseEvent as ReactMouseEvent,
+  PointerEvent as ReactPointerEvent,
+  ReactNode,
+  RefObject,
+} from 'react';
 import { createPortal } from 'react-dom';
 
 /**
@@ -51,6 +58,19 @@ export interface UseAnchoredMenuOptions {
   Which edge of the trigger the menu lines up with. A point ignores it.
   */
   align?: 'start' | 'end';
+  /**
+  Whether a trigger menu sits below the trigger (the default, for header
+  menus) or above it (for composer menus, where below is off-screen). A
+  point ignores it.
+  */
+  placement?: 'above' | 'below';
+  /**
+  Whether opening moves focus to the first item. Defaults to true — a menu
+  opened by a press or a key wants the keyboard. A menu opened by hovering
+  passes false: the pointer crossing its trigger must not steal focus from
+  whatever the reader was typing in.
+  */
+  focusOnOpen?: boolean;
   /**
   The control that opened the menu. A press on it is not "outside": the
   trigger's own click handler decides whether to close.
@@ -108,7 +128,7 @@ export function useAnchoredMenu(options: UseAnchoredMenuOptions): AnchoredMenuSt
         ? { left: anchor.x, top: anchor.y }
         : {
             left: latest.current.align === 'end' ? anchor.rect.right - width : anchor.rect.left,
-            top: anchor.rect.bottom + MARGIN,
+            top: latest.current.placement === 'above' ? anchor.rect.top - height - MARGIN : anchor.rect.bottom + MARGIN,
           };
     setPosition({
       left: Math.max(MARGIN, Math.min(desired.left, window.innerWidth - width - MARGIN)),
@@ -121,6 +141,7 @@ export function useAnchoredMenu(options: UseAnchoredMenuOptions): AnchoredMenuSt
     }
 
     focused.current = true;
+    if (latest.current.focusOnOpen === false) return;
     menu.querySelector<HTMLElement>(latest.current.itemSelector ?? DEFAULT_ITEM)?.focus();
   }, [options.open, options.remeasureOn]);
 
@@ -188,6 +209,12 @@ interface AnchoredMenuProps {
   */
   onContextMenu?: (event: ReactMouseEvent<HTMLElement>) => void;
   /**
+  Pointer crossing the menu surface itself — the attach menu tracks it so
+  the hover that opened the menu can travel from trigger to menu.
+  */
+  onPointerEnter?: (event: ReactPointerEvent<HTMLElement>) => void;
+  onPointerLeave?: (event: ReactPointerEvent<HTMLElement>) => void;
+  /**
   Whether the menu is leaving: runs the exit keyframe while the parent
   keeps it mounted for one beat.
   */
@@ -211,6 +238,8 @@ export function AnchoredMenu({
   id,
   children,
   onContextMenu,
+  onPointerEnter,
+  onPointerLeave,
   exiting = false,
 }: AnchoredMenuProps) {
   return createPortal(
@@ -223,6 +252,8 @@ export function AnchoredMenu({
       style={position}
       onKeyDown={onKeyDown}
       onContextMenu={onContextMenu}
+      onPointerEnter={onPointerEnter}
+      onPointerLeave={onPointerLeave}
     >
       {children}
     </div>,

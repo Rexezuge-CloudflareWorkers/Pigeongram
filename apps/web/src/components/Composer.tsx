@@ -1,15 +1,15 @@
 import { useTranslation } from 'react-i18next';
 import { useRef, useState } from 'react';
 import { readClipboard } from '../clipboard';
-import type { RecordedVoice } from '../recorder';
 import type { ActiveReplyKeyboard } from '../reply-keyboard';
-import type { BotCommandDto, MessageDto, MessageReplyKeyboardButtonDto, StickerDto } from '../types';
+import type { BotCommandDto, MessageDto, MessageReplyKeyboardButtonDto, PollDraft, StickerDto } from '../types';
 import type { UploadRequest } from '../upload';
 import { useComposerCommands } from '../useComposerCommands';
 import { useDraftSync } from '../useDraftSync';
 import { useEditDraft } from '../useEditDraft';
 import { useComposerPicker } from '../useComposerPicker';
-import { useVoiceRecorder } from '../useVoiceRecorder';
+import { useComposerPoll } from '../useComposerPoll';
+import { useComposerVoice } from '../useComposerVoice';
 import { ComposerActions } from './ComposerActions';
 import { Icon } from './Icon';
 import { InlineError } from './InlineError';
@@ -65,6 +65,12 @@ interface ComposerProps {
   into a discussion group through a narrower path).
   */
   onSendSticker?: (sticker: StickerDto, set: { id: string; accessHash: string } | null, replyTo?: number) => Promise<void>;
+  /**
+  Creates a poll from the attach menu's dialog, with the open reply target.
+  Absent means this composer offers no poll creation (a private chat, where
+  a user account cannot poll, or a preview).
+  */
+  onCreatePoll?: (draft: PollDraft, replyTo?: number) => Promise<void>;
   onPressReplyKeyboard?: (button: MessageReplyKeyboardButtonDto, replyTo?: number) => void;
   /**
   The draft Telegram holds for this composer, restored into the box on
@@ -93,6 +99,7 @@ export function Composer({
   onSchedule,
   onAttach,
   onSendSticker,
+  onCreatePoll,
   onPressReplyKeyboard,
   initialText = '',
   onDraftSync,
@@ -103,8 +110,13 @@ export function Composer({
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [draft, setDraft] = useState(() => initialText);
   const [pendingFiles, setPendingFiles] = useState<File[] | null>(null);
+  const { openPoll, pollDialog } = useComposerPoll({
+    ...(onCreatePoll !== undefined && { onCreatePoll }),
+    ...(replyTarget !== null && { replyTargetId: replyTarget.id }),
+    onCancelReply,
+    returnFocus: () => textareaRef.current?.focus(),
+  });
   const [replyKeyboardCollapsed, setReplyKeyboardCollapsed] = useState(true);
-  const [recordingError, setRecordingError] = useState<string | null>(null);
   const sendText = (text: string, at?: number): void => {
     const trimmed = text.trim();
     if (!trimmed) return;
@@ -137,8 +149,6 @@ export function Composer({
   });
   const { setMenuOpen } = commands;
 
-  const voice = useVoiceRecorder({ onRecorded: sendVoice, onError: setRecordingError });
-
   useEditDraft(editTarget, setDraft, setMenuOpen, textareaRef);
 
   // The server draft follows the box while composing; an edit owns the box
@@ -169,49 +179,38 @@ export function Composer({
     sendText(draft);
   };
 
+  /**
+  Queues one upload — an attachment or a voice note — with the box's text as
+  its caption, Telegram-style; the pending row keeps the caption if the
+  upload fails. Clearing the box and refocusing is the shared tail.
+  */
+  const queueUpload = (request: UploadRequest): void => {
+    setMenuOpen(false);
+    setDraft('');
+    textareaRef.current?.focus();
+    void Promise.resolve(onAttach(request)).catch(() => {});
+  };
+
   const attach = (files: File[], grouped: boolean, sendAsFile: boolean): void => {
     if (files.length === 0) return;
     setPendingFiles(null);
-    // Whatever is in the box rides along as the caption, Telegram-style; the
-    // pending row keeps it if the upload fails.
-    const caption = draft.trim();
-    const replyTo = replyTarget?.id;
-    setMenuOpen(false);
-    setDraft('');
-    textareaRef.current?.focus();
-    void Promise.resolve(onAttach({ files, caption, replyTo, grouped, sendAsFile })).catch(() => {});
+    queueUpload({ files, caption: draft.trim(), replyTo: replyTarget?.id, grouped, sendAsFile });
   };
 
-  /**
-  Queues the recording the microphone just finished. It rides the file path
-  exactly as an attachment does — the caption is the draft, the reply target
-  is the open reply, and the outbox owns progress and retries — with the kind
-  forced to `voice` and the measured duration along for the bubble.
-  */
-  function sendVoice(recorded: RecordedVoice): void {
-    const caption = draft.trim();
-    const replyTo = replyTarget?.id;
-    setMenuOpen(false);
-    setRecordingError(null);
-    setDraft('');
-    textareaRef.current?.focus();
-    void Promise.resolve(
-      onAttach({
-        files: [recorded.file],
-        caption,
-        replyTo,
-        grouped: false,
-        sendAsFile: false,
-        kind: 'voice',
-        duration: recorded.duration,
-      }),
-    ).catch(() => {});
-  }
+  const { voice, recordingError, setRecordingError } = useComposerVoice({
+    draft,
+    ...(replyTarget !== null && { replyTargetId: replyTarget.id }),
+    queueUpload,
+  });
 
   return (
     <>
       {replyKeyboard && !replyKeyboardCollapsed && onPressReplyKeyboard ? (
-        <ReplyKeyboard keyboard={replyKeyboard} onPress={(button) => onPressReplyKeyboard(button, replyTarget?.id)} />
+        <ReplyKeyboard
+          keyboard={replyKeyboard}
+          onPress={(button) => onPressReplyKeyboard(button, replyTarget?.id)}
+          {...(onCreatePoll !== undefined && editTarget === null && { onRequestPoll: openPoll })}
+        />
       ) : null}
       <form
         ref={formRef}
@@ -263,6 +262,7 @@ export function Composer({
               pickerOpen={picker.open}
               onTogglePicker={picker.toggle}
               onAttach={() => fileRef.current?.click()}
+              {...(onCreatePoll !== undefined && { onCreatePoll: openPoll })}
             />
             <textarea
               ref={textareaRef}
@@ -379,6 +379,7 @@ export function Composer({
       <Presence visible={pendingFiles !== null}>
         {pendingFiles ? <UploadDialog initialFiles={pendingFiles} onCancel={() => setPendingFiles(null)} onSend={attach} /> : null}
       </Presence>
+      {pollDialog}
     </>
   );
 }

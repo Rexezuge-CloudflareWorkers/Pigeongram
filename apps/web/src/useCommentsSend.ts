@@ -1,11 +1,11 @@
 import { useCallback, useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
-import { sendComment } from './api';
+import { sendComment, sendPoll } from './api';
 import type { PostKey } from './comments-controller';
 import type { PendingMessage } from './outbox';
 import { applyCommentReactions, mergeMessages, updateCommentsThread } from './state';
 import type { CommentsThread } from './state';
-import type { MessageDto, MessageReactionDto, PeerId } from './types';
+import type { MessageDto, MessageReactionDto, PeerId, PollDraft } from './types';
 import { sendUploadBatch } from './upload';
 import type { UploadRequest } from './upload';
 import { useOutbox } from './useOutbox';
@@ -55,6 +55,12 @@ interface CommentsSend {
   reactingIds: ReadonlySet<number>;
   send: (text: string, replyTo?: number) => Promise<void>;
   attach: (request: UploadRequest) => Promise<void>;
+  /**
+  Creates a poll comment from the dialog, folded once the bridge answers —
+  answer-first like `send`, but without an optimistic row: the dialog
+  holds the form until the answer lands.
+  */
+  sendPoll: (draft: PollDraft, replyTo?: number) => Promise<void>;
   react: (message: MessageDto, reaction: MessageReactionDto) => void;
   retryPending: (key: string) => void;
   discardPending: (key: string) => void;
@@ -164,6 +170,26 @@ export function useCommentsSend({ thread, setThread, refresh, onCommentSent, onE
     [thread, applySentComment, refresh, outbox],
   );
 
+  const createPoll = useCallback(
+    async (draft: PollDraft, replyTo?: number): Promise<void> => {
+      const open = thread;
+      if (!open) return;
+      const post = { chatId: open.chat.id, messageId: open.post.id };
+      const first = open.discussionChatId === null;
+      const result = await sendPoll(post.chatId, draft, {
+        commentTo: post.messageId,
+        ...(replyTo !== undefined && { replyTo }),
+      });
+      applySentComment(open, result.message);
+      if (first) {
+        void refresh(post).catch(() => {
+          // The poll went out; only the thread coordinates stay unknown.
+        });
+      }
+    },
+    [thread, applySentComment, refresh],
+  );
+
   // A reaction may be on a comment or on the pinned post; the fold picks the
   // one the update names (the channel post or the discussion group).
   const react = useReactionToggle({
@@ -181,6 +207,7 @@ export function useCommentsSend({ thread, setThread, refresh, onCommentSent, onE
     reactingIds,
     send,
     attach,
+    sendPoll: createPoll,
     react,
     retryPending: outbox.retry,
     discardPending: outbox.discard,

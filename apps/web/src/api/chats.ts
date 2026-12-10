@@ -5,9 +5,12 @@ import type {
   DeleteChatProfilePhotoParams,
   DeleteChatProfilePhotoResult,
   DeleteChatResult,
+  CreateChatInviteLinkParams,
+  CreateChatInviteLinkResult,
   DeleteMyProfilePhotoResult,
   DialogDto,
   DraftDto,
+  GetChatInviteLinksResult,
   GetDialogsResult,
   GetDraftsResult,
   GetChatMembersResult,
@@ -25,8 +28,11 @@ import type {
   PeerId,
   ResolveChatParams,
   ResolveChatResult,
+  RegenerateChatInviteLinkResult,
   ResolveInviteParams,
   ResolveInviteResult,
+  RevokeChatInviteLinkParams,
+  RevokeChatInviteLinkResult,
   SaveDraftParams,
   SaveDraftResult,
   SearchContactsParams,
@@ -197,6 +203,35 @@ Removes a member from the chat the kicking way: banned and immediately
 unbanned, so the front door stays open.
 */
 export const kickChatMember = (params: KickChatMemberParams): Promise<KickChatMemberResult> => rpc('kickChatMember', { ...params });
+
+/**
+Reads the account's own invite links for a chat, the primary first: the
+list behind the profile popup's Invite Link row. It is read on open and
+fresh after every write here, never cached — a revoked link served from
+disk would still look joinable.
+*/
+export const fetchChatInviteLinks = (chatId: PeerId): Promise<GetChatInviteLinksResult> => rpc('getChatInviteLinks', { chatId });
+
+/**
+Creates an additional invite link with the term, cap and approval the
+dialog settled. Answer-first like the member writes: the dialog re-reads
+on the bridge's word.
+*/
+export const createChatInviteLink = (params: CreateChatInviteLinkParams): Promise<CreateChatInviteLinkResult> =>
+  rpc('createChatInviteLink', { ...params });
+
+/**
+Revokes an invite link by its full address. Revoking the primary answers
+with its replacement instead.
+*/
+export const revokeChatInviteLink = (params: RevokeChatInviteLinkParams): Promise<RevokeChatInviteLinkResult> =>
+  rpc('revokeChatInviteLink', { ...params });
+
+/**
+Regenerates the primary invite link, answering with the new one.
+*/
+export const regenerateChatInviteLink = (chatId: PeerId): Promise<RegenerateChatInviteLinkResult> =>
+  rpc('regenerateChatInviteLink', { chatId });
 
 /**
 Edits the account's own name and bio: only the fields present are sent,

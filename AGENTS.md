@@ -578,6 +578,18 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
   spelling, fanning coarse permissions over the per-subtype flags). The SPA writes are never optimistic (a refused
   promotion must not repaint as done, the leave rule), and an administrator target gets no actions unless the
   account is the creator.
+- **Invite links are the account's own, and managing them is answer-first.** `getChatInviteLinks` (batch-whitelisted)
+  reads the links Telegram holds for the account — primary first, revoked ones excluded — behind the profile popup's
+  Invite Link row, an overlay like the Members dialog and memory-only (no IndexedDB kind: a revoked link served
+  from disk would still look joinable). `createChatInviteLink`, `revokeChatInviteLink` and
+  `regenerateChatInviteLink` resolve the chat server-side and refuse a 403 before Telegram unless
+  `ChatDto.canManageInviteLinks` holds (creator, `inviteUsers` administrator, basic group's administrator; never a
+  person, `min` peer, monoforum or non-member). Telegram scopes a links list to one administrator, so this surface
+  manages the account's own links only; another administrator's link arrives censored (`link` ending `...`,
+  `isMine: false`), is offered no copy or revoke, and the revoke write refuses a censored address at the bridge.
+  Revoking the primary mints a replacement (`primaryReplaced`). No write echoes an update — Telegram sends none —
+  so the dialog re-reads on open and after its writes; editing links, naming them, paid links and acting on join
+  requests (the pending count rides `ChatInviteLinkDto`) stay out of scope.
 - **Leaving is a membership write, and the row leaves every tab.** `leaveChat` calls mtcute's high-level `leaveChat`
   (`channels.leaveChannel` or `messages.deleteChatUser`) and stays off the batch whitelist. `ChatDto.canLeave` gates
   both the thread header's ⋮ menu and the chat-list row's context menu, through `useShellChatLeaving`: a joined group

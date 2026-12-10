@@ -12,11 +12,13 @@ about a second calling convention.
 
 export {
   blockUser,
+  createChatInviteLink,
   deleteChat,
   deleteChatProfilePhoto,
   deleteMyProfilePhoto,
   fetchArchivedDialogs,
   fetchBootstrap,
+  fetchChatInviteLinks,
   fetchChatMembers,
   fetchDialogs,
   fetchProfile,
@@ -24,7 +26,9 @@ export {
   joinChat,
   joinInvite,
   leaveChat,
+  regenerateChatInviteLink,
   resolveChat,
+  revokeChatInviteLink,
   resolveInvite,
   saveDraft,
   searchContacts,

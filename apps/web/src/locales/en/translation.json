@@ -127,7 +127,9 @@
     "autoDeletePeriod": "Auto-delete period",
     "mutePeriod": "Mute period",
     "memberActions": "Member actions",
-    "searchMembers": "Search members"
+    "searchMembers": "Search members",
+    "inviteLinkExpiry": "Invite link expiry",
+    "inviteLinkUsageLimit": "Maximum number of uses"
   },
   "landing": {
     "title": "Your Telegram, On Cloudflare Workers",
@@ -441,7 +443,8 @@
     "removePhoto": "Remove Photo",
     "cancelPhoto": "Cancel Photo Change",
     "photoTooLarge": "That Photo Is Too Large",
-    "photoNotImage": "That File Is Not An Image"
+    "photoNotImage": "That File Is Not An Image",
+    "inviteLink": "Invite Link"
   },
   "settings": {
     "title": "Settings",
@@ -940,5 +943,33 @@
     "body": "New Messages In This Chat Will Be Automatically Deleted After The Selected Period.",
     "off": "Off",
     "current": "Current: {{period}}"
+  },
+  "inviteLinks": {
+    "title": "Invite Links",
+    "intro": "Anyone With One Of These Links Can Join {{title}}. Revoked Links Stop Working.",
+    "primary": "Primary Link",
+    "yourLink": "Your Link",
+    "created": "Created {{date}}",
+    "expires": "Expires {{date}}",
+    "neverExpires": "Never Expires",
+    "needsApproval": "Approval Needed",
+    "usage": "Joins: {{count, number}}",
+    "pendingApprovals": "Pending Approvals: {{count, number}}",
+    "copy": "Copy Link",
+    "copied": "Copied",
+    "copyFailed": "The Link Could Not Be Copied.",
+    "revoke": "Revoke Link",
+    "regenerate": "Regenerate Link",
+    "empty": "No Invite Links Yet.",
+    "loadError": "Invite Links Could Not Be Loaded.",
+    "createTitle": "Create Invite Link",
+    "usageLimitPlaceholder": "Maximum Uses (Optional)",
+    "invalidUsageLimit": "Enter A Whole Number Between 1 And 99,999, Or Leave It Blank.",
+    "approvalToggle": "Require Approval To Join",
+    "create": "Create Link",
+    "revokeTitle": "Revoke This Link?",
+    "revokeBody": "Anyone Using This Link Will No Longer Be Able To Join {{title}}.",
+    "regenerateTitle": "Regenerate The Primary Link?",
+    "regenerateBody": "The Current Primary Link Stops Working And A New One Is Created."
   }
 }

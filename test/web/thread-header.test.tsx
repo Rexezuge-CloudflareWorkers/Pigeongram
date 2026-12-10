@@ -180,6 +180,81 @@ describe('ThreadHeader', () => {
     expect(onOpenChat).toHaveBeenCalledWith(expect.objectContaining({ id: 7, title: 'Bob' }));
   });
 
+  it('opens the invite links from the profile for a chat the account administers', async () => {
+    let created = false;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+        const body = JSON.parse(typeof init?.body === 'string' ? init.body : '{}') as { method?: string };
+        const inviteLink = (link: string, isPrimary: boolean) => ({
+          link,
+          isPrimary,
+          isMine: true,
+          creatorId: 99,
+          createdAt: 1_700_000_000_000,
+          expiresAt: null,
+          usageLimit: null,
+          usage: 0,
+          approvalNeeded: false,
+          pendingApprovals: 0,
+          revoked: false,
+        });
+        if (body.method === 'getChatInviteLinks') {
+          const links = [inviteLink('https://t.me/+HeaderLink1', true), inviteLink('https://t.me/+HeaderLink2', false)];
+          if (created) links.push(inviteLink('https://t.me/+HeaderLink3', false));
+          return Response.json({ links });
+        }
+        if (body.method === 'createChatInviteLink') {
+          created = true;
+          return Response.json({ chatId: -10_020, link: inviteLink('https://t.me/+HeaderLink3', false) });
+        }
+        if (body.method === 'revokeChatInviteLink') {
+          return Response.json({
+            chatId: -10_020,
+            link: { ...inviteLink('https://t.me/+HeaderLink2', false), revoked: true },
+            primaryReplaced: false,
+          });
+        }
+        if (body.method === 'regenerateChatInviteLink') {
+          return Response.json({ chatId: -10_020, link: inviteLink('https://t.me/+HeaderLink9', true) });
+        }
+        return Response.json({
+          profile: { ...profile, id: -10_020, kind: 'supergroup', title: 'Team', membersCount: 1 },
+        });
+      }),
+    );
+    const group: ChatDto = {
+      ...chat,
+      id: -10_020,
+      kind: 'supergroup',
+      title: 'Team',
+      username: null,
+      presence: null,
+      canManageInviteLinks: true,
+    };
+    renderHeader(group);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Team' }));
+    const popup = await screen.findByRole('dialog');
+    fireEvent.click(await within(popup).findByRole('button', { name: 'Invite Link' }));
+
+    const dialogs = await screen.findAllByRole('dialog');
+    const links = dialogs.at(-1);
+    if (!links) throw new Error('no invite links dialog');
+    expect(await within(links).findByText('https://t.me/+HeaderLink1')).toBeDefined();
+
+    // The dialog's writes ride the real bridge client from here: creating
+    // re-reads, and both confirmations settle through their dialogs.
+    fireEvent.click(within(links).getByRole('button', { name: 'Create Link' }));
+    expect(await within(links).findByText('https://t.me/+HeaderLink3')).toBeDefined();
+    fireEvent.click(within(links).getByRole('button', { name: 'Regenerate Link' }));
+    fireEvent.click(within(screen.getAllByRole('dialog').at(-1)!).getByRole('button', { name: 'Regenerate Link' }));
+    await waitFor(() => expect(screen.getAllByRole('dialog')).toHaveLength(1));
+    fireEvent.click(within(links).getAllByRole('button', { name: 'Revoke Link' }).at(0)!);
+    fireEvent.click(within(screen.getAllByRole('dialog').at(-1)!).getByRole('button', { name: 'Revoke Link' }));
+    await waitFor(() => expect(screen.getAllByRole('dialog')).toHaveLength(1));
+  });
+
   it('opens the profile editor for an editable chat and saves through it', async () => {
     installProfileFetch();
     const editable: ChatDto = {

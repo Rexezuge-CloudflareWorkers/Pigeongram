@@ -127,7 +127,9 @@
     "autoDeletePeriod": "Okres automatycznego usuwania",
     "mutePeriod": "Okres wyciszenia",
     "memberActions": "Akcje członka",
-    "searchMembers": "Szukaj członków"
+    "searchMembers": "Szukaj członków",
+    "inviteLinkExpiry": "Wygasanie linku zaproszenia",
+    "inviteLinkUsageLimit": "Maksymalna liczba użyć"
   },
   "landing": {
     "title": "Twój Telegram na Cloudflare Workers",
@@ -441,7 +443,8 @@
     "removePhoto": "Usuń zdjęcie",
     "cancelPhoto": "Anuluj zmianę zdjęcia",
     "photoTooLarge": "To zdjęcie jest za duże",
-    "photoNotImage": "Ten plik nie jest obrazem"
+    "photoNotImage": "Ten plik nie jest obrazem",
+    "inviteLink": "Link zaproszenia"
   },
   "settings": {
     "title": "Ustawienia",
@@ -940,5 +943,33 @@
     "body": "Nowe Wiadomości W Tym Czacie Zostaną Automatycznie Usunięte Po Wybranym Okresie.",
     "off": "Wyłączone",
     "current": "Bieżąca: {{period}}"
+  },
+  "inviteLinks": {
+    "title": "Linki zaproszeń",
+    "intro": "Każdy, kto ma jeden z tych linków, może dołączyć do {{title}}. Odwołane linki przestają działać.",
+    "primary": "Link główny",
+    "yourLink": "Twój link",
+    "created": "Utworzono {{date}}",
+    "expires": "Wygasa {{date}}",
+    "neverExpires": "Nigdy nie wygasa",
+    "needsApproval": "Wymaga zatwierdzenia",
+    "usage": "Dołączenia: {{count, number}}",
+    "pendingApprovals": "Oczekujące zatwierdzenia: {{count, number}}",
+    "copy": "Kopiuj link",
+    "copied": "Skopiowano",
+    "copyFailed": "Nie udało się skopiować linku.",
+    "revoke": "Odwołaj link",
+    "regenerate": "Wygeneruj ponownie",
+    "empty": "Brak linków zaproszeń.",
+    "loadError": "Nie udało się wczytać linków zaproszeń.",
+    "createTitle": "Utwórz link zaproszenia",
+    "usageLimitPlaceholder": "Maksymalna liczba użyć (opcjonalnie)",
+    "invalidUsageLimit": "Wpisz liczbę całkowitą z zakresu 1–99 999 albo pozostaw puste.",
+    "approvalToggle": "Wymagaj zatwierdzenia dołączenia",
+    "create": "Utwórz link",
+    "revokeTitle": "Odwołać ten link?",
+    "revokeBody": "Nikt nie będzie mógł dołączyć do {{title}} przy użyciu tego linku.",
+    "regenerateTitle": "Wygenerować ponownie link główny?",
+    "regenerateBody": "Obecny link główny przestanie działać i zostanie utworzony nowy."
   }
 }

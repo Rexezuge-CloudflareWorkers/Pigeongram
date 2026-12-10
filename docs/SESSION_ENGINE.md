@@ -277,6 +277,10 @@ an oversized total is rejected before the DO is touched; `UPLOAD_MAX_BYTES` caps
 | `setChatMemberRestricted`  | `{chatId, userId, restricted, permissions?}`                                      | `{chatId, userId, member, chatMember: true}` (restricts to the named permissions, or lifts all; echoes `chat_member`)                        |
 | `setChatMemberBanned`      | `{chatId, userId, banned}`                                                        | `{chatId, userId, member, chatMember: true}` (bans, or lifts a ban without re-adding; echoes `chat_member`)                                  |
 | `kickChatMember`           | `{chatId, userId}`                                                                | `{chatId, userId, member, chatMember: true}` (Telegram's kick: ban lifted at once; echoes `chat_member`)                                     |
+| `getChatInviteLinks`       | `{chatId}`                                                                        | `{links: ChatInviteLinkDto[]}` (the account's own links, primary first; a batch-whitelisted read)                                            |
+| `createChatInviteLink`     | `{chatId, expiresAt?, usageLimit?, approvalNeeded?}`                              | `{chatId, link}` (an additional link with the named term, cap and approval)                                                                  |
+| `revokeChatInviteLink`     | `{chatId, link}`                                                                  | `{chatId, link, primaryReplaced}` (revoking the primary answers its minted replacement)                                                      |
+| `regenerateChatInviteLink` | `{chatId}`                                                                        | `{chatId, link}` (a newly minted primary link)                                                                                               |
 | `searchContacts`           | `{query?, limit?: 1..50}`                                                         | `{people: ChatDto[], chats: ChatDto[]}` (a blank query reads the account's contacts)                                                         |
 | `getStickerLibrary`        | —                                                                                 | `StickerLibraryDto` (`recent`, `faved`, `sets`)                                                                                              |
 | `getStickerSet`            | `{shortName}` or `{id, accessHash}`                                               | `{set: StickerSetDto}` (a brief set carries no `stickers`)                                                                                   |
@@ -458,6 +462,23 @@ the same event (a new participant absent, or a `left` standing, reads as `member
 open. The SPA's member writes are answer-first (promote, restrict, ban and kick repaint only on the bridge's
 word, like leaving), the open list refolds on every `chat_member` for its chat, and moderator targets an
 administrator cannot act on — another administrator, unless the account is the creator — are offered no actions.
+
+`getChatInviteLinks` reads the account's own invite links for a group or channel through mtcute's
+`getInviteLinks` (the primary link first, then the additional ones it created; revoked links are not read), and
+`createChatInviteLink`, `revokeChatInviteLink` and `regenerateChatInviteLink` mint, kill and re-mint them through
+`createInviteLink`, `revokeInviteLink` and `exportInviteLink`. Every method re-checks the account's standing before
+Telegram is touched: the resolved chat must say the account may manage invite links (`canManageInviteLinks`: the
+creator, an `inviteUsers` administrator, or a basic group's administrator; never a person, a `min` peer, a monoforum
+or a chat the account is not in), or it is a 403 here rather than Telegram's refusal after the fact. A link another
+administrator created arrives censored (its tail is `...`); the DTO names it through `isMine: false`, the dialog
+offers it no copy or revoke, and the revoke write refuses a censored or non-Telegram address at the bridge.
+Revoking the primary link makes Telegram mint a replacement, which `primaryReplaced` reports with the replacement
+in `link`. Term and cap are validated at the bridge (a future expiry within about a year, a usage limit of
+1…99,999). The three writes are answer-first in the SPA — like the member writes, they repaint only on the bridge's
+word — and no write echoes an update, because Telegram sends none for invite links: the dialog reads fresh on open
+and after its own writes, and no table is written, so the free-tier budget is untouched. Editing a link, naming
+one, paid subscription links and acting on join requests (the pending count rides the DTO) are deliberately not
+part of this surface.
 
 Scheduled messages are ordinary Telegram messages with a future `date`, read with mtcute's
 `getAllScheduledMessages` and crossed over the bridge as the same `MessageDto` a history window

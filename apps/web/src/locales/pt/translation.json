@@ -127,7 +127,9 @@
     "autoDeletePeriod": "Período de exclusão automática",
     "mutePeriod": "Período de silenciamento",
     "memberActions": "Ações do membro",
-    "searchMembers": "Pesquisar membros"
+    "searchMembers": "Pesquisar membros",
+    "inviteLinkExpiry": "Expiração do link de convite",
+    "inviteLinkUsageLimit": "Número máximo de usos"
   },
   "landing": {
     "title": "O seu Telegram, no Cloudflare Workers",
@@ -441,7 +443,8 @@
     "removePhoto": "Remover foto",
     "cancelPhoto": "Cancelar alteração da foto",
     "photoTooLarge": "Essa foto é demasiado grande",
-    "photoNotImage": "Esse ficheiro não é uma imagem"
+    "photoNotImage": "Esse ficheiro não é uma imagem",
+    "inviteLink": "Link de convite"
   },
   "settings": {
     "title": "Definições",
@@ -940,5 +943,33 @@
     "body": "As Mensagens Novas Neste Chat Serão Eliminadas Automaticamente Após O Período Selecionado.",
     "off": "Desativada",
     "current": "Atual: {{period}}"
+  },
+  "inviteLinks": {
+    "title": "Links de convite",
+    "intro": "Qualquer pessoa com um destes links pode entrar em {{title}}. Links revogados deixam de funcionar.",
+    "primary": "Link principal",
+    "yourLink": "Seu link",
+    "created": "Criado em {{date}}",
+    "expires": "Expira em {{date}}",
+    "neverExpires": "Nunca expira",
+    "needsApproval": "Aprovação necessária",
+    "usage": "Entradas: {{count, number}}",
+    "pendingApprovals": "Aprovações pendentes: {{count, number}}",
+    "copy": "Copiar link",
+    "copied": "Copiado",
+    "copyFailed": "Não foi possível copiar o link.",
+    "revoke": "Revogar link",
+    "regenerate": "Regenerar link",
+    "empty": "Ainda não há links de convite.",
+    "loadError": "Não foi possível carregar os links de convite.",
+    "createTitle": "Criar link de convite",
+    "usageLimitPlaceholder": "Usos máximos (opcional)",
+    "invalidUsageLimit": "Insira um número inteiro entre 1 e 99.999 ou deixe em branco.",
+    "approvalToggle": "Exigir aprovação para entrar",
+    "create": "Criar link",
+    "revokeTitle": "Revogar este link?",
+    "revokeBody": "Ninguém poderá entrar em {{title}} com este link.",
+    "regenerateTitle": "Regenerar o link principal?",
+    "regenerateBody": "O link principal atual deixa de funcionar e um novo é criado."
   }
 }

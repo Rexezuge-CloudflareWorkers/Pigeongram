@@ -127,7 +127,9 @@
     "autoDeletePeriod": "自动删除时间",
     "mutePeriod": "静音时长",
     "memberActions": "成员操作",
-    "searchMembers": "搜索成员"
+    "searchMembers": "搜索成员",
+    "inviteLinkExpiry": "邀请链接过期时间",
+    "inviteLinkUsageLimit": "最大使用次数"
   },
   "landing": {
     "title": "你的 Telegram，运行于 Cloudflare Workers",
@@ -441,7 +443,8 @@
     "removePhoto": "删除照片",
     "cancelPhoto": "取消更换照片",
     "photoTooLarge": "照片太大了",
-    "photoNotImage": "该文件不是图片"
+    "photoNotImage": "该文件不是图片",
+    "inviteLink": "邀请链接"
   },
   "settings": {
     "title": "设置",
@@ -940,5 +943,33 @@
     "body": "此聊天中的新消息将在所选时间后自动删除。",
     "off": "关闭",
     "current": "当前：{{period}}"
+  },
+  "inviteLinks": {
+    "title": "邀请链接",
+    "intro": "拥有这些链接的任何人都可以加入 {{title}}。已撤销的链接将无法使用。",
+    "primary": "主链接",
+    "yourLink": "你的链接",
+    "created": "创建于 {{date}}",
+    "expires": "过期于 {{date}}",
+    "neverExpires": "永不过期",
+    "needsApproval": "需要批准",
+    "usage": "加入次数: {{count, number}}",
+    "pendingApprovals": "待批准: {{count, number}}",
+    "copy": "复制链接",
+    "copied": "已复制",
+    "copyFailed": "无法复制该链接。",
+    "revoke": "撤销链接",
+    "regenerate": "重新生成链接",
+    "empty": "暂无邀请链接。",
+    "loadError": "无法加载邀请链接。",
+    "createTitle": "创建邀请链接",
+    "usageLimitPlaceholder": "最大使用次数（可选）",
+    "invalidUsageLimit": "请输入 1 到 99,999 之间的整数，或留空。",
+    "approvalToggle": "加入需经批准",
+    "create": "创建链接",
+    "revokeTitle": "撤销此链接？",
+    "revokeBody": "此后无人能通过此链接加入 {{title}}。",
+    "regenerateTitle": "重新生成主链接？",
+    "regenerateBody": "当前主链接将失效，并会生成一个新的链接。"
   }
 }

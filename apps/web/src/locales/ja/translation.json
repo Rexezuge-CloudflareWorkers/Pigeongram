@@ -127,7 +127,9 @@
     "autoDeletePeriod": "自動削除の期間",
     "mutePeriod": "ミュート期間",
     "memberActions": "メンバーの操作",
-    "searchMembers": "メンバーを検索"
+    "searchMembers": "メンバーを検索",
+    "inviteLinkExpiry": "招待リンクの有効期限",
+    "inviteLinkUsageLimit": "使用回数の上限"
   },
   "landing": {
     "title": "Cloudflare Workers 上の Telegram",
@@ -441,7 +443,8 @@
     "removePhoto": "写真を削除",
     "cancelPhoto": "写真の変更をキャンセル",
     "photoTooLarge": "写真が大きすぎます",
-    "photoNotImage": "そのファイルは画像ではありません"
+    "photoNotImage": "そのファイルは画像ではありません",
+    "inviteLink": "招待リンク"
   },
   "settings": {
     "title": "設定",
@@ -940,5 +943,33 @@
     "body": "このチャットでの新しいメッセージは、選択した期間を過ぎると自動的に削除されます。",
     "off": "オフ",
     "current": "現在の設定: {{period}}"
+  },
+  "inviteLinks": {
+    "title": "招待リンク",
+    "intro": "これらのリンクを持つ人は、だれでも {{title}} に参加できます。取り消されたリンクは使えなくなります。",
+    "primary": "メインリンク",
+    "yourLink": "あなたのリンク",
+    "created": "作成日: {{date}}",
+    "expires": "有効期限: {{date}}",
+    "neverExpires": "無期限",
+    "needsApproval": "承認が必要",
+    "usage": "参加: {{count, number}}",
+    "pendingApprovals": "承認待ち: {{count, number}}",
+    "copy": "リンクをコピー",
+    "copied": "コピーしました",
+    "copyFailed": "リンクをコピーできませんでした。",
+    "revoke": "リンクを取り消す",
+    "regenerate": "リンクを再生成",
+    "empty": "招待リンクはまだありません。",
+    "loadError": "招待リンクを読み込めませんでした。",
+    "createTitle": "招待リンクを作成",
+    "usageLimitPlaceholder": "使用回数の上限（任意）",
+    "invalidUsageLimit": "1から99,999の整数を入力するか、空白のままにしてください。",
+    "approvalToggle": "参加に承認が必要",
+    "create": "リンクを作成",
+    "revokeTitle": "このリンクを取り消しますか？",
+    "revokeBody": "このリンクでは、だれも {{title}} に参加できなくなります。",
+    "regenerateTitle": "メインリンクを再生成しますか？",
+    "regenerateBody": "現在のメインリンクは使えなくなり、新しいリンクが作成されます。"
   }
 }

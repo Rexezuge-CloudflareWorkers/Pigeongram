@@ -127,7 +127,9 @@
     "autoDeletePeriod": "自動刪除時間",
     "mutePeriod": "靜音期間",
     "memberActions": "成員操作",
-    "searchMembers": "搜尋成員"
+    "searchMembers": "搜尋成員",
+    "inviteLinkExpiry": "邀請連結過期時間",
+    "inviteLinkUsageLimit": "最大使用次數"
   },
   "landing": {
     "title": "你的 Telegram，運行於 Cloudflare Workers",
@@ -441,7 +443,8 @@
     "removePhoto": "刪除照片",
     "cancelPhoto": "取消更換照片",
     "photoTooLarge": "照片太大了",
-    "photoNotImage": "該檔案不是圖片"
+    "photoNotImage": "該檔案不是圖片",
+    "inviteLink": "邀請連結"
   },
   "settings": {
     "title": "設定",
@@ -940,5 +943,33 @@
     "body": "此聊天中的新訊息將在所選時間後自動刪除。",
     "off": "關閉",
     "current": "目前：{{period}}"
+  },
+  "inviteLinks": {
+    "title": "邀請連結",
+    "intro": "擁有這些連結的任何人都可以加入 {{title}}。已撤銷的連結將無法使用。",
+    "primary": "主要連結",
+    "yourLink": "你的連結",
+    "created": "建立於 {{date}}",
+    "expires": "到期於 {{date}}",
+    "neverExpires": "永不過期",
+    "needsApproval": "需要審核",
+    "usage": "加入次數: {{count, number}}",
+    "pendingApprovals": "待審核: {{count, number}}",
+    "copy": "複製連結",
+    "copied": "已複製",
+    "copyFailed": "無法複製此連結。",
+    "revoke": "撤銷連結",
+    "regenerate": "重新產生連結",
+    "empty": "尚無邀請連結。",
+    "loadError": "無法載入邀請連結。",
+    "createTitle": "建立邀請連結",
+    "usageLimitPlaceholder": "最大使用次數（可選）",
+    "invalidUsageLimit": "請輸入 1 到 99,999 之間的整數，或留空。",
+    "approvalToggle": "加入需經審核",
+    "create": "建立連結",
+    "revokeTitle": "撤銷此連結？",
+    "revokeBody": "此後無人能透過此連結加入 {{title}}。",
+    "regenerateTitle": "重新產生主要連結？",
+    "regenerateBody": "目前的主要連結將失效，並會產生新的連結。"
   }
 }

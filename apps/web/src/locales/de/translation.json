@@ -127,7 +127,9 @@
     "autoDeletePeriod": "Zeitraum für automatisches Löschen",
     "mutePeriod": "Stummschaltungsdauer",
     "memberActions": "Mitgliederaktionen",
-    "searchMembers": "Mitglieder suchen"
+    "searchMembers": "Mitglieder suchen",
+    "inviteLinkExpiry": "Ablauf des Einladungslinks",
+    "inviteLinkUsageLimit": "Maximale Anzahl der Verwendungen"
   },
   "landing": {
     "title": "Dein Telegram auf Cloudflare Workers",
@@ -441,7 +443,8 @@
     "removePhoto": "Foto entfernen",
     "cancelPhoto": "Fotoänderung abbrechen",
     "photoTooLarge": "Das Foto ist zu groß",
-    "photoNotImage": "Diese Datei ist kein Bild"
+    "photoNotImage": "Diese Datei ist kein Bild",
+    "inviteLink": "Einladungslink"
   },
   "settings": {
     "title": "Einstellungen",
@@ -940,5 +943,33 @@
     "body": "Neue Nachrichten In Diesem Chat Werden Nach Der Gewählten Dauer Automatisch Gelöscht.",
     "off": "Aus",
     "current": "Aktuell: {{period}}"
+  },
+  "inviteLinks": {
+    "title": "Einladungslinks",
+    "intro": "Jeder mit einem dieser Links kann {{title}} beitreten. Widerrufene Links funktionieren nicht mehr.",
+    "primary": "Primärer Link",
+    "yourLink": "Dein Link",
+    "created": "Erstellt am {{date}}",
+    "expires": "Läuft ab am {{date}}",
+    "neverExpires": "Läuft nie ab",
+    "needsApproval": "Genehmigung erforderlich",
+    "usage": "Beitritte: {{count, number}}",
+    "pendingApprovals": "Ausstehende Genehmigungen: {{count, number}}",
+    "copy": "Link kopieren",
+    "copied": "Kopiert",
+    "copyFailed": "Der Link konnte nicht kopiert werden.",
+    "revoke": "Link widerrufen",
+    "regenerate": "Link neu generieren",
+    "empty": "Noch keine Einladungslinks.",
+    "loadError": "Einladungslinks konnten nicht geladen werden.",
+    "createTitle": "Einladungslink erstellen",
+    "usageLimitPlaceholder": "Maximale Verwendung (optional)",
+    "invalidUsageLimit": "Gib eine ganze Zahl zwischen 1 und 99.999 ein oder lasse das Feld leer.",
+    "approvalToggle": "Genehmigung zum Beitritt erforderlich",
+    "create": "Link erstellen",
+    "revokeTitle": "Diesen Link widerrufen?",
+    "revokeBody": "Niemand kann mit diesem Link {{title}} beitreten.",
+    "regenerateTitle": "Primären Link neu generieren?",
+    "regenerateBody": "Der aktuelle primäre Link funktioniert nicht mehr und ein neuer wird erstellt."
   }
 }

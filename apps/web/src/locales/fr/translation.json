@@ -127,7 +127,9 @@
     "autoDeletePeriod": "Délai de suppression automatique",
     "mutePeriod": "Durée de sourdine",
     "memberActions": "Actions du membre",
-    "searchMembers": "Rechercher des membres"
+    "searchMembers": "Rechercher des membres",
+    "inviteLinkExpiry": "Expiration du lien d'invitation",
+    "inviteLinkUsageLimit": "Nombre maximal d'utilisations"
   },
   "landing": {
     "title": "Votre Telegram, sur Cloudflare Workers",
@@ -441,7 +443,8 @@
     "removePhoto": "Supprimer la photo",
     "cancelPhoto": "Annuler le changement de photo",
     "photoTooLarge": "Cette photo est trop grande",
-    "photoNotImage": "Ce fichier n'est pas une image"
+    "photoNotImage": "Ce fichier n'est pas une image",
+    "inviteLink": "Lien d'invitation"
   },
   "settings": {
     "title": "Paramètres",
@@ -940,5 +943,33 @@
     "body": "Les Nouveaux Messages Dans Cette Discussion Seront Automatiquement Supprimés Après La Durée Choisie.",
     "off": "Désactivé",
     "current": "Actuel : {{period}}"
+  },
+  "inviteLinks": {
+    "title": "Liens d'invitation",
+    "intro": "Toute personne disposant de l'un de ces liens peut rejoindre {{title}}. Les liens révoqués ne fonctionnent plus.",
+    "primary": "Lien principal",
+    "yourLink": "Votre lien",
+    "created": "Créé le {{date}}",
+    "expires": "Expire le {{date}}",
+    "neverExpires": "N'expire jamais",
+    "needsApproval": "Approbation requise",
+    "usage": "Rejoint : {{count, number}}",
+    "pendingApprovals": "Approbations en attente : {{count, number}}",
+    "copy": "Copier le lien",
+    "copied": "Copié",
+    "copyFailed": "Impossible de copier le lien.",
+    "revoke": "Révoquer le lien",
+    "regenerate": "Régénérer le lien",
+    "empty": "Aucun lien d'invitation pour l'instant.",
+    "loadError": "Impossible de charger les liens d'invitation.",
+    "createTitle": "Créer un lien d'invitation",
+    "usageLimitPlaceholder": "Utilisations max. (facultatif)",
+    "invalidUsageLimit": "Saisissez un nombre entier entre 1 et 99 999, ou laissez le champ vide.",
+    "approvalToggle": "Approbation requise pour rejoindre",
+    "create": "Créer le lien",
+    "revokeTitle": "Révoquer ce lien ?",
+    "revokeBody": "Plus personne ne pourra rejoindre {{title}} avec ce lien.",
+    "regenerateTitle": "Régénérer le lien principal ?",
+    "regenerateBody": "Le lien principal actuel cessera de fonctionner et un nouveau sera créé."
   }
 }

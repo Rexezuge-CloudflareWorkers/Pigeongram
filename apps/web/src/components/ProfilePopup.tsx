@@ -84,6 +84,11 @@ interface ProfilePopupProps {
   (a person, a bot, a preview), which also hides the row.
   */
   onOpenMembers?: () => void;
+  /**
+  Opens the chat's invite links; absent where the account may not manage
+  them (no capability, a person, or a preview), which also hides the row.
+  */
+  onOpenInviteLinks?: () => void;
 }
 
 export function ProfilePopup({
@@ -101,6 +106,7 @@ export function ProfilePopup({
   blocked = false,
   onRequestBlock,
   onOpenMembers,
+  onOpenInviteLinks,
 }: ProfilePopupProps) {
   const { t } = useTranslation();
   const titleId = useId();
@@ -224,6 +230,18 @@ export function ProfilePopup({
                   {t('profile.memberCount', '{{count, number}} Members', { count: members })}
                 </span>
               )}
+            </button>
+          )}
+          {onOpenInviteLinks === undefined || error ? null : (
+            <button
+              type="button"
+              onClick={onOpenInviteLinks}
+              className="mt-1 flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-[15px] font-medium transition-colors hover:bg-panel focus-visible:bg-panel focus-visible:outline-none"
+            >
+              <span className="flex items-center gap-3">
+                <Icon name="link" />
+                <span>{t('profile.inviteLink', 'Invite Link')}</span>
+              </span>
             </button>
           )}
           {onEditProfile === undefined || error ? null : (

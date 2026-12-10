@@ -3,6 +3,7 @@ import type { ChatDto, PeerId } from '../types';
 import type { ChatProfileChange } from '../state/chat-profile';
 import { ConfirmDialog } from './ConfirmDialog';
 import { EditChatProfileDialog } from './EditChatProfileDialog';
+import { InviteLinksDialog } from './InviteLinksDialog';
 import { MembersDialog } from './MembersDialog';
 import { Presence } from './Presence';
 
@@ -94,6 +95,30 @@ interface ChatMembersDialogProps {
   onOpenChat: (chat: ChatDto) => void;
   onError: (message: string) => void;
   returnFocus: () => void;
+}
+
+/**
+The invite links behind their presence gate, kept beside the participant
+list for the same reason: the header owns the open state, this component
+owns only the mount-and-exit shape around the dialog.
+*/
+interface ChatInviteLinksDialogProps {
+  open: boolean;
+  chatId: PeerId;
+  chatTitle: string;
+  onClose: () => void;
+  onError: (message: string) => void;
+  returnFocus: () => void;
+}
+
+export function ChatInviteLinksDialog({ open, chatId, chatTitle, onClose, onError, returnFocus }: ChatInviteLinksDialogProps) {
+  return (
+    <Presence visible={open}>
+      {open ? (
+        <InviteLinksDialog chatId={chatId} chatTitle={chatTitle} onClose={onClose} onError={onError} returnFocus={returnFocus} />
+      ) : null}
+    </Presence>
+  );
 }
 
 export function ChatMembersDialog({

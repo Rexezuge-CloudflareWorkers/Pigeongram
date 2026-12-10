@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { deleteChatProfilePhoto, fetchProfile, updateChatProfile, uploadProfilePhoto } from '../api';
+import { deleteChatProfilePhoto, fetchProfile, setChatUsername, updateChatProfile, uploadProfilePhoto } from '../api';
 import { failureText } from '../failure';
 import type { ChatProfileChange } from '../state/chat-profile';
 import { CHAT_DESCRIPTION_MAX_LENGTH, CHAT_TITLE_MAX_LENGTH } from '../types';
@@ -11,19 +11,28 @@ import { ProfilePhotoPicker, type ProfilePhotoRejection, type ProfilePhotoSelect
 import { Spinner } from './Spinner';
 
 /**
-The group or channel profile editor: photo, title and description, opened
-from the profile popup's Edit Profile row and gated by the chat's
-`canEditProfile` capability before it is ever offered.
+The group or channel profile editor: photo, title, description and — where
+the chat can carry one — its public username, opened from the profile
+popup's Edit Profile row and gated by the chat's `canEditProfile`
+capability before it is ever offered.
 
 Mounted only while open, so every opening starts from the chat as it
-stands: the title from the header's chat, the description from a fresh
-profile read (the chat summary does not carry one). Saving sends only
-what changed — text first, then the staged photo — folding each applied
-step back through `onSaved` as it lands. A refusal keeps the dialog open
-and re-seeds it from a fresh read, because the first step may already
-have landed: what the form then shows is Telegram's truth, not the
-reader's ask.
+stands: the title and username from the header's chat, the description
+from a fresh profile read (the chat summary does not carry one). Saving
+sends only what changed — text first, then the username on its own call
+(Telegram refuses a taken handle on its own terms), then the staged
+photo — folding each applied step back through `onSaved` as it lands. A
+refusal keeps the dialog open and re-seeds it from a fresh read, because
+an earlier step may already have landed: what the form then shows is
+Telegram's truth, not the reader's ask.
 */
+
+/**
+Telegram's username grammar, the same one the account form checks: 5–32
+letters, digits and underscores, starting with a letter. The engine
+validates again before the call; this only keeps Save honest.
+*/
+const USERNAME_PATTERN = /^[A-Z]\w{4,31}$/i;
 
 interface EditChatProfileDialogProps {
   chat: ChatDto;
@@ -40,6 +49,8 @@ export function EditChatProfileDialog({ chat, onClose, onSaved, onError, returnF
   const [titleSeed, setTitleSeed] = useState(chat.title);
   const [about, setAbout] = useState('');
   const [aboutSeed, setAboutSeed] = useState<string | null>(null);
+  const [username, setUsername] = useState(chat.username ?? '');
+  const [usernameSeed, setUsernameSeed] = useState(chat.username ?? '');
   const [photo, setPhoto] = useState<ProfilePhotoSelection>({ kind: 'keep' });
   const [saving, setSaving] = useState(false);
 
@@ -72,8 +83,14 @@ export function EditChatProfileDialog({ chat, onClose, onSaved, onError, returnF
 
   const titleDirty = title.trim() !== titleSeed;
   const aboutDirty = aboutSeed !== null && about !== aboutSeed;
-  const dirty = titleDirty || aboutDirty || photo.kind !== 'keep';
-  const canSave = dirty && title.trim().length > 0 && aboutSeed !== null && !saving;
+  // The username field exists only where the chat can carry a public link;
+  // elsewhere there is no handle to dirty and nothing to save.
+  const showUsername = chat.canEditUsername === true;
+  const normalizedUsername = username.trim().replace(/^@/, '');
+  const usernameValid = normalizedUsername === '' || USERNAME_PATTERN.test(normalizedUsername);
+  const usernameDirty = showUsername && normalizedUsername !== usernameSeed;
+  const dirty = titleDirty || aboutDirty || usernameDirty || photo.kind !== 'keep';
+  const canSave = dirty && title.trim().length > 0 && aboutSeed !== null && usernameValid && !saving;
 
   const reseed = async (): Promise<void> => {
     try {
@@ -83,6 +100,9 @@ export function EditChatProfileDialog({ chat, onClose, onSaved, onError, returnF
       const description = result.profile.about ?? '';
       setAbout(description);
       setAboutSeed(description);
+      const currentUsername = result.profile.username ?? '';
+      setUsername(currentUsername);
+      setUsernameSeed(currentUsername);
     } catch {
       // The refusal toast already told the reader; the form keeps its
       // values rather than blanking over a failed re-read.
@@ -103,6 +123,14 @@ export function EditChatProfileDialog({ chat, onClose, onSaved, onError, returnF
         });
         if (result.title !== undefined) setTitleSeed(result.title);
         if (fields.about !== undefined) setAboutSeed(fields.about);
+      }
+      if (usernameDirty) {
+        const result = await setChatUsername({
+          chatId: chat.id,
+          username: normalizedUsername === '' ? null : normalizedUsername,
+        });
+        onSaved({ username: result.username });
+        setUsernameSeed(result.username ?? '');
       }
       if (photo.kind === 'file') {
         const result = await uploadProfilePhoto(chat.id, photo.file);
@@ -193,6 +221,25 @@ export function EditChatProfileDialog({ chat, onClose, onSaved, onError, returnF
             />
           )}
         </div>
+        {showUsername ? (
+          <div className="flex flex-col gap-1">
+            <label htmlFor="chat-profile-username" className="flex items-baseline justify-between text-sm font-medium text-fg">
+              <span>{t('profile.chatUsername', 'Username')}</span>
+            </label>
+            <input
+              id="chat-profile-username"
+              className={inputClass}
+              value={username}
+              maxLength={32}
+              disabled={saving}
+              aria-invalid={!usernameValid}
+              onChange={(event) => setUsername(event.target.value)}
+            />
+            <p className="text-xs text-muted">
+              {t('profile.chatUsernameHint', '5 To 32 Characters: Letters, Digits And Underscores. Leave Blank To Remove The Username')}
+            </p>
+          </div>
+        ) : null}
       </div>
     </Dialog>
   );

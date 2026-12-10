@@ -429,6 +429,8 @@
     "chatTitleCount": "{{count}} van {{max}}",
     "chatDescription": "Beschrijving",
     "chatDescriptionCount": "{{count}} van {{max}}",
+    "chatUsername": "Gebruikersnaam",
+    "chatUsernameHint": "5 tot 32 tekens: letters, cijfers en onderstrepingstekens. Laat leeg om de gebruikersnaam van de chat te verwijderen",
     "descriptionLoading": "De beschrijving wordt geladen…",
     "changePhoto": "Foto wijzigen",
     "removePhoto": "Foto verwijderen",

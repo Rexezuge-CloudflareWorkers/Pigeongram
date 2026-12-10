@@ -263,6 +263,7 @@ an oversized total is rejected before the DO is touched; `UPLOAD_MAX_BYTES` caps
 | `setMyUsername`            | `{username: string \| null}` (`null` removes it)                                  | `{me}` (echoes `me`; `USERNAME_OCCUPIED` maps to 409)                                                                                        |
 | `deleteMyProfilePhoto`     | —                                                                                 | `{me}` (echoes `me`)                                                                                                                         |
 | `updateChatProfile`        | `{chatId, title?, about?}` (present fields only; `''` clears the description)     | `{chatId, title?, about?, chatProfile: true}` (echoes `chat_profile`)                                                                        |
+| `setChatUsername`          | `{chatId, username: string \| null}` (`null` removes it)                          | `{chatId, username: string \| null, chatProfile: true}` (echoes `chat_profile`; `USERNAME_OCCUPIED` maps to 409)                             |
 | `deleteChatProfilePhoto`   | `{chatId}`                                                                        | `{chatId, photo: null, chatProfile: true}` (echoes `chat_profile`)                                                                           |
 | `POST /user/profile-photo` | `?chatId=&size=` + raw image bytes (≤ 20 MiB)                                     | `{me}` for the account's own photo, `{chatId, title, photo, chatProfile: true}` for a chat's (echoes `me`/`chat_profile`)                    |
 | `leaveChat`                | `{chatId}`                                                                        | `{chatId, left: true}` (echoes a `left` update for the other tabs of the account)                                                            |
@@ -368,8 +369,13 @@ only the fields the write touched (`null` photo/about means cleared). The photo 
 edge pre-flights it like every upload, the engine branches on whether the named peer is the account itself (decided
 from `users.getUsers`, never the caller's claim), and the driver publishes the echo because the route never passes
 through the RPC dispatcher. Both set paths re-read the peer so the returned photo token is fresh — the SPA busts its
-avatar cache by token. Video profile photos, a cropper, and chat username editing (`channels.updateUsername`) are
-deliberately not part of this pass.
+avatar cache by token. `setChatUsername` is the username half of the same editor, its own bridge method beside the
+title and description edit exactly like `setMyUsername` beside `updateMyProfile`: `channels.updateUsername` is a
+separate Telegram call whose refusals (taken, invalid) must not fail a landed title change. The field is gated by
+`ChatDto.canEditUsername` — the same creator / `change_info` matrix narrowed to the chats that can carry a public
+link (a channel, supergroup, gigagroup or community; a basic group has none and a monoforum is not a chat of its
+own) — validated with the account handle's grammar, and echoed on the same `chat_profile` event with the applied
+username or its removed `null`. Video profile photos and a cropper are deliberately not part of this pass.
 
 `leaveChat` calls mtcute's high-level `leaveChat(chatId)` with a marked id — `channels.leaveChannel` for a channel or
 supergroup, `messages.deleteChatUser` for a basic group — and answers `{chatId, left: true}`. It is a write and stays off
@@ -456,7 +462,7 @@ write is a 400, because a batch runs its calls concurrently and a write would ha
 pinned block, `setMuted` because it changes the dialog's notification state, `setAutoDelete` because it changes the
 chat's history TTL, `setMessagePinned` because it changes which message a chat holds pinned, `saveDraft` because a
 debounced typing save has no defined place in a concurrent batch, the profile writes
-(`updateMyProfile`, `setMyUsername`, `deleteMyProfilePhoto`, `updateChatProfile`, `deleteChatProfilePhoto`) because
+(`updateMyProfile`, `setMyUsername`, `deleteMyProfilePhoto`, `updateChatProfile`, `setChatUsername`, `deleteChatProfilePhoto`) because
 they change what the account or a chat is called and shown as, `setBlocked` because it changes whether the other
 party can reach the account at all, and `joinChat`/`joinInvite`/
 `leaveChat` because they change the account's membership. Each call reports its own outcome, so

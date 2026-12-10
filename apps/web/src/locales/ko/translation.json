@@ -429,6 +429,8 @@
     "chatTitleCount": "{{max}} 중 {{count}}",
     "chatDescription": "설명",
     "chatDescriptionCount": "{{max}} 중 {{count}}",
+    "chatUsername": "사용자 이름",
+    "chatUsernameHint": "5~32자: 문자, 숫자, 밑줄. 비워 두면 사용자 이름이 제거됩니다",
     "descriptionLoading": "설명을 불러오는 중…",
     "changePhoto": "사진 변경",
     "removePhoto": "사진 제거",

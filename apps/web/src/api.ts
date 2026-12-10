@@ -29,6 +29,7 @@ export {
   setArchived,
   setAutoDelete,
   setBlocked,
+  setChatUsername,
   setMuted,
   setMyUsername,
   setPinned,

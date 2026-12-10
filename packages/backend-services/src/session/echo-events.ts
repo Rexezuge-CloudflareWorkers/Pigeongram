@@ -108,17 +108,19 @@ The `chat_profile` event a successful chat profile write implies.
 The edit calls answer update sets Telegram may deliver as quiet pts steps,
 so the engine broadcasts the applied state itself: whatever fields the
 result carries (a title, a description or its cleared `null`, a photo
-token or its cleared `null`) ride the event, and absent fields mean the
-write did not touch them. The photo upload route publishes through the
-same builder because it never passes through the RPC dispatcher.
+token or its cleared `null`, a public username or its removed `null`) ride
+the event, and absent fields mean the write did not touch them. The photo
+upload route publishes through the same builder because it never passes
+through the RPC dispatcher.
 */
 export function chatProfileEvent(result: unknown): UpdateEvent | null {
   if (typeof result !== 'object' || result === null) return null;
-  const { chatId, title, about, photo, chatProfile } = result as {
+  const { chatId, title, about, photo, username, chatProfile } = result as {
     chatId?: unknown;
     title?: unknown;
     about?: unknown;
     photo?: unknown;
+    username?: unknown;
     chatProfile?: unknown;
   };
   if (typeof chatId !== 'number' || chatProfile !== true) return null;
@@ -128,6 +130,7 @@ export function chatProfileEvent(result: unknown): UpdateEvent | null {
     ...(typeof title === 'string' && { title }),
     ...((about === null || typeof about === 'string') && { about: about }),
     ...((photo === null || typeof photo === 'string') && { photo: photo }),
+    ...((username === null || typeof username === 'string') && { username: username }),
   };
 }
 

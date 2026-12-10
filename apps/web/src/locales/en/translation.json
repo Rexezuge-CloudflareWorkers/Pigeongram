@@ -429,6 +429,8 @@
     "chatTitleCount": "{{count}} Of {{max}}",
     "chatDescription": "Description",
     "chatDescriptionCount": "{{count}} Of {{max}}",
+    "chatUsername": "Username",
+    "chatUsernameHint": "5 To 32 Characters: Letters, Digits And Underscores. Leave Blank To Remove The Username",
     "descriptionLoading": "Loading The Description…",
     "changePhoto": "Change Photo",
     "removePhoto": "Remove Photo",

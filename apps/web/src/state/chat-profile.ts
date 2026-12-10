@@ -20,21 +20,25 @@ export interface ChatProfileChange {
   title?: string;
   about?: string | null;
   photo?: string | null;
+  username?: string | null;
 }
 
 /**
 Applies a profile change to a chat summary: the title and photo token a
-header and a list row render. The description is not the summary's to
-carry, so `about` is ignored here by design.
+header and a list row render, and the public username a profile popup
+shows. The description is not the summary's to carry, so `about` is
+ignored here by design.
 */
 export function applyChatProfileToChat(chat: ChatDto, change: ChatProfileChange): ChatDto {
   const title = change.title === undefined || change.title === chat.title ? undefined : change.title;
   const photo = change.photo === undefined || change.photo === chat.photo ? undefined : change.photo;
-  if (title === undefined && photo === undefined) return chat;
+  const username = change.username === undefined || change.username === chat.username ? undefined : change.username;
+  if (title === undefined && photo === undefined && username === undefined) return chat;
   return {
     ...chat,
     ...(title !== undefined && { title }),
     ...(photo !== undefined && { photo }),
+    ...(username !== undefined && { username }),
   };
 }
 
@@ -54,19 +58,22 @@ export function applyChatProfileDialog(dialogs: DialogDto[], chatId: PeerId, cha
 }
 
 /**
-Folds a profile change into a kept profile read: title, description and
-photo token, which is everything the profile popup renders from its read.
+Folds a profile change into a kept profile read: title, description, photo
+token and public username, which is everything the profile popup renders
+from its read.
 */
 export function applyChatProfileToProfile(profile: ProfileDto, change: ChatProfileChange): ProfileDto {
   const title = change.title === undefined || change.title === profile.title ? undefined : change.title;
   const about = change.about === undefined || change.about === profile.about ? undefined : change.about;
   const photo = change.photo === undefined || change.photo === profile.photo ? undefined : change.photo;
-  if (title === undefined && about === undefined && photo === undefined) return profile;
+  const username = change.username === undefined || change.username === profile.username ? undefined : change.username;
+  if (title === undefined && about === undefined && photo === undefined && username === undefined) return profile;
   return {
     ...profile,
     ...(title !== undefined && { title }),
     ...(about !== undefined && { about }),
     ...(photo !== undefined && { photo }),
+    ...(username !== undefined && { username }),
   };
 }
 

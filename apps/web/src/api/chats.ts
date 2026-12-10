@@ -31,6 +31,8 @@ import type {
   SetArchivedResult,
   SetAutoDeleteResult,
   SetBlockedResult,
+  SetChatUsernameParams,
+  SetChatUsernameResult,
   SetMutedResult,
   SetMyUsernameParams,
   SetMyUsernameResult,
@@ -174,6 +176,13 @@ are sent, and an empty `about` clears the description.
 */
 export const updateChatProfile = (params: UpdateChatProfileParams): Promise<UpdateChatProfileResult> =>
   rpc('updateChatProfile', { ...params });
+
+/**
+Sets a supergroup's or channel's public username, or removes it with `null`:
+its own Telegram call beside the title and description edit, exactly like
+the account's own `setMyUsername`.
+*/
+export const setChatUsername = (params: SetChatUsernameParams): Promise<SetChatUsernameResult> => rpc('setChatUsername', { ...params });
 
 /**
 Removes a group or channel's profile photo.

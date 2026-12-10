@@ -152,6 +152,7 @@ describe('toChatDto', () => {
       blocked: false,
       canSetAutoDelete: true,
       canEditProfile: false,
+      canEditUsername: false,
       presence: null,
     });
     expect(toChatDto(new User(rawBot))).toEqual({
@@ -169,6 +170,7 @@ describe('toChatDto', () => {
       blocked: false,
       canSetAutoDelete: true,
       canEditProfile: false,
+      canEditUsername: false,
       presence: null,
     });
     expect(toChatDto(new Chat(rawGroup))).toEqual({
@@ -186,6 +188,7 @@ describe('toChatDto', () => {
       blocked: false,
       canSetAutoDelete: false,
       canEditProfile: false,
+      canEditUsername: false,
       presence: null,
     });
     expect(toChatDto(new Chat(rawChannel))).toEqual({
@@ -203,6 +206,7 @@ describe('toChatDto', () => {
       blocked: false,
       canSetAutoDelete: false,
       canEditProfile: false,
+      canEditUsername: false,
       presence: null,
     });
     expect(toChatDto(new Chat(rawSupergroup))).toEqual({
@@ -220,6 +224,7 @@ describe('toChatDto', () => {
       blocked: false,
       canSetAutoDelete: false,
       canEditProfile: false,
+      canEditUsername: false,
       presence: null,
     });
   });
@@ -365,6 +370,38 @@ describe('toChatDto', () => {
     expect(toChatDto(new User(rawBot)).canEditProfile).toBe(false);
   });
 
+  it('lets only the creator or a change-info admin of a channel-type chat edit its username', () => {
+    const supergroupCreator = { ...rawSupergroup, creator: true } as unknown as tl.RawChannel;
+    expect(toChatDto(new Chat(supergroupCreator)).canEditUsername).toBe(true);
+
+    const manager = {
+      ...rawSupergroup,
+      adminRights: { _: 'chatAdminRights', changeInfo: true },
+    } as unknown as tl.RawChannel;
+    expect(toChatDto(new Chat(manager)).canEditUsername).toBe(true);
+
+    const pinOnly = {
+      ...rawSupergroup,
+      adminRights: { _: 'chatAdminRights', pinMessages: true },
+    } as unknown as tl.RawChannel;
+    expect(toChatDto(new Chat(pinOnly)).canEditUsername).toBe(false);
+
+    const channelCreator = { ...rawChannel, creator: true } as unknown as tl.RawChannel;
+    expect(toChatDto(new Chat(channelCreator)).canEditUsername).toBe(true);
+
+    const left = { ...rawChannel, left: true, creator: true } as unknown as tl.RawChannel;
+    expect(toChatDto(new Chat(left)).canEditUsername).toBe(false);
+
+    const min = { ...rawChannel, min: true, creator: true } as unknown as tl.RawChannel;
+    expect(toChatDto(new Chat(min)).canEditUsername).toBe(false);
+
+    // A basic group has no public link to set, however senior the account is.
+    const groupCreator = { ...rawGroup, creator: true } as unknown as tl.RawChat;
+    expect(toChatDto(new Chat(groupCreator)).canEditUsername).toBe(false);
+    expect(toChatDto(new Chat(rawSupergroup)).canEditUsername).toBe(false);
+    expect(toChatDto(new User(rawUser)).canEditUsername).toBe(false);
+  });
+
   it('lets the creator or a delete-messages admin delete in a channel', () => {
     const creator = { ...rawChannel, creator: true } as unknown as tl.RawChannel;
     expect(toChatDto(new Chat(creator)).canDeleteMessages).toBe(true);
@@ -456,6 +493,7 @@ describe('toChatDto', () => {
       blocked: false,
       canSetAutoDelete: true,
       canEditProfile: false,
+      canEditUsername: false,
       presence: null,
     });
     expect(toChatDto(new Chat(rawGroupWithPhoto))).toEqual({
@@ -473,6 +511,7 @@ describe('toChatDto', () => {
       blocked: false,
       canSetAutoDelete: false,
       canEditProfile: false,
+      canEditUsername: false,
       presence: null,
     });
   });
@@ -1539,6 +1578,7 @@ describe('toDialogDto', () => {
         blocked: false,
         canSetAutoDelete: true,
         canEditProfile: false,
+        canEditUsername: false,
         presence: null,
       },
       lastMessage: null,

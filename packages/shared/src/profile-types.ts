@@ -103,6 +103,29 @@ export interface UpdateChatProfileResult {
 }
 
 /**
+Sets a supergroup's or channel's public username, or removes it with `null`.
+Its own bridge method beside the title and description edit, exactly like
+`setMyUsername` beside `updateMyProfile`: `channels.updateUsername` is a
+separate Telegram call whose refusals (taken, invalid) must not fail a title
+change that already landed.
+*/
+export interface SetChatUsernameParams {
+  chatId: PeerId;
+  username: string | null;
+}
+
+/**
+The public username the engine applied — `null` when it was removed — with
+the flag that names this write to the echo builder, like the other chat
+profile results.
+*/
+export interface SetChatUsernameResult {
+  chatId: PeerId;
+  username: string | null;
+  chatProfile: true;
+}
+
+/**
 Removes a group or channel's profile photo.
 */
 export interface DeleteChatProfilePhotoParams {

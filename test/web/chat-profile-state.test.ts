@@ -62,6 +62,13 @@ describe('chat profile folds', () => {
     expect(applyChatProfileToChat(CHAT, { title: 'Announcements' })).toBe(CHAT);
   });
 
+  it('applies a public username to a chat summary and a kept profile', () => {
+    expect(applyChatProfileToChat(CHAT, { username: 'news' })).toMatchObject({ username: 'news' });
+    expect(applyChatProfileToChat(CHAT, { username: null })).toMatchObject({ username: null });
+    expect(applyChatProfileToChat(CHAT, { username: 'announce' })).toBe(CHAT);
+    expect(applyChatProfileToProfile(PROFILE, { username: null })).toMatchObject({ username: null });
+  });
+
   it('folds a change into the matching dialog only', () => {
     const other: DialogDto = { ...DIALOG, chat: { ...CHAT, id: -5, title: 'Elsewhere' } };
     const next = applyChatProfileDialog([DIALOG, other], CHAT.id, { title: 'News' });

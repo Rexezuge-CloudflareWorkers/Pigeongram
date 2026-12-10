@@ -34,6 +34,7 @@ export function toChatDto(peer: Peer): ChatDto {
       // A person's profile is not a chat setting: the account edits its own
       // in Settings, and nobody edits another person's here.
       canEditProfile: false,
+      canEditUsername: false,
       // A basic user object carries no blocked flag — that lives on the full
       // user — so the dialog read answers false here and the dialogs handler
       // overlays the tracker's word (seeded once from `contacts.getBlocked`).
@@ -51,6 +52,7 @@ export function toChatDto(peer: Peer): ChatDto {
     canDeleteChat: canDeleteChat(peer),
     canSetAutoDelete: canSetAutoDelete(peer),
     canEditProfile: canEditProfile(peer),
+    canEditUsername: canEditUsername(peer),
     blocked: false,
     canBlock: false,
   };
@@ -201,6 +203,30 @@ it by being administrators, and the creator always may.
 */
 function canEditProfile(chat: Chat): boolean {
   return canSetAutoDelete(chat);
+}
+
+/**
+Whether the account may edit a chat's public username. The same creator /
+`change_info` administrator matrix as the profile edit, narrowed to the
+chats that can carry a public link at all: a channel, supergroup, gigagroup
+or community (`channels.updateUsername` takes a channel peer). A basic group
+has no username to set and a monoforum is a channel's direct-message space
+rather than a chat of its own, so both say no — as does every chat the
+account is not in or holds only as a `min` peer.
+*/
+function canEditUsername(chat: Chat): boolean {
+  switch (chat.chatType) {
+    case 'channel':
+    case 'supergroup':
+    case 'gigagroup':
+    case 'community': {
+      if (!chat.isMember || chat.isMin) return false;
+      return chat.isCreator || chat.adminRights?.changeInfo === true;
+    }
+    default: {
+      return false;
+    }
+  }
 }
 
 function canSetAutoDelete(chat: Chat): boolean {

@@ -143,15 +143,15 @@ export interface ChatDto {
   */
   canSetAutoDelete: boolean;
   /**
-  Whether the account may edit this chat's profile — its title, description
-  and photo: the creator, an administrator of a basic group, or an
-  administrator of a channel or supergroup with the `change_info` right (the
-  right that governs changing the chat itself). The SPA gates the profile
-  popup's Edit Profile row on it; Telegram remains the backstop. A `min`
-  peer is refused, because its rights cannot be trusted, and a person or bot
-  is always false: the account edits its own profile in Settings instead.
+  Whether the account may edit this chat's profile — title, description,
+  photo and (where it can carry one) public username: the creator, a basic
+  group's administrator, or a channel/supergroup `change_info` administrator.
+  The SPA gates the Edit Profile row on it; Telegram is the backstop. A `min`
+  peer or a person/bot is always false. `canEditUsername` narrows this to
+  channel-type chats; optional, so absence reads false on old paints.
   */
   canEditProfile: boolean;
+  canEditUsername?: boolean;
   /**
   Whether the account has blocked this peer. Only a user carries the state;
   a group or channel always answers false. Optional because a cached paint

@@ -429,6 +429,8 @@
     "chatTitleCount": "{{max}} 中的 {{count}}",
     "chatDescription": "描述",
     "chatDescriptionCount": "{{max}} 中的 {{count}}",
+    "chatUsername": "用户名",
+    "chatUsernameHint": "5 到 32 个字符：字母、数字和下划线。留空可删除用户名",
     "descriptionLoading": "正在加载描述…",
     "changePhoto": "更换照片",
     "removePhoto": "删除照片",

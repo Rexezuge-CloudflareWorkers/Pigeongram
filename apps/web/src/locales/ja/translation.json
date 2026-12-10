@@ -429,6 +429,8 @@
     "chatTitleCount": "{{max}} 中 {{count}}",
     "chatDescription": "説明",
     "chatDescriptionCount": "{{max}} 中 {{count}}",
+    "chatUsername": "ユーザー名",
+    "chatUsernameHint": "5〜32文字（英字、数字、アンダースコア）。空欄にするとユーザー名が削除されます",
     "descriptionLoading": "説明を読み込んでいます…",
     "changePhoto": "写真を変更",
     "removePhoto": "写真を削除",

@@ -364,7 +364,8 @@ export function echoEvent(method: string, result: unknown): UpdateEvent | null {
   if (method === 'setAutoDelete') return autoDeleteEvent(result);
   if (method === 'saveDraft') return draftEvent(result);
   if (method === 'updateMyProfile' || method === 'setMyUsername' || method === 'deleteMyProfilePhoto') return meEvent(result);
-  if (method === 'updateChatProfile' || method === 'deleteChatProfilePhoto') return chatProfileEvent(result);
+  if (method === 'updateChatProfile' || method === 'setChatUsername' || method === 'deleteChatProfilePhoto')
+    return chatProfileEvent(result);
   if (method === 'leaveChat') return leftEvent(result);
   if (method === 'deleteChat') return chatDeletedEvent(result);
   if (method === 'deleteScheduledMessages' || method === 'sendScheduled') return scheduledDeletedEvent(result);

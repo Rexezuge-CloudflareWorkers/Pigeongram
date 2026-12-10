@@ -116,6 +116,7 @@ export type RpcMethod =
   | 'setMyUsername'
   | 'deleteMyProfilePhoto'
   | 'updateChatProfile'
+  | 'setChatUsername'
   | 'deleteChatProfilePhoto'
   | 'leaveChat'
   | 'deleteChat'

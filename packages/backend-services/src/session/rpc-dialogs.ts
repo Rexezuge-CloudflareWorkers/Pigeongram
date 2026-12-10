@@ -9,6 +9,7 @@ import { deleteChatHistory } from './delete-chat';
 import { resolveDiscussion } from './comments';
 import { draftTextOf, readAllDrafts, saveChatDraft } from './draft';
 import { toDialogDto, toMeDto } from './dto';
+import { setChatUsername } from './chat-username';
 import { updateChatProfile } from './edit-chat-profile';
 import { setMyUsername, updateMyProfile } from './my-profile';
 import {
@@ -84,6 +85,20 @@ export const dialogsRpcMethods = {
       const fields = parseChatProfileFields(params);
       const applied = await updateChatProfile(context.client, chatId, fields);
       return { chatId, ...applied, chatProfile: true as const };
+    },
+  },
+
+  setChatUsername: {
+    // The public username is its own Telegram call with its own refusals
+    // (taken, invalid), so it is its own bridge method beside the title and
+    // description edit, never a flag on it. A write like the other profile
+    // edits, and never part of a batch.
+    readOnly: false,
+    run: async (context, params) => {
+      const chatId = requirePeerId(params.chatId);
+      const username = requireUsername(params.username);
+      await setChatUsername(context.client, chatId, username);
+      return { chatId, username, chatProfile: true as const };
     },
   },
 

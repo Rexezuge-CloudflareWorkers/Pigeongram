@@ -540,14 +540,17 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
 - **Profile editing is two surfaces over one photo route.** Settings → Account (`/settings/account`) edits the
   account's own name and bio (`updateMyProfile`), username (`setMyUsername`, its own call because a taken handle must
   not fail a landed name change) and photo; the profile popup's Edit Profile row edits a group or channel's title,
-  description and photo (`updateChatProfile`, gated by `ChatDto.canEditProfile` — the auto-delete matrix:
+  description, username and photo (`updateChatProfile`, and `setChatUsername` on its own call for the same reason,
+  gated by `ChatDto.canEditProfile` — the auto-delete matrix:
   creator/basic-group admin/`change_info` admin, conservatively false for a non-member or `min` peer and always false
   for a person). Both photos ride `POST /user/profile-photo` (raw body, shared parser, 20 MiB ceiling enforced at the
   edge and in the engine, self decided from `users.getUsers` never the caller's claim), and every write answers the
   fresh profile state and echoes a `me` or `chat_profile` event — the engine also folds `me` into `engine_meta`, the
   only meta writes besides login, so the `getMe` read path stays write-free. `MeDto` deliberately does not carry the
   bio: the account form seeds it from `getProfile(self)` on opening, and a failed seed disables the field rather than
-  risking clearing an unread bio. Chat username editing, video profile photos and a cropper are not exposed.
+  risking clearing an unread bio. The username field is gated by `ChatDto.canEditUsername` — the same matrix narrowed
+  to channel-type chats, because a basic group has no public link and a monoforum is not a chat of its own — and
+  hidden where it cannot apply. Video profile photos and a cropper are not exposed.
 - **Blocking is a standalone write, confirmed, and remembered in memory.** `setBlocked` resolves the peer server-side
   and calls `contacts.block`/`contacts.unblock` with the requested flag — a write, off the batch whitelist — where the
   older `blockUser` stays the delete flow's echo-less follow-up. Blocking asks in a `ConfirmDialog` and the write is

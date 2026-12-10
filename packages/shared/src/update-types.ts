@@ -269,6 +269,11 @@ export type UpdateEvent =
       `null` when it was removed, absent when the photo did not change.
       */
       photo?: string | null;
+      /**
+      The chat's new public username: a string when one was set, `null` when
+      it was removed, absent when the username was not part of the change.
+      */
+      username?: string | null;
     }
   | {
       type: 'call_signaling';

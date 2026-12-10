@@ -97,6 +97,58 @@ describe('updateChatProfile dispatch', () => {
     expect(call).toHaveBeenCalledWith({ _: 'messages.editChatPhoto', chatId: 10, photo: { _: 'inputChatPhotoEmpty' } });
   });
 
+  it('sends the username to channels.updateUsername for a channel and reports it applied', async () => {
+    const { client, call } = stubClient();
+    await expect(
+      dispatchRpc(
+        client,
+        'setChatUsername',
+        { chatId: -10_020, username: 'news_bot' },
+        albumLedger(),
+        new CallRegistry(),
+        new StickerRegistry(),
+      ),
+    ).resolves.toEqual({ chatId: -10_020, username: 'news_bot', chatProfile: true });
+    expect(call).toHaveBeenCalledWith({
+      _: 'channels.updateUsername',
+      channel: { _: 'inputChannel', channelId: 20, accessHash: 1n },
+      username: 'news_bot',
+    });
+  });
+
+  it('removes the username with null, which Telegram reads as an empty handle', async () => {
+    const { client, call } = stubClient();
+    await expect(
+      dispatchRpc(client, 'setChatUsername', { chatId: -10_020, username: null }, albumLedger(), new CallRegistry(), new StickerRegistry()),
+    ).resolves.toEqual({ chatId: -10_020, username: null, chatProfile: true });
+    expect(call).toHaveBeenCalledWith({
+      _: 'channels.updateUsername',
+      channel: { _: 'inputChannel', channelId: 20, accessHash: 1n },
+      username: '',
+    });
+  });
+
+  it('refuses a basic group and a person before Telegram sees it', async () => {
+    for (const [peer, chatId] of [
+      [CHAT_PEER, -10],
+      [{ _: 'inputPeerUser', userId: 7, accessHash: 1n }, 7],
+    ] as const) {
+      const { client, call } = stubClient(peer);
+      await expect(
+        dispatchRpc(client, 'setChatUsername', { chatId, username: 'news_bot' }, albumLedger(), new CallRegistry(), new StickerRegistry()),
+      ).rejects.toMatchObject({ status: 400 } satisfies Partial<EngineError>);
+      expect(call).not.toHaveBeenCalled();
+    }
+  });
+
+  it('refuses a malformed handle before Telegram sees it', async () => {
+    const { client, call } = stubClient();
+    await expect(
+      dispatchRpc(client, 'setChatUsername', { chatId: -10_020, username: 'ab' }, albumLedger(), new CallRegistry(), new StickerRegistry()),
+    ).rejects.toMatchObject({ status: 400 } satisfies Partial<EngineError>);
+    expect(call).not.toHaveBeenCalled();
+  });
+
   it('echoes only the fields the write touched', () => {
     expect(echoEvent('updateChatProfile', { chatId: -10_020, title: 'T', chatProfile: true })).toEqual({
       type: 'chat_profile',
@@ -108,6 +160,17 @@ describe('updateChatProfile dispatch', () => {
       chatId: -10_020,
       photo: null,
     });
+    expect(echoEvent('setChatUsername', { chatId: -10_020, username: 'news_bot', chatProfile: true })).toEqual({
+      type: 'chat_profile',
+      chatId: -10_020,
+      username: 'news_bot',
+    });
+    expect(echoEvent('setChatUsername', { chatId: -10_020, username: null, chatProfile: true })).toEqual({
+      type: 'chat_profile',
+      chatId: -10_020,
+      username: null,
+    });
     expect(echoEvent('updateChatProfile', { chatId: -10_020, title: 'T' })).toBeNull();
+    expect(echoEvent('setChatUsername', { chatId: -10_020, username: 'news_bot' })).toBeNull();
   });
 });

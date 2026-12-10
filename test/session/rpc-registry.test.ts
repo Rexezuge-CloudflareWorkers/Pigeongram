@@ -50,6 +50,7 @@ const CONTRACT_METHODS: readonly RpcMethod[] = [
   'setMyUsername',
   'deleteMyProfilePhoto',
   'updateChatProfile',
+  'setChatUsername',
   'deleteChatProfilePhoto',
   'leaveChat',
   'deleteChat',
@@ -140,6 +141,7 @@ describe('RPC method registry', () => {
     expect(BATCHABLE_METHODS).not.toContain('setMyUsername');
     expect(BATCHABLE_METHODS).not.toContain('deleteMyProfilePhoto');
     expect(BATCHABLE_METHODS).not.toContain('updateChatProfile');
+    expect(BATCHABLE_METHODS).not.toContain('setChatUsername');
     expect(BATCHABLE_METHODS).not.toContain('deleteChatProfilePhoto');
   });
 

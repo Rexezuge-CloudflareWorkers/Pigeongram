@@ -550,11 +550,11 @@ describe('getHistory topic dispatch', () => {
 describe('forwardMessages dispatch', () => {
   function fakeForwardClient(): {
     client: TelegramClient;
-    calls: Array<{ fromChatId: number; toChatId: number; messages: number[] }>;
+    calls: Array<{ fromChatId: number; toChatId: number; messages: number[]; toThreadId?: number }>;
   } {
-    const calls: Array<{ fromChatId: number; toChatId: number; messages: number[] }> = [];
+    const calls: Array<{ fromChatId: number; toChatId: number; messages: number[]; toThreadId?: number }> = [];
     const client = {
-      forwardMessagesById: async (params: { fromChatId: number; toChatId: number; messages: number[] }) => {
+      forwardMessagesById: async (params: { fromChatId: number; toChatId: number; messages: number[]; toThreadId?: number }) => {
         calls.push(params);
         return [message(31), message(32)];
       },
@@ -572,6 +572,37 @@ describe('forwardMessages dispatch', () => {
 
     expect(calls).toEqual([{ fromChatId: 1, toChatId: 5, messages: [12, 13] }]);
     expect(result.messages.map((entry) => entry.id)).toEqual([31, 32]);
+  });
+
+  it('passes a destination topic above General as mtcute toThreadId', async () => {
+    const { client, calls } = fakeForwardClient();
+
+    await rpc(client, 'forwardMessages', { chatId: 1, toChatId: 5, messageIds: [12], toTopicId: 42 });
+
+    expect(calls).toEqual([{ fromChatId: 1, toChatId: 5, messages: [12], toThreadId: 42 }]);
+  });
+
+  it('omits toThreadId for General and for an absent topic', async () => {
+    const { client, calls } = fakeForwardClient();
+
+    await rpc(client, 'forwardMessages', { chatId: 1, toChatId: 5, messageIds: [12], toTopicId: 1 });
+    await rpc(client, 'forwardMessages', { chatId: 1, toChatId: 5, messageIds: [13] });
+
+    expect(calls).toEqual([
+      { fromChatId: 1, toChatId: 5, messages: [12] },
+      { fromChatId: 1, toChatId: 5, messages: [13] },
+    ]);
+  });
+
+  it('rejects an invalid destination topic before Telegram is touched', async () => {
+    const { client, calls } = fakeForwardClient();
+
+    for (const toTopicId of [0, -3, 1.5]) {
+      await expect(rpc(client, 'forwardMessages', { chatId: 1, toChatId: 5, messageIds: [12], toTopicId })).rejects.toThrow(
+        'topicId must be a positive forum topic id',
+      );
+    }
+    expect(calls).toEqual([]);
   });
 
   it('rejects malformed message lists before Telegram is touched', async () => {

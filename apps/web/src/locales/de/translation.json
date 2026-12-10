@@ -22,6 +22,7 @@
     "backToChatList": "Zurück zur Chatliste",
     "backToTopics": "Zurück Zu Den Themen",
     "backToChats": "Zurück zu den Chats",
+    "backToDestinations": "Zurück zu den Zielen",
     "botCommands": "Bot-Befehle",
     "botKeyboard": "Bot-Tastatur",
     "chatActions": "Chat-Aktionen",
@@ -365,6 +366,7 @@
   },
   "forward": {
     "title": "Weiterleiten an…",
+    "pickTopic": "Thema Auswählen",
     "forwarding": "Wird weitergeleitet…",
     "close": "Auswahl zum Weiterleiten schließen",
     "placeholder": "Chats durchsuchen",

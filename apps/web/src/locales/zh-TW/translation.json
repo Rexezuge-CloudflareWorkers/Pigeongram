@@ -22,6 +22,7 @@
     "backToChatList": "返回聊天清單",
     "backToTopics": "返回話題",
     "backToChats": "返回聊天室",
+    "backToDestinations": "返回轉寄目標",
     "botCommands": "機器人指令",
     "botKeyboard": "機器人鍵盤",
     "chatActions": "聊天動作",
@@ -365,6 +366,7 @@
   },
   "forward": {
     "title": "轉寄至…",
+    "pickTopic": "選擇話題",
     "forwarding": "轉寄中…",
     "close": "關閉轉寄挑選器",
     "placeholder": "搜尋聊天室",

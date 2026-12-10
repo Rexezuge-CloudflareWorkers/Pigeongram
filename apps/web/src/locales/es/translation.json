@@ -22,6 +22,7 @@
     "backToChatList": "Volver a la lista de chats",
     "backToTopics": "Volver A Temas",
     "backToChats": "Volver a los chats",
+    "backToDestinations": "Volver a los destinos",
     "botCommands": "Comandos del bot",
     "botKeyboard": "Teclado del bot",
     "chatActions": "Acciones del chat",
@@ -365,6 +366,7 @@
   },
   "forward": {
     "title": "Reenviar a…",
+    "pickTopic": "Elegir Un Tema",
     "forwarding": "Reenviando…",
     "close": "Cerrar el selector de reenvío",
     "placeholder": "Buscar chats",

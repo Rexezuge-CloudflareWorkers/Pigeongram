@@ -172,6 +172,11 @@ export interface ForwardMessagesParams {
   */
   toChatId: PeerId;
   /**
+  The destination forum topic (`1` is General). The engine passes mtcute's
+  `toThreadId` only above General, so General and a plain chat omit it.
+  */
+  toTopicId?: number;
+  /**
   Ids of the messages to forward, in the source chat. An album forwards as
   its members; Telegram caps a forward at 100 messages.
   */

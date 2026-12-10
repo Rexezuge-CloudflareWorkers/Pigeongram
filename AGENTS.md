@@ -615,8 +615,9 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
   validates `topicId` once in `params.ts` (`optionalTopicId`/`topicThreadFragment`) over `sendMessage`,
   `sendPoll`, `sendSticker` and both upload routes (the shared `upload-spec` parser carries the optional
   `topicId` query parameter, pre-flighted at the edge like every other upload field); on a `commentTo`
-  (discussion group) branch the topic is omitted — the discussion group wins. Forwards into topics stay a
-  later sub-phase. A topic-scoped `readHistory` requires `maxId` (the engine 400s the mark-everything form
+  (discussion group) branch the topic is omitted — the discussion group wins. Forwards take a `toTopicId`
+  destination (mtcute's `toThreadId` only above General), and the picker enters a topics stage for forum
+  destinations. A topic-scoped `readHistory` requires `maxId` (the engine 400s the mark-everything form
   from a topic view; per-topic scoping server-side is unverified live, since mtcute's `readHistory` takes no
   topic). Drafts are addressed per topic (`DraftDto.topicId`, from the raw reply header's `topMsgId`): above
   General a save carries `{replyToMsgId: reply ?? topicId, topMsgId: topicId}` — deletes included — while

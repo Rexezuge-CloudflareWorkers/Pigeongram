@@ -22,6 +22,7 @@
     "backToChatList": "Retour à la liste des discussions",
     "backToTopics": "Retour Aux Sujets",
     "backToChats": "Retour aux discussions",
+    "backToDestinations": "Retour aux destinations",
     "botCommands": "Commandes du bot",
     "botKeyboard": "Clavier du bot",
     "chatActions": "Actions de la discussion",
@@ -365,6 +366,7 @@
   },
   "forward": {
     "title": "Transférer vers…",
+    "pickTopic": "Choisir Un Sujet",
     "forwarding": "Transfert…",
     "close": "Fermer le sélecteur de transfert",
     "placeholder": "Rechercher des discussions",

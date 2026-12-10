@@ -22,6 +22,7 @@
     "backToChatList": "Powrót do listy czatów",
     "backToTopics": "Powrót Do Tematów",
     "backToChats": "Powrót do czatów",
+    "backToDestinations": "Powrót do miejsc docelowych",
     "botCommands": "Polecenia bota",
     "botKeyboard": "Klawiatura bota",
     "chatActions": "Akcje czatu",
@@ -365,6 +366,7 @@
   },
   "forward": {
     "title": "Prześlij dalej…",
+    "pickTopic": "Wybierz Temat",
     "forwarding": "Przesyłanie…",
     "close": "Zamknij wybór odbiorcy",
     "placeholder": "Szukaj czatów",

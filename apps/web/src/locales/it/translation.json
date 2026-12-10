@@ -22,6 +22,7 @@
     "backToChatList": "Torna all'elenco chat",
     "backToTopics": "Torna Agli Argomenti",
     "backToChats": "Torna alle chat",
+    "backToDestinations": "Torna alle destinazioni",
     "botCommands": "Comandi bot",
     "botKeyboard": "Tastiera del bot",
     "chatActions": "Azioni chat",
@@ -365,6 +366,7 @@
   },
   "forward": {
     "title": "Inoltra a…",
+    "pickTopic": "Scegli Un Argomento",
     "forwarding": "Inoltro in corso…",
     "close": "Chiudi il selettore di inoltro",
     "placeholder": "Cerca chat",

@@ -145,10 +145,14 @@ export const messagesRpcMethods = {
       const chatId = requirePeerId(params.chatId);
       const toChatId = requirePeerId(params.toChatId);
       const messageIds = requireMessageIds(params.messageIds);
+      const toTopicId = optionalTopicId(params.toTopicId);
       const forwarded = await context.client.forwardMessagesById({
         fromChatId: chatId,
         toChatId,
         messages: messageIds,
+        // Forwarding takes mtcute's separate `toThreadId`, not the send-side
+        // `threadId`, and only above General: General needs no addressing.
+        ...(toTopicId !== undefined && toTopicId > 1 && { toThreadId: toTopicId }),
       });
       return { messages: forwarded.map(toMessageDto) };
     },

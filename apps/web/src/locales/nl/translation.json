@@ -22,6 +22,7 @@
     "backToChatList": "Terug naar de chatlijst",
     "backToTopics": "Terug Naar Onderwerpen",
     "backToChats": "Terug naar chats",
+    "backToDestinations": "Terug naar bestemmingen",
     "botCommands": "Botopdrachten",
     "botKeyboard": "Bottoetsenbord",
     "chatActions": "Chatacties",
@@ -365,6 +366,7 @@
   },
   "forward": {
     "title": "Doorsturen naar…",
+    "pickTopic": "Kies Een Onderwerp",
     "forwarding": "Doorsturen…",
     "close": "Kiezer voor doorsturen sluiten",
     "placeholder": "Chats zoeken",

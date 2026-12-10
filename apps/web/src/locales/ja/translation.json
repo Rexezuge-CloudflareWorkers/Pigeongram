@@ -22,6 +22,7 @@
     "backToChatList": "チャット一覧に戻る",
     "backToTopics": "トピックに戻る",
     "backToChats": "チャットに戻る",
+    "backToDestinations": "転送先に戻る",
     "botCommands": "ボットコマンド",
     "botKeyboard": "ボットキーボード",
     "chatActions": "チャットの操作",
@@ -365,6 +366,7 @@
   },
   "forward": {
     "title": "転送先…",
+    "pickTopic": "トピックを選択",
     "forwarding": "転送中…",
     "close": "転送先選択を閉じる",
     "placeholder": "チャットを検索",

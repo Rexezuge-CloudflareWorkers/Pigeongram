@@ -222,8 +222,17 @@ export const sendScheduled = (chatId: PeerId, messageIds: readonly number[]): Pr
 Forwards messages from their source chat into another chat. An album sends
 its members as one batch; the engine returns the copies in the destination.
 */
-export const forwardMessages = (chatId: PeerId, messageIds: number[], toChatId: PeerId): Promise<ForwardMessagesResult> =>
-  rpc('forwardMessages', { chatId, messageIds, toChatId });
+export const forwardMessages = (
+  chatId: PeerId,
+  messageIds: number[],
+  toChatId: PeerId,
+  /**
+  The destination forum topic (`1` is General, sent as chosen; the engine
+  omits mtcute's `toThreadId` there). Absent forwards to the plain chat.
+  */
+  toTopicId?: number,
+): Promise<ForwardMessagesResult> =>
+  rpc('forwardMessages', { chatId, messageIds, toChatId, ...(toTopicId !== undefined && { toTopicId }) });
 
 export const readHistory = (chatId: PeerId, maxId?: number, topicId?: number | null): Promise<unknown> =>
   rpc('readHistory', {

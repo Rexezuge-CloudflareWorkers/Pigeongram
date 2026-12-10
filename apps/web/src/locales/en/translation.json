@@ -22,6 +22,7 @@
     "backToChatList": "Back To Chat List",
     "backToTopics": "Back To Topics",
     "backToChats": "Back To Chats",
+    "backToDestinations": "Back to destinations",
     "botCommands": "Bot Commands",
     "botKeyboard": "Bot keyboard",
     "chatActions": "Chat actions",
@@ -365,6 +366,7 @@
   },
   "forward": {
     "title": "Forward To…",
+    "pickTopic": "Pick A Topic",
     "forwarding": "Forwarding…",
     "close": "Close Forward Picker",
     "placeholder": "Search Chats",

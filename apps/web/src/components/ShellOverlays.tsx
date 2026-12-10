@@ -20,7 +20,7 @@ interface ShellOverlaysProps {
   The messages being forwarded, or null when the picker is closed.
   */
   forwardTarget: readonly MessageDto[] | null;
-  onForward: (dialog: DialogDto) => Promise<void>;
+  onForward: (dialog: DialogDto, toTopicId?: number) => Promise<void>;
   onCloseForward: () => void;
   /**
   What the search overlay was opened for, or null when it is closed.

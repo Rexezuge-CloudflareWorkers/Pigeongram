@@ -22,6 +22,7 @@
     "backToChatList": "채팅 목록으로 돌아가기",
     "backToTopics": "토픽으로 돌아가기",
     "backToChats": "채팅으로 돌아가기",
+    "backToDestinations": "대상 목록으로 돌아가기",
     "botCommands": "봇 명령",
     "botKeyboard": "봇 키보드",
     "chatActions": "채팅 작업",
@@ -365,6 +366,7 @@
   },
   "forward": {
     "title": "전달 대상…",
+    "pickTopic": "토픽 선택",
     "forwarding": "전달 중…",
     "close": "전달 선택기 닫기",
     "placeholder": "채팅 검색",

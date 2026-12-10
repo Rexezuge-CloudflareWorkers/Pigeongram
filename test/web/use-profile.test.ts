@@ -127,4 +127,32 @@ describe('useProfile', () => {
     expect(result.current.loading).toBe(false);
     expect(result.current.error).toBeNull();
   });
+
+  it('folds an auto-delete change into the kept profile and the read', async () => {
+    api.fetchProfile.mockResolvedValue({ profile: profile(2) });
+    const { result } = renderHook(() => useProfile(2));
+
+    act(() => result.current.read(2));
+    await waitFor(() => expect(result.current.profile).not.toBeNull());
+
+    act(() => result.current.noteAutoDelete(2, 86_400));
+    expect(result.current.profile?.autoDeletePeriodSeconds).toBe(86_400);
+
+    act(() => result.current.noteChatProfile(2, { title: 'Renamed' }));
+    expect(result.current.profile?.title).toBe('Renamed');
+  });
+
+  it('re-reads past the kept copy and the store when forced', async () => {
+    api.fetchProfile.mockResolvedValue({ profile: profile(2) });
+    const { result } = renderHook(() => useProfile(2));
+
+    act(() => result.current.read(2));
+    await waitFor(() => expect(result.current.profile).not.toBeNull());
+
+    act(() => result.current.read(2, true));
+    expect(result.current.loading).toBe(true);
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(api.fetchProfile).toHaveBeenCalledTimes(2);
+    expect(result.current.error).toBeNull();
+  });
 });

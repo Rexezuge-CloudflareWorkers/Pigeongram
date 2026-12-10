@@ -321,6 +321,89 @@ describe('thread open failures', () => {
   });
 });
 
+describe('comments open failures', () => {
+  const post = (): MessageDto => message(9);
+
+  it('keeps a failed open inline and re-runs it on retry', async () => {
+    fetchComments.mockRejectedValueOnce(new Error('offline'));
+    const onError = vi.fn();
+    const { result } = renderHook(() => useComments({ onCommentSent: vi.fn(), onError, onNotice: vi.fn() }));
+
+    await act(async () => {
+      await result.current.open(CHAT, post());
+    });
+    expect(result.current.error).toBe('offline');
+    expect(onError).not.toHaveBeenCalled();
+
+    await act(async () => {
+      await result.current.retry();
+    });
+    expect(result.current.error).toBeNull();
+    expect(fetchComments).toHaveBeenCalledTimes(2);
+  });
+
+  it('routes a prefetched refusal to the inline error when nothing painted', async () => {
+    const onError = vi.fn();
+    const { result } = renderHook(() => useComments({ onCommentSent: vi.fn(), onError, onNotice: vi.fn() }));
+
+    await act(async () => {
+      await result.current.open(CHAT, post(), { ok: false, error: 'The Comments Could Not Be Read' });
+    });
+    expect(result.current.error).toBe('The Comments Could Not Be Read');
+    expect(onError).not.toHaveBeenCalled();
+  });
+
+  it('sends a failed older page to the toast', async () => {
+    fetchComments.mockResolvedValue({
+      comments: [message(2), message(3)],
+      count: 3,
+      discussionChatId: 2,
+      discussionMessageId: 9,
+      commands: [],
+      nextOffsetId: 2,
+      nextOffsetDate: 1002,
+    });
+    const onError = vi.fn();
+    const { result } = renderHook(() => useComments({ onCommentSent: vi.fn(), onError, onNotice: vi.fn() }));
+    await act(async () => {
+      await result.current.open(CHAT, post());
+    });
+    expect(result.current.thread?.comments.map((item) => item.id)).toEqual([2, 3]);
+
+    fetchComments.mockRejectedValueOnce(new Error('offline'));
+    await act(async () => {
+      await result.current.loadOlder();
+    });
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(result.current.error).toBeNull();
+    expect(result.current.thread?.comments.map((item) => item.id)).toEqual([2, 3]);
+  });
+});
+
+describe('thread paging failures', () => {
+  it('reports a failed newer page and a failed jump to the toast', async () => {
+    const onError = vi.fn();
+    const { result } = renderHook(() => {
+      const [open, setOpen] = useState<ChatThread | null>(threadWithGap);
+      const threadRef = useRef(open);
+      threadRef.current = open;
+      return useThreadPaging({ threadRef, setThread: setOpen, onError });
+    });
+
+    fetchHistory.mockRejectedValueOnce(new Error('offline'));
+    await act(async () => {
+      await result.current.loadNewer();
+    });
+    expect(onError).toHaveBeenCalledTimes(1);
+
+    fetchHistory.mockRejectedValueOnce(new Error('offline'));
+    await act(async () => {
+      await result.current.jumpToLatest();
+    });
+    expect(onError).toHaveBeenCalledTimes(2);
+  });
+});
+
 describe('cached read paths', () => {
   it('paints an older page under the contiguity guard and writes the fresh one', async () => {
     readPage.mockResolvedValue({ chatId: 2, anchorId: 3, messages: [message(1), message(2)], hasMoreOlder: false });
@@ -655,5 +738,16 @@ describe('cached read paths', () => {
     expect(result.current.thread?.comments.map((item) => item.id)).toEqual([1, 2, 3]);
     act(() => result.current.close());
     expect(result.current.thread).toBeNull();
+  });
+
+  it('closes the scheduled list', async () => {
+    fetchScheduledMessages.mockResolvedValue({ messages: [] });
+    const { result } = renderHook(() =>
+      useScheduledMessages({ chatId: 2, enabled: true, onError: vi.fn(), onSent: vi.fn(), onEdit: vi.fn() }),
+    );
+    act(() => result.current.openList());
+    await waitFor(() => expect(result.current.isOpen).toBe(true));
+    act(() => result.current.close());
+    expect(result.current.isOpen).toBe(false);
   });
 });

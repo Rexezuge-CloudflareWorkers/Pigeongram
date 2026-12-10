@@ -344,4 +344,23 @@ describe('usePinnedMessages', () => {
     act(() => result.current.openList());
     expect(pinnedRead).not.toHaveBeenCalled();
   });
+
+  it('never serves a view for a chat it is not showing', async () => {
+    pinnedRead.mockResolvedValue({ messages: [message(9)] });
+    const { result, rerender } = renderHook(({ chatId }) => usePinnedMessages({ chatId, revision: 0, enabled: true }), {
+      initialProps: { chatId: 1 as number | null },
+    });
+
+    act(() => result.current.loadOlder());
+    expect(pinnedRead).not.toHaveBeenCalled();
+
+    act(() => result.current.openList());
+    await waitFor(() => expect(result.current.messages).toHaveLength(1));
+
+    rerender({ chatId: 2 });
+    expect(result.current.isOpen).toBe(false);
+    expect(result.current.messages).toEqual([]);
+    act(() => result.current.loadOlder());
+    expect(pinnedRead).toHaveBeenCalledTimes(1);
+  });
 });

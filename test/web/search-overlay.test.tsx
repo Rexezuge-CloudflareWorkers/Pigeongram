@@ -161,6 +161,42 @@ describe('SearchOverlay', () => {
     expect(screen.queryByText('No messages found for “boom”.')).toBeNull();
   });
 
+  it('re-runs a failed search from its retry', async () => {
+    const hit = message({ id: 11, chatId: 2, text: 'recovered' });
+    bridge.searchGlobal.mockRejectedValueOnce(new Error('Search is down')).mockResolvedValueOnce({ messages: [hit], chats: [bob] });
+
+    render(<SearchOverlay chat={null} initialScope={{ kind: 'all' }} onOpenResult={() => {}} onClose={() => {}} />);
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search messages' }), { target: { value: 'boom' } });
+
+    const alert = await screen.findByRole('alert');
+    fireEvent.click(screen.getByRole('button', { name: 'Try Again' }));
+
+    expect(await screen.findByRole('button', { name: /recovered/ })).toBeDefined();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(bridge.searchGlobal).toHaveBeenLastCalledWith('boom', { limit: 50 });
+    expect(alert).toBeDefined();
+  });
+
+  it('keeps the first page when a later page fails, and pages again', async () => {
+    const first = message({ id: 10, chatId: 2, text: 'first page' });
+    const second = message({ id: 4, chatId: 2, text: 'second page' });
+    bridge.searchGlobal
+      .mockResolvedValueOnce({ messages: [first], chats: [bob], next: { rate: 1, chatId: 2, messageId: 10 } })
+      .mockRejectedValueOnce(new Error('Search is down'))
+      .mockResolvedValueOnce({ messages: [second], chats: [bob] });
+
+    render(<SearchOverlay chat={null} initialScope={{ kind: 'all' }} onOpenResult={() => {}} onClose={() => {}} />);
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search messages' }), { target: { value: 'page' } });
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Load More Results' }));
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain('Search is down');
+    expect(screen.getByRole('button', { name: /first page/ })).toBeDefined();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Load More Results' }));
+    expect(await screen.findByRole('button', { name: /second page/ })).toBeDefined();
+  });
+
   it('closes on Escape and returns the focus to the opener', () => {
     const onClose = vi.fn();
     const opener = document.createElement('button');

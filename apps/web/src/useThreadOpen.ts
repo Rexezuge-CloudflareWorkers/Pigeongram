@@ -160,6 +160,7 @@ export function useThreadOpen({
   useEffect(() => {
     if (thread === null) return;
     cache.current?.set(thread);
+    if (!isCacheAvailable()) return;
     const timer = setTimeout(() => {
       void writeThread(thread);
     }, 500);

@@ -1,21 +1,30 @@
-import type { Chat, ChatMember } from '@mtcute/core';
-import type { tl } from '@mtcute/core';
+import { ChatMember, getMarkedPeerId } from '@mtcute/core';
+import type { Chat, PeersIndex, tl } from '@mtcute/core';
 import type { TelegramClient } from '@mtcute/core/client.js';
 import type {
-  ChatAdminRightsDto,
   ChatMemberDto,
   ChatMemberFilter,
-  ChatMemberPermissionsDto,
   GetChatMembersResult,
   KickChatMemberResult,
   SetChatMemberBannedResult,
   SetChatMemberRestrictedResult,
   SetChatMemberRoleResult,
 } from '../rpc-types';
+import type { UpdateEvent } from '../types';
 import { canManageMembers, toChatDto } from './dto-chat';
 import { EngineError } from './errors';
-import { clampInt, optionalBoolean, optionalInt, requirePeerId } from './params';
+import { clampInt, optionalInt, requirePeerId } from './params';
 import { log } from './log';
+import {
+  adminRightsOf,
+  NO_ADMIN_RIGHTS,
+  permissionsOf,
+  rawAdminRights,
+  rawBannedRights,
+  readAdminRights,
+  readPermissions,
+} from './member-rights';
+import type { PartialMethodTable } from './rpc-methods';
 
 /**
 The participant-list half of the bridge: who is in a group or channel, and
@@ -63,47 +72,6 @@ The custom title (rank) Telegram allows, in characters.
 const RANK_MAX = 16;
 
 /**
-The rights a promotion grants when the caller names none: delete and pin,
-the conservative pair Telegram's own clients start from.
-*/
-const DEFAULT_ADMIN_RIGHTS: ChatAdminRightsDto = {
-  changeInfo: false,
-  deleteMessages: true,
-  pinMessages: true,
-  banUsers: false,
-  addAdmins: false,
-  anonymous: false,
-};
-
-/**
-Every administrator right off: the demotion's rights.
-*/
-const NO_ADMIN_RIGHTS: ChatAdminRightsDto = {
-  changeInfo: false,
-  deleteMessages: false,
-  pinMessages: false,
-  banUsers: false,
-  addAdmins: false,
-  anonymous: false,
-};
-
-/**
-What a restriction leaves when the caller names no permissions: text
-muted, everything else allowed — the mute every client starts from.
-*/
-const DEFAULT_RESTRICTIONS: ChatMemberPermissionsDto = {
-  sendMessages: false,
-  sendMedia: true,
-  sendStickers: true,
-  sendPolls: true,
-  embedLinks: true,
-  changeInfo: true,
-  inviteUsers: true,
-  pinMessages: true,
-  sendReactions: true,
-};
-
-/**
 One participant as the bridge carries it, or null when there is nothing to
 carry: a member who has left, or a deleted account (a row nobody can open,
 dropped exactly as the contacts picker drops it).
@@ -119,42 +87,6 @@ export function toChatMemberDto(member: ChatMember): ChatMemberDto | null {
     joinedAt: member.joinedDate?.getTime() ?? null,
     adminRights: member.status === 'admin' ? adminRightsOf(member.permissions) : null,
     permissions: permissionsOf(member),
-  };
-}
-
-/**
-An administrator's raw rights as the bridge's DTO; absent flags read false,
-which is what Telegram does with a flag it did not send.
-*/
-function adminRightsOf(rights: tl.RawChatAdminRights | null): ChatAdminRightsDto | null {
-  if (rights === null) return null;
-  return {
-    changeInfo: rights.changeInfo === true,
-    deleteMessages: rights.deleteMessages === true,
-    pinMessages: rights.pinMessages === true,
-    banUsers: rights.banUsers === true,
-    addAdmins: rights.addAdmins === true,
-    anonymous: rights.anonymous === true,
-  };
-}
-
-/**
-A restricted member's remaining permissions, inverted from Telegram's
-banned-rights spelling; null when the member carries no restrictions.
-*/
-function permissionsOf(member: ChatMember): ChatMemberPermissionsDto | null {
-  const restrictions = member.restrictions;
-  if (restrictions === null) return null;
-  return {
-    sendMessages: restrictions.canSendMessages,
-    sendMedia: restrictions.canSendMedia,
-    sendStickers: restrictions.canSendStickers,
-    sendPolls: restrictions.canSendPolls,
-    embedLinks: restrictions.canAddWebPreviews,
-    changeInfo: restrictions.canChangeInfo,
-    inviteUsers: restrictions.canInviteUsers,
-    pinMessages: restrictions.canPinMessages,
-    sendReactions: restrictions.canSendReactions,
   };
 }
 
@@ -321,83 +253,63 @@ function readRank(value: unknown): string | undefined {
 }
 
 /**
-The promotion's rights off the wire: a record whose known flags are
-booleans, absent flags false. Absent altogether means the defaults.
+The `chat_member` event a raw `updateChannelParticipant` implies.
+
+A supergroup/channel participant change names the member whole: the new
+participant object is the row after the change, and its absence (or a
+`left` standing) is the member gone. Basic groups ride
+`updateChatParticipants`, a whole-list versioned update this client does
+not fold live — the member list reads fresh on open instead. The peer
+index may not carry the changed user (a kicked member is often absent
+from it, and mtcute's `ChatMember.user` getter throws there); the event
+still names the change with `member: null`, and the SPA refetches its
+list rather than trusting this row.
 */
-function readAdminRights(value: unknown): ChatAdminRightsDto {
-  if (value === undefined || value === null) return { ...DEFAULT_ADMIN_RIGHTS };
-  if (typeof value !== 'object' || Array.isArray(value)) throw new EngineError('Expected admin rights', 400);
-  const record = value as Record<string, unknown>;
-  return {
-    changeInfo: optionalBoolean(record.changeInfo, 'changeInfo') ?? false,
-    deleteMessages: optionalBoolean(record.deleteMessages, 'deleteMessages') ?? false,
-    pinMessages: optionalBoolean(record.pinMessages, 'pinMessages') ?? false,
-    banUsers: optionalBoolean(record.banUsers, 'banUsers') ?? false,
-    addAdmins: optionalBoolean(record.addAdmins, 'addAdmins') ?? false,
-    anonymous: optionalBoolean(record.anonymous, 'anonymous') ?? false,
-  };
+export function chatMemberUpdateEvent(update: tl.RawUpdateChannelParticipant, peers: PeersIndex): UpdateEvent {
+  let member: ChatMemberDto | null = null;
+  if (update.newParticipant) {
+    try {
+      member = toChatMemberDto(new ChatMember(update.newParticipant, peers));
+    } catch {
+      member = null;
+    }
+  }
+  return { type: 'chat_member', chatId: getMarkedPeerId(update.channelId, 'channel'), userId: update.userId, member };
 }
 
 /**
-The restriction's permissions off the wire, same shape as the rights read;
-absent field names fall back to the default restriction's values rather
-than silently allowing everything the caller did not mention.
+The member methods' place in the bridge table. Split out of
+`rpc-dialogs.ts` so both stay under the god-file cap; `rpc-methods.ts`
+spreads the dialogs half in, and the read/write classification lives here
+with the functions it names.
 */
-function readPermissions(value: unknown): ChatMemberPermissionsDto {
-  if (value === undefined || value === null) return { ...DEFAULT_RESTRICTIONS };
-  if (typeof value !== 'object' || Array.isArray(value)) throw new EngineError('Expected member permissions', 400);
-  const record = value as Record<string, unknown>;
-  const fallback = DEFAULT_RESTRICTIONS;
-  return {
-    sendMessages: optionalBoolean(record.sendMessages, 'sendMessages') ?? fallback.sendMessages,
-    sendMedia: optionalBoolean(record.sendMedia, 'sendMedia') ?? fallback.sendMedia,
-    sendStickers: optionalBoolean(record.sendStickers, 'sendStickers') ?? fallback.sendStickers,
-    sendPolls: optionalBoolean(record.sendPolls, 'sendPolls') ?? fallback.sendPolls,
-    embedLinks: optionalBoolean(record.embedLinks, 'embedLinks') ?? fallback.embedLinks,
-    changeInfo: optionalBoolean(record.changeInfo, 'changeInfo') ?? fallback.changeInfo,
-    inviteUsers: optionalBoolean(record.inviteUsers, 'inviteUsers') ?? fallback.inviteUsers,
-    pinMessages: optionalBoolean(record.pinMessages, 'pinMessages') ?? fallback.pinMessages,
-    sendReactions: optionalBoolean(record.sendReactions, 'sendReactions') ?? fallback.sendReactions,
-  };
-}
+export const memberRpcMethods = {
+  getChatMembers: {
+    // The participant list is a read like the profile: it touches no account
+    // state, so it may ride a batch beside the profile it hangs off.
+    readOnly: true,
+    run: async (context, params) => readChatMembers(context.client, params),
+  },
 
-/**
-The DTO's rights as the raw admin-rights record the call carries.
-*/
-function rawAdminRights(rights: ChatAdminRightsDto): Omit<tl.RawChatAdminRights, '_'> {
-  return { ...rights };
-}
+  setChatMemberRole: {
+    // Promoting or demoting changes who may administer the chat, so the
+    // write stays out of a batch like every other chat write.
+    readOnly: false,
+    run: async (context, params) => setChatMemberRole(context.client, params),
+  },
 
-/**
-The permissions as Telegram's banned rights: each allowed permission is
-the absence of its ban, and the coarser permissions fan out over the
-per-subtype flags Telegram spells separately.
-*/
-function rawBannedRights(permissions: ChatMemberPermissionsDto): Omit<tl.RawChatBannedRights, '_' | 'untilDate'> {
-  const media = !permissions.sendMedia;
-  return {
-    viewMessages: false,
-    sendMessages: !permissions.sendMessages,
-    sendMedia: media,
-    sendStickers: !permissions.sendStickers,
-    sendGifs: !permissions.sendStickers,
-    sendGames: media,
-    sendInline: media,
-    embedLinks: !permissions.embedLinks,
-    sendPolls: !permissions.sendPolls,
-    changeInfo: !permissions.changeInfo,
-    inviteUsers: !permissions.inviteUsers,
-    pinMessages: !permissions.pinMessages,
-    manageTopics: false,
-    sendPhotos: media,
-    sendVideos: media,
-    sendRoundvideos: media,
-    sendAudios: media,
-    sendVoices: media,
-    sendDocs: media,
-    sendPlain: !permissions.sendMessages,
-    editRank: false,
-    sendReactions: !permissions.sendReactions,
-    manageLinkedPeers: false,
-  };
-}
+  setChatMemberRestricted: {
+    readOnly: false,
+    run: async (context, params) => setChatMemberRestricted(context.client, params),
+  },
+
+  setChatMemberBanned: {
+    readOnly: false,
+    run: async (context, params) => setChatMemberBanned(context.client, params),
+  },
+
+  kickChatMember: {
+    readOnly: false,
+    run: async (context, params) => kickChatMemberFromChat(context.client, params),
+  },
+} as const satisfies PartialMethodTable;

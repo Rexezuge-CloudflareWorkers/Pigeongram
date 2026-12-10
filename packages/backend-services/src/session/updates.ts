@@ -1,4 +1,4 @@
-import { ChatMember, getMarkedPeerId, Message, MessageReactions, Poll } from '@mtcute/core';
+import { getMarkedPeerId, Message, MessageReactions, Poll } from '@mtcute/core';
 import type { RawUpdateInfo } from '@mtcute/core';
 import type { MessageDto, UpdateEvent } from '../types';
 import { encodeBase64 } from './base64';
@@ -19,7 +19,7 @@ import {
   scheduledNewEvent,
   unreadMarkedEvent,
 } from './echo-events';
-import { toChatMemberDto } from './members';
+import { chatMemberUpdateEvent } from './members';
 import { presenceOf } from './presence';
 import { timedMuteUntil } from './mute';
 import { typingEvent } from './typing';
@@ -243,24 +243,7 @@ export function mapRawUpdate(info: RawUpdateInfo, calls?: CallRegistry): UpdateE
       return typingEvent(info, update);
     }
     case 'updateChannelParticipant': {
-      // A supergroup/channel participant change names the member whole: the
-      // new participant object is the row after the change, and its absence
-      // (or a `left` standing) is the member gone. Basic groups ride
-      // `updateChatParticipants`, a whole-list versioned update this client
-      // does not fold live — the member list reads fresh on open instead.
-      const chatId = getMarkedPeerId(update.channelId, 'channel');
-      let member: ReturnType<typeof toChatMemberDto> = null;
-      if (update.newParticipant) {
-        try {
-          member = toChatMemberDto(new ChatMember(update.newParticipant, info.peers));
-        } catch {
-          // The peer index may not carry the changed user (a kicked member
-          // is often absent from it); the event still names the change, and
-          // the SPA refetches its list rather than trusting this row.
-          member = null;
-        }
-      }
-      return { type: 'chat_member', chatId, userId: update.userId, member };
+      return chatMemberUpdateEvent(update, info.peers);
     }
     case 'updatePhoneCall': {
       // A call moved on: it was requested, accepted, confirmed or discarded.

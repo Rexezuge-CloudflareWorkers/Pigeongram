@@ -2,7 +2,7 @@ import type { CommentsController } from '../comments-controller';
 import { useDataSaver } from '../data-saver';
 import type { ThreadController } from '../thread-controller';
 import { threadReachesLatest } from '../thread-state';
-import type { ChatDto, DraftDto, MessageDto, PeerId, PresenceDto } from '../types';
+import type { ChatDto, DraftDto, MessageDto, PeerId, PresenceDto, TopicDto } from '../types';
 import type { DraftsController } from '../useDrafts';
 import type { TypingIndicator } from '../state/typing';
 import type { ChatPreview } from '../navigation-types';
@@ -12,6 +12,7 @@ import { DeleteMessagesDialog } from './DeleteMessagesDialog';
 import { PinnedMessagesDialog } from './PinnedMessagesDialog';
 import { ScheduledMessagesDialog } from './ScheduledMessagesDialog';
 import { ThreadView } from './ThreadView';
+import { TopicsView } from './TopicsView';
 
 /**
 The `newMessageIds` of no thread: the state between chats carries no
@@ -191,6 +192,16 @@ interface ThreadPaneProps {
   none for it (the boot read failed, say).
   */
   selectedDialogDraft: DraftDto | null;
+  /**
+  The forum chat whose topics list fills the pane instead of a thread, or
+  null while a thread shows.
+  */
+  topicsChat: ChatDto | null;
+  onOpenTopic: (chatId: PeerId, topic: TopicDto) => void;
+  /**
+  Leaves the open topic for the topics list (the header's back in a topic).
+  */
+  onBackToTopics: () => void;
 }
 
 export function ThreadPane({
@@ -233,6 +244,9 @@ export function ThreadPane({
   onOpenPost,
   drafts,
   selectedDialogDraft,
+  topicsChat,
+  onOpenTopic,
+  onBackToTopics,
 }: ThreadPaneProps) {
   // The pinned list is the pane's own overlay: it reads on demand and follows
   // the thread's pin revision, so it is instantiated before either branch.
@@ -278,12 +292,17 @@ export function ThreadPane({
       </>
     );
   }
+  if (topicsChat !== null) {
+    return <TopicsView chat={topicsChat} onBack={onBack} onOpenTopic={onOpenTopic} />;
+  }
   return (
     <>
       <ThreadView
         chat={selected}
         presence={presence}
         typing={typing}
+        topicTitle={threads.thread?.topicId ? (threads.thread.topicTitle ?? null) : null}
+        onBackToTopics={threads.thread?.topicId ? onBackToTopics : undefined}
         archived={archived}
         preview={preview === null ? null : { joining: preview.joining, requested: preview.requested }}
         onJoin={onJoin}

@@ -23,8 +23,10 @@ export function ThreadHeader({
   chat,
   presence,
   typing,
+  topicTitle,
   archived,
   onBack,
+  onBackToTopics,
   onSetArchived,
   canArchive,
   muted,
@@ -168,10 +170,17 @@ export function ThreadHeader({
   return (
     <>
       <header className="thread-head">
-        <button type="button" className="back" onClick={onBack} aria-label={t('a11y.backToChatList', 'Back To Chat List')}>
+        {/* In a topic the one back affordance steps to the topics list
+            instead of the chat list, and says so. */}
+        <button
+          type="button"
+          className="back"
+          onClick={onBackToTopics ?? onBack}
+          aria-label={onBackToTopics ? t('a11y.backToTopics', 'Back To Topics') : t('a11y.backToChatList', 'Back To Chat List')}
+        >
           <Icon name="arrow-left" />
         </button>
-        <ThreadHeaderTitle chat={chat} presence={presence} typing={typing} onOpenProfile={openProfile} />
+        <ThreadHeaderTitle chat={chat} presence={presence} typing={typing} topicTitle={topicTitle} onOpenProfile={openProfile} />
         <div className="ml-auto flex shrink-0 items-center gap-1">
           <IconButton size="small" onClick={onSearch} aria-label={t('thread.searchIn', 'Search In {{title}}', { title: chat.title })}>
             <Icon name="search" />

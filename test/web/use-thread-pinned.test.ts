@@ -75,6 +75,7 @@ function thread(overrides: Partial<ChatThread> = {}): ChatThread {
     newMessageIds: new Set(),
     pinnedMessage: null,
     ...overrides,
+    topicId: overrides.topicId ?? null,
   };
 }
 

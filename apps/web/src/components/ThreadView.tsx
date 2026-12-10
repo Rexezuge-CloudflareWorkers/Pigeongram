@@ -13,9 +13,9 @@ import type { MessageDto } from '../types';
 import { DayPill } from './DayPill';
 import { JumpToLatest } from './JumpToLatest';
 import { MessageSkeleton } from './MessageSkeleton';
+import { LoadNewerButton, LoadOlderButton } from './PagerButton';
 import { PendingThreadRows } from './PendingThreadRows';
 import { PinnedBanner } from './PinnedBanner';
-import { Spinner } from './Spinner';
 import { ThreadEmpty } from './ThreadEmpty';
 import { ThreadFooter } from './ThreadFooter';
 import { ThreadHeader } from './ThreadHeader';
@@ -28,6 +28,7 @@ export function ThreadView({
   chat,
   presence,
   typing,
+  topicTitle,
   archived,
   preview,
   onJoin,
@@ -50,6 +51,7 @@ export function ThreadView({
   pressingButtonIds,
   readOutboxMaxId,
   onBack,
+  onBackToTopics,
   onSetArchived,
   canArchive,
   muted,
@@ -240,8 +242,10 @@ export function ThreadView({
         chat={chat}
         presence={presence}
         typing={typing}
+        topicTitle={topicTitle}
         archived={archived}
         onBack={onBack}
+        onBackToTopics={onBackToTopics}
         onSetArchived={onSetArchived}
         canArchive={canArchive}
         muted={muted}
@@ -300,13 +304,7 @@ export function ThreadView({
             }}
           >
             {messages.length > 0 && (loadingOlder || hasMoreOlder) ? (
-              <button type="button" className="load-older" disabled={loadingOlder} aria-busy={loadingOlder} onClick={onLoadOlder}>
-                {loadingOlder ? (
-                  <Spinner inline size={14} label={t('common.loading', 'Loading…')} />
-                ) : (
-                  t('thread.loadOlderMessages', 'Load Older Messages')
-                )}
-              </button>
+              <LoadOlderButton loading={loadingOlder} label={t('thread.loadOlderMessages', 'Load Older Messages')} onLoad={onLoadOlder} />
             ) : null}
             {loading && messages.length === 0 ? <MessageSkeleton label={t('thread.loadingMessages', 'Loading Messages…')} /> : null}
             {!loading && messages.length === 0 ? <ThreadEmpty description={description} preview={preview !== null} /> : null}
@@ -343,13 +341,7 @@ export function ThreadView({
               onOpenMedia={onOpenMedia}
             />
             {!atLatest && messages.length > 0 ? (
-              <button type="button" className="load-newer" disabled={loadingNewer} aria-busy={loadingNewer} onClick={onLoadNewer}>
-                {loadingNewer ? (
-                  <Spinner inline size={14} label={t('common.loading', 'Loading…')} />
-                ) : (
-                  t('thread.loadNewerMessages', 'Load Newer Messages')
-                )}
-              </button>
+              <LoadNewerButton loading={loadingNewer} label={t('thread.loadNewerMessages', 'Load Newer Messages')} onLoad={onLoadNewer} />
             ) : null}
             <PendingThreadRows
               entries={pendingForChat}

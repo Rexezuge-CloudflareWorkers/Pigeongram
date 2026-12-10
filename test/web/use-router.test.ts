@@ -50,7 +50,7 @@ describe('useRouter', () => {
     act(() => test.result.current.boot());
 
     expect(history.state).toEqual(marker(1));
-    expect(test.result.current.route()).toEqual({ view: 'chat', chatId: 2, postId: null });
+    expect(test.result.current.route()).toEqual({ view: 'chat', chatId: 2, postId: null, topicId: null });
   });
 
   it('seeds the chat and the post behind a shared comments link', () => {
@@ -90,7 +90,7 @@ describe('useRouter', () => {
     act(() => test.result.current.boot());
 
     expect(history.state).toEqual(marker(1));
-    expect(test.result.current.route()).toEqual({ view: 'chat', chatId: 2, postId: null });
+    expect(test.result.current.route()).toEqual({ view: 'chat', chatId: 2, postId: null, topicId: null });
   });
 
   it('pushes the post parent when comments open from the list', () => {
@@ -130,7 +130,7 @@ describe('useRouter', () => {
     act(() => test.result.current.boot());
     test.onRoute.mockClear();
 
-    act(() => test.result.current.navigateTo({ view: 'chat', chatId: 2, postId: null }));
+    act(() => test.result.current.navigateTo({ view: 'chat', chatId: 2, postId: null, topicId: null }));
 
     expect(history.state).toEqual(marker(1));
     expect(test.onRoute).toHaveBeenCalledWith({ view: 'list' }, expect.objectContaining({ replaceTo: expect.any(Function) as () => void }));
@@ -156,7 +156,7 @@ describe('useRouter', () => {
     act(() => test.result.current.back());
     expect(back).not.toHaveBeenCalled();
 
-    act(() => test.result.current.navigateTo({ view: 'chat', chatId: 2, postId: null }));
+    act(() => test.result.current.navigateTo({ view: 'chat', chatId: 2, postId: null, topicId: null }));
     act(() => test.result.current.back());
     expect(back).toHaveBeenCalledOnce();
 
@@ -164,7 +164,7 @@ describe('useRouter', () => {
     act(() => test.result.current.replaceTo({ view: 'comments', chatId: 2, postId: 5 }));
     history.replaceState(marker(0), '', '/chat/2/post/5/comments');
     act(() => test.result.current.back());
-    expect(test.result.current.route()).toEqual({ view: 'chat', chatId: 2, postId: 5 });
+    expect(test.result.current.route()).toEqual({ view: 'chat', chatId: 2, postId: 5, topicId: null });
   });
 
   it('pushes a settings section and steps back to the index', () => {
@@ -224,7 +224,7 @@ describe('useRouter', () => {
       dispatchEvent(new PopStateEvent('popstate'));
     });
     expect(test.onViewerLeave).toHaveBeenCalledOnce();
-    expect(test.result.current.route()).toEqual({ view: 'chat', chatId: 2, postId: null });
+    expect(test.result.current.route()).toEqual({ view: 'chat', chatId: 2, postId: null, topicId: null });
 
     history.replaceState(marker(1), '', '/archived');
     act(() => {
@@ -236,7 +236,7 @@ describe('useRouter', () => {
   it('resets the stack on sign-out', () => {
     const test = harness();
     act(() => test.result.current.boot());
-    act(() => test.result.current.navigateTo({ view: 'chat', chatId: 2, postId: null }));
+    act(() => test.result.current.navigateTo({ view: 'chat', chatId: 2, postId: null, topicId: null }));
 
     act(() => test.result.current.reset());
 
@@ -245,7 +245,7 @@ describe('useRouter', () => {
 
     // Sign-out stops applying routes until the next boot.
     test.onRoute.mockClear();
-    act(() => test.result.current.navigateTo({ view: 'chat', chatId: 3, postId: null }));
+    act(() => test.result.current.navigateTo({ view: 'chat', chatId: 3, postId: null, topicId: null }));
     expect(test.onRoute).not.toHaveBeenCalled();
   });
 });

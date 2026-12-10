@@ -20,6 +20,7 @@
   "a11y": {
     "backToChannel": "Terug naar het kanaal",
     "backToChatList": "Terug naar de chatlijst",
+    "backToTopics": "Terug Naar Onderwerpen",
     "backToChats": "Terug naar chats",
     "botCommands": "Botopdrachten",
     "botKeyboard": "Bottoetsenbord",
@@ -988,5 +989,15 @@
     "revokeBody": "Niemand kan met deze link nog lid worden van {{title}}.",
     "regenerateTitle": "Primaire link opnieuw genereren?",
     "regenerateBody": "De huidige primaire link stopt met werken en er wordt een nieuwe gemaakt."
+  },
+  "topics": {
+    "title": "Onderwerpen",
+    "general": "Algemeen",
+    "loadOlder": "Oudere Onderwerpen Laden",
+    "empty": "Nog Geen Onderwerpen.",
+    "closed": "Gesloten",
+    "draft": "Concept",
+    "loadError": "Onderwerpen Konden Niet Worden Geladen.",
+    "retry": "Opnieuw Proberen"
   }
 }

@@ -1,4 +1,5 @@
 import { cacheableThread } from '../thread-cache';
+import { chatThreadKey } from '../thread-state';
 import type { ChatThread } from '../thread-state';
 import type { DialogDto, MeDto, PeerId, ProfileDto, StickerLibraryDto } from '../types';
 import { cacheAll, cacheClear, cacheDelete, cacheGet, cachePut, META_KEY, OWNER_KEY, resetCacheDb } from './db';
@@ -274,15 +275,26 @@ export const writeDialogs = (dialogs: DialogDto[], archived: DialogDto[], me: Me
 
 /**
 The window a reopen can paint, or null when there is nothing worth keeping.
+
+Keyed by chat and topic (`chatThreadKey`): a plain chat is `:0`, General
+`:1`, each named topic its own. A plain read (null topic) that misses its
+new key falls back to the legacy plain `String(chatId)` key written before
+topics existed; writes only ever go to the new key, and the returned paint
+has its topic normalized so an older record reads as the plain chat.
 */
-export async function readThread(chatId: PeerId): Promise<ChatThread | null> {
-  const thread = await read<ChatThread>('threads', String(chatId), isThread);
-  return thread === null || !cacheableThread(thread) ? null : thread;
+export async function readThread(chatId: PeerId, topic: number | null = null): Promise<ChatThread | null> {
+  let thread = await read<ChatThread>('threads', chatThreadKey(chatId, topic), isThread);
+  if (thread === null && topic === null) {
+    thread = await read<ChatThread>('threads', String(chatId), isThread);
+  }
+  if (thread === null || !cacheableThread(thread)) return null;
+  return { ...thread, topicId: thread.topicId ?? null };
 }
 
 export async function writeThread(thread: ChatThread): Promise<void> {
   if (!cacheableThread(thread)) return;
-  await write('threads', String(thread.chat.id), sanitizeThread(thread, threadMessageLimit()), isThread);
+  const stored = sanitizeThread(thread, threadMessageLimit());
+  await write('threads', chatThreadKey(thread.chat.id, thread.topicId ?? null), { ...stored, topicId: thread.topicId ?? null }, isThread);
 }
 
 export const readProfile = (chatId: PeerId): Promise<ProfileDto | null> => read<ProfileDto>('profiles', String(chatId), isProfile);

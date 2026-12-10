@@ -42,6 +42,11 @@ export interface TelegramLink {
   */
   postId: number | null;
   /**
+  The forum topic the post sits in, when the link names two numeric segments
+  (`t.me/c/<chat>/<topic>/<post>` or `t.me/<user>/<topic>/<post>`), or null.
+  */
+  topicId: number | null;
+  /**
   The comment id inside the linked post's discussion thread, or null.
   */
   commentId: number | null;
@@ -197,7 +202,7 @@ whose only identity is its marked id, has no addressable link and answers
 `null`.
 */
 export function forwardOriginLink(forward: MessageForwardDto): TelegramLink | null {
-  if (forward.senderUsername !== null) return chatLink(forward.senderUsername, null, null);
+  if (forward.senderUsername !== null) return chatLink(forward.senderUsername, null, null, null);
   const target = forward.senderId ?? forward.fromChatId;
   if (target === null) return null;
   if (target > 0) {
@@ -206,6 +211,7 @@ export function forwardOriginLink(forward: MessageForwardDto): TelegramLink | nu
       invite: null,
       stickerSet: null,
       postId: null,
+      topicId: null,
       commentId: null,
       deepLink: `tg://user?id=${String(target)}`,
       webUrl: null,
@@ -218,6 +224,7 @@ export function forwardOriginLink(forward: MessageForwardDto): TelegramLink | nu
       invite: null,
       stickerSet: null,
       postId: null,
+      topicId: null,
       commentId: null,
       deepLink: `tg://privatepost?channel=${String(internalId)}`,
       webUrl: null,
@@ -233,13 +240,22 @@ function parseWebPath(url: URL): TelegramLink | null {
     .map((segment) => decodeSegment(segment));
   // `t.me/s/<name>[/<post>]` is the channel-preview page: the same target.
   if (segments[0] === 's') segments.shift();
-  const [first, second, third] = segments;
+  const [first, second, third, fourth] = segments;
   if (first === undefined) return null;
 
   if (first === 'c' && second !== undefined) {
     const internalId = positiveSegment(second);
+    if (internalId === null) return null;
+    // `t.me/c/<chat>/<post>` is a post; two numeric segments after the chat
+    // (`<topic>/<post>`) name a forum topic's post.
+    if (fourth !== undefined) {
+      const topicId = positiveSegment(third);
+      const postId = positiveSegment(fourth);
+      if (topicId === null || postId === null) return null;
+      return privatePost(internalId, postId, topicId);
+    }
     const postId = third === undefined ? null : positiveSegment(third);
-    if (internalId === null || (third !== undefined && postId === null)) return null;
+    if (third !== undefined && postId === null) return null;
     return privatePost(internalId, postId);
   }
   if (first === 'joinchat' && second !== undefined) return invite(second);
@@ -248,10 +264,17 @@ function parseWebPath(url: URL): TelegramLink | null {
 
   const username = usernameOf(first);
   if (username === null) return null;
-  if (second === undefined) return chatLink(username, null, null);
-  const postId = positiveSegment(second);
-  if (postId === null) return null; // /share/url, /proxy, … stay external links
-  return chatLink(username, postId, positiveSegment(url.searchParams.get('comment')));
+  if (second === undefined) return chatLink(username, null, null, null);
+  const firstNumeric = positiveSegment(second);
+  if (firstNumeric === null) return null; // /share/url, /proxy, … stay external links
+  // `t.me/<user>/<topic>/<post>`: a third segment after a numeric second turns
+  // the pair into topic + post; a lone numeric stays the post.
+  if (third !== undefined) {
+    const postId = positiveSegment(third);
+    if (postId === null) return null;
+    return chatLink(username, postId, positiveSegment(url.searchParams.get('comment')), firstNumeric);
+  }
+  return chatLink(username, firstNumeric, positiveSegment(url.searchParams.get('comment')), null);
 }
 
 function parseDeepLink(raw: string): TelegramLink {
@@ -266,12 +289,17 @@ function parseDeepLink(raw: string): TelegramLink {
     case 'resolve': {
       const username = usernameOf(params.get('domain') ?? '');
       if (username === null) return passthrough(raw);
-      return chatLink(username, positiveSegment(params.get('post')), positiveSegment(params.get('comment')));
+      return chatLink(
+        username,
+        positiveSegment(params.get('post')),
+        positiveSegment(params.get('comment')),
+        positiveSegment(params.get('topic')),
+      );
     }
     case 'privatepost': {
       const internalId = positiveSegment(params.get('channel'));
       if (internalId === null) return passthrough(raw);
-      return privatePost(internalId, positiveSegment(params.get('post')));
+      return privatePost(internalId, positiveSegment(params.get('post')), positiveSegment(params.get('topic')));
     }
     case 'join': {
       const hash = params.get('invite');
@@ -287,32 +315,39 @@ function parseDeepLink(raw: string): TelegramLink {
   }
 }
 
-function chatLink(username: string, postId: number | null, commentId: number | null): TelegramLink {
+function chatLink(username: string, postId: number | null, commentId: number | null, topicId: number | null): TelegramLink {
   const params = new URLSearchParams({ domain: username });
   const comment = postId === null || commentId === null ? null : commentId;
+  const topic = postId === null ? null : topicId;
   if (postId !== null) params.set('post', String(postId));
+  if (topic !== null) params.set('topic', String(topic));
   if (comment !== null) params.set('comment', String(comment));
-  const path = postId === null ? '' : `/${String(postId)}`;
+  const topicPath = topic === null ? '' : `/${String(topic)}`;
+  const path = postId === null ? '' : `${topicPath}/${String(postId)}`;
   const query = comment === null ? '' : `?comment=${String(comment)}`;
   return {
     chat: { username },
     invite: null,
     stickerSet: null,
     postId,
+    topicId: topic,
     commentId: comment,
     deepLink: `tg://resolve?${params.toString()}`,
     webUrl: `https://t.me/${username}${path}${query}`,
   };
 }
 
-function privatePost(internalId: number, postId: number | null): TelegramLink {
+function privatePost(internalId: number, postId: number | null, topicId: number | null = null): TelegramLink {
   const params = new URLSearchParams({ channel: String(internalId) });
+  const topic = postId === null ? null : topicId;
   if (postId !== null) params.set('post', String(postId));
+  if (topic !== null) params.set('topic', String(topic));
   return {
     chat: { internalId },
     invite: null,
     stickerSet: null,
     postId,
+    topicId: topic,
     commentId: null,
     deepLink: `tg://privatepost?${params.toString()}`,
     webUrl: null,
@@ -326,6 +361,7 @@ function invite(hash: string): TelegramLink | null {
     invite: hash,
     stickerSet: null,
     postId: null,
+    topicId: null,
     commentId: null,
     deepLink: `tg://join?invite=${encodeURIComponent(hash)}`,
     webUrl: `https://t.me/+${hash}`,
@@ -338,6 +374,7 @@ function stickerSet(name: string): TelegramLink {
     invite: null,
     stickerSet: name,
     postId: null,
+    topicId: null,
     commentId: null,
     deepLink: `tg://addstickers?set=${encodeURIComponent(name)}`,
     webUrl: `https://t.me/addstickers/${name}`,
@@ -345,7 +382,7 @@ function stickerSet(name: string): TelegramLink {
 }
 
 function passthrough(raw: string): TelegramLink {
-  return { chat: null, invite: null, stickerSet: null, postId: null, commentId: null, deepLink: raw, webUrl: null };
+  return { chat: null, invite: null, stickerSet: null, postId: null, topicId: null, commentId: null, deepLink: raw, webUrl: null };
 }
 
 function usernameOf(value: string): string | null {

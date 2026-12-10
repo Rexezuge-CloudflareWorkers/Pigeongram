@@ -590,7 +590,7 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
   Revoking the primary mints a replacement (`primaryReplaced`). No write echoes an update — Telegram sends none —
   so the dialog re-reads on open and after its writes; editing links, naming them, paid links and acting on join
   requests (the pending count rides `ChatInviteLinkDto`) stay out of scope.
-- **Forum topics are a contract and an engine read so far; no SPA surface consumes them yet.** `ChatDto.isForum`
+- **Forum topics are a contract, an engine read, and a read-only SPA surface.** `ChatDto.isForum`
   (optional, so a cached paint reads false) names a full forum supergroup, and `MessageDto.topicId` /
   `DialogMessageDto.topicId` (optional likewise; null outside a forum, `1` for General, else the topic's opening
   id) are computed engine-side in `session/dto-topic.ts` from the raw reply header — `replyToTopId` first, then a
@@ -602,7 +602,15 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
   `TopicDto.date` is milliseconds. `getHistory`'s `topicId` reads one topic through a thread-filtered
   `searchMessages` (the only high-level read with a thread filter), dropping `offsetDate`; Telegram accepting the
   empty-query search with `topMsgId` and `addOffset` inside a topic are both unverified live until a forum account
-  settles them. The SPA topic UI is a later phase.
+  settles them. The SPA surface: the chat route carries `topicId` (`/chat/:id/topic/:topicId[/post/:postId]`, dropped
+  on comments), a forum chat route without a topic shows `TopicsView` in the thread pane instead of a thread
+  (`useTopics`, memory-only — no IndexedDB kind, like the member list), and a topic route opens the
+  topic-filtered thread whose title and `topicReadInboxMaxId` the list row handed over (a deep link names only the
+  id, so the dialog's chat-level watermark stands in there). Thread windows are keyed `${chatId}:${topicId ?? 0}`
+  in the memory cache and IndexedDB alike (`chatThreadKey`), with a plain read falling back to the legacy
+  `String(chatId)` key; live folds match on `(message.topicId ?? null) === (thread.topicId ?? null)`. A plain post
+  route into a forum replaces itself with the topic route once the read names a topic above General. Topic writes
+  (create/edit/close topics, sending into a topic) stay a later phase.
 - **Creating a poll is answer-first, and the attach button grew a menu.** `sendPoll` (a write, off the batch whitelist)
   sends mtcute's poll/quiz media: question and answers validated in `session/poll-params.ts` (2–10 trimmed, unrepeated
   answers; a quiz names one `correctIndex` and an optional `solution`, single-choice always), `commentTo` routing a

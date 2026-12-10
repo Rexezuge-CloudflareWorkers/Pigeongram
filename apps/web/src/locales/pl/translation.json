@@ -20,6 +20,7 @@
   "a11y": {
     "backToChannel": "Powrót do kanału",
     "backToChatList": "Powrót do listy czatów",
+    "backToTopics": "Powrót Do Tematów",
     "backToChats": "Powrót do czatów",
     "botCommands": "Polecenia bota",
     "botKeyboard": "Klawiatura bota",
@@ -988,5 +989,15 @@
     "revokeBody": "Nikt nie będzie mógł dołączyć do {{title}} przy użyciu tego linku.",
     "regenerateTitle": "Wygenerować ponownie link główny?",
     "regenerateBody": "Obecny link główny przestanie działać i zostanie utworzony nowy."
+  },
+  "topics": {
+    "title": "Tematy",
+    "general": "Ogólny",
+    "loadOlder": "Załaduj Starsze Tematy",
+    "empty": "Brak Jeszcze Tematów.",
+    "closed": "Zamknięty",
+    "draft": "Szkic",
+    "loadError": "Nie Można Załadować Tematów.",
+    "retry": "Spróbuj Ponownie"
   }
 }

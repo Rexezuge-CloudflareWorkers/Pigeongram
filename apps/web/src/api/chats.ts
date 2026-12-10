@@ -15,6 +15,8 @@ import type {
   GetDraftsResult,
   GetChatMembersResult,
   GetMeResult,
+  GetTopicsParams,
+  GetTopicsResult,
   GetProfileResult,
   KickChatMemberParams,
   KickChatMemberResult,
@@ -177,6 +179,14 @@ export const fetchChatMembers = (
   chatId: PeerId,
   params: { query?: string; filter?: 'recent' | 'all' | 'admins' | 'banned' | 'restricted'; offset?: number; limit?: number } = {},
 ): Promise<GetChatMembersResult> => rpc('getChatMembers', { chatId, ...params });
+
+/**
+Reads one page of a forum supergroup's topics: the list behind the topics
+pane, paged by Telegram's own offset triple (unix seconds, passed back
+verbatim as the next page's cursor). A directory read like the member list:
+memory-only in the SPA, never an IndexedDB paint.
+*/
+export const fetchTopics = (params: GetTopicsParams): Promise<GetTopicsResult> => rpc('getTopics', { ...params });
 
 /**
 Promotes a member to administrator (or demotes them), carrying the rights

@@ -88,14 +88,20 @@ export async function fetchChatScreen(
     offsetId?: number;
     addOffset?: number;
     anchorId?: number;
+    /**
+    The forum topic whose window to read (`1` for General); absent or null
+    reads the plain, unfiltered chat history.
+    */
+    topicId?: number | null;
     withCommands?: boolean;
     withLatest?: boolean;
     withPinned?: boolean;
     commentsLimit?: number;
   } = {},
 ): Promise<ChatScreen> {
-  const { withCommands = false, withLatest = false, withPinned = true, commentsLimit = 50, ...history } = options;
-  const calls: RpcBatchCall[] = [{ method: 'getHistory', params: { chatId, ...history } }];
+  const { withCommands = false, withLatest = false, withPinned = true, commentsLimit = 50, topicId, ...history } = options;
+  const topic = topicId !== undefined && topicId !== null && topicId > 0 ? { topicId } : {};
+  const calls: RpcBatchCall[] = [{ method: 'getHistory', params: { chatId, ...history, ...topic } }];
   const commandsIndex = withCommands ? calls.length : undefined;
   if (withCommands) {
     calls.push({ method: 'getBotCommands', params: { chatId } });
@@ -116,7 +122,7 @@ export async function fetchChatScreen(
   // event and over the same connection, answers which keyboard the chat shows.
   const latestIndex = withLatest ? calls.length : undefined;
   if (withLatest) {
-    calls.push({ method: 'getHistory', params: { chatId, limit: 1 } });
+    calls.push({ method: 'getHistory', params: { chatId, limit: 1, ...topic } });
   }
   const outcomes = await rpcBatch(calls);
   const messages = batchResult<GetHistoryResult>(outcomes[0], t('errors.chatHistoryRead', 'The Chat History Could Not Be Read')).messages;
@@ -161,7 +167,7 @@ export const setMessagePinned = (chatId: PeerId, messageId: number, pinned: bool
 
 export const fetchHistory = (
   chatId: PeerId,
-  options: { limit?: number; offsetId?: number; offsetDate?: number; addOffset?: number; anchorId?: number } = {},
+  options: { limit?: number; offsetId?: number; offsetDate?: number; addOffset?: number; anchorId?: number; topicId?: number } = {},
 ): Promise<GetHistoryResult> => rpc('getHistory', { chatId, ...options });
 
 export const sendMessage = (

@@ -20,6 +20,7 @@
   "a11y": {
     "backToChannel": "Back To The Channel",
     "backToChatList": "Back To Chat List",
+    "backToTopics": "Back To Topics",
     "backToChats": "Back To Chats",
     "botCommands": "Bot Commands",
     "botKeyboard": "Bot keyboard",
@@ -988,5 +989,15 @@
     "revokeBody": "Anyone Using This Link Will No Longer Be Able To Join {{title}}.",
     "regenerateTitle": "Regenerate The Primary Link?",
     "regenerateBody": "The Current Primary Link Stops Working And A New One Is Created."
+  },
+  "topics": {
+    "title": "Topics",
+    "general": "General",
+    "loadOlder": "Load Older Topics",
+    "empty": "No Topics Yet.",
+    "closed": "Closed",
+    "draft": "Draft",
+    "loadError": "Topics Could Not Be Loaded.",
+    "retry": "Retry"
   }
 }

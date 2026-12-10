@@ -20,6 +20,7 @@
   "a11y": {
     "backToChannel": "Volver al canal",
     "backToChatList": "Volver a la lista de chats",
+    "backToTopics": "Volver A Temas",
     "backToChats": "Volver a los chats",
     "botCommands": "Comandos del bot",
     "botKeyboard": "Teclado del bot",
@@ -988,5 +989,15 @@
     "revokeBody": "Ya nadie podrá unirse a {{title}} con este enlace.",
     "regenerateTitle": "¿Regenerar el enlace principal?",
     "regenerateBody": "El enlace principal actual dejará de funcionar y se creará uno nuevo."
+  },
+  "topics": {
+    "title": "Temas",
+    "general": "General",
+    "loadOlder": "Cargar Temas Anteriores",
+    "empty": "Aún No Hay Temas.",
+    "closed": "Cerrado",
+    "draft": "Borrador",
+    "loadError": "No Se Pudieron Cargar Los Temas.",
+    "retry": "Reintentar"
   }
 }

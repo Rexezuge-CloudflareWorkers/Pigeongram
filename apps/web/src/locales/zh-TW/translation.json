@@ -20,6 +20,7 @@
   "a11y": {
     "backToChannel": "返回頻道",
     "backToChatList": "返回聊天清單",
+    "backToTopics": "返回話題",
     "backToChats": "返回聊天室",
     "botCommands": "機器人指令",
     "botKeyboard": "機器人鍵盤",
@@ -988,5 +989,15 @@
     "revokeBody": "此後無人能透過此連結加入 {{title}}。",
     "regenerateTitle": "重新產生主要連結？",
     "regenerateBody": "目前的主要連結將失效，並會產生新的連結。"
+  },
+  "topics": {
+    "title": "話題",
+    "general": "一般",
+    "loadOlder": "載入較早的話題",
+    "empty": "尚無話題。",
+    "closed": "已關閉",
+    "draft": "草稿",
+    "loadError": "話題載入失敗。",
+    "retry": "重試"
   }
 }

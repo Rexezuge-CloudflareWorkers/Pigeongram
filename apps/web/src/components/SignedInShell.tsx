@@ -20,12 +20,8 @@ import { selectedDialogState } from '../selected-dialog';
 import { useExternalLinkPrompt } from '../useExternalLinkPrompt';
 import { ArchiveBar } from './ArchiveBar';
 import { ChatList } from './ChatList';
-import { BlockUserDialog } from './BlockUserDialog';
-import { MuteChatDialog } from './MuteChatDialog';
-import { DeleteChatDialog } from './DeleteChatDialog';
-import { ExternalLinkDialog } from './ExternalLinkDialog';
-import { LeaveChatDialog } from './LeaveChatDialog';
 import { ReceivingBanner } from './ReceivingBanner';
+import { ShellDialogs } from './ShellDialogs';
 import { ShellOverlays } from './ShellOverlays';
 import { SidebarHeader } from './SidebarHeader';
 import { ShellSettings } from './ShellSettings';
@@ -149,6 +145,9 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
     closeSettings,
     handleTelegramLink,
     pendingLinkHrefs,
+    topicsChat,
+    openTopic,
+    backToTopics,
     preview,
     invite,
     joinInvite,
@@ -249,7 +248,7 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
   });
 
   return (
-    <div className={`app${selected ? ' thread-open' : ''}`} data-theme={theme}>
+    <div className={`app${selected || topicsChat ? ' thread-open' : ''}`} data-theme={theme}>
       <aside className="sidebar">
         <SidebarHeader
           me={me}
@@ -265,7 +264,7 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
         <div className="relative flex min-h-0 flex-1 flex-col">
           <ChatList
             dialogs={showArchive ? archivedDialogs : mainDialogs}
-            activeChatId={selected?.id ?? null}
+            activeChatId={selected?.id ?? topicsChat?.id ?? null}
             loading={showArchive ? archiveLoading : dialogsLoading}
             pending={threads.pending}
             typingFor={typing.forChat}
@@ -292,6 +291,9 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
         <ThreadPane
           threads={threads}
           comments={comments}
+          topicsChat={topicsChat}
+          onOpenTopic={openTopic}
+          onBackToTopics={backToTopics}
           drafts={drafts}
           selectedDialogDraft={selected ? (findDialog(selected.id)?.draft ?? null) : null}
           selected={selected}
@@ -382,11 +384,7 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
         onError={(message) => onError(message)}
         onNotice={notify}
       />
-      <ExternalLinkDialog url={externalLink.pendingUrl} onConfirm={externalLink.confirm} onCancel={externalLink.dismiss} />
-      <BlockUserDialog {...blocking.dialogProps} returnFocus={() => {}} />
-      <MuteChatDialog {...muting.dialogProps} returnFocus={() => {}} />
-      <DeleteChatDialog {...deleting.dialogProps} returnFocus={() => {}} />
-      <LeaveChatDialog {...leaving.dialogProps} returnFocus={() => {}} />
+      <ShellDialogs blocking={blocking} muting={muting} leaving={leaving} deleting={deleting} externalLink={externalLink} />
       {calls.overlay}
       <Toasts error={error} notice={notice} onDismissError={onDismissError} onDismissNotice={clearNotice} />
     </div>

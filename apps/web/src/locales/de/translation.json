@@ -20,6 +20,7 @@
   "a11y": {
     "backToChannel": "Zurück zum Kanal",
     "backToChatList": "Zurück zur Chatliste",
+    "backToTopics": "Zurück Zu Den Themen",
     "backToChats": "Zurück zu den Chats",
     "botCommands": "Bot-Befehle",
     "botKeyboard": "Bot-Tastatur",
@@ -988,5 +989,15 @@
     "revokeBody": "Niemand kann mit diesem Link {{title}} beitreten.",
     "regenerateTitle": "Primären Link neu generieren?",
     "regenerateBody": "Der aktuelle primäre Link funktioniert nicht mehr und ein neuer wird erstellt."
+  },
+  "topics": {
+    "title": "Themen",
+    "general": "Allgemein",
+    "loadOlder": "Ältere Themen Laden",
+    "empty": "Noch Keine Themen.",
+    "closed": "Geschlossen",
+    "draft": "Entwurf",
+    "loadError": "Themen Konnten Nicht Geladen Werden.",
+    "retry": "Erneut Versuchen"
   }
 }

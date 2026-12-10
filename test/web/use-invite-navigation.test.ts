@@ -39,6 +39,7 @@ const inviteLink = {
   invite: 'AbCd-123',
   stickerSet: null,
   postId: null,
+  topicId: null,
   commentId: null,
   deepLink: 'tg://join?invite=AbCd-123',
   webUrl: 'https://t.me/+AbCd-123',

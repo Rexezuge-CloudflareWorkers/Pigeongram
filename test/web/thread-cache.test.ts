@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cachedOpen, mergeCacheRefresh, THREAD_CACHE_LIMIT, THREAD_CACHE_TTL_MS, ThreadCache } from '../../apps/web/src/thread-cache';
+import { chatThreadKey } from '../../apps/web/src/thread-state';
 import type { ChatThread } from '../../apps/web/src/thread-state';
 import type { ChatDto, DialogDto, MessageDto } from '../../apps/web/src/types';
 
@@ -62,6 +63,7 @@ function thread(overrides: Partial<ChatThread> = {}): ChatThread {
     newMessageIds: new Set(),
     pinnedMessage: null,
     ...overrides,
+    topicId: overrides.topicId ?? null,
   };
 }
 
@@ -136,6 +138,24 @@ describe('thread cache', () => {
 
     cache.set(thread(), 1000);
     expect(cache.get(1, 1000)).not.toBeNull();
+  });
+
+  it('keys windows by chat and topic, so topics keep separate paints', () => {
+    expect(chatThreadKey(2, null)).toBe('2:0');
+    expect(chatThreadKey(2, 1)).toBe('2:1');
+    expect(chatThreadKey(2, 5)).toBe('2:5');
+    expect(chatThreadKey(-100, 5)).toBe('-100:5');
+
+    const cache = new ThreadCache();
+    const now = 1000;
+    cache.set(thread({ chat: { ...CHAT, id: 2 }, topicId: 5, messages: [message(1, { chatId: 2 })] }), now);
+    cache.set(thread({ chat: { ...CHAT, id: 2 }, topicId: null, messages: [message(1, { chatId: 2 })] }), now);
+
+    expect(cache.get(2, 5, now)?.topicId).toBe(5);
+    expect(cache.get(2, null, now)?.topicId).toBeNull();
+    expect(cache.get(2, 6, now)).toBeNull();
+    // The legacy two-argument read still finds the plain window.
+    expect(cache.get(2, now)).not.toBeNull();
   });
 });
 

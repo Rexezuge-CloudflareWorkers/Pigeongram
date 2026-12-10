@@ -190,10 +190,17 @@ export function useThreadOpen({
   because the window was.
   */
   const refresh = useCallback(
-    async (chat: ChatDto, dialog: DialogDto, openingReadInboxMaxId: number, sequence: number): Promise<void> => {
+    async (
+      chat: ChatDto,
+      dialog: DialogDto,
+      openingReadInboxMaxId: number,
+      sequence: number,
+      topicId: number | null = null,
+    ): Promise<void> => {
       try {
         const screen = await fetchChatScreen(chat.id, null, {
           limit: OPEN_LIMIT,
+          ...(topicId !== null && topicId > 0 && { topicId }),
           withCommands: supportsCommands(chat.kind),
           withPinned: loadPinnedMessages,
         });
@@ -217,6 +224,13 @@ export function useThreadOpen({
     async (dialog: DialogDto, options?: OpenThreadOptions): Promise<OpenThreadResult> => {
       const chat = dialog.chat;
       const postId = options?.postId ?? null;
+      const topicId = options?.topicId ?? null;
+      const topicTitle = options?.topicTitle ?? null;
+      // The watermark this open seeds: a topic handed over by the topics list
+      // brings its own last-read id. A deep link names only the topic id, so
+      // the dialog's chat-level watermark stands in there — it can overstate
+      // how much of this topic was read, and the divider lands accordingly.
+      const openingReadInboxMaxId = options?.topicReadInboxMaxId ?? dialog.readInboxMaxId;
       // A fresh read is a new session: only a comments detour keeps the
       // remembered position, because it leaves this thread open.
       positions.forget();
@@ -233,29 +247,40 @@ export function useThreadOpen({
       // A chat with unread messages opens at its own divider, not where the
       // last visit left it, and a linked post has its own landing rule: the
       // cache only serves a plain reopen.
-      let cached = postId === null ? (cache.current?.get(chat.id) ?? null) : null;
+      let cached = postId === null ? (cache.current?.get(chat.id, topicId, Date.now()) ?? null) : null;
       if (cached === null && postId === null && isCacheAvailable()) {
         // The persistent cache is the second level: an open in this session
         // paints from memory, a fresh load paints from IndexedDB. Both go
         // through the same rule, so a stale window is never trusted.
-        cached = await readThread(chat.id);
+        cached = await readThread(chat.id, topicId);
         if (sequence !== ticket.current) return { messages: [], comments: null, commentsError: null };
       }
-      const painted = cachedOpen(cached, dialog);
+      const paintedRaw = cachedOpen(cached, dialog);
+      const painted =
+        paintedRaw === null
+          ? null
+          : {
+              ...paintedRaw,
+              topicId,
+              topicTitle: topicTitle ?? paintedRaw.topicTitle ?? null,
+              readInboxMaxId: options?.topicReadInboxMaxId ?? paintedRaw.readInboxMaxId,
+            };
       if (painted !== null) {
         paintedRef.current = painted;
         setLoading(false);
         setThread(painted);
         setKeyboardSeed(keyboardCandidate(painted.messages));
-        void refresh(chat, dialog, painted.readInboxMaxId, sequence);
+        void refresh(chat, dialog, painted.readInboxMaxId, sequence, topicId);
         return { messages: painted.messages, comments: null, commentsError: null };
       }
 
       paintedRef.current = null;
       setThread({
         chat,
+        topicId,
+        topicTitle,
         messages: [],
-        readInboxMaxId: dialog.readInboxMaxId,
+        readInboxMaxId: openingReadInboxMaxId,
         readOutboxMaxId: dialog.readOutboxMaxId,
         unreadDividerId: null,
         focusMessageId: postId,
@@ -272,7 +297,10 @@ export function useThreadOpen({
         // way back for context and the rest of the page towards the unread
         // side. A large backlog can still extend past that page; forward paging
         // continues from the window's end.
-        const unread = postId === null && dialog.unread > 0 ? unreadWindow(dialog.readInboxMaxId) : null;
+        const unread =
+          postId === null && (topicId === null ? dialog.unread > 0 : openingReadInboxMaxId > 0)
+            ? unreadWindow(openingReadInboxMaxId)
+            : null;
         // The window, the chat's slash commands and — when a post is named —
         // its comments are one request: the engine reads them at the same
         // time, where separate requests would queue behind each other. A
@@ -282,6 +310,7 @@ export function useThreadOpen({
           limit: OPEN_LIMIT,
           ...(postId !== null && { anchorId: postId }),
           ...(unread !== null && unread),
+          ...(topicId !== null && topicId > 0 && { topicId }),
           withCommands: supportsCommands(chat.kind),
           withLatest: unread !== null,
           withPinned: loadPinnedMessages,
@@ -307,7 +336,7 @@ export function useThreadOpen({
                   screen.messages,
                   current.messages.filter((message) => reachedAtOpen || screenEnd === null || message.outgoing || message.id <= screenEnd),
                 ),
-                unreadDividerId: firstUnread(screen.messages, dialog.readInboxMaxId)?.id ?? null,
+                unreadDividerId: firstUnread(screen.messages, openingReadInboxMaxId)?.id ?? null,
                 // A plain read starts at the newest message, so a short window
                 // is the whole history. A jump window is anchored mid-history
                 // and can be short without being the start, so it always has a

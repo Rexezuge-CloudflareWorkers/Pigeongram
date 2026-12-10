@@ -20,6 +20,7 @@
   "a11y": {
     "backToChannel": "チャンネルに戻る",
     "backToChatList": "チャット一覧に戻る",
+    "backToTopics": "トピックに戻る",
     "backToChats": "チャットに戻る",
     "botCommands": "ボットコマンド",
     "botKeyboard": "ボットキーボード",
@@ -988,5 +989,15 @@
     "revokeBody": "このリンクでは、だれも {{title}} に参加できなくなります。",
     "regenerateTitle": "メインリンクを再生成しますか？",
     "regenerateBody": "現在のメインリンクは使えなくなり、新しいリンクが作成されます。"
+  },
+  "topics": {
+    "title": "トピック",
+    "general": "一般",
+    "loadOlder": "古いトピックを読み込む",
+    "empty": "トピックはまだありません。",
+    "closed": "閉鎖中",
+    "draft": "下書き",
+    "loadError": "トピックを読み込めませんでした。",
+    "retry": "再試行"
   }
 }

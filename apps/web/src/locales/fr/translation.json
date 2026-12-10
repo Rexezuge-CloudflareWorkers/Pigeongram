@@ -20,6 +20,7 @@
   "a11y": {
     "backToChannel": "Retour au canal",
     "backToChatList": "Retour à la liste des discussions",
+    "backToTopics": "Retour Aux Sujets",
     "backToChats": "Retour aux discussions",
     "botCommands": "Commandes du bot",
     "botKeyboard": "Clavier du bot",
@@ -988,5 +989,15 @@
     "revokeBody": "Plus personne ne pourra rejoindre {{title}} avec ce lien.",
     "regenerateTitle": "Régénérer le lien principal ?",
     "regenerateBody": "Le lien principal actuel cessera de fonctionner et un nouveau sera créé."
+  },
+  "topics": {
+    "title": "Sujets",
+    "general": "Général",
+    "loadOlder": "Charger Les Sujets Plus Anciens",
+    "empty": "Pas Encore De Sujets.",
+    "closed": "Fermé",
+    "draft": "Brouillon",
+    "loadError": "Impossible De Charger Les Sujets.",
+    "retry": "Réessayer"
   }
 }

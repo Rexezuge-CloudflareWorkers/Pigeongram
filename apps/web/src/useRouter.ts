@@ -156,10 +156,20 @@ export function useRouter({ onRoute, canOpen, onViewerEnter, onViewerLeave }: Ro
       depthRef.current = 0;
       history.replaceState(marker(0), '', '/');
       switch (route.view) {
-        case 'chat':
+        case 'chat': {
+          // A chat is a screen of its own, so it gets the chat list behind
+          // it: back leaves for the list. A topic thread gets its forum's
+          // topics list behind it too, so the first back lands there.
+          depthRef.current = 1;
+          if (route.topicId !== null) {
+            history.pushState(marker(1), '', pathForRoute({ view: 'chat', chatId: route.chatId, postId: null, topicId: null }));
+            depthRef.current = 2;
+          }
+          history.pushState(marker(depthRef.current), '', pathForRoute(route));
+
+          break;
+        }
         case 'archived': {
-          // A chat and the archive are both screens of their own, so they get
-          // the chat list behind them: back leaves for the list.
           depthRef.current = 1;
           history.pushState(marker(1), '', pathForRoute(route));
 
@@ -180,7 +190,7 @@ export function useRouter({ onRoute, canOpen, onViewerEnter, onViewerLeave }: Ro
           break;
         }
         case 'comments': {
-          const post = { view: 'chat' as const, chatId: route.chatId, postId: route.postId };
+          const post = { view: 'chat' as const, chatId: route.chatId, postId: route.postId, topicId: null };
           depthRef.current = 1;
           history.pushState(marker(1), '', pathForRoute(post));
           depthRef.current = 2;
@@ -216,7 +226,7 @@ export function useRouter({ onRoute, canOpen, onViewerEnter, onViewerLeave }: Ro
         const onPost =
           current.view === 'chat' && current.chatId === route.chatId && (current.postId === null || current.postId === route.postId);
         if (!onPost) {
-          const parent: Route = { view: 'chat', chatId: route.chatId, postId: route.postId };
+          const parent: Route = { view: 'chat', chatId: route.chatId, postId: route.postId, topicId: null };
           depthRef.current += 1;
           history.pushState(marker(depthRef.current), '', pathForRoute(parent));
           routeRef.current = parent;

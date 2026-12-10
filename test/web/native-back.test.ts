@@ -26,7 +26,7 @@ describe('installNativeBack', () => {
   });
 
   it('steps back from a chat', () => {
-    const { back } = harness({ view: 'chat', chatId: 7, postId: null });
+    const { back } = harness({ view: 'chat', chatId: 7, postId: null, topicId: null });
 
     expect(globalThis.__pigeongramBack?.()).toBe(true);
     expect(back).toHaveBeenCalledTimes(1);

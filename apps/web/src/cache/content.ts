@@ -1,6 +1,6 @@
 import type { ChatThread } from '../thread-state';
 import type { BotCommandDto, ChatDto, MessageDto, PeerId, StickerSetDto } from '../types';
-import { cacheAll, cacheGet } from './db';
+import { cacheAll } from './db';
 import { isCommentsSnapshot, isMessageList, isMessageWindow, isPinnedSnapshot, isStickerSet } from './policy';
 import { forget, read, readDialogs, write, writeDialogs } from './store';
 import { threadMessageLimit } from './settings';
@@ -120,11 +120,16 @@ paint, and the next open reads the bridge.
 export async function dropDeletedMessages(chatId: PeerId, messageIds: readonly number[]): Promise<void> {
   if (messageIds.length === 0) return;
   const removed = new Set(messageIds);
-  const thread = await cacheGet<ChatThread>('threads', String(chatId));
-  if (thread !== null && Array.isArray(thread.value.messages)) {
-    const messages = thread.value.messages.filter((message) => !removed.has(message.id));
-    if (messages.length === 0) await forget('threads', String(chatId));
-    else await write('threads', String(chatId), { ...thread.value, messages }, isThreadShape);
+  // Every topic window of the chat (and the legacy plain key) loses the ids:
+  // a deleted message may sit in any of them, and a stale paint would
+  // resurrect it in that topic.
+  for (const record of await cacheAll('threads')) {
+    if (record.key !== String(chatId) && !record.key.startsWith(`${chatId}:`)) continue;
+    const value = record.value as ChatThread;
+    if (!Array.isArray(value.messages)) continue;
+    const messages = value.messages.filter((message) => !removed.has(message.id));
+    if (messages.length === 0) await forget('threads', record.key);
+    else await write('threads', record.key, { ...value, messages }, isThreadShape);
   }
   for (const record of await cacheAll('pages')) {
     if (!record.key.startsWith(`${chatId}:`)) continue;
@@ -144,8 +149,13 @@ rather than by chat, so they stay under their own cap and freshness window.
 */
 export async function dropChat(chatId: PeerId): Promise<void> {
   const key = String(chatId);
-  for (const store of ['threads', 'pinned', 'scheduled', 'profiles'] as const) {
+  for (const store of ['pinned', 'scheduled', 'profiles'] as const) {
     await forget(store, key);
+  }
+  // Thread windows are keyed per topic (`chat:topic`) plus the legacy plain
+  // key: forget every one of this chat's, by prefix scan.
+  for (const record of await cacheAll('threads')) {
+    if (record.key === key || record.key.startsWith(`${key}:`)) await forget('threads', record.key);
   }
   for (const store of ['pages', 'comments'] as const) {
     for (const record of await cacheAll(store)) {

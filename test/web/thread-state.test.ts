@@ -71,6 +71,7 @@ function thread(overrides: Partial<ChatThread> = {}): ChatThread {
     newMessageIds: new Set(),
     pinnedMessage: null,
     ...overrides,
+    topicId: overrides.topicId ?? null,
   };
 }
 
@@ -277,5 +278,53 @@ describe('thread deletions', () => {
     expect(applyThreadRestored(current, [message(1, 'x', { chatId: 2 })])).toBe(current);
     expect(applyThreadRestored(current, [])).toBe(current);
     expect(applyThreadRestored(null, [message(1)])).toBeNull();
+  });
+});
+
+describe('forum topics in the thread', () => {
+  it('ignores a new message from another topic and folds its own', () => {
+    const current = thread({ topicId: 5, windowEndId: 3, latestMessageId: 3 });
+
+    expect(applyThreadNewMessage(current, message(4, 'foreign', { topicId: 6 }))).toBe(current);
+    // A non-forum message (null topic) never folds into a topic thread.
+    expect(applyThreadNewMessage(current, message(4, 'plain', { topicId: null }))).toBe(current);
+
+    const next = applyThreadNewMessage(current, message(4, 'own', { topicId: 5 }));
+    expect(next?.messages.map((entry) => entry.id)).toEqual([1, 2, 3, 4]);
+  });
+
+  it('matches General (1) only against General messages', () => {
+    const current = thread({ topicId: 1, windowEndId: 3, latestMessageId: 3 });
+
+    const next = applyThreadNewMessage(current, message(4, 'general', { topicId: 1 }));
+    expect(next?.messages.map((entry) => entry.id)).toEqual([1, 2, 3, 4]);
+    expect(applyThreadNewMessage(current, message(5, 'named', { topicId: 9 }))).toBe(current);
+  });
+
+  it('keeps topic messages out of a plain (null-topic) thread', () => {
+    const current = thread({ topicId: null, windowEndId: 3, latestMessageId: 3 });
+
+    expect(applyThreadNewMessage(current, message(4, 'topic', { topicId: 5 }))).toBe(current);
+    const next = applyThreadNewMessage(current, message(4, 'plain'));
+    expect(next?.messages.map((entry) => entry.id)).toEqual([1, 2, 3, 4]);
+  });
+
+  it('ignores an edit from another topic instead of appending it', () => {
+    const current = thread({ topicId: 5, windowEndId: 3, latestMessageId: 3 });
+
+    const next = applyThreadEdit(current, message(2, 'foreign edit', { topicId: 6 }));
+    expect(next).toBe(current);
+    expect(next?.messages.find((entry) => entry.id === 2)?.text).toBe('message 2');
+
+    const own = applyThreadEdit(current, message(2, 'own edit', { topicId: 5 }));
+    expect(own?.messages.find((entry) => entry.id === 2)?.text).toBe('own edit');
+  });
+
+  it('folds only this topic’s sends', () => {
+    const current = thread({ topicId: 5, windowEndId: 3, latestMessageId: 3 });
+
+    expect(applyThreadSentMessages(current, 1, [message(4, 'elsewhere', { topicId: 6, outgoing: true })])).toBe(current);
+    const next = applyThreadSentMessages(current, 1, [message(4, 'mine', { topicId: 5, outgoing: true })]);
+    expect(next?.messages.map((entry) => entry.id)).toEqual([1, 2, 3, 4]);
   });
 });

@@ -1,7 +1,7 @@
 import { LruCache } from '@pigeongram/shared';
 import { firstUnread } from './reading';
 import { mergeMessages, replaceRange } from './state';
-import { threadReachesLatest } from './thread-state';
+import { chatThreadKey, threadReachesLatest } from './thread-state';
 import type { ChatThread } from './thread-state';
 import { OPEN_LIMIT } from './thread-window';
 import type { DialogDto, MessageDto, PeerId } from './types';
@@ -32,15 +32,29 @@ an unread backlog or a linked-post jump has its own landing rule, and a
 cached copy would have to be replaced rather than extended.
 */
 export class ThreadCache {
-  readonly #entries = new LruCache<PeerId, ChatThread>(THREAD_CACHE_LIMIT, THREAD_CACHE_TTL_MS);
+  readonly #entries = new LruCache<string, ChatThread>(THREAD_CACHE_LIMIT, THREAD_CACHE_TTL_MS);
 
-  get(chatId: PeerId, now = Date.now()): ChatThread | null {
-    return this.#entries.get(chatId, now);
+  /**
+  The cached window for one chat topic, or null. The topic rides the
+  composite key (`chatThreadKey`), so a forum's topics keep separate paints.
+
+  Two call shapes are read: the current `(chatId, topicId, now)`, and the
+  older `(chatId, now)` — a lone numeric argument is tried as a topic first
+  and only then as the plain chat's timestamp, which keeps both honest
+  without an ambiguous third form.
+  */
+  get(chatId: PeerId, topicId: number | null = null, now?: number): ChatThread | null {
+    if (now !== undefined) return this.#entries.get(chatThreadKey(chatId, topicId), now);
+    if (topicId === null) return this.#entries.get(chatThreadKey(chatId, null), Date.now());
+    // `(chatId, topicId)` with the real clock, or the legacy `(chatId, now)`:
+    // a topic-keyed miss costs nothing, so try the topic, then the plain key
+    // at the number read as a timestamp.
+    return this.#entries.get(chatThreadKey(chatId, topicId), topicId) ?? this.#entries.get(chatThreadKey(chatId, null), topicId);
   }
 
   set(thread: ChatThread, now = Date.now()): void {
     if (!cacheableThread(thread)) return;
-    this.#entries.set(thread.chat.id, thread, now);
+    this.#entries.set(chatThreadKey(thread.chat.id, thread.topicId ?? null), thread, now);
   }
 }
 

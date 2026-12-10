@@ -20,6 +20,7 @@
   "a11y": {
     "backToChannel": "返回频道",
     "backToChatList": "返回聊天列表",
+    "backToTopics": "返回话题",
     "backToChats": "返回聊天",
     "botCommands": "机器人命令",
     "botKeyboard": "机器人键盘",
@@ -988,5 +989,15 @@
     "revokeBody": "此后无人能通过此链接加入 {{title}}。",
     "regenerateTitle": "重新生成主链接？",
     "regenerateBody": "当前主链接将失效，并会生成一个新的链接。"
+  },
+  "topics": {
+    "title": "话题",
+    "general": "通用",
+    "loadOlder": "加载更早的话题",
+    "empty": "暂无话题。",
+    "closed": "已关闭",
+    "draft": "草稿",
+    "loadError": "话题加载失败。",
+    "retry": "重试"
   }
 }

@@ -22,6 +22,7 @@ export {
   fetchChatMembers,
   fetchDialogs,
   fetchProfile,
+  fetchTopics,
   kickChatMember,
   joinChat,
   joinInvite,

@@ -1,14 +1,14 @@
 import { useCallback, useRef, useState } from 'react';
 import { ServiceError } from '@rexezuge/errors';
-import { joinChat, readHistory, resolveChat } from './api';
+import { readHistory, resolveChat } from './api';
 import { t } from './i18n';
-import { launchTelegramApp, targetAppLink } from './links';
 import type { ChatPreview, SignedInNavigation, UseSignedInNavigationOptions } from './navigation-types';
 import type { Route, RouteApplyOptions, SettingsSection } from './routes';
-import { routeForChat, routeForPath } from './routes';
-import type { ChatDto, DialogDto, MessageDto, PeerId } from './types';
+import { parentRoute, routeForChat, routeForPath } from './routes';
+import type { ChatDto, DialogDto, MessageDto, PeerId, TopicDto } from './types';
 import { useChatNavigation } from './useChatNavigation';
 import { useLinkRouting } from './useLinkRouting';
+import { usePreviewJoin } from './usePreviewJoin';
 import { useMediaViewer } from './useMediaViewer';
 import { useNativeBack } from './native-back';
 import { useRouter } from './useRouter';
@@ -53,7 +53,29 @@ export function useSignedInNavigation({
     (chatId: PeerId): DialogDto | undefined => findDialog(chatId) ?? transientDialogs.current.get(chatId),
     [findDialog],
   );
-  const navigate = useChatNavigation({ findDialog: resolveDialog, threads, comments });
+  /**
+  The forum chat whose topics list the thread pane shows, set by the route
+  application (`useChatNavigation` decides forum-list vs thread).
+  */
+  const [topicsChat, setTopicsChat] = useState<ChatDto | null>(null);
+  /**
+  What the topics list handed over per topic (display title, own read
+  watermark), memory-only like the transients beside it. Keyed chat:topic.
+  */
+  const topicInfo = useRef(new Map<string, { title: string; lastReadInboxId: number }>());
+  const topicInfoFor = useCallback(
+    (chatId: PeerId, topicId: number): { title: string; lastReadInboxId: number } | undefined =>
+      topicInfo.current.get(`${chatId}:${topicId}`),
+    [],
+  );
+  const navigate = useChatNavigation({
+    findDialog: resolveDialog,
+    threads,
+    comments,
+    onTopicsView: setTopicsChat,
+    topicInfo: topicInfoFor,
+    isListed: (chatId) => findDialog(chatId) !== undefined,
+  });
 
   /**
   The preview chat the thread is showing, if any. It sits outside the list,
@@ -161,16 +183,42 @@ export function useSignedInNavigation({
   );
 
   const openChat = useCallback(
-    (chat: ChatDto, target?: { postId?: number; commentId?: number }): void => {
+    (chat: ChatDto, target?: { postId?: number; commentId?: number; topicId?: number }): void => {
       resolution.current += 1;
       // A chat-list click leaves a preview behind; opening the preview itself
       // keeps it (the caller sets it after this call).
       setPreview((current) => (current === null || current.chatId === chat.id ? current : null));
       const postId = target?.postId ?? null;
-      router.navigateTo(routeForChat(chat.id, postId, target?.commentId), postId === null ? undefined : { force: true });
+      router.navigateTo(
+        routeForChat(chat.id, postId, target?.commentId, target?.topicId ?? null),
+        postId === null ? undefined : { force: true },
+      );
     },
     [router],
   );
+
+  /**
+  Opens a topic from the topics list: the row's title (General when Telegram
+  left it blank) and its own read watermark ride along for the thread open,
+  then the topic route takes over. Memory-only, like the transients.
+  */
+  const openTopic = useCallback(
+    (chatId: PeerId, topic: TopicDto): void => {
+      const title = topic.id === 1 && topic.title.trim() === '' ? t('topics.general', 'General') : topic.title;
+      topicInfo.current.set(`${chatId}:${topic.id}`, { title, lastReadInboxId: topic.lastReadInboxId });
+      router.navigateTo(routeForChat(chatId, null, undefined, topic.id));
+    },
+    [router],
+  );
+
+  /**
+  The topic header's back: to this forum's topics list, the parent route of
+  the topic route — pushed, so a deep-linked topic (seeded over the chat
+  list) still lands on the list first.
+  */
+  const backToTopics = useCallback((): void => {
+    router.navigateTo(parentRoute(router.route()));
+  }, [router]);
 
   /**
   Opens a search hit at its message. The transient dialog is registered
@@ -246,41 +294,15 @@ export function useSignedInNavigation({
     router.back();
   }, [router]);
 
-  /**
-  Joins the open preview chat. The resolved DTO is folded into the thread in
-  place, so the composer appears without re-reading the window; the chat list
-  is read again because the chat now belongs there.
-  */
-  const joinPreview = useCallback((): void => {
-    const current = activePreview;
-    if (current === null || current.joining || current.requested) return;
-    setPreview((state) => (state !== null && state.chatId === current.chatId ? { ...state, joining: true } : state));
-    void joinChat(current.target)
-      .then((result) => {
-        if (result.status === 'joined' && result.chat !== null) {
-          const chat = result.chat;
-          threads.updateChat(chat);
-          const dialog = transientDialogs.current.get(chat.id);
-          if (dialog !== undefined) transientDialogs.current.set(chat.id, { ...dialog, chat });
-          setPreview(null);
-          void load();
-          return;
-        }
-        if (result.status === 'request_sent') {
-          setPreview((state) => (state !== null && state.chatId === current.chatId ? { ...state, requested: true } : state));
-          onNotice(t('invite.requestPending', 'Your Join Request Was Sent. An Admin Has To Approve It.'));
-          return;
-        }
-        if (result.status !== 'webview') return;
-        onNotice(t('invite.nativeAppRequired', 'Telegram Needs This Join Completed In Its Own App.'));
-        const link = targetAppLink(current.target);
-        if (link !== null) launchTelegramApp(link.deepLink, link.webUrl);
-      })
-      .catch(onError)
-      .finally(() => {
-        setPreview((state) => (state !== null && state.chatId === current.chatId ? { ...state, joining: false } : state));
-      });
-  }, [activePreview, threads, load, onNotice, onError]);
+  const joinPreview = usePreviewJoin({
+    activePreview,
+    setPreview,
+    threads,
+    transientDialogs,
+    load,
+    onNotice,
+    onError,
+  });
 
   /**
   Persists what the user read, as reported by the thread's scroll position:
@@ -337,6 +359,9 @@ export function useSignedInNavigation({
     openViewer,
     closeViewer,
     openChat,
+    topicsChat,
+    openTopic,
+    backToTopics,
     openSearchResult,
     openForwardOrigin,
     openFoundChat,

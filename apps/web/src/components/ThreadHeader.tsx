@@ -8,7 +8,7 @@ import { Presence } from './Presence';
 import { AutoDeleteDialog } from './AutoDeleteDialog';
 import { ProfilePopup } from './ProfilePopup';
 import { ThreadHeaderActions, ThreadHeaderMenuPrimary } from './ThreadHeaderActions';
-import { ArchiveConfirmDialog, ChatMembersDialog, ChatProfileEditor } from './ThreadHeaderDialogs';
+import { ArchiveConfirmDialog, ChatInviteLinksDialog, ChatMembersDialog, ChatProfileEditor } from './ThreadHeaderDialogs';
 import { ThreadHeaderTitle } from './ThreadHeaderTitle';
 import { AnchoredMenu, useAnchoredMenu } from './useAnchoredMenu';
 
@@ -60,6 +60,7 @@ export function ThreadHeader({
   const [autoDeleteOpen, setAutoDeleteOpen] = useState(false);
   const [autoDeleting, setAutoDeleting] = useState(false);
   const [membersOpen, setMembersOpen] = useState(false);
+  const [inviteLinksOpen, setInviteLinksOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
   const menuId = useId();
@@ -149,6 +150,11 @@ export function ThreadHeader({
   const openMembers = useCallback((): void => {
     setProfileOpen(false);
     setMembersOpen(true);
+  }, []);
+
+  const openInviteLinks = useCallback((): void => {
+    setProfileOpen(false);
+    setInviteLinksOpen(true);
   }, []);
 
   const canListMembers = chat.kind === 'group' || chat.kind === 'supergroup' || chat.kind === 'channel';
@@ -265,6 +271,7 @@ export function ThreadHeader({
             blocked={profile?.blocked ?? blocked}
             onRequestBlock={canBlock ? requestBlockFromProfile : undefined}
             onOpenMembers={canListMembers ? openMembers : undefined}
+            onOpenInviteLinks={chat.canManageInviteLinks === true ? openInviteLinks : undefined}
           />
         ) : null}
       </Presence>
@@ -299,6 +306,15 @@ export function ThreadHeader({
         refreshSeq={membersRefreshSeq}
         onClose={() => setMembersOpen(false)}
         onOpenChat={onOpenChat}
+        onError={onError}
+        returnFocus={() => openerRef.current?.focus()}
+      />
+
+      <ChatInviteLinksDialog
+        open={inviteLinksOpen}
+        chatId={chat.id}
+        chatTitle={chat.title}
+        onClose={() => setInviteLinksOpen(false)}
         onError={onError}
         returnFocus={() => openerRef.current?.focus()}
       />

@@ -54,6 +54,7 @@ function renderPopup(
     blocked?: boolean;
     onRequestBlock?: () => void;
     onOpenMembers?: () => void;
+    onOpenInviteLinks?: () => void;
   } = {},
 ): void {
   render(
@@ -70,6 +71,7 @@ function renderPopup(
       blocked={options.blocked}
       onRequestBlock={options.onRequestBlock}
       onOpenMembers={options.onOpenMembers}
+      onOpenInviteLinks={options.onOpenInviteLinks}
     />,
   );
 }
@@ -124,6 +126,24 @@ describe('ProfilePopup', () => {
     });
 
     expect(screen.queryByRole('button', { name: /Members/ })).toBeNull();
+  });
+
+  it('asks to open the invite links from the Invite Link row', () => {
+    const onOpenInviteLinks = vi.fn();
+    renderPopup({
+      profile,
+      chat: { ...chat, kind: 'supergroup', title: 'Team' },
+      onOpenInviteLinks,
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Invite Link' }));
+    expect(onOpenInviteLinks).toHaveBeenCalledTimes(1);
+  });
+
+  it('offers no invite link row where the links cannot be opened', () => {
+    renderPopup({ profile });
+
+    expect(screen.queryByRole('button', { name: 'Invite Link' })).toBeNull();
   });
 
   it('shows the auto-delete row with the profile period and asks to open the picker', () => {

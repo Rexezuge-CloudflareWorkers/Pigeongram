@@ -45,6 +45,17 @@ export type {
   SetChatMemberRoleParams,
   SetChatMemberRoleResult,
 } from './member-types';
+export type {
+  ChatInviteLinkDto,
+  CreateChatInviteLinkParams,
+  CreateChatInviteLinkResult,
+  GetChatInviteLinksParams,
+  GetChatInviteLinksResult,
+  RegenerateChatInviteLinkParams,
+  RegenerateChatInviteLinkResult,
+  RevokeChatInviteLinkParams,
+  RevokeChatInviteLinkResult,
+} from './invite-link-types';
 export type { DraftDto, GetDraftsResult, SaveDraftParams, SaveDraftResult } from './draft-types';
 export type {
   ChatInvitePreviewDto,
@@ -145,6 +156,10 @@ export type RpcMethod =
   | 'setChatMemberRestricted'
   | 'setChatMemberBanned'
   | 'kickChatMember'
+  | 'getChatInviteLinks'
+  | 'createChatInviteLink'
+  | 'revokeChatInviteLink'
+  | 'regenerateChatInviteLink'
   | 'searchContacts'
   | 'getStickerLibrary'
   | 'getStickerSet'
@@ -165,24 +180,9 @@ export type RpcMethod =
   | 'batch';
 
 /**
-The methods a `batch` call may carry.
-
-Deliberately the read-only half of {@link RpcMethod}: a batch runs its calls
-concurrently, so a write in it would have no defined completion order, and
-Telegram's own ordering guarantees matter more than the round trip saved.
-`readHistory` is excluded for the same reason it stays a single call — it
-mutates the account's read watermark. `setArchived` is excluded because it
-moves a chat between the chat list and the archive, `setPinned` because it
-changes the dialog's pinned block, `setMuted` because it changes the dialog's
-notification state, `setUnreadMarked` because it changes the dialog's unread
-badge, `setAutoDelete` because it changes the chat's history
-TTL, `setMessagePinned` because it changes which message a chat holds pinned, the profile writes because
-they change what the account or a chat is called and shown as, and `setBlocked` because it changes whether
-the other party can reach the account at all, and `setChatMemberRole`, `setChatMemberRestricted`,
-`setChatMemberBanned` and `kickChatMember` change who may do what in a chat (or whether they are in
-it at all). `leaveChat` removes a chat from the account altogether, as
-does `deleteChat` (a private chat's history) and its optional follow-up `blockUser`. `saveDraft` writes the account's
-draft — a debounced typing save has no defined place in a concurrent batch.
+The methods a `batch` call may carry: deliberately the read-only half of
+{@link RpcMethod}, because a batch runs calls concurrently and a write would
+have no defined completion order. `readHistory` and every write stay out.
 */
 export type BatchableRpcMethod =
   | 'getMe'
@@ -198,6 +198,7 @@ export type BatchableRpcMethod =
   | 'getBotCommands'
   | 'getProfile'
   | 'getChatMembers'
+  | 'getChatInviteLinks'
   | 'searchContacts'
   | 'getStickerLibrary'
   | 'getStickerSet'

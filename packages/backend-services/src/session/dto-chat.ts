@@ -36,6 +36,7 @@ export function toChatDto(peer: Peer): ChatDto {
       canEditProfile: false,
       canEditUsername: false,
       canManageMembers: false,
+      canManageInviteLinks: false,
       // A basic user object carries no blocked flag — that lives on the full
       // user — so the dialog read answers false here and the dialogs handler
       // overlays the tracker's word (seeded once from `contacts.getBlocked`).
@@ -55,6 +56,7 @@ export function toChatDto(peer: Peer): ChatDto {
     canEditProfile: canEditProfile(peer),
     canEditUsername: canEditUsername(peer),
     canManageMembers: canManageMembers(peer),
+    canManageInviteLinks: canManageInviteLinks(peer),
     blocked: false,
     canBlock: false,
   };
@@ -250,6 +252,31 @@ export function canManageMembers(chat: Chat): boolean {
     case 'community': {
       const rights = chat.adminRights;
       return rights?.banUsers === true || rights?.addAdmins === true;
+    }
+    default: {
+      return chat.isAdmin;
+    }
+  }
+}
+
+/**
+Whether the account may manage this chat's invite links — list its own,
+create more, revoke and regenerate the primary. The creator always may,
+as may an administrator holding the `inviteUsers` right (the right
+Telegram asks for those calls) and a basic group's administrator. A
+person, a `min` peer, a monoforum (a channel's direct-message space, not
+a chat of its own) and a chat the account is not in say no,
+conservatively: the invite-link writes re-check server-side besides.
+*/
+export function canManageInviteLinks(chat: Chat): boolean {
+  if (!chat.isMember || chat.isMin || chat.chatType === 'monoforum') return false;
+  if (chat.isCreator) return true;
+  switch (chat.chatType) {
+    case 'channel':
+    case 'supergroup':
+    case 'gigagroup':
+    case 'community': {
+      return chat.adminRights?.inviteUsers === true;
     }
     default: {
       return chat.isAdmin;

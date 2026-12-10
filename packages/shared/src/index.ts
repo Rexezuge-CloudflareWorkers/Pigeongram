@@ -11,6 +11,7 @@ export * from './profile-types';
 export * from './chat-link-types';
 export * from './contact-types';
 export * from './member-types';
+export * from './invite-link-types';
 export * from './draft-types';
 export * from './search-types';
 export * from './sticker-types';

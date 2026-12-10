@@ -127,7 +127,9 @@
     "autoDeletePeriod": "Periodo de eliminación automática",
     "mutePeriod": "Período de silencio",
     "memberActions": "Acciones del miembro",
-    "searchMembers": "Buscar miembros"
+    "searchMembers": "Buscar miembros",
+    "inviteLinkExpiry": "Vencimiento del enlace de invitación",
+    "inviteLinkUsageLimit": "Número máximo de usos"
   },
   "landing": {
     "title": "Tu Telegram, en Cloudflare Workers",
@@ -441,7 +443,8 @@
     "removePhoto": "Eliminar foto",
     "cancelPhoto": "Cancelar cambio de foto",
     "photoTooLarge": "Esa foto es demasiado grande",
-    "photoNotImage": "Ese archivo no es una imagen"
+    "photoNotImage": "Ese archivo no es una imagen",
+    "inviteLink": "Enlace de invitación"
   },
   "settings": {
     "title": "Ajustes",
@@ -940,5 +943,33 @@
     "body": "Los Mensajes Nuevos En Este Chat Se Eliminarán Automáticamente Después Del Periodo Elegido.",
     "off": "Desactivada",
     "current": "Actual: {{period}}"
+  },
+  "inviteLinks": {
+    "title": "Enlaces de invitación",
+    "intro": "Cualquiera con uno de estos enlaces puede unirse a {{title}}. Los enlaces revocados dejan de funcionar.",
+    "primary": "Enlace principal",
+    "yourLink": "Tu enlace",
+    "created": "Creado el {{date}}",
+    "expires": "Vence el {{date}}",
+    "neverExpires": "No vence nunca",
+    "needsApproval": "Requiere aprobación",
+    "usage": "Uniones: {{count, number}}",
+    "pendingApprovals": "Aprobaciones pendientes: {{count, number}}",
+    "copy": "Copiar enlace",
+    "copied": "Copiado",
+    "copyFailed": "No se pudo copiar el enlace.",
+    "revoke": "Revocar enlace",
+    "regenerate": "Regenerar enlace",
+    "empty": "Aún no hay enlaces de invitación.",
+    "loadError": "No se pudieron cargar los enlaces de invitación.",
+    "createTitle": "Crear enlace de invitación",
+    "usageLimitPlaceholder": "Usos máximos (opcional)",
+    "invalidUsageLimit": "Introduce un número entero entre 1 y 99.999 o déjalo en blanco.",
+    "approvalToggle": "Requerir aprobación para unirse",
+    "create": "Crear enlace",
+    "revokeTitle": "¿Revocar este enlace?",
+    "revokeBody": "Ya nadie podrá unirse a {{title}} con este enlace.",
+    "regenerateTitle": "¿Regenerar el enlace principal?",
+    "regenerateBody": "El enlace principal actual dejará de funcionar y se creará uno nuevo."
   }
 }

@@ -127,7 +127,9 @@
     "autoDeletePeriod": "Periode voor automatisch verwijderen",
     "mutePeriod": "Demperperiode",
     "memberActions": "Lidacties",
-    "searchMembers": "Leden zoeken"
+    "searchMembers": "Leden zoeken",
+    "inviteLinkExpiry": "Verloop van de uitnodigingslink",
+    "inviteLinkUsageLimit": "Maximum aantal gebruiken"
   },
   "landing": {
     "title": "Jouw Telegram, op Cloudflare Workers",
@@ -441,7 +443,8 @@
     "removePhoto": "Foto verwijderen",
     "cancelPhoto": "Fotowijziging annuleren",
     "photoTooLarge": "Die foto is te groot",
-    "photoNotImage": "Dat bestand is geen afbeelding"
+    "photoNotImage": "Dat bestand is geen afbeelding",
+    "inviteLink": "Uitnodigingslink"
   },
   "settings": {
     "title": "Instellingen",
@@ -940,5 +943,33 @@
     "body": "Nieuwe Berichten In Deze Chat Worden Na De Geselecteerde Periode Automatisch Verwijderd.",
     "off": "Uit",
     "current": "Huidig: {{period}}"
+  },
+  "inviteLinks": {
+    "title": "Uitnodigingslinks",
+    "intro": "Iedereen met een van deze links kan lid worden van {{title}}. Ingetrokken links werken niet meer.",
+    "primary": "Primaire link",
+    "yourLink": "Jouw link",
+    "created": "Aangemaakt op {{date}}",
+    "expires": "Verloopt op {{date}}",
+    "neverExpires": "Verloopt nooit",
+    "needsApproval": "Goedkeuring vereist",
+    "usage": "Leden: {{count, number}}",
+    "pendingApprovals": "Goedkeuringen in behandeling: {{count, number}}",
+    "copy": "Link kopiëren",
+    "copied": "Gekopieerd",
+    "copyFailed": "De link kon niet worden gekopieerd.",
+    "revoke": "Link intrekken",
+    "regenerate": "Link opnieuw genereren",
+    "empty": "Nog geen uitnodigingslinks.",
+    "loadError": "Uitnodigingslinks konden niet worden geladen.",
+    "createTitle": "Uitnodigingslink maken",
+    "usageLimitPlaceholder": "Maximum aantal gebruiken (optioneel)",
+    "invalidUsageLimit": "Voer een geheel getal tussen 1 en 99.999 in of laat het veld leeg.",
+    "approvalToggle": "Goedkeuring vereist om lid te worden",
+    "create": "Link maken",
+    "revokeTitle": "Deze link intrekken?",
+    "revokeBody": "Niemand kan met deze link nog lid worden van {{title}}.",
+    "regenerateTitle": "Primaire link opnieuw genereren?",
+    "regenerateBody": "De huidige primaire link stopt met werken en er wordt een nieuwe gemaakt."
   }
 }

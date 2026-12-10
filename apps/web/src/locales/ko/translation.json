@@ -127,7 +127,9 @@
     "autoDeletePeriod": "자동 삭제 기간",
     "mutePeriod": "음소거 기간",
     "memberActions": "멤버 작업",
-    "searchMembers": "멤버 검색"
+    "searchMembers": "멤버 검색",
+    "inviteLinkExpiry": "초대 링크 만료",
+    "inviteLinkUsageLimit": "최대 사용 횟수"
   },
   "landing": {
     "title": "Cloudflare Workers에서 만나는 Telegram",
@@ -441,7 +443,8 @@
     "removePhoto": "사진 제거",
     "cancelPhoto": "사진 변경 취소",
     "photoTooLarge": "사진이 너무 큽니다",
-    "photoNotImage": "그 파일은 이미지가 아닙니다"
+    "photoNotImage": "그 파일은 이미지가 아닙니다",
+    "inviteLink": "초대 링크"
   },
   "settings": {
     "title": "설정",
@@ -940,5 +943,33 @@
     "body": "이 채팅의 새 메시지는 선택한 기간이 지난 후 자동으로 삭제됩니다.",
     "off": "끔",
     "current": "현재: {{period}}"
+  },
+  "inviteLinks": {
+    "title": "초대 링크",
+    "intro": "이 링크 중 하나가 있는 사람은 누구나 {{title}}에 참여할 수 있습니다. 취소된 링크는 더 이상 작동하지 않습니다.",
+    "primary": "기본 링크",
+    "yourLink": "내 링크",
+    "created": "만든 날짜: {{date}}",
+    "expires": "만료 날짜: {{date}}",
+    "neverExpires": "무기한",
+    "needsApproval": "승인 필요",
+    "usage": "참여: {{count, number}}",
+    "pendingApprovals": "승인 대기: {{count, number}}",
+    "copy": "링크 복사",
+    "copied": "복사됨",
+    "copyFailed": "링크를 복사할 수 없습니다.",
+    "revoke": "링크 취소",
+    "regenerate": "링크 재생성",
+    "empty": "아직 초대 링크가 없습니다.",
+    "loadError": "초대 링크를 불러올 수 없습니다.",
+    "createTitle": "초대 링크 만들기",
+    "usageLimitPlaceholder": "최대 사용 횟수(선택 사항)",
+    "invalidUsageLimit": "1부터 99,999 사이의 정수를 입력하거나 비워 두세요.",
+    "approvalToggle": "참여 시 승인 필요",
+    "create": "링크 만들기",
+    "revokeTitle": "이 링크를 취소할까요?",
+    "revokeBody": "이제 누구도 이 링크로 {{title}}에 참여할 수 없습니다.",
+    "regenerateTitle": "기본 링크를 재생성할까요?",
+    "regenerateBody": "현재 기본 링크는 작동하지 않으며 새 링크가 만들어집니다."
   }
 }

@@ -3,6 +3,7 @@ import type { BatchableRpcMethod, RpcMethod } from '../rpc-types';
 import type { CallRegistry } from './call-registry';
 import { callRpcMethods } from './call-rpc';
 import { parseBatchCalls } from './params';
+import { inviteLinkRpcMethods } from './invite-links';
 import { dialogsRpcMethods } from './rpc-dialogs';
 import { dispatchBatch } from './rpc-batch';
 import { messagesRpcMethods } from './rpc-messages';
@@ -67,6 +68,7 @@ an ordinary entry with `readOnly: false`.
 export const RPC_METHODS = {
   ...callRpcMethods,
   ...dialogsRpcMethods,
+  ...inviteLinkRpcMethods,
   ...messagesRpcMethods,
   ...scheduledRpcMethods,
   ...searchRpcMethods,

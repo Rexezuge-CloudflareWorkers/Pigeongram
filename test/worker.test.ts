@@ -811,4 +811,45 @@ describe('contract routes', () => {
     );
     expect(response.status).toBe(405);
   });
+
+  it('forwards the body-less wake untouched, like the body-less login steps', async () => {
+    const seen: Request[] = [];
+    const env = { ...configured(), ...recordingEngine(seen) };
+    const response = await signedIn('/user/wake', env, { method: 'POST', headers: { 'content-length': '0' } });
+    expect(response.status).toBe(200);
+    expect(seen.map((request) => `${request.method} ${new URL(request.url).pathname}`)).toEqual(['POST /user/wake']);
+  });
+
+  it('refuses a bare wake POST with no framing header, like logout', async () => {
+    const seen: Request[] = [];
+    const response = await signedIn('/user/wake', { ...configured(), ...recordingEngine(seen) }, { method: 'POST' });
+    expect(response.status).toBe(415);
+    expect(seen).toHaveLength(0);
+  });
+
+  it('forwards the stats query to the engine untouched', async () => {
+    const seen: Request[] = [];
+    const env = { ...configured(), ...recordingEngine(seen) };
+    const response = await signedIn('/user/stats?days=30', env);
+    expect(response.status).toBe(200);
+    expect(seen).toHaveLength(1);
+    expect(seen[0]?.method).toBe('GET');
+    expect(new URL(seen[0]?.url ?? '').searchParams.get('days')).toBe('30');
+  });
+
+  it('refuses a stats window outside the documented range at the edge, without waking the engine', async () => {
+    const seen: Request[] = [];
+    const env = { ...configured(), ...recordingEngine(seen) };
+    for (const path of ['/user/stats?days=0', '/user/stats?days=31', '/user/stats?days=abc']) {
+      const response = await signedIn(path, env);
+      expect(response.status, path).toBe(400);
+    }
+    expect(seen).toHaveLength(0);
+  });
+
+  it('answers a wrong verb on the wake contract path through the engine, which says 405', async () => {
+    const engine = engineBinding(async () => new Response('{}', { status: 405 }));
+    const response = await signedIn('/user/wake', { ...configured(), SESSION_ENGINE: engine });
+    expect(response.status).toBe(405);
+  });
 });

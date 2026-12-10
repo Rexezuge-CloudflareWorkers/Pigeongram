@@ -59,9 +59,9 @@ function message(id: number, overrides: Partial<MessageDto> = {}): MessageDto {
 
 const DRAFTS: DraftsController = {
   applySnapshot: () => {},
-  forChat: () => undefined,
-  forComments: () => undefined,
-  localFor: () => undefined,
+  forChat: () => {},
+  forComments: () => {},
+  localFor: () => {},
   applyEvent: () => {},
   save: async () => {},
   saveForComments: async () => {},

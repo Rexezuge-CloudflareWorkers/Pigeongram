@@ -5,6 +5,7 @@ import {
   setBlocked as setBlockedRpc,
   setMuted as setMutedRpc,
   setPinned as setPinnedRpc,
+  setUnreadMarked as setUnreadMarkedRpc,
 } from './api';
 import { t } from './i18n';
 import { formatServicePeriod } from './service-format';
@@ -13,11 +14,12 @@ import { applyAutoDeleteDialog } from './state/auto-delete';
 import { applyBlockedDialog } from './state/blocked';
 import { applyMutedDialog } from './state/muted';
 import { applyPinnedDialog } from './state/pinned';
+import { applyUnreadMarkedDialog } from './state/unread-marked';
 import type { DialogDto, PeerId } from './types';
 import type { DialogsController } from './useDialogs';
 
 /**
-The chat list's writes: archive, pin, mute, auto-delete and block.
+The chat list's writes: archive, pin, mute, unread mark, auto-delete and block.
 
 Split out of `useDialogs` to keep that module under the god-file cap — the
 controller keeps the lists, the cache and the update folds, and these
@@ -48,7 +50,10 @@ export function useDialogWrites({
   commit,
   onError,
   onNotice,
-}: DialogWritesDeps): Pick<DialogsController, 'setArchived' | 'setPinned' | 'setMuted' | 'setAutoDelete' | 'setBlocked'> {
+}: DialogWritesDeps): Pick<
+  DialogsController,
+  'setArchived' | 'setPinned' | 'setMuted' | 'setUnreadMarked' | 'setAutoDelete' | 'setBlocked'
+> {
   /**
   Moves a chat into the archive, or back out of it.
 
@@ -155,6 +160,38 @@ export function useDialogWrites({
   );
 
   /**
+  Marks a chat as unread, or clears the manual mark.
+
+  Like the pin, the change is optimistic and a refused call puts the row's
+  mark back; marking is announced once the bridge has answered, while
+  clearing it is as silent as the menu's Mark As Read. The row never moves:
+  a mark changes how the row reads, not the order. Clearing a mark the
+  menu offered as Mark As Read writes this too — there is nothing to read,
+  only a mark to drop — never a read receipt.
+  */
+  const setUnreadMarked = useCallback(
+    async (chatId: PeerId, marked: boolean): Promise<void> => {
+      const current = ref.current.find((dialog) => dialog.chat.id === chatId);
+      if (!current || (current.unreadMarked ?? false) === marked) return;
+      const previousMarked = current.unreadMarked ?? false;
+      commit(applyUnreadMarkedDialog(mainRef.current, chatId, marked), applyUnreadMarkedDialog(archivedRef.current, chatId, marked));
+      try {
+        await setUnreadMarkedRpc(chatId, marked);
+        if (marked) onNotice(t('dialogs.chatMarkedUnread', 'Chat Marked As Unread'));
+      } catch (failure) {
+        // Put the previous mark back on the current lists, so an unrelated
+        // update folded during the call is not thrown away with the snapshot.
+        commit(
+          applyUnreadMarkedDialog(mainRef.current, chatId, previousMarked),
+          applyUnreadMarkedDialog(archivedRef.current, chatId, previousMarked),
+        );
+        onError(failure);
+      }
+    },
+    [commit, onError, onNotice, ref, mainRef, archivedRef],
+  );
+
+  /**
   Sets a chat's auto-delete timer, or clears it with `0`.
 
   Like the mute, the change is optimistic and a refused call puts the row's
@@ -216,5 +253,5 @@ export function useDialogWrites({
     [commit, onError, onNotice, ref, mainRef, archivedRef],
   );
 
-  return { setArchived, setPinned, setMuted, setAutoDelete, setBlocked };
+  return { setArchived, setPinned, setMuted, setUnreadMarked, setAutoDelete, setBlocked };
 }

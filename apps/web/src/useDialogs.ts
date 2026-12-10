@@ -17,6 +17,7 @@ import { applyDraftDialog } from './state/draft';
 import { applyChatProfileDialog, applyMeDialog } from './state/chat-profile';
 import { applyMutedDialog } from './state/muted';
 import { applyPinnedDialog } from './state/pinned';
+import { applyUnreadMarkedDialog } from './state/unread-marked';
 import type { DialogDto, MeDto, MessageDto, PeerId, UpdateEvent } from './types';
 import type { DialogsController } from './dialogs-controller';
 
@@ -167,6 +168,13 @@ export function useDialogs({ onError, onNotice, me = null }: DialogsOptions): Di
           );
           return;
         }
+        case 'unread_marked': {
+          commit(
+            applyUnreadMarkedDialog(current, update.chatId, update.marked),
+            applyUnreadMarkedDialog(currentArchive, update.chatId, update.marked),
+          );
+          return;
+        }
         case 'blocked': {
           commit(
             applyBlockedDialog(current, update.chatId, update.blocked),
@@ -241,9 +249,9 @@ export function useDialogs({ onError, onNotice, me = null }: DialogsOptions): Di
   );
 
   // The writes live in `useDialogWrites`: this controller keeps the lists,
-  // the cache and the folds, and the archive/pin/mute/auto-delete/block
+  // the cache and the folds, and the archive/pin/mute/unread-mark/auto-delete/block
   // callbacks are the only writes against them.
-  const { setArchived, setPinned, setMuted, setAutoDelete, setBlocked } = useDialogWrites({
+  const { setArchived, setPinned, setMuted, setUnreadMarked, setAutoDelete, setBlocked } = useDialogWrites({
     ref,
     mainRef,
     archivedRef,
@@ -295,6 +303,7 @@ export function useDialogs({ onError, onNotice, me = null }: DialogsOptions): Di
     setArchived,
     setPinned,
     setMuted,
+    setUnreadMarked,
     setAutoDelete,
     setBlocked,
     drop,

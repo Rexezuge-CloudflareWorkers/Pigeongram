@@ -1548,6 +1548,7 @@ describe('toDialogDto', () => {
       pinned: false,
       muted: false,
       muteUntil: null,
+      unreadMarked: false,
       draft: null,
       archived: false,
       autoDeletePeriodSeconds: null,
@@ -1613,6 +1614,29 @@ describe('toDialogDto', () => {
     const permanentDto = toDialogDto(new Dialog(permanent, index(), new Map()));
     expect(permanentDto.muted).toBe(true);
     expect(permanentDto.muteUntil).toBeNull();
+  });
+
+  it('carries the manual unread mark beside the count, never inside it', () => {
+    const marked = {
+      _: 'dialog',
+      peer: { _: 'peerUser', userId: 1 },
+      unreadCount: 0,
+      unreadMark: true,
+      notifySettings: { _: 'peerNotifySettings', silent: false },
+    } as unknown as tl.RawDialog;
+    const dto = toDialogDto(new Dialog(marked, index(), new Map()));
+    expect(dto.unreadMarked).toBe(true);
+    expect(dto.unread).toBe(0);
+
+    const unmarked = {
+      _: 'dialog',
+      peer: { _: 'peerUser', userId: 1 },
+      unreadCount: 2,
+      notifySettings: { _: 'peerNotifySettings', silent: false },
+    } as unknown as tl.RawDialog;
+    const unmarkedDto = toDialogDto(new Dialog(unmarked, index(), new Map()));
+    expect(unmarkedDto.unreadMarked).toBe(false);
+    expect(unmarkedDto.unread).toBe(2);
   });
 
   it('takes the unread count the caller corrected', () => {

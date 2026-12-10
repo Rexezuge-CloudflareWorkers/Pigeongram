@@ -42,6 +42,7 @@ const CONTRACT_METHODS: readonly RpcMethod[] = [
   'setArchived',
   'setPinned',
   'setMuted',
+  'setUnreadMarked',
   'setAutoDelete',
   'getDrafts',
   'saveDraft',
@@ -127,6 +128,7 @@ describe('RPC method registry', () => {
     expect(BATCHABLE_METHODS).not.toContain('setArchived');
     expect(BATCHABLE_METHODS).not.toContain('setPinned');
     expect(BATCHABLE_METHODS).not.toContain('setMuted');
+    expect(BATCHABLE_METHODS).not.toContain('setUnreadMarked');
     expect(BATCHABLE_METHODS).not.toContain('setAutoDelete');
     expect(BATCHABLE_METHODS).not.toContain('setMessagePinned');
     expect(BATCHABLE_METHODS).not.toContain('joinChat');
@@ -148,6 +150,7 @@ describe('RPC method registry', () => {
       'setArchived',
       'setPinned',
       'setMuted',
+      'setUnreadMarked',
       'setAutoDelete',
       'setMessagePinned',
       'joinChat',

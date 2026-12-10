@@ -86,6 +86,15 @@ interface ThreadPaneProps {
   */
   onRequestMute: () => void;
   /**
+  Whether the open chat carries the manual unread mark.
+  */
+  unreadMarked?: boolean;
+  /**
+  Marks the open chat as unread, or clears its mark. Absent for a chat with
+  no dialog in the loaded list, whose mark has no row to fold into.
+  */
+  onSetUnreadMarked?: (marked: boolean) => void;
+  /**
   The open chat's auto-delete period in seconds, as the loaded dialog carries
   it: `0` when off, null when the read did not carry one.
   */
@@ -184,6 +193,8 @@ export function ThreadPane({
   muted,
   canMute,
   onRequestMute,
+  unreadMarked,
+  onSetUnreadMarked,
   autoDeletePeriodSeconds,
   canSetAutoDelete,
   onSetAutoDelete,
@@ -262,6 +273,8 @@ export function ThreadPane({
         muted={muted}
         canMute={canMute}
         onRequestMute={onRequestMute}
+        unreadMarked={unreadMarked}
+        onSetUnreadMarked={onSetUnreadMarked}
         autoDeletePeriodSeconds={autoDeletePeriodSeconds}
         canSetAutoDelete={canSetAutoDelete}
         onSetAutoDelete={onSetAutoDelete}

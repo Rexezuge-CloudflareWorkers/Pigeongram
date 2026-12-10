@@ -955,6 +955,14 @@ export interface DialogDto {
   */
   muteUntil?: number | null;
   /**
+  Whether the reader manually marked this chat as unread: Telegram's own
+  `unread_mark`, which stands beside a genuine unread count rather than
+  inside it. A marked chat has nothing unread, so the badge shows one
+  message for it. Optional because a cached chat-list paint from before
+  the mark existed carries no field; absence then reads as unmarked.
+  */
+  unreadMarked?: boolean;
+  /**
   The unsent draft Telegram holds for this chat, or null when there is none.
   The list renders it as the row's preview; the thread restores it into the
   composer. A draft on a peer the list does not carry (a comment in progress

@@ -35,6 +35,7 @@ import type {
   SetMyUsernameParams,
   SetMyUsernameResult,
   SetPinnedResult,
+  SetUnreadMarkedResult,
   UpdateChatProfileParams,
   UpdateChatProfileResult,
   UpdateMyProfileParams,
@@ -77,6 +78,15 @@ expiry. Absent, the mute is permanent.
 */
 export const setMuted = (chatId: PeerId, muted: boolean, muteUntil?: number): Promise<SetMutedResult> =>
   rpc('setMuted', { chatId, muted, ...(muteUntil !== undefined && { muteUntil }) });
+
+/**
+Marks a chat as unread, or clears the manual mark. The mark stands beside
+the genuine unread count rather than inside it, so a marked read chat
+badges as one unread message without claiming a backlog that is not there.
+The engine holds the peer; the browser only names the chat and the state.
+*/
+export const setUnreadMarked = (chatId: PeerId, marked: boolean): Promise<SetUnreadMarkedResult> =>
+  rpc('setUnreadMarked', { chatId, marked });
 
 /**
 Sets a chat's auto-delete timer, or clears it with `0`: new messages in the

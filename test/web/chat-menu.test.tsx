@@ -44,6 +44,8 @@ function renderMenu(
   unread: number,
   handlers: {
     onMarkRead?: (chatId: number) => void;
+    onSetUnreadMarked?: (chatId: number, marked: boolean) => void;
+    unreadMarked?: boolean;
     onSetPinned?: (chatId: number, pinned: boolean) => void;
     onRequestMute?: (chatId: number) => void;
     onLeaveChat?: (chatId: number) => void;
@@ -67,11 +69,13 @@ function renderMenu(
       dialog={dialog(unread, {
         pinned: handlers.pinned ?? false,
         muted: handlers.muted ?? false,
+        unreadMarked: handlers.unreadMarked ?? false,
         chat: { ...dialog(unread).chat, ...handlers.chat },
       })}
       x={20}
       y={30}
       onMarkRead={onMarkRead}
+      onSetUnreadMarked={handlers.onSetUnreadMarked}
       onSetPinned={onSetPinned}
       onRequestMute={onRequestMute}
       onLeaveChat={onLeaveChat}
@@ -141,6 +145,36 @@ describe('ChatMenu', () => {
     renderMenu(0);
 
     expect((screen.getByRole('menuitem', { name: 'Mark As Read' }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('offers Mark As Unread for a read chat, and asks with the mark set', () => {
+    const onSetUnreadMarked = vi.fn();
+    const { onClose } = renderMenu(0, { onSetUnreadMarked });
+
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Mark As Unread' }));
+
+    expect(onSetUnreadMarked).toHaveBeenCalledWith(2, true);
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it('offers Mark As Read for a marked chat, dropping the mark rather than reading', () => {
+    const onSetUnreadMarked = vi.fn();
+    const { onMarkRead } = renderMenu(0, { onSetUnreadMarked, unreadMarked: true });
+
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Mark As Read' }));
+
+    expect(onSetUnreadMarked).toHaveBeenCalledWith(2, false);
+    expect(onMarkRead).not.toHaveBeenCalled();
+  });
+
+  it('still reads a genuinely unread chat through Mark As Read, mark or no mark', () => {
+    const onSetUnreadMarked = vi.fn();
+    const { onMarkRead } = renderMenu(3, { onSetUnreadMarked, unreadMarked: true });
+
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Mark As Read' }));
+
+    expect(onMarkRead).toHaveBeenCalledWith(2);
+    expect(onSetUnreadMarked).not.toHaveBeenCalled();
   });
 
   it('swallows a right-click inside the menu so the row does not reopen it', () => {

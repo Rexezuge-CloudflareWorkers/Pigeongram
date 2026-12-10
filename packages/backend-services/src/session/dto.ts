@@ -323,6 +323,9 @@ export function toDialogDto(dialog: Dialog, unread: number = dialog.unreadCount)
     // `isMuted` getter reads: the forever sentinel and a time already past
     // both normalise to null (permanent, or no longer muted).
     muteUntil: timedMuteUntil(dialog.raw?.notifySettings?.muteUntil),
+    // The manual unread mark: beside the count, never inside it, so the
+    // album-corrected `unread` above stands untouched.
+    unreadMarked: dialog.raw?.unreadMark === true,
     // The dialog read already carries the peer's draft; no second Telegram
     // call is spent on it.
     draft: dialog.draftMessage ? draftFromRaw(dialog.peer.id, dialog.draftMessage.raw) : null,

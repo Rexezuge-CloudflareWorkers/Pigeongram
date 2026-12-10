@@ -90,6 +90,10 @@ export interface DialogsController {
   */
   setMuted: (chatId: PeerId, muted: boolean, muteUntil?: number) => Promise<void>;
   /**
+  Marks a chat as unread, or clears the manual mark.
+  */
+  setUnreadMarked: (chatId: PeerId, marked: boolean) => Promise<void>;
+  /**
   Sets a chat's auto-delete timer, or clears it with `0`.
   */
   setAutoDelete: (chatId: PeerId, periodSeconds: number) => Promise<void>;

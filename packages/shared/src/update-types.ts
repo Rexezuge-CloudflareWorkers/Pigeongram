@@ -73,6 +73,18 @@ export type UpdateEvent =
       muteUntil?: number | null;
     }
   | {
+      type: 'unread_marked';
+      /**
+      Marked id of the chat whose manual unread mark changed.
+      */
+      chatId: PeerId;
+      /**
+      The chat's new mark state: `true` when marked unread, `false` when the
+      mark was cleared (by hand, or by opening the chat).
+      */
+      marked: boolean;
+    }
+  | {
       type: 'blocked';
       /**
       Marked id of the chat whose blocked state changed.

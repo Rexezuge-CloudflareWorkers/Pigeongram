@@ -9,6 +9,7 @@ const setPinnedRpc = vi.fn<() => Promise<unknown>>();
 const setMutedRpc = vi.fn<() => Promise<unknown>>();
 const setAutoDeleteRpc = vi.fn<() => Promise<unknown>>();
 const setBlockedRpc = vi.fn<() => Promise<unknown>>();
+const setUnreadMarkedRpc = vi.fn<() => Promise<unknown>>();
 const isCacheAvailable = vi.hoisted(() => vi.fn(() => true));
 const readDialogs = vi.hoisted(() => vi.fn());
 
@@ -20,6 +21,7 @@ vi.mock('../../apps/web/src/api', () => ({
   setMuted: setMutedRpc,
   setAutoDelete: setAutoDeleteRpc,
   setBlocked: setBlockedRpc,
+  setUnreadMarked: setUnreadMarkedRpc,
 }));
 
 vi.mock('../../apps/web/src/cache', async (importOriginal) => {
@@ -82,6 +84,7 @@ describe('useDialogs optimistic rollback', () => {
     setMutedRpc.mockReset();
     setAutoDeleteRpc.mockReset();
     setBlockedRpc.mockReset();
+    setUnreadMarkedRpc.mockReset();
     isCacheAvailable.mockReset().mockReturnValue(true);
     readDialogs.mockReset();
   });
@@ -278,6 +281,78 @@ describe('useDialogs optimistic rollback', () => {
     expect(result.current.find(1)?.muted).toBe(true);
     expect(result.current.find(1)?.muteUntil).toBe(muteUntil);
     expect(onNotice).toHaveBeenCalledWith('Chat Muted For 8 Hours');
+  });
+
+  it('undoes an unread mark without discarding a live update received meanwhile', async () => {
+    const pending = deferred();
+    setUnreadMarkedRpc.mockReturnValue(pending.promise);
+    const onNotice = vi.fn();
+    const { result } = renderHook(() => useDialogs({ onError: vi.fn(), onNotice }));
+    await act(async () => {
+      await result.current.load();
+    });
+
+    let mark!: Promise<void>;
+    await act(async () => {
+      mark = result.current.setUnreadMarked(1, true);
+    });
+    expect(result.current.find(1)?.unreadMarked).toBe(true);
+    // The row never moves for a mark: the order is the activity order.
+    expect(result.current.main.map((entry) => entry.chat.id)).toEqual([1, 2]);
+
+    await act(async () => {
+      result.current.applyUpdate({ type: 'unread_marked', chatId: 2, marked: true } satisfies UpdateEvent, null);
+    });
+
+    await act(async () => {
+      pending.fail(new Error('refused'));
+      await mark;
+    });
+
+    expect(result.current.find(1)?.unreadMarked ?? false).toBe(false);
+    expect(result.current.find(2)?.unreadMarked).toBe(true);
+    expect(onNotice).not.toHaveBeenCalled();
+  });
+
+  it('announces a mark once the bridge has answered, and clearing it stays silent', async () => {
+    setUnreadMarkedRpc.mockResolvedValue({ chatId: 1, unreadMarked: true });
+    const onNotice = vi.fn();
+    const { result } = renderHook(() => useDialogs({ onError: vi.fn(), onNotice }));
+    await act(async () => {
+      await result.current.load();
+    });
+
+    await act(async () => {
+      await result.current.setUnreadMarked(1, true);
+    });
+
+    expect(setUnreadMarkedRpc).toHaveBeenCalledWith(1, true);
+    expect(result.current.find(1)?.unreadMarked).toBe(true);
+    expect(onNotice).toHaveBeenCalledWith('Chat Marked As Unread');
+    onNotice.mockClear();
+
+    await act(async () => {
+      await result.current.setUnreadMarked(1, false);
+    });
+
+    expect(setUnreadMarkedRpc).toHaveBeenLastCalledWith(1, false);
+    expect(result.current.find(1)?.unreadMarked).toBe(false);
+    expect(onNotice).not.toHaveBeenCalled();
+  });
+
+  it('folds a live unread-mark update, and ignores one for an unknown chat', async () => {
+    const { result } = renderHook(() => useDialogs({ onError: vi.fn(), onNotice: vi.fn() }));
+    await act(async () => {
+      await result.current.load();
+    });
+
+    await act(async () => {
+      result.current.applyUpdate({ type: 'unread_marked', chatId: 1, marked: true } satisfies UpdateEvent, null);
+      result.current.applyUpdate({ type: 'unread_marked', chatId: 999, marked: true } satisfies UpdateEvent, null);
+    });
+
+    expect(result.current.find(1)?.unreadMarked).toBe(true);
+    expect(result.current.find(999)).toBeUndefined();
   });
 
   it('undoes a block without discarding a live update received meanwhile', async () => {

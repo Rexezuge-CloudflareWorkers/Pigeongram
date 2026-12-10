@@ -9,8 +9,9 @@ actions that belong to the whole chat. Pin moves the chat into the pinned
 block (or Unpin drops it back into the activity order); Mute asks for how
 long the chat's notifications stay silenced (or Unmute brings them back at
 once); Mark As Read clears
-an unread badge without opening the chat, and an already-read chat greys it
-out because the action would have nothing left to settle. Groups and channels
+an unread badge without opening the chat, and a read chat offers Mark As
+Unread instead (or, when the mark is already standing, a Mark As Read that
+drops it) — without the write behind it the read item greys out. Groups and channels
 the account can leave offer Leave; private chats offer Delete, as do groups
 and channels the account created (a creator cannot leave their own chat), and
 a peer the account can block offers Block (or Unblock). Blocking asks for
@@ -28,6 +29,11 @@ interface ChatMenuProps {
   x: number;
   y: number;
   onMarkRead: (chatId: PeerId) => void;
+  /**
+  Marks the chat as unread, or clears its manual mark. Absent where the list
+  cannot write; the item then falls back to the disabled Mark As Read.
+  */
+  onSetUnreadMarked?: (chatId: PeerId, marked: boolean) => void;
   /**
   Pins or unpins the chat in its list; absent where the list cannot write.
   */
@@ -65,6 +71,7 @@ export function ChatMenu({
   x,
   y,
   onMarkRead,
+  onSetUnreadMarked,
   onSetPinned,
   onRequestMute,
   onLeaveChat,
@@ -81,6 +88,13 @@ export function ChatMenu({
     itemSelector: '[data-chat-menu-item]:not(:disabled)',
   });
   const read = dialog.unread === 0;
+  const markedUnread = dialog.unreadMarked === true;
+  // One slot, three states: a genuinely unread chat is marked read; a read
+  // chat with no manual mark is marked unread; a marked chat's Mark As Read
+  // drops the mark itself (there is nothing to read, so no read receipt).
+  const showMarkUnread = onSetUnreadMarked !== undefined && read && !markedUnread;
+  const clearMark = onSetUnreadMarked !== undefined && markedUnread && read;
+  const markDisabled = read && !showMarkUnread && !clearMark;
   const privateChat = dialog.chat.kind === 'user' || dialog.chat.kind === 'bot';
   const groupChat = dialog.chat.kind === 'group' || dialog.chat.kind === 'supergroup' || dialog.chat.kind === 'channel';
   const leaveAction = onLeaveChat !== undefined && groupChat && dialog.chat.canLeave;
@@ -139,16 +153,18 @@ export function ChatMenu({
         role="menuitem"
         className="flex min-h-10 w-full items-center gap-3 rounded-lg px-3 text-left text-sm font-medium transition-colors hover:bg-panel focus-visible:bg-panel focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-default disabled:opacity-40"
         data-chat-menu-item
-        disabled={read}
-        title={read ? t('a11y.alreadyRead', 'Already read') : undefined}
-        aria-disabled={read}
+        disabled={markDisabled}
+        title={markDisabled ? t('a11y.alreadyRead', 'Already read') : undefined}
+        aria-disabled={markDisabled}
         onClick={() => {
-          onMarkRead(dialog.chat.id);
+          if (showMarkUnread) onSetUnreadMarked?.(dialog.chat.id, true);
+          else if (clearMark) onSetUnreadMarked?.(dialog.chat.id, false);
+          else onMarkRead(dialog.chat.id);
           onClose();
         }}
       >
-        <Icon name="done-all" className="text-muted" size={18} />
-        <span>{t('chats.markAsRead', 'Mark As Read')}</span>
+        <Icon name={showMarkUnread ? 'unread' : 'done-all'} className="text-muted" size={18} />
+        <span>{showMarkUnread ? t('chats.markAsUnread', 'Mark As Unread') : t('chats.markAsRead', 'Mark As Read')}</span>
       </button>
       {leaveAction || deleteAction || blockAction ? (
         <>

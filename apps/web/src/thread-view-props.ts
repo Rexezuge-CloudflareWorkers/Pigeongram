@@ -72,6 +72,15 @@ export interface ThreadViewProps {
   */
   onRequestMute: () => void;
   /**
+  Whether the open chat carries the manual unread mark.
+  */
+  unreadMarked?: boolean;
+  /**
+  Marks the open chat as unread, or clears its mark. Absent where the chat
+  has no dialog in the loaded list to fold the mark into.
+  */
+  onSetUnreadMarked?: (marked: boolean) => void;
+  /**
   The open chat's auto-delete period in seconds, as the loaded dialog carries
   it: `0` when off, null when the read did not carry one.
   */

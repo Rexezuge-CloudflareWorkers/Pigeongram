@@ -80,6 +80,7 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
     setArchived,
     setPinned,
     setMuted,
+    setUnreadMarked,
     setAutoDelete,
     setBlocked,
     drop: dropDialog,
@@ -268,6 +269,7 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
             typingFor={typing.forChat}
             onSelect={openChat}
             onMarkRead={markAllRead}
+            onSetUnreadMarked={(chatId, marked) => void setUnreadMarked(chatId, marked)}
             onSetPinned={(chatId, pinned) => void setPinned(chatId, pinned)}
             onRequestMute={muting.requestFromList}
             onLeaveChat={leaving.requestFromList}
@@ -300,6 +302,14 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
           muted={selectedDialog.muted}
           canMute={selectedDialog.inList}
           onRequestMute={muting.requestFromThread}
+          unreadMarked={selectedDialog.unreadMarked}
+          onSetUnreadMarked={
+            selectedDialog.inList && selected
+              ? (marked) => {
+                  void setUnreadMarked(selected.id, marked);
+                }
+              : undefined
+          }
           autoDeletePeriodSeconds={selectedDialog.autoDeletePeriodSeconds}
           canSetAutoDelete={selectedDialog.canSetAutoDelete}
           onSetAutoDelete={async (periodSeconds) => {

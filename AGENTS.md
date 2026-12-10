@@ -495,6 +495,15 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
   `muted` event; cleared on logout) and the push notifier offers those chats nothing while the mute is live: a timed
   mute lapses on its own clock, with no update from Telegram when it passes. Memory-only, so a first wake after a restart
   and before any list read can still notify a muted chat once, and the next read self-heals it.
+- **Marking unread is a mark beside the count, never a read in reverse.** `setUnreadMarked` resolves the peer server-side
+  and calls `messages.markDialogUnread` with the requested `marked` flag (absent on Telegram's side clears it) — a write,
+  off the batch whitelist, validated at the bridge. The mark rides `DialogDto.unreadMarked` (optional, for cached paints
+  from before it existed) beside the genuine count: the album ledger never sees it, and the SPA badges a marked read chat
+  as one unread message with a bold title. Both menus offer it (the chat-list context menu, where it takes the Mark As Read
+  slot for a read chat and a marked chat's Mark As Read clears the mark rather than reading, and the thread header's ⋮,
+  where marking leaves the thread so no scroll-driven read receipt undoes it), optimistic with the pin's rollback. The
+  engine maps `updateDialogUnreadMark` onto an `unread_marked` event (a monoforum-topic mark is dropped) and echoes it
+  after its own write; the SPA folds it in place and clears the mark on every read fold and incoming message.
 - **Auto-delete is a per-chat history TTL, preset-only in the picker.** `setAutoDelete` resolves the peer server-side
   and calls `messages.setHistoryTTL` with the requested `periodSeconds` (`0` clears) — a write, off the batch whitelist,
   validated at the bridge to a safe integer of at most one year. The picker (thread header ⋮ and the profile popup's

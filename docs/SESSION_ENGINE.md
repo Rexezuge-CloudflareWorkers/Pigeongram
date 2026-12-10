@@ -233,7 +233,7 @@ an oversized total is rejected before the DO is touched; `UPLOAD_MAX_BYTES` caps
 | -------------------------- | ---------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | `getMe`                    | —                                                                                                          | `{me}`                                                                                                                                       |
 | `getDialogs`               | `{limit?: 1..200, archived?: boolean}`                                                                     | `{dialogs: DialogDto[]}` (pinned first)                                                                                                      |
-| `getHistory`               | `{chatId, limit?: 1..100, offsetId?, offsetDate?, addOffset?: -50..0, anchorId?}`                          | `{messages: MessageDto[]}` (oldest first; the oldest album at the window edge is completed; reply originals outside the window are resolved) |
+| `getHistory`               | `{chatId, limit?: 1..100, offsetId?, offsetDate?, addOffset?: -50..0, anchorId?, topicId?}`                | `{messages: MessageDto[]}` (oldest first; the oldest album at the window edge is completed; reply originals outside the window are resolved) |
 | `getPinnedMessages`        | `{chatId, limit?: 1..100, offsetId?}`                                                                      | `{messages: MessageDto[], nextOffsetId?}` (newest first; reads Telegram's pinned search)                                                     |
 | `getScheduledMessages`     | `{chatId}`                                                                                                 | `{messages: MessageDto[]}` (the queued messages, earliest send time first)                                                                   |
 | `sendMessage`              | `{chatId, text, replyTo?, randomId?, scheduleDate?}`                                                       | `{message, scheduled?}` (a queued send carries `scheduled: true` and echoes `scheduled_new`)                                                 |
@@ -279,6 +279,7 @@ an oversized total is rejected before the DO is touched; `UPLOAD_MAX_BYTES` caps
 | `setChatMemberBanned`      | `{chatId, userId, banned}`                                                                                 | `{chatId, userId, member, chatMember: true}` (bans, or lifts a ban without re-adding; echoes `chat_member`)                                  |
 | `kickChatMember`           | `{chatId, userId}`                                                                                         | `{chatId, userId, member, chatMember: true}` (Telegram's kick: ban lifted at once; echoes `chat_member`)                                     |
 | `getChatInviteLinks`       | `{chatId}`                                                                                                 | `{links: ChatInviteLinkDto[]}` (the account's own links, primary first; a batch-whitelisted read)                                            |
+| `getTopics`                | `{chatId, query?, offsetDate?: seconds, offsetId?, offsetTopic?, limit?: 1..100}`                          | `{topics: TopicDto[], count, nextOffset}` (one forum topic page; a batch-whitelisted read)                                                   |
 | `createChatInviteLink`     | `{chatId, expiresAt?, usageLimit?, approvalNeeded?}`                                                       | `{chatId, link}` (an additional link with the named term, cap and approval)                                                                  |
 | `revokeChatInviteLink`     | `{chatId, link}`                                                                                           | `{chatId, link, primaryReplaced}` (revoking the primary answers its minted replacement)                                                      |
 | `regenerateChatInviteLink` | `{chatId}`                                                                                                 | `{chatId, link}` (a newly minted primary link)                                                                                               |
@@ -497,6 +498,24 @@ beside the thread, never inside `ChatThread.messages` or `DialogDto.lastMessage`
 context beside it) and, when the first read missed it — a deleted post, or one past the end of the history — reads the
 page that ends at it instead. The fallback the SPA used to spend a second round trip on now happens server-side.
 
+`getHistory`'s `topicId` (a forum topic id: `1` is General, anything above is a topic's opening-message id) reads
+one topic's window instead of the chat's. `messages.getHistory` has no thread filter, so the engine reads the
+window through mtcute's `searchMessages` with the topic as `threadId` (`topMsgId`), an empty query and the empty
+filter — the only high-level read that can — keeping `offsetId`/`addOffset`/`anchorId` semantics inside the topic
+and dropping `offsetDate`, which a search offset does not carry. The oldest album completes through the same
+search. Two live behaviours are unverified until a real forum account settles them: Telegram accepting the
+empty-query search with `topMsgId`, and `addOffset` skipping inside a topic thread.
+
+`getTopics` reads one page of a forum supergroup's topics through mtcute's `getForumTopics`. The chat resolves
+server-side first: a resolved full peer that is not a forum is a 404, while a `min` peer or an unresolved chat
+proceeds and lets Telegram answer. `TopicDto.date` is creation time in unix milliseconds; the pagination triple
+(`offsetDate` in, `nextOffset.date` out) stays in the unix **seconds** Telegram's offset speaks and round-trips
+verbatim, like `getHistory`'s `offsetDate`. A topic whose top message the response did not carry — mtcute's
+`lastMessage` getter throws there — lists with `lastMessage: null` instead of failing the page. Messages carry
+their topic on `MessageDto.topicId`/`DialogMessageDto.topicId` (null outside a forum, `1` for General), computed
+engine-side from the raw reply header; `ChatDto.isForum` names the forum supergroups. No SPA surface consumes
+this yet.
+
 `searchGlobal` searches every chat the account can read, and it answers the chats its page names as well as the
 messages: a hit may belong to a chat the loaded dialog list does not carry, and the row still has to say where it came
 from. Its cursor is Telegram's own `{rate, chatId, messageId}` triple, and the chat id is the only part that crosses
@@ -505,7 +524,7 @@ cursor opaque and sends it back verbatim for "load more".
 
 `batch` runs several **read-only** methods in one request (see [Latency](#latency) below). The whitelist is
 `getMe`, `getDialogs`, `getHistory`, `getPinnedMessages`, `getScheduledMessages`, `searchMessages`, `searchGlobal`, `getPollResults`,
-`getComments`, `getBotCommands`, `getProfile`, `getDrafts`, `getStickerLibrary`, `getStickerSet`, `resolveChat` and `resolveInvite`; a
+`getComments`, `getBotCommands`, `getProfile`, `getDrafts`, `getTopics`, `getStickerLibrary`, `getStickerSet`, `resolveChat` and `resolveInvite`; a
 write is a 400, because a batch runs its calls concurrently and a write would have no defined completion order.
 `readHistory` is excluded for the same reason it stays a single call: it moves the account's read watermark,
 `setArchived` because it moves a chat between the chat list and the archive, `setPinned` because it changes the dialog's

@@ -1,6 +1,4 @@
-import type { TelegramClient } from '@mtcute/core/client.js';
 import { Long, SearchFilters } from '@mtcute/core';
-import type { Message } from '@mtcute/core';
 import { readComments, resolveCommentTarget } from './comments';
 import { toMessageDto, toPollDto } from './dto';
 import { EngineError } from './errors';
@@ -19,6 +17,7 @@ import {
   requirePeerId,
   requireText,
 } from './params';
+import { completeOldestAlbum, readTopicWindow, readWindow } from './history-window';
 import { resolveReplyPreviews } from './reply-previews';
 import type { PartialMethodTable } from './rpc-methods';
 
@@ -26,9 +25,10 @@ import type { PartialMethodTable } from './rpc-methods';
 The message half of the bridge: history windows, sends, forwards, reads,
 reactions, votes, callback buttons and comment threads.
 
-The window helpers live here because they are the read path's rules: an
-anchored jump lands the post mid-page, and the oldest album of a window is
-completed so its grid never renders a partial row at the top edge.
+The window reads themselves live in `history-window.ts` (split out to stay
+under the god-file cap): an anchored jump lands the post mid-page, and the
+oldest album of a window is completed so its grid never renders a partial
+row at the top edge.
 */
 export const messagesRpcMethods = {
   getHistory: {
@@ -42,8 +42,17 @@ export const messagesRpcMethods = {
       // paging, so a positive skip would hide the messages next to a jump.
       const addOffset = clampInt(params.addOffset, -50, 0, 0);
       const anchorId = optionalInt(params.anchorId);
-      const page = await readWindow(context.client, chatId, { limit, offsetId, offsetDate, addOffset, anchorId });
-      const messages = await completeOldestAlbum(context.client, chatId, page);
+      const topicId = optionalInt(params.topicId);
+      if (topicId !== undefined && topicId < 1) {
+        throw new EngineError('topicId must be a positive forum topic id', 400);
+      }
+      // A topic window reads through the thread-filtered search, whose
+      // offset carries no date — `offsetDate` is dropped on that path only.
+      const page =
+        topicId === undefined
+          ? await readWindow(context.client, chatId, { limit, offsetId, offsetDate, addOffset, anchorId })
+          : await readTopicWindow(context.client, chatId, { limit, offsetId, addOffset, anchorId, topicId });
+      const messages = await completeOldestAlbum(context.client, chatId, page, topicId);
       // Quotes complete on the first paint: the originals a page names but does
       // not contain are read here, inside the same event.
       const withPreviews = await resolveReplyPreviews(context.client, messages.map(toMessageDto));
@@ -312,76 +321,3 @@ export const messagesRpcMethods = {
     },
   },
 } as const satisfies PartialMethodTable;
-
-/**
-How many messages of context a jump window reads on the newer side of the
-linked post, at most: the rest of the page is the post and its older messages.
-Half a page lands the post mid-window; the cap keeps a larger read from
-spending more than twenty-five messages of context.
-*/
-const JUMP_CONTEXT = 25;
-
-interface WindowRequest {
-  limit: number;
-  offsetId?: number;
-  offsetDate?: number;
-  addOffset: number;
-  /**
-  The message the window has to hold, when the reader jumped to one.
-  */
-  anchorId?: number;
-}
-
-/**
-Reads one window of a chat.
-
-With an anchor, the window is read *around* that message: the post lands
-mid-page with its newer context beside it. When the first read missed it —
-a deleted post, or one past the end of the history — the page that ends at
-it is read instead, which still lands the reader right next to it. That
-fallback used to cost the SPA a second round trip.
-*/
-async function readWindow(client: TelegramClient, chatId: number, request: WindowRequest): Promise<Message[]> {
-  if (request.anchorId !== undefined) {
-    const skip = request.addOffset === 0 ? -Math.min(JUMP_CONTEXT, Math.floor(request.limit / 2)) : request.addOffset;
-    const around = await client.getHistory(chatId, {
-      limit: request.limit,
-      offset: { id: request.anchorId, date: 0 },
-      addOffset: skip,
-    });
-    if (around.some((message) => message.id === request.anchorId)) return around;
-    return client.getHistory(chatId, { limit: request.limit, offset: { id: request.anchorId + 1, date: 0 } });
-  }
-  return client.getHistory(chatId, {
-    limit: request.limit,
-    ...(request.offsetId !== undefined && { offset: { id: request.offsetId, date: request.offsetDate ?? 0 } }),
-    ...(request.addOffset !== 0 && { addOffset: request.addOffset }),
-  });
-}
-
-/**
-Completes the oldest album of a history window.
-
-mtcute answers a page newest-first, so its oldest message can sit in the middle
-of an album whose older members were not in the page. An album caps at ten
-messages, so one extra fetch of nine settles the window's top edge and the SPA
-never renders a partial grid there.
-*/
-async function completeOldestAlbum(client: TelegramClient, chatId: number, page: readonly Message[]): Promise<Message[]> {
-  const messages = [...page];
-  let oldest: Message | undefined;
-  for (const message of page) {
-    if (!oldest || message.id < oldest.id) oldest = message;
-  }
-  const groupedId = oldest?.groupedId?.toString();
-  if (!oldest || groupedId === undefined) return messages;
-  const older = await client.getHistory(chatId, {
-    limit: 9,
-    offset: { id: oldest.id, date: Math.floor(oldest.date.getTime() / 1000) },
-  });
-  for (const message of older) {
-    if (message.groupedId?.toString() !== groupedId) break;
-    messages.push(message);
-  }
-  return messages;
-}

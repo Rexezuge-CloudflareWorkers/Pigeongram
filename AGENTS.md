@@ -590,6 +590,19 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
   Revoking the primary mints a replacement (`primaryReplaced`). No write echoes an update — Telegram sends none —
   so the dialog re-reads on open and after its writes; editing links, naming them, paid links and acting on join
   requests (the pending count rides `ChatInviteLinkDto`) stay out of scope.
+- **Forum topics are a contract and an engine read so far; no SPA surface consumes them yet.** `ChatDto.isForum`
+  (optional, so a cached paint reads false) names a full forum supergroup, and `MessageDto.topicId` /
+  `DialogMessageDto.topicId` (optional likewise; null outside a forum, `1` for General, else the topic's opening
+  id) are computed engine-side in `session/dto-topic.ts` from the raw reply header — `replyToTopId` first, then a
+  `forumTopic` header's reply target, then `1`, with a `topic_created` message as its own topic — never mtcute's
+  `replyToMessage.threadId` getter, which invents topics from discussion tops and reply targets. `getTopics`
+  (batch-whitelisted, `session/rpc-topics.ts`) pages a forum's topics through mtcute's `getForumTopics`: a resolved
+  non-forum chat is a 404 before Telegram, a `min` peer or unresolved chat proceeds, a topic whose top message the
+  response lacks lists with `lastMessage: null`, and the pagination triple stays in Telegram's unix seconds while
+  `TopicDto.date` is milliseconds. `getHistory`'s `topicId` reads one topic through a thread-filtered
+  `searchMessages` (the only high-level read with a thread filter), dropping `offsetDate`; Telegram accepting the
+  empty-query search with `topMsgId` and `addOffset` inside a topic are both unverified live until a forum account
+  settles them. The SPA topic UI is a later phase.
 - **Creating a poll is answer-first, and the attach button grew a menu.** `sendPoll` (a write, off the batch whitelist)
   sends mtcute's poll/quiz media: question and answers validated in `session/poll-params.ts` (2–10 trimmed, unrepeated
   answers; a quiz names one `correctIndex` and an optional `solution`, single-choice always), `commentTo` routing a

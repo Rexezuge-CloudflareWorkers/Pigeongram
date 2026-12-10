@@ -29,7 +29,8 @@ in it at all), and `sendPoll` creates a message. `leaveChat` removes a
 chat from the account altogether, as does `deleteChat` (a private chat's
 history) and its optional follow-up `blockUser`. `saveDraft` writes the
 account's draft — a debounced typing save has no defined place in a
-concurrent batch.
+concurrent batch. `getTopics` is a plain topic-list read, so it stays
+whitelisted beside the member read.
 */
 export type BatchableRpcMethod =
   | 'getMe'
@@ -45,6 +46,7 @@ export type BatchableRpcMethod =
   | 'getBotCommands'
   | 'getProfile'
   | 'getChatMembers'
+  | 'getTopics'
   | 'getChatInviteLinks'
   | 'searchContacts'
   | 'getStickerLibrary'

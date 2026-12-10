@@ -37,6 +37,7 @@ export function toChatDto(peer: Peer): ChatDto {
       canEditUsername: false,
       canManageMembers: false,
       canManageInviteLinks: false,
+      isForum: false,
       // A basic user object carries no blocked flag — that lives on the full
       // user — so the dialog read answers false here and the dialogs handler
       // overlays the tracker's word (seeded once from `contacts.getBlocked`).
@@ -57,6 +58,9 @@ export function toChatDto(peer: Peer): ChatDto {
     canEditUsername: canEditUsername(peer),
     canManageMembers: canManageMembers(peer),
     canManageInviteLinks: canManageInviteLinks(peer),
+    // A `min` peer's forum flag cannot be trusted (its reduced hash cannot
+    // address the topics either), so only a full forum supergroup reads true.
+    isForum: peer.isForum === true && !peer.isMin,
     blocked: false,
     canBlock: false,
   };

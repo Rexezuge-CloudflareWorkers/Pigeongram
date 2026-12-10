@@ -57,6 +57,7 @@ export type {
   RevokeChatInviteLinkResult,
 } from './invite-link-types';
 export type { DraftDto, GetDraftsResult, SaveDraftParams, SaveDraftResult } from './draft-types';
+export type { GetTopicsParams, GetTopicsResult, TopicDto, TopicOffset } from './topic-types';
 export type {
   ChatInvitePreviewDto,
   JoinChatParams,
@@ -156,6 +157,7 @@ export type RpcMethod =
   | 'setBlocked'
   | 'getProfile'
   | 'getChatMembers'
+  | 'getTopics'
   | 'setChatMemberRole'
   | 'setChatMemberRestricted'
   | 'setChatMemberBanned'
@@ -218,6 +220,14 @@ export interface GetHistoryParams {
   instead — the fallback the SPA used to spend a second round trip on.
   */
   anchorId?: number;
+  /**
+  Reads one forum topic's window instead of the chat's: `1` is the General
+  topic, anything above is a topic's opening-message id. The engine reads
+  it through a thread-filtered search (the only high-level read that can),
+  so `offsetDate` carries no meaning there and is ignored; `offsetId`,
+  `addOffset` and `anchorId` keep their meanings inside the topic.
+  */
+  topicId?: number;
 }
 
 export interface GetCommentsParams {

@@ -99,6 +99,12 @@ export interface ChatDto {
   */
   photo: string | null;
   /**
+  Whether this chat is a forum supergroup — topics live inside it. Only a
+  full (non-`min`) supergroup answers true. Optional because a cached paint
+  from before forums existed carries no field, and absence reads as false.
+  */
+  isForum?: boolean;
+  /**
   Whether the account may post in this chat: broadcast channels are
   admin-only, and a member whose send permission was revoked counts as
   blocked too.
@@ -600,6 +606,13 @@ export interface MessageDto {
   render as one bubble. Decimal string of Telegram's 64-bit group id.
   */
   groupedId: string | null;
+  /**
+  The forum topic this message belongs to: null outside a forum supergroup,
+  `1` for the General topic, and the topic's opening-message id above that.
+  Optional because a cached paint from before topics existed carries no
+  field; absence then reads as null.
+  */
+  topicId?: number | null;
   senderId: PeerId | null;
   senderName: string | null;
   /**
@@ -1025,6 +1038,12 @@ export interface DialogMessageDto {
   Album membership: messages sharing a non-null `groupedId` are one album and count once towards the unread badge. Decimal string of Telegram's 64-bit group id.
   */
   groupedId: string | null;
+  /**
+  The forum topic this message belongs to: null outside a forum supergroup,
+  `1` for the General topic, and the topic's opening-message id above that.
+  Optional like the full message's, for the same cached paints.
+  */
+  topicId?: number | null;
 }
 
 /**

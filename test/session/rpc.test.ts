@@ -1,4 +1,4 @@
-import { Long, Message, PeersIndex, Poll, User } from '@mtcute/core';
+import { Long, Message, PeersIndex, Poll, SearchFilters, User } from '@mtcute/core';
 import type { tl } from '@mtcute/core';
 import type { TelegramClient } from '@mtcute/core/client.js';
 import { describe, expect, it, vi } from 'vitest';
@@ -444,6 +444,83 @@ describe('getHistory dispatch', () => {
     expect(result.messages.map((entry) => entry.id)).toEqual([27, 28]);
     expect(calls).toHaveLength(2);
     expect(calls[1]).toEqual({ chatId: 1, params: { limit: 50, offset: { id: 31, date: 0 } } });
+  });
+});
+
+/**
+A fake client whose thread-filtered `searchMessages` answers from a script
+of pages, so a topic window's calls can be observed one by one.
+*/
+function fakeTopicHistoryClient(pages: readonly (readonly Message[])[]): {
+  client: TelegramClient;
+  calls: unknown[];
+} {
+  const calls: unknown[] = [];
+  const client = {
+    searchMessages: async (params: unknown) => {
+      calls.push(params);
+      return pages[calls.length - 1] ?? [];
+    },
+    getMessages: async (chatId: number, ids: number[]) => ids.map(() => null),
+  } as unknown as TelegramClient;
+  return { client, calls };
+}
+
+describe('getHistory topic dispatch', () => {
+  it('reads a plain topic page through the thread-filtered search, oldest first', async () => {
+    const { client, calls } = fakeTopicHistoryClient([[message(12), message(11)]]);
+
+    const result = (await rpc(client, 'getHistory', { chatId: 1, topicId: 42, limit: 2 })) as { messages: Array<{ id: number }> };
+
+    expect(result.messages.map((entry) => entry.id)).toEqual([11, 12]);
+    expect(calls).toEqual([{ chatId: 1, query: '', threadId: 42, filter: SearchFilters.Empty, limit: 2 }]);
+  });
+
+  it('carries the id offset and the newer skip, and drops the date a search has no use for', async () => {
+    const { client, calls } = fakeTopicHistoryClient([[message(12)]]);
+
+    await rpc(client, 'getHistory', { chatId: 1, topicId: 42, limit: 20, offsetId: 99, offsetDate: 123, addOffset: -5 });
+
+    expect(calls).toEqual([{ chatId: 1, query: '', threadId: 42, filter: SearchFilters.Empty, limit: 20, offset: 99, addOffset: -5 }]);
+  });
+
+  it('reads around an anchored topic post, with the newer context beside it', async () => {
+    const { client, calls } = fakeTopicHistoryClient([[message(30), message(29)]]);
+
+    const result = (await rpc(client, 'getHistory', { chatId: 1, topicId: 42, anchorId: 30 })) as { messages: Array<{ id: number }> };
+
+    expect(result.messages.map((entry) => entry.id)).toEqual([29, 30]);
+    expect(calls).toEqual([{ chatId: 1, query: '', threadId: 42, filter: SearchFilters.Empty, limit: 50, offset: 30, addOffset: -25 }]);
+  });
+
+  it('falls back to the topic page that ends at an anchor the window missed', async () => {
+    const { client, calls } = fakeTopicHistoryClient([[message(29)], [message(28), message(27)]]);
+
+    const result = (await rpc(client, 'getHistory', { chatId: 1, topicId: 42, anchorId: 30 })) as { messages: Array<{ id: number }> };
+
+    expect(result.messages.map((entry) => entry.id)).toEqual([27, 28]);
+    expect(calls).toHaveLength(2);
+    expect(calls[1]).toEqual({ chatId: 1, query: '', threadId: 42, filter: SearchFilters.Empty, limit: 50, offset: 31 });
+  });
+
+  it('completes the oldest topic album through the same filtered search', async () => {
+    const { client, calls } = fakeTopicHistoryClient([
+      [message(13, 7), message(12, 7), message(11, 7)],
+      [message(10, 7), message(9, 7)],
+    ]);
+
+    const result = (await rpc(client, 'getHistory', { chatId: 1, topicId: 42, limit: 3 })) as { messages: Array<{ id: number }> };
+
+    expect(result.messages.map((entry) => entry.id)).toEqual([9, 10, 11, 12, 13]);
+    expect(calls).toHaveLength(2);
+    expect(calls[1]).toEqual({ chatId: 1, query: '', threadId: 42, filter: SearchFilters.Empty, limit: 9, offset: 11 });
+  });
+
+  it('rejects a topic id below 1 before Telegram is touched', async () => {
+    const { client, calls } = fakeTopicHistoryClient([]);
+
+    await expect(rpc(client, 'getHistory', { chatId: 1, topicId: 0 })).rejects.toThrow('topicId must be a positive forum topic id');
+    expect(calls).toEqual([]);
   });
 });
 

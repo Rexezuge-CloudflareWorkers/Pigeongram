@@ -37,6 +37,13 @@ export interface ShellUpdateHandlerOptions {
   event no thread, list or comments fold owns.
   */
   applyMe: (me: MeDto) => void;
+  /**
+  Folds a participant change into the shell's member-change counter: the
+  open participant list re-reads its first page when the counter moves for
+  its chat. The event carries the member whole; the list refetch is what
+  keeps its rows in Telegram's own order.
+  */
+  applyChatMember: (update: Extract<UpdateEvent, { type: 'chat_member' }>) => void;
   selectedRef: RefObject<PeerId | null>;
 }
 
@@ -51,6 +58,7 @@ export function useShellUpdateHandler({
   drafts,
   typing,
   applyMe,
+  applyChatMember,
   selectedRef,
 }: ShellUpdateHandlerOptions): (update: UpdateEvent) => void {
   return useCallback(
@@ -73,6 +81,7 @@ export function useShellUpdateHandler({
         pruneChatDeleted(update);
         return;
       }
+      if (update.type === 'chat_member') applyChatMember(update);
       if (update.type === 'draft') drafts.applyEvent(update);
       typing.applyEvent(update);
       applyCommentUpdate(update);
@@ -91,6 +100,7 @@ export function useShellUpdateHandler({
       drafts,
       typing,
       applyMe,
+      applyChatMember,
       selectedRef,
     ],
   );

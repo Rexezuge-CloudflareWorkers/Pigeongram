@@ -29,6 +29,7 @@ import { searchContacts } from './contacts';
 import { effectiveMuteUntil, setChatMuted, timedMuteUntil } from './mute';
 import { setChatPinned } from './pin';
 import { setChatUnreadMarked } from './unread-mark';
+import { kickChatMemberFromChat, readChatMembers, setChatMemberBanned, setChatMemberRestricted, setChatMemberRole } from './members';
 import { readContactPresences } from './presence';
 import { readProfile } from './profile';
 import { joinChatTarget, resolveChatTarget } from './resolve-chat';
@@ -48,7 +49,8 @@ notification state, `setUnreadMarked` changes its unread badge,
 and `leaveChat` removes one. `deleteChat` removes a private chat's history (or,
 for its creator, the group or channel itself) and
 `blockUser` is its optional bot follow-up, and `setBlocked` is the standalone
-block/unblock write. They all stay out of a batch. The album ledger is
+block/unblock write, and the member writes (`setChatMemberRole`, `setChatMemberRestricted`,
+`setChatMemberBanned`, `kickChatMember`) change who may do what in a chat. They all stay out of a batch. The album ledger is
 consulted wherever a count is served, so the badge and the list agree on what
 an album is worth.
 */
@@ -279,6 +281,35 @@ export const dialogsRpcMethods = {
       const chatId = requirePeerId(params.chatId);
       return { profile: await readProfile(context.client, chatId) };
     },
+  },
+
+  getChatMembers: {
+    // The participant list is a read like the profile: it touches no account
+    // state, so it may ride a batch beside the profile it hangs off.
+    readOnly: true,
+    run: async (context, params) => readChatMembers(context.client, params),
+  },
+
+  setChatMemberRole: {
+    // Promoting or demoting changes who may administer the chat, so the
+    // write stays out of a batch like every other chat write.
+    readOnly: false,
+    run: async (context, params) => setChatMemberRole(context.client, params),
+  },
+
+  setChatMemberRestricted: {
+    readOnly: false,
+    run: async (context, params) => setChatMemberRestricted(context.client, params),
+  },
+
+  setChatMemberBanned: {
+    readOnly: false,
+    run: async (context, params) => setChatMemberBanned(context.client, params),
+  },
+
+  kickChatMember: {
+    readOnly: false,
+    run: async (context, params) => kickChatMemberFromChat(context.client, params),
   },
 
   searchContacts: {

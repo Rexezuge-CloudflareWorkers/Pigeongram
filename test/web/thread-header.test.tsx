@@ -92,6 +92,7 @@ function renderHeader(
     onCall?: () => void;
     callActive?: boolean;
     onOpenScheduled?: () => void;
+    onOpenChat?: (chat: ChatDto) => void;
     typing?: TypingIndicator | null;
   } = {},
 ): void {
@@ -120,6 +121,9 @@ function renderHeader(
       onCall={options.onCall ?? (() => {})}
       callActive={options.callActive ?? false}
       onOpenScheduled={options.onOpenScheduled ?? (() => {})}
+      onOpenChat={options.onOpenChat ?? (() => {})}
+      selfId={null}
+      memberChange={null}
     />,
   );
 }
@@ -140,6 +144,40 @@ describe('ThreadHeader', () => {
     expect(within(dialog).getByText('Ships things.')).toBeDefined();
     expect(within(dialog).getByText('@bob')).toBeDefined();
     expect(within(dialog).getByText('Online')).toBeDefined();
+  });
+
+  it('opens the member list from the profile and opens a member chat', async () => {
+    const onOpenChat = vi.fn();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+        const body = JSON.parse(typeof init?.body === 'string' ? init.body : '{}') as { method?: string };
+        if (body.method === 'getChatMembers') {
+          return Response.json({
+            members: [
+              { peer: { ...chat, id: 7, title: 'Bob' }, role: 'member', rank: null, joinedAt: null, adminRights: null, permissions: null },
+            ],
+            total: 1,
+          });
+        }
+        return Response.json({
+          profile: { ...profile, id: -10_020, kind: 'supergroup', title: 'Team', membersCount: 1 },
+        });
+      }),
+    );
+    const group: ChatDto = { ...chat, id: -10_020, kind: 'supergroup', title: 'Team', username: null, presence: null };
+    renderHeader(group, { onOpenChat });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Team' }));
+    const popup = await screen.findByRole('dialog');
+    fireEvent.click(await within(popup).findByRole('button', { name: /Members/ }));
+
+    const dialogs = await screen.findAllByRole('dialog');
+    const members = dialogs.at(-1);
+    if (!members) throw new Error('no members dialog');
+    fireEvent.click(await within(members).findByRole('button', { name: /Bob/ }));
+
+    expect(onOpenChat).toHaveBeenCalledWith(expect.objectContaining({ id: 7, title: 'Bob' }));
   });
 
   it('opens the profile editor for an editable chat and saves through it', async () => {
@@ -292,6 +330,9 @@ describe('ThreadHeader', () => {
         onCall={() => {}}
         callActive={false}
         onOpenScheduled={() => {}}
+        onOpenChat={() => {}}
+        selfId={null}
+        memberChange={null}
       />,
     );
 
@@ -326,6 +367,9 @@ describe('ThreadHeader', () => {
         onCall={() => {}}
         callActive={false}
         onOpenScheduled={() => {}}
+        onOpenChat={() => {}}
+        selfId={null}
+        memberChange={null}
       />,
     );
 

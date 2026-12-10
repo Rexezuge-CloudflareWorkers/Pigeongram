@@ -53,6 +53,7 @@ function renderPopup(
     onEditProfile?: () => void;
     blocked?: boolean;
     onRequestBlock?: () => void;
+    onOpenMembers?: () => void;
   } = {},
 ): void {
   render(
@@ -68,6 +69,7 @@ function renderPopup(
       onEditProfile={options.onEditProfile}
       blocked={options.blocked}
       onRequestBlock={options.onRequestBlock}
+      onOpenMembers={options.onOpenMembers}
     />,
   );
 }
@@ -100,15 +102,28 @@ describe('ProfilePopup', () => {
   });
 
   it('fills in the bio, the handle and the member count from the profile', () => {
+    const onOpenMembers = vi.fn();
     renderPopup({
       profile: { ...profile, membersCount: 1234 },
       chat: { ...chat, kind: 'supergroup', title: 'Team', username: null, presence: null },
+      onOpenMembers,
     });
 
     expect(screen.getByText('Bob Smith')).toBeDefined();
     expect(screen.getByText('@bobsmith')).toBeDefined();
     expect(screen.getByText('Ships things.')).toBeDefined();
     expect(screen.getByText('1,234 Members')).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: /Members/ }));
+    expect(onOpenMembers).toHaveBeenCalledTimes(1);
+  });
+
+  it('offers no members row where the list cannot be opened', () => {
+    renderPopup({
+      profile: { ...profile, membersCount: 1234 },
+      chat: { ...chat, kind: 'supergroup', title: 'Team', username: null, presence: null },
+    });
+
+    expect(screen.queryByRole('button', { name: /Members/ })).toBeNull();
   });
 
   it('shows the auto-delete row with the profile period and asks to open the picker', () => {

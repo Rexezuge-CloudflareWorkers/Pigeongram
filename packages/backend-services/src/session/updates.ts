@@ -1,4 +1,4 @@
-import { getMarkedPeerId, Message, MessageReactions, Poll } from '@mtcute/core';
+import { ChatMember, getMarkedPeerId, Message, MessageReactions, Poll } from '@mtcute/core';
 import type { RawUpdateInfo } from '@mtcute/core';
 import type { MessageDto, UpdateEvent } from '../types';
 import { encodeBase64 } from './base64';
@@ -9,6 +9,7 @@ import { draftFromRaw } from './draft';
 import {
   autoDeleteEvent,
   blockedEvent,
+  chatMemberEvent,
   chatProfileEvent,
   draftEvent,
   meEvent,
@@ -18,6 +19,7 @@ import {
   scheduledNewEvent,
   unreadMarkedEvent,
 } from './echo-events';
+import { toChatMemberDto } from './members';
 import { presenceOf } from './presence';
 import { timedMuteUntil } from './mute';
 import { typingEvent } from './typing';
@@ -240,6 +242,26 @@ export function mapRawUpdate(info: RawUpdateInfo, calls?: CallRegistry): UpdateE
       // one event for the three envelopes (see typing.ts).
       return typingEvent(info, update);
     }
+    case 'updateChannelParticipant': {
+      // A supergroup/channel participant change names the member whole: the
+      // new participant object is the row after the change, and its absence
+      // (or a `left` standing) is the member gone. Basic groups ride
+      // `updateChatParticipants`, a whole-list versioned update this client
+      // does not fold live — the member list reads fresh on open instead.
+      const chatId = getMarkedPeerId(update.channelId, 'channel');
+      let member: ReturnType<typeof toChatMemberDto> = null;
+      if (update.newParticipant) {
+        try {
+          member = toChatMemberDto(new ChatMember(update.newParticipant, info.peers));
+        } catch {
+          // The peer index may not carry the changed user (a kicked member
+          // is often absent from it); the event still names the change, and
+          // the SPA refetches its list rather than trusting this row.
+          member = null;
+        }
+      }
+      return { type: 'chat_member', chatId, userId: update.userId, member };
+    }
     case 'updatePhoneCall': {
       // A call moved on: it was requested, accepted, confirmed or discarded.
       // The engine remembers the access hash, so the browser can answer the
@@ -366,6 +388,14 @@ export function echoEvent(method: string, result: unknown): UpdateEvent | null {
   if (method === 'updateMyProfile' || method === 'setMyUsername' || method === 'deleteMyProfilePhoto') return meEvent(result);
   if (method === 'updateChatProfile' || method === 'setChatUsername' || method === 'deleteChatProfilePhoto')
     return chatProfileEvent(result);
+  if (
+    method === 'setChatMemberRole' ||
+    method === 'setChatMemberRestricted' ||
+    method === 'setChatMemberBanned' ||
+    method === 'kickChatMember'
+  ) {
+    return chatMemberEvent(result);
+  }
   if (method === 'leaveChat') return leftEvent(result);
   if (method === 'deleteChat') return chatDeletedEvent(result);
   if (method === 'deleteScheduledMessages' || method === 'sendScheduled') return scheduledDeletedEvent(result);

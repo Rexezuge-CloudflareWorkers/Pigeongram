@@ -672,6 +672,98 @@ describe('mapRawUpdate', () => {
   });
 });
 
+describe('chat participants', () => {
+  it('turns a new channel participant into a chat_member event with the member whole', () => {
+    const event = mapRawUpdate(
+      info({
+        _: 'updateChannelParticipant',
+        channelId: 20,
+        userId: 1,
+        actorId: 1,
+        date: 1_700_000_000,
+        qts: 3,
+        newParticipant: {
+          _: 'channelParticipantAdmin',
+          userId: 1,
+          inviterId: 1,
+          promotedBy: 1,
+          date: 1_700_000_000,
+          adminRights: { _: 'chatAdminRights', deleteMessages: true },
+        },
+      }),
+    );
+
+    expect(event).toMatchObject({
+      type: 'chat_member',
+      chatId: getMarkedPeerId(20, 'channel'),
+      userId: 1,
+      member: { role: 'admin', adminRights: { deleteMessages: true, pinMessages: false } },
+    });
+  });
+
+  it('carries a restricted member banned rights as permissions', () => {
+    const event = mapRawUpdate(
+      info({
+        _: 'updateChannelParticipant',
+        channelId: 20,
+        userId: 1,
+        actorId: 1,
+        date: 1_700_000_000,
+        qts: 4,
+        newParticipant: {
+          _: 'channelParticipantBanned',
+          peer: { _: 'peerUser', userId: 1 },
+          kickedBy: 1,
+          date: 1_700_000_000,
+          bannedRights: { _: 'chatBannedRights', sendMessages: true, pinMessages: true },
+        },
+      }),
+    );
+
+    expect(event).toMatchObject({
+      type: 'chat_member',
+      member: { role: 'restricted', permissions: { sendMessages: false, pinMessages: false, sendMedia: true } },
+    });
+  });
+
+  it('reads a departure — a left standing, or no new participant — as member null', () => {
+    const base = { _: 'updateChannelParticipant', channelId: 20, userId: 1, actorId: 1, date: 1_700_000_000, qts: 5 };
+
+    expect(mapRawUpdate(info({ ...base, newParticipant: { _: 'channelParticipantLeft', userId: 1 } }))).toMatchObject({
+      type: 'chat_member',
+      member: null,
+    });
+    expect(mapRawUpdate(info(base))).toMatchObject({ type: 'chat_member', member: null });
+    // A user the peer index does not carry must not throw the mapping: the
+    // event still names the change, with no row to fold.
+    expect(
+      mapRawUpdate(
+        info({ ...base, userId: 999, newParticipant: { _: 'channelParticipant', userId: 999, inviterId: 1, date: 1_700_000_000 } }),
+      ),
+    ).toMatchObject({ type: 'chat_member', userId: 999, member: null });
+  });
+
+  it('echoes a member write only with its marker and a shapely member', () => {
+    const member = { peer: { id: 1 }, role: 'admin' };
+
+    expect(echoEvent('setChatMemberRole', { chatId: -100_020, userId: 1, member, chatMember: true })).toEqual({
+      type: 'chat_member',
+      chatId: -100_020,
+      userId: 1,
+      member,
+    });
+    expect(echoEvent('kickChatMember', { chatId: -100_020, userId: 1, member: null, chatMember: true })).toEqual({
+      type: 'chat_member',
+      chatId: -100_020,
+      userId: 1,
+      member: null,
+    });
+    expect(echoEvent('setChatMemberBanned', { chatId: -100_020, userId: 1, member })).toBeNull();
+    expect(echoEvent('setChatMemberBanned', { chatId: -100_020, userId: 1, member: 7, chatMember: true })).toBeNull();
+    expect(echoEvent('setChatMemberBanned', null)).toBeNull();
+  });
+});
+
 describe('deletions', () => {
   it('names the chat a channel deletion belongs to', () => {
     const event = mapRawUpdate(info({ _: 'updateDeleteChannelMessages', channelId: 20, messages: [7, 9], pts: 4, ptsCount: 1 }));

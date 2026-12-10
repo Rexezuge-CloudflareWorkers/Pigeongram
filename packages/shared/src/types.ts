@@ -153,6 +153,12 @@ export interface ChatDto {
   canEditProfile: boolean;
   canEditUsername?: boolean;
   /**
+  Whether the account may manage this chat's members: the creator, a
+  `banUsers`/`addAdmins` administrator, or a basic group's administrator.
+  Optional, so absence reads false on old paints.
+  */
+  canManageMembers?: boolean;
+  /**
   Whether the account has blocked this peer. Only a user carries the state;
   a group or channel always answers false. Optional because a cached paint
   from before blocking existed carries no field, and absence reads as false.

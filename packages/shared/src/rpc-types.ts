@@ -28,6 +28,23 @@ export type {
   SetUnreadMarkedResult,
 } from './chat-action-types';
 export type { SearchContactsParams, SearchContactsResult } from './contact-types';
+export type {
+  ChatAdminRightsDto,
+  ChatMemberDto,
+  ChatMemberFilter,
+  ChatMemberPermissionsDto,
+  ChatMemberRole,
+  GetChatMembersParams,
+  GetChatMembersResult,
+  KickChatMemberParams,
+  KickChatMemberResult,
+  SetChatMemberBannedParams,
+  SetChatMemberBannedResult,
+  SetChatMemberRestrictedParams,
+  SetChatMemberRestrictedResult,
+  SetChatMemberRoleParams,
+  SetChatMemberRoleResult,
+} from './member-types';
 export type { DraftDto, GetDraftsResult, SaveDraftParams, SaveDraftResult } from './draft-types';
 export type {
   ChatInvitePreviewDto,
@@ -123,6 +140,11 @@ export type RpcMethod =
   | 'blockUser'
   | 'setBlocked'
   | 'getProfile'
+  | 'getChatMembers'
+  | 'setChatMemberRole'
+  | 'setChatMemberRestricted'
+  | 'setChatMemberBanned'
+  | 'kickChatMember'
   | 'searchContacts'
   | 'getStickerLibrary'
   | 'getStickerSet'
@@ -156,7 +178,9 @@ notification state, `setUnreadMarked` because it changes the dialog's unread
 badge, `setAutoDelete` because it changes the chat's history
 TTL, `setMessagePinned` because it changes which message a chat holds pinned, the profile writes because
 they change what the account or a chat is called and shown as, and `setBlocked` because it changes whether
-the other party can reach the account at all. `leaveChat` removes a chat from the account altogether, as
+the other party can reach the account at all, and `setChatMemberRole`, `setChatMemberRestricted`,
+`setChatMemberBanned` and `kickChatMember` change who may do what in a chat (or whether they are in
+it at all). `leaveChat` removes a chat from the account altogether, as
 does `deleteChat` (a private chat's history) and its optional follow-up `blockUser`. `saveDraft` writes the account's
 draft — a debounced typing save has no defined place in a concurrent batch.
 */
@@ -173,6 +197,7 @@ export type BatchableRpcMethod =
   | 'getComments'
   | 'getBotCommands'
   | 'getProfile'
+  | 'getChatMembers'
   | 'searchContacts'
   | 'getStickerLibrary'
   | 'getStickerSet'

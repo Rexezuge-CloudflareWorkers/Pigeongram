@@ -10,8 +10,11 @@ import type {
   DraftDto,
   GetDialogsResult,
   GetDraftsResult,
+  GetChatMembersResult,
   GetMeResult,
   GetProfileResult,
+  KickChatMemberParams,
+  KickChatMemberResult,
   JoinChatParams,
   JoinChatResult,
   JoinInviteParams,
@@ -30,6 +33,12 @@ import type {
   SearchContactsResult,
   SetArchivedResult,
   SetAutoDeleteResult,
+  SetChatMemberBannedParams,
+  SetChatMemberBannedResult,
+  SetChatMemberRestrictedParams,
+  SetChatMemberRestrictedResult,
+  SetChatMemberRoleParams,
+  SetChatMemberRoleResult,
   SetBlockedResult,
   SetChatUsernameParams,
   SetChatUsernameResult,
@@ -153,6 +162,41 @@ reader asks for when they open it, and a thread open would otherwise pay for
 a read nobody looks at.
 */
 export const fetchProfile = (chatId: PeerId): Promise<GetProfileResult> => rpc('getProfile', { chatId });
+
+/**
+Reads one page of a chat's participants: the member list behind the profile
+popup's Members row, searched and paged by Telegram itself.
+*/
+export const fetchChatMembers = (
+  chatId: PeerId,
+  params: { query?: string; filter?: 'recent' | 'all' | 'admins' | 'banned' | 'restricted'; offset?: number; limit?: number } = {},
+): Promise<GetChatMembersResult> => rpc('getChatMembers', { chatId, ...params });
+
+/**
+Promotes a member to administrator (or demotes them), carrying the rights
+and custom title the promote dialog settled.
+*/
+export const setChatMemberRole = (params: SetChatMemberRoleParams): Promise<SetChatMemberRoleResult> =>
+  rpc('setChatMemberRole', { ...params });
+
+/**
+Restricts a member to the named permissions, or lifts every restriction
+with `restricted: false`.
+*/
+export const setChatMemberRestricted = (params: SetChatMemberRestrictedParams): Promise<SetChatMemberRestrictedResult> =>
+  rpc('setChatMemberRestricted', { ...params });
+
+/**
+Bans a member from the chat, or lifts a ban without re-adding them.
+*/
+export const setChatMemberBanned = (params: SetChatMemberBannedParams): Promise<SetChatMemberBannedResult> =>
+  rpc('setChatMemberBanned', { ...params });
+
+/**
+Removes a member from the chat the kicking way: banned and immediately
+unbanned, so the front door stays open.
+*/
+export const kickChatMember = (params: KickChatMemberParams): Promise<KickChatMemberResult> => rpc('kickChatMember', { ...params });
 
 /**
 Edits the account's own name and bio: only the fields present are sent,

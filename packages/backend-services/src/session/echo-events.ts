@@ -1,4 +1,5 @@
 import type { MeDto, MessageDto, UpdateEvent } from '../types';
+import type { ChatMemberDto } from '../rpc-types';
 
 /**
 The echo builders for the writes whose Telegram call answers a bare boolean
@@ -83,6 +84,28 @@ export function draftEvent(result: unknown): UpdateEvent | null {
   if (text !== null && typeof text !== 'string') return null;
   if (replyToMsgId !== null && typeof replyToMsgId !== 'number') return null;
   return { type: 'draft', chatId, text: text, replyToMsgId: replyToMsgId, date: Date.now() };
+}
+
+/**
+The `chat_member` event a successful member write implies.
+
+The member writes answer with the member read back, but whether mtcute
+dispatches Telegram's own participant update to the raw listener depends
+on the quiet-pts path the call takes, so the engine broadcasts the state
+change itself. The tab that asked folds it a second time, and folding by
+chat id twice is free — the SPA refetches its open member list either way.
+*/
+export function chatMemberEvent(result: unknown): UpdateEvent | null {
+  if (typeof result !== 'object' || result === null) return null;
+  const { chatId, userId, member, chatMember } = result as {
+    chatId?: unknown;
+    userId?: unknown;
+    member?: unknown;
+    chatMember?: unknown;
+  };
+  if (typeof chatId !== 'number' || typeof userId !== 'number' || chatMember !== true) return null;
+  if (member !== null && (typeof member !== 'object' || member === undefined)) return null;
+  return { type: 'chat_member', chatId, userId, member: member as ChatMemberDto | null };
 }
 
 /**

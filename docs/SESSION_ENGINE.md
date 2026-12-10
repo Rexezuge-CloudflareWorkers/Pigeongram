@@ -272,6 +272,11 @@ an oversized total is rejected before the DO is touched; `UPLOAD_MAX_BYTES` caps
 | `setBlocked`               | `{chatId, blocked: boolean}`                                                      | `{chatId, blocked}` (blocks or unblocks a user; echoes a `blocked` update for the other tabs of the account)                                 |
 | `setMessagePinned`         | `{chatId, messageId, pinned: boolean}`                                            | `{chatId, messageId, pinned}` (the engine also echoes a `message_pinned` update)                                                             |
 | `getProfile`               | `{chatId}`                                                                        | `{profile: ProfileDto}`                                                                                                                      |
+| `getChatMembers`           | `{chatId, query?, filter?, offset?, limit?}`                                      | `{members: ChatMemberDto[], total, nextOffset?}` (one participant page; Telegram caps a page at 200)                                         |
+| `setChatMemberRole`        | `{chatId, userId, admin, rights?, rank?}`                                         | `{chatId, userId, member, chatMember: true}` (promotes or demotes; echoes `chat_member`)                                                     |
+| `setChatMemberRestricted`  | `{chatId, userId, restricted, permissions?}`                                      | `{chatId, userId, member, chatMember: true}` (restricts to the named permissions, or lifts all; echoes `chat_member`)                        |
+| `setChatMemberBanned`      | `{chatId, userId, banned}`                                                        | `{chatId, userId, member, chatMember: true}` (bans, or lifts a ban without re-adding; echoes `chat_member`)                                  |
+| `kickChatMember`           | `{chatId, userId}`                                                                | `{chatId, userId, member, chatMember: true}` (Telegram's kick: ban lifted at once; echoes `chat_member`)                                     |
 | `searchContacts`           | `{query?, limit?: 1..50}`                                                         | `{people: ChatDto[], chats: ChatDto[]}` (a blank query reads the account's contacts)                                                         |
 | `getStickerLibrary`        | —                                                                                 | `StickerLibraryDto` (`recent`, `faved`, `sets`)                                                                                              |
 | `getStickerSet`            | `{shortName}` or `{id, accessHash}`                                               | `{set: StickerSetDto}` (a brief set carries no `stickers`)                                                                                   |
@@ -430,6 +435,29 @@ for a chat the account left or a `min` peer — while Telegram remains the backs
 message and the requested flag, so a retried call is a set rather than a toggle. It is a write, not on the batch
 whitelist. mtcute can answer it with a quiet pts step instead of `updatePinnedMessages`, so the engine broadcasts the
 `message_pinned` event the call implies itself; a second tab would otherwise keep the old banner.
+
+`getChatMembers` reads one page of a chat's participants through mtcute's `getChatMembers` — the member as a
+`ChatDto` (presence included, deleted accounts dropped) plus the role, custom title, join date and rights the
+participant list alone knows. It is a read, so it may ride a batch beside the profile it hangs off; the limit is
+clamped to the 200 participants Telegram answers at most, and the page's `nextOffset` is the raw offset, so a
+dropped deleted row never stalls paging. The SPA serves it memory-only from the profile popup's Members row:
+no IndexedDB kind, because a roster served stale from disk is worse than the round trip.
+
+The four writes — `setChatMemberRole`, `setChatMemberRestricted`, `setChatMemberBanned`, `kickChatMember` — are
+writes, off the batch whitelist, and each re-checks the account's standing before Telegram is touched: the
+resolved chat must say the account may manage members (`canManageMembers`: the creator, a `banUsers`/`addAdmins`
+administrator, or a basic group's administrator; the same matrix `ChatDto.canManageMembers` carries), or the
+write is a 403 here rather than a refusal after the fact. Rights travel in the client's own words —
+`ChatAdminRightsDto` names what an administrator may do, `ChatMemberPermissionsDto` what a restricted member may
+still do — and the engine inverts the latter onto Telegram's banned-rights spelling at the bridge, fanning the
+coarse permissions over the per-subtype flags. Each write answers with the member read back (`member: null` when
+it no longer reads), and the engine echoes a `chat_member` event on top, because mtcute may swallow the call's
+own participant update into a quiet pts step; the raw `updateChannelParticipant` from another session maps onto
+the same event (a new participant absent, or a `left` standing, reads as `member: null`). Basic groups ride
+`updateChatParticipants`, a whole-list versioned update this client does not fold live; their lists read fresh on
+open. The SPA's member writes are answer-first (promote, restrict, ban and kick repaint only on the bridge's
+word, like leaving), the open list refolds on every `chat_member` for its chat, and moderator targets an
+administrator cannot act on — another administrator, unless the account is the creator — are offered no actions.
 
 Scheduled messages are ordinary Telegram messages with a future `date`, read with mtcute's
 `getAllScheduledMessages` and crossed over the bridge as the same `MessageDto` a history window

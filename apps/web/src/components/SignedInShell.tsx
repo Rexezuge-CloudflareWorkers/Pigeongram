@@ -50,6 +50,7 @@ is one feature away from the god-file cap.
 export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, onSignedOut }: SignedInShellProps) {
   const { t } = useTranslation();
   const [me, setMe] = useState<MeDto | null>(initialMe);
+  const [memberChange, setMemberChange] = useState<{ chatId: PeerId; seq: number } | null>(null);
   const { notice, notify, clearNotice } = useDropNotice();
   const { theme, setTheme } = useTheme();
   const { seed, setSeed, contrast, setContrast } = useDynamicColor();
@@ -218,6 +219,7 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
     drafts,
     typing,
     applyMe: (next) => setMe(next),
+    applyChatMember: (update) => setMemberChange((previous) => ({ chatId: update.chatId, seq: (previous?.seq ?? 0) + 1 })),
     selectedRef,
   });
 
@@ -321,6 +323,9 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
           onRequestBlock={blocking.requestFromThread}
           canLeave={selected?.canLeave ?? false}
           onLeaveChat={leaving.requestFromThread}
+          onOpenChat={openFoundChat}
+          selfId={me?.id ?? null}
+          memberChange={memberChange}
           onDeleteChat={deleting.requestFromThread}
           onSetArchived={async (archived) => {
             if (!selected) return;

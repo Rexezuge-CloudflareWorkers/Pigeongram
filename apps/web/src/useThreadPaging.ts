@@ -1,6 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
 import type { Dispatch, RefObject, SetStateAction } from 'react';
-import { failureText } from './failure';
 import { fetchHistory } from './api';
 import { isCacheAvailable, readPage, writePage } from './cache';
 import { mergeMessages, replaceRange } from './state';
@@ -18,7 +17,11 @@ a held live message has appended beyond it.
 interface UseThreadPagingOptions {
   threadRef: RefObject<ChatThread | null>;
   setThread: Dispatch<SetStateAction<ChatThread | null>>;
-  setError: (message: string | null) => void;
+  /**
+  A failed page is the shell's toast: the loaded window stays, and the
+  Load Older / Load Newer control beside it is the retry.
+  */
+  onError: (failure: unknown) => void;
 }
 
 interface ThreadPaging {
@@ -34,7 +37,7 @@ interface ThreadPaging {
   jumpToLatest: () => Promise<void>;
 }
 
-export function useThreadPaging({ threadRef, setThread, setError }: UseThreadPagingOptions): ThreadPaging {
+export function useThreadPaging({ threadRef, setThread, onError }: UseThreadPagingOptions): ThreadPaging {
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [loadingNewer, setLoadingNewer] = useState(false);
   // A page in flight, tracked outside React state so a scroll event and the
@@ -51,7 +54,6 @@ export function useThreadPaging({ threadRef, setThread, setError }: UseThreadPag
     if (!open || !chat || !oldest || !open.hasMoreOlder || loadingOlderRef.current) return;
     loadingOlderRef.current = true;
     setLoadingOlder(true);
-    setError(null);
     const oldestId = oldest.id;
     try {
       if (isCacheAvailable()) {
@@ -109,12 +111,12 @@ export function useThreadPaging({ threadRef, setThread, setError }: UseThreadPag
           : current,
       );
     } catch (failure) {
-      setError(failureText(failure));
+      onError(failure);
     } finally {
       loadingOlderRef.current = false;
       setLoadingOlder(false);
     }
-  }, [threadRef, setThread, setError]);
+  }, [threadRef, setThread, onError]);
 
   const loadNewer = useCallback(async (): Promise<void> => {
     const open = threadRef.current;
@@ -125,7 +127,6 @@ export function useThreadPaging({ threadRef, setThread, setError }: UseThreadPag
     if (!open || !chat || end === null || end === undefined || threadReachesLatest(open) || loadingNewerRef.current) return;
     loadingNewerRef.current = true;
     setLoadingNewer(true);
-    setError(null);
     try {
       const result = await fetchHistory(chat.id, { limit: PAGE_LIMIT, ...newerWindow(end) });
       const pageEnd = result.messages.reduce((newest, message) => Math.max(newest, message.id), end);
@@ -140,12 +141,12 @@ export function useThreadPaging({ threadRef, setThread, setError }: UseThreadPag
         return { ...current, messages: mergeMessages(current.messages, result.messages), windowEndId };
       });
     } catch (failure) {
-      setError(failureText(failure));
+      onError(failure);
     } finally {
       loadingNewerRef.current = false;
       setLoadingNewer(false);
     }
-  }, [threadRef, setThread, setError]);
+  }, [threadRef, setThread, onError]);
 
   /**
   Replaces the loaded window with the newest page, so a backlog or an older
@@ -159,7 +160,6 @@ export function useThreadPaging({ threadRef, setThread, setError }: UseThreadPag
     if (!open || !chat || threadReachesLatest(open) || loadingNewerRef.current) return;
     loadingNewerRef.current = true;
     setLoadingNewer(true);
-    setError(null);
     try {
       const result = await fetchHistory(chat.id, { limit: PAGE_LIMIT });
       setThread((current) => {
@@ -183,12 +183,12 @@ export function useThreadPaging({ threadRef, setThread, setError }: UseThreadPag
         };
       });
     } catch (failure) {
-      setError(failureText(failure));
+      onError(failure);
     } finally {
       loadingNewerRef.current = false;
       setLoadingNewer(false);
     }
-  }, [threadRef, setThread, setError]);
+  }, [threadRef, setThread, onError]);
 
   return { loadingOlder, loadingNewer, loadOlder, loadNewer, jumpToLatest };
 }

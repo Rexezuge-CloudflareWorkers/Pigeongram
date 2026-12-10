@@ -13,6 +13,7 @@ import type { UploadRequest } from '../upload';
 import type { DraftsController } from '../useDrafts';
 import { Avatar } from './Avatar';
 import { Composer } from './Composer';
+import { InlineError } from './InlineError';
 import { DayPill } from './DayPill';
 import { Icon } from './Icon';
 import { MessageRow } from './MessageRow';
@@ -28,7 +29,15 @@ interface CommentsViewProps {
   Comments still on their way to Telegram, in submission order.
   */
   pending: readonly PendingMessage[];
+  /**
+  The failure of an open that painted no comments: the screen's inline error
+  beside its retry. A failed page goes to the shell's toast instead.
+  */
   error: string | null;
+  /**
+  Re-runs the read that failed; absent where there is nothing to re-run.
+  */
+  onRetry?: () => void;
   /**
   Comment ids playing their delete exit beat; their rows fade until the fold lands.
   */
@@ -105,6 +114,7 @@ export function CommentsView({
   loadingOlder,
   pending,
   error,
+  onRetry,
   exitingIds,
   reactingIds,
   votingIds,
@@ -324,7 +334,9 @@ export function CommentsView({
         </div>
         <DayPill scrollRef={scrollRef} scope={`${thread.chat.id}:${thread.post.id}`} />
       </div>
-      {error ? <p className="error pad">{error}</p> : null}
+      {error && comments.length === 0 && pendingForPost.length === 0 ? (
+        <InlineError message={error} {...(onRetry !== undefined && { onRetry })} className="mx-3 mb-3 rounded-lg" />
+      ) : null}
       <Composer
         placeholder={replyKeyboard?.keyboard.placeholder ?? t('a11y.commentPlaceholder', 'Comment')}
         replyTarget={replyTarget}

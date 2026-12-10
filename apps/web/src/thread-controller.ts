@@ -57,9 +57,15 @@ export interface ThreadController {
   */
   pending: readonly PendingMessage[];
   /**
-  The last failure of an open or page, as shown by the thread.
+  The failure of an open that painted nothing, as shown by the thread's
+  load-failed card. Background failures over a painted window go to the
+  shell's toast instead and never reach this slot.
   */
   error: string | null;
+  /**
+  Re-runs the last open: the load-failed card's retry.
+  */
+  retryOpen: () => Promise<void>;
   /**
   Whether the open chat is one Telegram no longer offers to this account
   (`not_found`): the view shows the unavailable card instead of an empty thread

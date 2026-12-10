@@ -22,7 +22,14 @@ export interface ScheduledMessagesController {
   isOpen: boolean;
   messages: readonly MessageDto[];
   loading: boolean;
+  /**
+  Why the queue could not be read, when it could not.
+  */
   error: string | null;
+  /**
+  Re-reads the queue, for the dialog's inline error.
+  */
+  retry: () => void;
   /**
   Ids with a send-now or delete request in flight.
   */
@@ -234,6 +241,7 @@ export function useScheduledMessages({
     messages: current?.messages ?? [],
     loading: current?.loading ?? false,
     error: current?.error ?? null,
+    retry: openList,
     busyIds: current?.busyIds ?? EMPTY_IDS,
     openList,
     close,

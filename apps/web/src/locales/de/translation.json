@@ -292,7 +292,9 @@
     "blockConfirmBody": "{{title}} Kann Dir Nicht Mehr Schreiben Oder Dich Anrufen. Du Kannst Die Person Jederzeit Freigeben.",
     "blockUser": "Benutzer Blockieren",
     "blocking": "Blockieren…",
-    "blockedNotice": "Du Hast Diesen Benutzer Blockiert. Gib Die Person Frei, Um Das Gespräch Fortzusetzen."
+    "blockedNotice": "Du Hast Diesen Benutzer Blockiert. Gib Die Person Frei, Um Das Gespräch Fortzusetzen.",
+    "loadFailedTitle": "Nachrichten Konnten Nicht Geladen Werden",
+    "tryAgain": "Erneut Versuchen"
   },
   "composer": {
     "attachFiles": "Dateien anhängen",

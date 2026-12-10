@@ -292,7 +292,9 @@
     "blockConfirmBody": "{{title}} Ne Pourra Plus Vous Écrire Ni Vous Appeler. Vous Pouvez Le Débloquer À Tout Moment.",
     "blockUser": "Bloquer L'Utilisateur",
     "blocking": "Blocage…",
-    "blockedNotice": "Vous Avez Bloqué Cet Utilisateur. Débloquez-Le Pour Reprendre La Conversation."
+    "blockedNotice": "Vous Avez Bloqué Cet Utilisateur. Débloquez-Le Pour Reprendre La Conversation.",
+    "loadFailedTitle": "Les Messages N ont Pas Pu Être Chargés",
+    "tryAgain": "Réessayer"
   },
   "composer": {
     "attachFiles": "Joindre des fichiers",

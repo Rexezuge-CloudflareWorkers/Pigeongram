@@ -33,6 +33,15 @@
   margin-bottom: 6px;
 }
 
+/* The load-failed sibling: the same disc in the error role, so a refusal
+   reads apart from the unavailable card it resembles. */
+.thread-empty-mark--error {
+  color: var(--md-sys-color-on-error-container);
+  background: var(--md-sys-color-error-container);
+  border-color: color-mix(in oklab, var(--md-sys-color-error) 35%, transparent);
+  box-shadow: 0 0 60px color-mix(in oklab, var(--md-sys-color-error) 16%, transparent);
+}
+
 .thread-empty-title {
   margin: 0;
   font-size: 20px;

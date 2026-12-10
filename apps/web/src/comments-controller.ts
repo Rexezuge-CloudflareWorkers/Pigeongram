@@ -44,9 +44,15 @@ export interface CommentsController {
   */
   pending: readonly PendingMessage[];
   /**
-  The last failure of an open or page, as shown by the screen.
+  The failure of an open that painted no comments, as shown by the screen's
+  inline error beside its retry. A failed page over a painted window goes to
+  the shell's toast instead.
   */
   error: string | null;
+  /**
+  Re-runs the read that failed: the open, or the older page.
+  */
+  retry: () => Promise<void>;
   /**
   Comment (or pinned post) ids with a reaction request in flight; their chips
   are disabled.

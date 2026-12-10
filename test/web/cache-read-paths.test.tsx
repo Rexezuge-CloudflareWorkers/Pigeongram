@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { DataSaverProvider, DEFAULT_DATA_SAVER } from '../../apps/web/src/data-saver';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ChatThread } from '../../apps/web/src/thread-state';
-import type { ChatDto, MessageDto } from '../../apps/web/src/types';
+import type { ChatDto, DialogDto, MessageDto } from '../../apps/web/src/types';
 
 /**
 The new projections are paints: each controller consults the store before
@@ -26,6 +26,8 @@ const writeContacts = vi.fn<() => Promise<void>>();
 const readComments = vi.fn<() => Promise<unknown>>();
 const writeComments = vi.fn<() => Promise<void>>();
 const dropComments = vi.fn<() => Promise<void>>();
+const readThread = vi.fn<() => Promise<unknown>>();
+const writeThread = vi.fn<() => Promise<void>>();
 
 vi.mock('../../apps/web/src/cache', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../apps/web/src/cache')>();
@@ -45,10 +47,23 @@ vi.mock('../../apps/web/src/cache', async (importOriginal) => {
     readComments,
     writeComments,
     dropComments,
+    readThread,
+    writeThread,
   };
 });
 
 const fetchHistory = vi.fn<() => Promise<{ messages: MessageDto[] }>>();
+const fetchChatScreen = vi.fn<
+  () => Promise<{
+    messages: MessageDto[];
+    latestMessage: MessageDto | null;
+    commands: [];
+    description: string | null;
+    comments: null;
+    commentsError: string | null;
+    pinned: null;
+  }>
+>();
 const fetchScheduledMessages = vi.fn<() => Promise<{ messages: MessageDto[] }>>();
 const fetchPinnedMessages = vi.fn<() => Promise<{ messages: MessageDto[]; nextOffsetId?: number }>>();
 const readHistory = vi.fn<() => Promise<{ messages: MessageDto[] }>>();
@@ -74,6 +89,7 @@ vi.mock('../../apps/web/src/api', async (importOriginal) => {
   return {
     ...actual,
     fetchHistory,
+    fetchChatScreen,
     fetchScheduledMessages,
     fetchPinnedMessages,
     fetchComments,
@@ -87,6 +103,7 @@ vi.mock('../../apps/web/src/api', async (importOriginal) => {
 });
 
 const { useThreadPaging } = await import('../../apps/web/src/useThreadPaging');
+const { useThreadOpen } = await import('../../apps/web/src/useThreadOpen');
 const { useScheduledMessages } = await import('../../apps/web/src/useScheduledMessages');
 const { usePinnedMessages } = await import('../../apps/web/src/usePinnedMessages');
 const { useNewChat } = await import('../../apps/web/src/useNewChat');
@@ -157,6 +174,7 @@ beforeEach(() => {
   for (const mock of [
     readPage,
     writePage,
+    fetchChatScreen,
     readScheduled,
     writeScheduled,
     dropScheduled,
@@ -168,7 +186,10 @@ beforeEach(() => {
     readComments,
     writeComments,
     dropComments,
+    readThread,
+    writeThread,
     fetchHistory,
+    fetchChatScreen,
     fetchScheduledMessages,
     fetchPinnedMessages,
     fetchComments,
@@ -187,7 +208,17 @@ beforeEach(() => {
   readPinned.mockResolvedValue(null);
   readContacts.mockResolvedValue(null);
   readComments.mockResolvedValue(null);
+  readThread.mockResolvedValue(null);
   fetchHistory.mockResolvedValue({ messages: [] });
+  fetchChatScreen.mockResolvedValue({
+    messages: [message(3)],
+    latestMessage: null,
+    commands: [],
+    description: null,
+    comments: null,
+    commentsError: null,
+    pinned: null,
+  });
   fetchScheduledMessages.mockResolvedValue({ messages: [] });
   fetchPinnedMessages.mockResolvedValue({ messages: [], nextOffsetId: undefined });
   fetchComments.mockResolvedValue({ comments: [], count: 0, discussionChatId: null, discussionMessageId: null, commands: [] });
@@ -199,9 +230,179 @@ beforeEach(() => {
   deleteScheduledMessages.mockResolvedValue({ chatId: 2, messageIds: [30] });
 });
 
+function dialog(lastMessageId: number | null = null): DialogDto {
+  return {
+    chat: CHAT,
+    lastMessage:
+      lastMessageId === null
+        ? null
+        : { id: lastMessageId, date: 3000, text: 'message', media: null, poll: null, outgoing: false, service: false, groupedId: null },
+    unread: 0,
+    readInboxMaxId: 0,
+    readOutboxMaxId: 0,
+    pinned: false,
+    muted: false,
+    archived: false,
+    autoDeletePeriodSeconds: null,
+  };
+}
+
 function threadWithGap(): ChatThread {
   return { ...thread(), hasMoreOlder: false, latestMessageId: 10 };
 }
+
+describe('thread open failures', () => {
+  it('keeps a failed first open in the error slot and re-runs it on retry', async () => {
+    fetchChatScreen.mockRejectedValueOnce(new Error('offline'));
+    const onError = vi.fn();
+    const { result } = renderHook(() => {
+      const [openThread, setOpenThread] = useState<ChatThread | null>(null);
+      return {
+        openThread,
+        opening: useThreadOpen({
+          thread: openThread,
+          setThread: setOpenThread,
+          onError,
+          positions: { forget: vi.fn(), remember: vi.fn(), resume: vi.fn() },
+          setKeyboardSeed: vi.fn(),
+          onUnavailable: vi.fn(),
+        }),
+      };
+    });
+
+    await act(async () => {
+      await result.current.opening.open(dialog());
+    });
+    expect(result.current.opening.error).toBe('offline');
+    expect(result.current.opening.loading).toBe(false);
+    expect(onError).not.toHaveBeenCalled();
+
+    await act(async () => {
+      await result.current.opening.retry();
+    });
+    expect(result.current.opening.error).toBeNull();
+    expect(result.current.openThread?.messages.map((item) => item.id)).toEqual([3]);
+  });
+
+  it('sends a failed refresh over a painted window to the toast, not the card', async () => {
+    // A stored window paints the reopen; the background refresh beside it is
+    // what fails here. The dialog names the stored window's newest message,
+    // eight back at most, so the paint is trusted.
+    const stored = thread();
+    readThread.mockResolvedValue(stored);
+    fetchChatScreen.mockRejectedValueOnce(new Error('offline'));
+    const onError = vi.fn();
+    const { result } = renderHook(() => {
+      const [openThread, setOpenThread] = useState<ChatThread | null>(null);
+      return {
+        openThread,
+        opening: useThreadOpen({
+          thread: openThread,
+          setThread: setOpenThread,
+          onError,
+          positions: { forget: vi.fn(), remember: vi.fn(), resume: vi.fn() },
+          setKeyboardSeed: vi.fn(),
+          onUnavailable: vi.fn(),
+        }),
+      };
+    });
+
+    await act(async () => {
+      await result.current.opening.open(dialog(3));
+    });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(readThread).toHaveBeenCalledWith(2);
+    expect(fetchChatScreen).toHaveBeenCalledTimes(1);
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(result.current.opening.error).toBeNull();
+    expect(result.current.openThread?.messages.map((item) => item.id)).toEqual([3]);
+  });
+});
+
+describe('comments open failures', () => {
+  const post = (): MessageDto => message(9);
+
+  it('keeps a failed open inline and re-runs it on retry', async () => {
+    fetchComments.mockRejectedValueOnce(new Error('offline'));
+    const onError = vi.fn();
+    const { result } = renderHook(() => useComments({ onCommentSent: vi.fn(), onError, onNotice: vi.fn() }));
+
+    await act(async () => {
+      await result.current.open(CHAT, post());
+    });
+    expect(result.current.error).toBe('offline');
+    expect(onError).not.toHaveBeenCalled();
+
+    await act(async () => {
+      await result.current.retry();
+    });
+    expect(result.current.error).toBeNull();
+    expect(fetchComments).toHaveBeenCalledTimes(2);
+  });
+
+  it('routes a prefetched refusal to the inline error when nothing painted', async () => {
+    const onError = vi.fn();
+    const { result } = renderHook(() => useComments({ onCommentSent: vi.fn(), onError, onNotice: vi.fn() }));
+
+    await act(async () => {
+      await result.current.open(CHAT, post(), { ok: false, error: 'The Comments Could Not Be Read' });
+    });
+    expect(result.current.error).toBe('The Comments Could Not Be Read');
+    expect(onError).not.toHaveBeenCalled();
+  });
+
+  it('sends a failed older page to the toast', async () => {
+    fetchComments.mockResolvedValue({
+      comments: [message(2), message(3)],
+      count: 3,
+      discussionChatId: 2,
+      discussionMessageId: 9,
+      commands: [],
+      nextOffsetId: 2,
+      nextOffsetDate: 1002,
+    });
+    const onError = vi.fn();
+    const { result } = renderHook(() => useComments({ onCommentSent: vi.fn(), onError, onNotice: vi.fn() }));
+    await act(async () => {
+      await result.current.open(CHAT, post());
+    });
+    expect(result.current.thread?.comments.map((item) => item.id)).toEqual([2, 3]);
+
+    fetchComments.mockRejectedValueOnce(new Error('offline'));
+    await act(async () => {
+      await result.current.loadOlder();
+    });
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(result.current.error).toBeNull();
+    expect(result.current.thread?.comments.map((item) => item.id)).toEqual([2, 3]);
+  });
+});
+
+describe('thread paging failures', () => {
+  it('reports a failed newer page and a failed jump to the toast', async () => {
+    const onError = vi.fn();
+    const { result } = renderHook(() => {
+      const [open, setOpen] = useState<ChatThread | null>(threadWithGap);
+      const threadRef = useRef(open);
+      threadRef.current = open;
+      return useThreadPaging({ threadRef, setThread: setOpen, onError });
+    });
+
+    fetchHistory.mockRejectedValueOnce(new Error('offline'));
+    await act(async () => {
+      await result.current.loadNewer();
+    });
+    expect(onError).toHaveBeenCalledTimes(1);
+
+    fetchHistory.mockRejectedValueOnce(new Error('offline'));
+    await act(async () => {
+      await result.current.jumpToLatest();
+    });
+    expect(onError).toHaveBeenCalledTimes(2);
+  });
+});
 
 describe('cached read paths', () => {
   it('paints an older page under the contiguity guard and writes the fresh one', async () => {
@@ -211,7 +412,7 @@ describe('cached read paths', () => {
       const [open, setOpen] = useState<ChatThread | null>(thread);
       const threadRef = useRef(open);
       threadRef.current = open;
-      return { open, paging: useThreadPaging({ threadRef, setThread: setOpen, setError: vi.fn() }) };
+      return { open, paging: useThreadPaging({ threadRef, setThread: setOpen, onError: vi.fn() }) };
     });
 
     await act(async () => {
@@ -228,7 +429,7 @@ describe('cached read paths', () => {
       const [open, setOpen] = useState<ChatThread | null>(threadWithGap);
       const threadRef = useRef(open);
       threadRef.current = open;
-      return { open, paging: useThreadPaging({ threadRef, setThread: setOpen, setError: vi.fn() }) };
+      return { open, paging: useThreadPaging({ threadRef, setThread: setOpen, onError: vi.fn() }) };
     });
 
     await act(async () => {
@@ -297,18 +498,20 @@ describe('cached read paths', () => {
 
   it('reports an older-page read that failed', async () => {
     fetchHistory.mockRejectedValueOnce(new Error('offline'));
-    const setError = vi.fn();
+    const onError = vi.fn();
     const { result } = renderHook(() => {
       const [open, setOpen] = useState<ChatThread | null>(thread);
       const threadRef = useRef(open);
       threadRef.current = open;
-      return useThreadPaging({ threadRef, setThread: setOpen, setError });
+      return useThreadPaging({ threadRef, setThread: setOpen, onError });
     });
 
     await act(async () => {
       await result.current.loadOlder();
     });
-    expect(setError).toHaveBeenCalledWith('offline');
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(onError.mock.calls[0][0]).toBeInstanceOf(Error);
+    expect((onError.mock.calls[0][0] as Error).message).toBe('offline');
   });
 
   it('paints the pinned list from the store and writes each fresh page', async () => {
@@ -443,18 +646,17 @@ describe('cached read paths', () => {
     fetchComments.mockResolvedValue({ comments: [], count: 0, discussionChatId: null, discussionMessageId: null, commands: [] });
     searchContacts.mockResolvedValue({ people: [], chats: [] });
 
-    const setError = vi.fn();
+    const onError = vi.fn();
     const paging = renderHook(() => {
       const [open, setOpen] = useState<ChatThread | null>(thread);
       const threadRef = useRef(open);
       threadRef.current = open;
-      return useThreadPaging({ threadRef, setThread: setOpen, setError });
+      return useThreadPaging({ threadRef, setThread: setOpen, onError });
     });
     await act(async () => {
       await paging.result.current.loadOlder();
     });
-    expect(setError).toHaveBeenCalledTimes(1);
-    expect(setError).toHaveBeenCalledWith(null);
+    expect(onError).not.toHaveBeenCalled();
 
     const scheduled = renderHook(() =>
       useScheduledMessages({ chatId: 2, enabled: true, onError: vi.fn(), onSent: vi.fn(), onEdit: vi.fn() }),
@@ -536,5 +738,16 @@ describe('cached read paths', () => {
     expect(result.current.thread?.comments.map((item) => item.id)).toEqual([1, 2, 3]);
     act(() => result.current.close());
     expect(result.current.thread).toBeNull();
+  });
+
+  it('closes the scheduled list', async () => {
+    fetchScheduledMessages.mockResolvedValue({ messages: [] });
+    const { result } = renderHook(() =>
+      useScheduledMessages({ chatId: 2, enabled: true, onError: vi.fn(), onSent: vi.fn(), onEdit: vi.fn() }),
+    );
+    act(() => result.current.openList());
+    await waitFor(() => expect(result.current.isOpen).toBe(true));
+    act(() => result.current.close());
+    expect(result.current.isOpen).toBe(false);
   });
 });

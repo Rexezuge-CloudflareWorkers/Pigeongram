@@ -19,6 +19,7 @@ import { Spinner } from './Spinner';
 import { ThreadEmpty } from './ThreadEmpty';
 import { ThreadFooter } from './ThreadFooter';
 import { ThreadHeader } from './ThreadHeader';
+import { ThreadLoadFailed } from './ThreadLoadFailed';
 import { ThreadMessageRows } from './ThreadMessageRows';
 import { ThreadPlaceholder } from './ThreadPlaceholder';
 import { ThreadUnavailable } from './ThreadUnavailable';
@@ -39,6 +40,7 @@ export function ThreadView({
   exitingIds,
   pending,
   error,
+  onRetryOpen,
   unavailable,
   botCommands,
   description,
@@ -196,6 +198,9 @@ export function ThreadView({
 
   if (!chat) return <ThreadPlaceholder />;
 
+  // An open that painted nothing and failed: the card takes the list's and
+  // the composer's place, so no empty greeting sits over a dead box.
+  const loadFailed = !loading && error !== null && messages.length === 0 && pendingForChat.length === 0;
   const replyTarget = replyingTo !== null && replyingTo.chatId === chat.id ? replyingTo.message : null;
   // The day a pending send falls on, when it is not the loaded list's last day.
   const lastGroupDate = groups.at(-1)?.[0]?.date ?? null;
@@ -255,11 +260,12 @@ export function ThreadView({
         callActive={callActive}
         onOpenScheduled={onOpenScheduled}
       />
-      {unavailable || !loadPinnedMessages || pinnedMessage === null ? null : (
+      {unavailable || loadFailed || !loadPinnedMessages || pinnedMessage === null ? null : (
         <PinnedBanner key={pinnedMessage.id} chat={chat} message={pinnedMessage} onOpen={onOpenPinned} />
       )}
       {unavailable ? <ThreadUnavailable onBack={onBack} /> : null}
-      {unavailable ? null : (
+      {loadFailed ? <ThreadLoadFailed message={error ?? ''} onRetry={onRetryOpen} onBack={onBack} /> : null}
+      {unavailable || loadFailed ? null : (
         <div key={chat.id} className="relative flex min-h-0 flex-1 flex-col">
           <div
             className="messages thread-pane-in"
@@ -353,8 +359,7 @@ export function ThreadView({
           />
         </div>
       )}
-      {error ? <p className="error pad">{error}</p> : null}
-      {unavailable ? null : (
+      {unavailable || loadFailed ? null : (
         <ThreadFooter
           chat={chat}
           preview={preview}

@@ -159,6 +159,19 @@ describe('the sticker picker', () => {
     await screen.findByText('the bridge is offline');
   });
 
+  it('re-reads the library from the inline error retry', async () => {
+    bridge.fetchStickerLibrary.mockRejectedValueOnce(new Error('the bridge is offline')).mockResolvedValueOnce(library());
+    renderPicker();
+
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain('the bridge is offline');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Try Again' }));
+
+    expect(await screen.findByRole('button', { name: '🙂 sticker' })).toBeTruthy();
+    expect(bridge.fetchStickerLibrary).toHaveBeenCalledTimes(2);
+  });
+
   it('shows the emoji tab without reading the library when stickers are withheld', async () => {
     renderPicker({ stickersEnabled: false });
 

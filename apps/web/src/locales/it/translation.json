@@ -292,7 +292,9 @@
     "blockConfirmBody": "{{title}} Non Potrà Più Scriverti Né Chiamarti. Puoi Sbloccarlo In Qualsiasi Momento.",
     "blockUser": "Blocca Utente",
     "blocking": "Blocco…",
-    "blockedNotice": "Hai Bloccato Questo Utente. Sbloccalo Per Riprendere La Conversazione."
+    "blockedNotice": "Hai Bloccato Questo Utente. Sbloccalo Per Riprendere La Conversazione.",
+    "loadFailedTitle": "I Messaggi Non Sono Stati Caricati",
+    "tryAgain": "Riprova"
   },
   "composer": {
     "attachFiles": "Allega file",

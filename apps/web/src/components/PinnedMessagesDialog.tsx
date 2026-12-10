@@ -5,6 +5,7 @@ import type { PinnedMessagesController } from '../usePinnedMessages';
 import type { ChatDto, MessageDto } from '../types';
 import { Button } from './Button';
 import { Dialog } from './Dialog';
+import { InlineError } from './InlineError';
 import { Presence } from './Presence';
 import { Spinner } from './Spinner';
 
@@ -25,7 +26,7 @@ interface PinnedMessagesDialogProps {
 
 export function PinnedMessagesDialog({ chat, controller, onOpenPost }: PinnedMessagesDialogProps) {
   const { t } = useTranslation();
-  const { isOpen, messages, loading, loadingOlder, error, hasMore, close, loadOlder } = controller;
+  const { isOpen, messages, loading, loadingOlder, error, hasMore, close, loadOlder, retry } = controller;
   const open = (message: MessageDto): void => {
     close();
     onOpenPost(message.id);
@@ -46,7 +47,7 @@ export function PinnedMessagesDialog({ chat, controller, onOpenPost }: PinnedMes
           {loading && messages.length === 0 ? (
             <Spinner inline size={16} label={t('thread.loadingPinned', 'Loading Pinned Messages…')} />
           ) : null}
-          {error !== null && messages.length === 0 ? <p className="text-error">{error}</p> : null}
+          {error !== null && messages.length === 0 ? <InlineError message={error} onRetry={retry} className="rounded-lg" /> : null}
           {!loading && error === null && messages.length === 0 ? <p>{t('thread.noPinned', 'No Pinned Messages.')}</p> : null}
           {messages.length > 0 ? (
             <ul className="max-h-[55vh] space-y-1 overflow-y-auto">
@@ -82,7 +83,7 @@ export function PinnedMessagesDialog({ chat, controller, onOpenPost }: PinnedMes
               </Button>
             </div>
           ) : null}
-          {error !== null && messages.length > 0 ? <p className="mt-3 text-sm text-error">{error}</p> : null}
+          {error !== null && messages.length > 0 ? <InlineError message={error} className="mt-3 rounded-lg" /> : null}
         </Dialog>
       ) : null}
     </Presence>

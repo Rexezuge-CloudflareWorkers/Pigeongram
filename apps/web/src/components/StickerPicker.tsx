@@ -5,6 +5,7 @@ import { isCacheAvailable, readPack, readStickerLibrary, writePack, writeSticker
 import type { StickerDto, StickerLibraryDto, StickerSetDto } from '../types';
 import { EmojiPicker } from './EmojiPicker';
 import { Icon } from './Icon';
+import { InlineError } from './InlineError';
 import { Spinner } from './Spinner';
 
 /**
@@ -44,7 +45,12 @@ export function StickerPicker({ stickersEnabled, onClose, onPickEmoji, onSendSti
   const [tab, setTab] = useState<'sticker' | 'emoji'>(stickersEnabled ? 'sticker' : 'emoji');
   const activeTab = stickersEnabled ? tab : 'emoji';
   const [library, setLibrary] = useState<StickerLibraryDto | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [failed, setFailed] = useState<{ attempt: number; message: string } | null>(null);
+  // Bumped by the inline error's retry, so the library read re-runs. The
+  // failure is keyed by the attempt that produced it: a retry's attempt has
+  // no failure yet, so the strip clears without an effect-side reset.
+  const [attempt, setAttempt] = useState(0);
+  const error = failed !== null && failed.attempt === attempt ? failed.message : null;
   const [query, setQuery] = useState('');
   const [openSet, setOpenSet] = useState<StickerSetDto | null>(null);
   const [loadingSet, setLoadingSet] = useState(false);
@@ -82,12 +88,12 @@ export function StickerPicker({ stickersEnabled, onClose, onPickEmoji, onSendSti
       void writeStickerLibrary(result);
       if (live) setLibrary(result);
     })().catch((failure: unknown) => {
-      if (live) setError(failure instanceof Error ? failure.message : String(failure));
+      if (live) setFailed({ attempt, message: failure instanceof Error ? failure.message : String(failure) });
     });
     return () => {
       live = false;
     };
-  }, [library, stickersEnabled]);
+  }, [library, stickersEnabled, attempt]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
@@ -119,7 +125,7 @@ export function StickerPicker({ stickersEnabled, onClose, onPickEmoji, onSendSti
     }
     const ticket = (packTicket.current += 1);
     setLoadingSet(true);
-    setError(null);
+    setFailed(null);
     if (isCacheAvailable()) {
       void readPack(set)
         .then((stored) => {
@@ -133,7 +139,7 @@ export function StickerPicker({ stickersEnabled, onClose, onPickEmoji, onSendSti
         if (ticket === packTicket.current) setOpenSet(result);
       })
       .catch((failure: unknown) => {
-        if (ticket === packTicket.current) setError(failure instanceof Error ? failure.message : String(failure));
+        if (ticket === packTicket.current) setFailed({ attempt, message: failure instanceof Error ? failure.message : String(failure) });
       })
       .finally(() => {
         if (ticket === packTicket.current) setLoadingSet(false);
@@ -194,7 +200,9 @@ export function StickerPicker({ stickersEnabled, onClose, onPickEmoji, onSendSti
             className="w-full shrink-0 rounded-lg border border-line bg-panel px-3 py-1.5 text-sm text-fg outline-none focus-visible:border-accent"
             onChange={(event) => setQuery(event.target.value)}
           />
-          {error === null ? null : <p className="text-sm text-danger">{error}</p>}
+          {error === null ? null : (
+            <InlineError message={error} onRetry={() => setAttempt((current) => current + 1)} className="shrink-0 rounded-lg" />
+          )}
           <div className="min-h-0 flex-1 overflow-y-auto">
             {openSet === null ? (
               <StickerOverview library={library} packs={packs} onPick={pickSticker} onOpenPack={openPack} />

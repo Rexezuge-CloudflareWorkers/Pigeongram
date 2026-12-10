@@ -7,6 +7,7 @@ import type { CallView } from '../calls/session';
 import type { ChatDto } from '../types';
 import { Avatar } from './Avatar';
 import { Icon } from './Icon';
+import { InlineError } from './InlineError';
 import { Spinner } from './Spinner';
 
 /**
@@ -135,7 +136,7 @@ export function CallOverlay({
           {statusOf(t, view, incoming, seconds)}
         </p>
       </div>
-      {view.error ? <p className="max-w-[40ch] text-sm text-danger">{view.error}</p> : null}
+      {view.error ? <InlineError message={view.error} className="max-w-[40ch] rounded-lg" /> : null}
       {view.fingerprint ? (
         <p
           className="font-mono text-xs text-muted"

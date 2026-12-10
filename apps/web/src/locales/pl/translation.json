@@ -292,7 +292,9 @@
     "blockConfirmBody": "{{title}} Nie Będzie Mógł Już Pisać Ani Dzwonić. Możesz Odblokować W Dowolnym Momencie.",
     "blockUser": "Zablokuj Użytkownika",
     "blocking": "Blokowanie…",
-    "blockedNotice": "Zablokowałeś Tego Użytkownika. Odblokuj Go, Aby Wznowić Rozmowę."
+    "blockedNotice": "Zablokowałeś Tego Użytkownika. Odblokuj Go, Aby Wznowić Rozmowę.",
+    "loadFailedTitle": "Messages Could Not Be Loaded",
+    "tryAgain": "Try Again"
   },
   "composer": {
     "attachFiles": "Dołącz pliki",

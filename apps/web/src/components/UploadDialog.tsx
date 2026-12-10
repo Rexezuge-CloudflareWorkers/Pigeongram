@@ -7,6 +7,7 @@ import type { UploadKind } from '../types';
 import { canGroupUploads, MAX_UPLOAD_ITEMS, mediaKind, previewMime } from '../upload';
 import { Checkbox } from './Checkbox';
 import { Icon } from './Icon';
+import { InlineError } from './InlineError';
 import type { IconName } from './Icon';
 
 /**
@@ -171,11 +172,7 @@ export function UploadDialog({ initialFiles, onCancel, onSend, exiting = false }
             ))}
           </ul>
 
-          {notice ? (
-            <p className="pt-2 text-sm text-danger" role="status">
-              {notice}
-            </p>
-          ) : null}
+          {notice ? <InlineError message={notice} role="status" onDismiss={() => setNotice(null)} className="mt-2 rounded-lg" /> : null}
 
           <div className="pt-3">
             <button

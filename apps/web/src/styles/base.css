@@ -203,10 +203,6 @@ button.ghost:focus-visible {
   font-size: 12px;
 }
 
-.error {
-  color: var(--danger);
-}
-
 .pad {
   padding: 12px;
 }

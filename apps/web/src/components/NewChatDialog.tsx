@@ -6,6 +6,7 @@ import { useNewChat } from '../useNewChat';
 import type { ChatDto } from '../types';
 import { Avatar } from './Avatar';
 import { Icon } from './Icon';
+import { InlineError } from './InlineError';
 import { Spinner } from './Spinner';
 import { TextField } from './TextField';
 
@@ -114,16 +115,12 @@ export function NewChatDialog({ onSelect, onClose, exiting = false }: NewChatDia
             <Spinner label={searching ? t('newChat.searching', 'Searching…') : t('newChat.loadingContacts', 'Loading Contacts…')} />
           ) : null}
           {controller.loading || controller.error === null ? null : (
-            <div role="alert" className="flex flex-col items-start gap-3 px-2 py-3">
-              <p className="m-0 text-sm text-danger">{controller.error}</p>
-              <button
-                type="button"
-                className="rounded-lg px-3 py-1.5 text-sm font-semibold text-accent hover:bg-panel-2"
-                onClick={controller.retry}
-              >
-                {t('newChat.retry', 'Retry')}
-              </button>
-            </div>
+            <InlineError
+              message={controller.error}
+              onRetry={controller.retry}
+              retryLabel={t('newChat.retry', 'Retry')}
+              className="m-2 rounded-lg"
+            />
           )}
           {!controller.loading && controller.error === null ? (
             <>

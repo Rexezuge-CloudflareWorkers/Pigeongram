@@ -12,6 +12,7 @@ import { useComposerPicker } from '../useComposerPicker';
 import { useVoiceRecorder } from '../useVoiceRecorder';
 import { ComposerActions } from './ComposerActions';
 import { Icon } from './Icon';
+import { InlineError } from './InlineError';
 import { Presence } from './Presence';
 import { ComposerEdit, ComposerReply } from './ReplyQuote';
 import { ReplyKeyboard } from './ReplyKeyboard';
@@ -250,9 +251,7 @@ export function Composer({
           }}
         />
         {recordingError === null ? null : (
-          <p className="composer-error anim-fade-in" role="alert">
-            {recordingError}
-          </p>
+          <InlineError message={recordingError} onDismiss={() => setRecordingError(null)} className="composer-error rounded-lg" />
         )}
         {voice.state === 'idle' ? (
           <>

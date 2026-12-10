@@ -250,7 +250,9 @@ describe('ThreadHeader', () => {
     fireEvent.keyDown(dialog, { key: 'Escape' });
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    expect(document.activeElement).toBe(name);
+    // Focus returns on unmount, which the exit beat delays by a tick; poll
+    // for it rather than reading the element the frame after the dialog went.
+    await waitFor(() => expect(document.activeElement).toBe(name));
   });
 
   it('reports a profile that could not be read', async () => {

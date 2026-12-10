@@ -76,6 +76,9 @@ export function ThreadView({
   onSend,
   onSchedule,
   onOpenScheduled,
+  onOpenChat,
+  selfId,
+  memberChange,
   editing,
   onEdit,
   onPin,
@@ -259,6 +262,9 @@ export function ThreadView({
         onCall={onCall}
         callActive={callActive}
         onOpenScheduled={onOpenScheduled}
+        onOpenChat={onOpenChat}
+        selfId={selfId}
+        memberChange={memberChange}
       />
       {unavailable || loadFailed || !loadPinnedMessages || pinnedMessage === null ? null : (
         <PinnedBanner key={pinnedMessage.id} chat={chat} message={pinnedMessage} onOpen={onOpenPinned} />

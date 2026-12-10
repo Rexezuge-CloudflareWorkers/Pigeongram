@@ -22,6 +22,7 @@ function setup() {
     drafts: drafts as never,
     typing: typing as never,
     applyMe: vi.fn(),
+    applyChatMember: vi.fn(),
     selectedRef: { current: 7 as number | null },
   };
   const hook = renderHook(() => useShellUpdateHandler(options));
@@ -61,6 +62,16 @@ describe('useShellUpdateHandler', () => {
     hook.result.current(update);
 
     expect(typing.applyEvent).toHaveBeenCalledWith(update);
+    expect(options.applyUpdate).toHaveBeenCalledWith(update, 7);
+  });
+
+  it('folds a chat_member event into the member counter and still passes it through', () => {
+    const { hook, options } = setup();
+    const update: UpdateEvent = { type: 'chat_member', chatId: 7, userId: 8, member: null };
+
+    hook.result.current(update);
+
+    expect(options.applyChatMember).toHaveBeenCalledWith(update);
     expect(options.applyUpdate).toHaveBeenCalledWith(update, 7);
   });
 

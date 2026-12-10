@@ -1,15 +1,14 @@
 import { useTranslation } from 'react-i18next';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
-import type { TypingIndicator } from '../state/typing';
-import type { ChatDto, PresenceDto } from '../types';
 import { useProfile } from '../useProfile';
+import type { ThreadHeaderProps } from '../thread-header-props';
 import { Icon } from './Icon';
 import { IconButton } from './IconButton';
 import { Presence } from './Presence';
 import { AutoDeleteDialog } from './AutoDeleteDialog';
 import { ProfilePopup } from './ProfilePopup';
 import { ThreadHeaderActions, ThreadHeaderMenuPrimary } from './ThreadHeaderActions';
-import { ArchiveConfirmDialog, ChatProfileEditor } from './ThreadHeaderDialogs';
+import { ArchiveConfirmDialog, ChatMembersDialog, ChatProfileEditor } from './ThreadHeaderDialogs';
 import { ThreadHeaderTitle } from './ThreadHeaderTitle';
 import { AnchoredMenu, useAnchoredMenu } from './useAnchoredMenu';
 
@@ -19,110 +18,6 @@ picture and name open the profile; ⋮ holds the chat actions — profile, copy,
 open in the app, archive, mute, auto-delete, leave and delete. The menu is a fixed portal,
 clamped to the viewport, with focus returned to the trigger on close.
 */
-
-interface ThreadHeaderProps {
-  chat: ChatDto;
-  presence: PresenceDto | null;
-  /**
-  Who is composing in this chat right now, while anyone is: the subtitle
-  shows it in place of the presence underneath, the way the official clients
-  do, and hands the line back when the entry expires or cancels.
-  */
-  typing: TypingIndicator | null;
-  archived: boolean;
-  onBack: () => void;
-  /**
-  Moves the chat into the archive, or back out of it. The promise settles
-  when the move is done, so the confirmation can wait for it.
-  */
-  onSetArchived: (archived: boolean) => Promise<void>;
-  /**
-  Whether the chat is in the loaded list, so the archive move is meaningful.
-  A chat reached through search is transient: it has no folder to move.
-  */
-  canArchive: boolean;
-  /**
-  Whether the open chat's notifications are muted.
-  */
-  muted: boolean;
-  /**
-  Whether the chat is in the loaded list, so muting it is meaningful. A chat
-  reached through search is transient: it has no dialog to mute.
-  */
-  canMute: boolean;
-  /**
-  Asks to mute or unmute the open chat's notifications. The shell owns the
-  duration picker and the write; unmuting writes at once.
-  */
-  onRequestMute: () => void;
-  // Whether the open chat carries the manual unread mark (its menu item reads accordingly).
-  unreadMarked?: boolean;
-  // Marks the open chat as unread, or clears its mark (absent with no dialog in the loaded list).
-  onSetUnreadMarked?: (marked: boolean) => void;
-  /**
-  The open chat's auto-delete period in seconds, as the loaded dialog carries
-  it: `0` when off, null when the read did not carry one.
-  */
-  autoDeletePeriodSeconds: number | null;
-  /**
-  Whether the open chat's auto-delete timer may be set: the dialog's
-  capability and a chat in the loaded list. A transient preview has neither.
-  */
-  canSetAutoDelete: boolean;
-  /**
-  Sets the open chat's auto-delete timer, or clears it with `0`. The promise
-  settles when the change is done.
-  */
-  onSetAutoDelete: (periodSeconds: number) => Promise<void>;
-  /**
-  Reports a profile-edit failure to the shell's toast.
-  */
-  onError: (message: string) => void;
-  /**
-  Whether the open chat's peer is blocked.
-  */
-  blocked: boolean;
-  /**
-  Whether the peer may be blocked or unblocked from the open chat.
-  */
-  canBlock: boolean;
-  /**
-  Asks to block or unblock the open chat's peer. The shell owns the
-  confirmation and the write.
-  */
-  onRequestBlock: () => void;
-  /**
-  Whether this is a group or channel the account has joined and can leave.
-  Telegram does not let a creator leave, so that case is withheld.
-  */
-  canLeave: boolean;
-  /**
-  Asks to leave this chat. The shell owns the confirmation and the write.
-  */
-  onLeaveChat: () => void;
-  /**
-  Deletes a private chat, or a group/channel the account created; absent
-  for other groups, channels and previews.
-  */
-  onDeleteChat?: () => void;
-  /**
-  Opens the search overlay scoped to this chat.
-  */
-  onSearch: () => void;
-  /**
-  Starts a voice call to the chat. Only a person can be called, so the
-  button is offered for a user and for nobody else.
-  */
-  onCall: () => void;
-  /**
-  Whether a call is already up; the button is disabled until it ends.
-  */
-  callActive: boolean;
-  /**
-  Opens the chat's scheduled queue.
-  */
-  onOpenScheduled: () => void;
-}
 
 export function ThreadHeader({
   chat,
@@ -151,6 +46,9 @@ export function ThreadHeader({
   onCall,
   callActive,
   onOpenScheduled,
+  onOpenChat,
+  selfId,
+  memberChange,
 }: ThreadHeaderProps) {
   const { t } = useTranslation();
   const { profile, loading, error, read, noteAutoDelete, noteChatProfile } = useProfile(chat.id);
@@ -161,6 +59,7 @@ export function ThreadHeader({
   const [archiving, setArchiving] = useState(false);
   const [autoDeleteOpen, setAutoDeleteOpen] = useState(false);
   const [autoDeleting, setAutoDeleting] = useState(false);
+  const [membersOpen, setMembersOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
   const menuId = useId();
@@ -246,6 +145,14 @@ export function ThreadHeader({
     setProfileOpen(false);
     setAutoDeleteOpen(true);
   }, []);
+
+  const openMembers = useCallback((): void => {
+    setProfileOpen(false);
+    setMembersOpen(true);
+  }, []);
+
+  const canListMembers = chat.kind === 'group' || chat.kind === 'supergroup' || chat.kind === 'channel';
+  const membersRefreshSeq = memberChange !== null && memberChange.chatId === chat.id ? memberChange.seq : 0;
 
   const requestBlockFromProfile = useCallback((): void => {
     setProfileOpen(false);
@@ -357,6 +264,7 @@ export function ThreadHeader({
             onEditProfile={chat.canEditProfile ? openEditProfile : undefined}
             blocked={profile?.blocked ?? blocked}
             onRequestBlock={canBlock ? requestBlockFromProfile : undefined}
+            onOpenMembers={canListMembers ? openMembers : undefined}
           />
         ) : null}
       </Presence>
@@ -381,6 +289,19 @@ export function ThreadHeader({
           />
         ) : null}
       </Presence>
+
+      <ChatMembersDialog
+        open={membersOpen}
+        chatId={chat.id}
+        chatTitle={chat.title}
+        selfId={selfId}
+        canManage={chat.canManageMembers === true}
+        refreshSeq={membersRefreshSeq}
+        onClose={() => setMembersOpen(false)}
+        onOpenChat={onOpenChat}
+        onError={onError}
+        returnFocus={() => openerRef.current?.focus()}
+      />
 
       <ArchiveConfirmDialog
         open={archiveConfirmOpen}

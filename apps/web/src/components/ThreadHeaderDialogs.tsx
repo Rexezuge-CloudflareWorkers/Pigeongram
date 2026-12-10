@@ -1,8 +1,9 @@
 import { useTranslation } from 'react-i18next';
-import type { ChatDto } from '../types';
+import type { ChatDto, PeerId } from '../types';
 import type { ChatProfileChange } from '../state/chat-profile';
 import { ConfirmDialog } from './ConfirmDialog';
 import { EditChatProfileDialog } from './EditChatProfileDialog';
+import { MembersDialog } from './MembersDialog';
 import { Presence } from './Presence';
 
 /**
@@ -70,6 +71,55 @@ export function ArchiveConfirmDialog({ open, archived, title, busy, onConfirm, o
           busyLabel={archived ? t('thread.unarchiving', 'Unarchiving…') : t('thread.archiving', 'Archiving…')}
           onConfirm={onConfirm}
           onCancel={onCancel}
+          returnFocus={returnFocus}
+        />
+      ) : null}
+    </Presence>
+  );
+}
+
+/**
+The participant list behind its presence gate, kept beside the profile
+editor for the same reason: the header owns the open state, this
+component owns only the mount-and-exit shape around the dialog.
+*/
+interface ChatMembersDialogProps {
+  open: boolean;
+  chatId: PeerId;
+  chatTitle: string;
+  selfId: PeerId | null;
+  canManage: boolean;
+  refreshSeq: number;
+  onClose: () => void;
+  onOpenChat: (chat: ChatDto) => void;
+  onError: (message: string) => void;
+  returnFocus: () => void;
+}
+
+export function ChatMembersDialog({
+  open,
+  chatId,
+  chatTitle,
+  selfId,
+  canManage,
+  refreshSeq,
+  onClose,
+  onOpenChat,
+  onError,
+  returnFocus,
+}: ChatMembersDialogProps) {
+  return (
+    <Presence visible={open}>
+      {open ? (
+        <MembersDialog
+          chatId={chatId}
+          chatTitle={chatTitle}
+          selfId={selfId}
+          canManage={canManage}
+          refreshSeq={refreshSeq}
+          onClose={onClose}
+          onOpenChat={onOpenChat}
+          onError={onError}
           returnFocus={returnFocus}
         />
       ) : null}

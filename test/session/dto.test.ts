@@ -153,6 +153,7 @@ describe('toChatDto', () => {
       canSetAutoDelete: true,
       canEditProfile: false,
       canEditUsername: false,
+      canManageMembers: false,
       presence: null,
     });
     expect(toChatDto(new User(rawBot))).toEqual({
@@ -171,6 +172,7 @@ describe('toChatDto', () => {
       canSetAutoDelete: true,
       canEditProfile: false,
       canEditUsername: false,
+      canManageMembers: false,
       presence: null,
     });
     expect(toChatDto(new Chat(rawGroup))).toEqual({
@@ -189,6 +191,7 @@ describe('toChatDto', () => {
       canSetAutoDelete: false,
       canEditProfile: false,
       canEditUsername: false,
+      canManageMembers: false,
       presence: null,
     });
     expect(toChatDto(new Chat(rawChannel))).toEqual({
@@ -207,6 +210,7 @@ describe('toChatDto', () => {
       canSetAutoDelete: false,
       canEditProfile: false,
       canEditUsername: false,
+      canManageMembers: false,
       presence: null,
     });
     expect(toChatDto(new Chat(rawSupergroup))).toEqual({
@@ -225,6 +229,7 @@ describe('toChatDto', () => {
       canSetAutoDelete: false,
       canEditProfile: false,
       canEditUsername: false,
+      canManageMembers: false,
       presence: null,
     });
   });
@@ -494,6 +499,7 @@ describe('toChatDto', () => {
       canSetAutoDelete: true,
       canEditProfile: false,
       canEditUsername: false,
+      canManageMembers: false,
       presence: null,
     });
     expect(toChatDto(new Chat(rawGroupWithPhoto))).toEqual({
@@ -512,6 +518,7 @@ describe('toChatDto', () => {
       canSetAutoDelete: false,
       canEditProfile: false,
       canEditUsername: false,
+      canManageMembers: false,
       presence: null,
     });
   });
@@ -1579,6 +1586,7 @@ describe('toDialogDto', () => {
         canSetAutoDelete: true,
         canEditProfile: false,
         canEditUsername: false,
+        canManageMembers: false,
         presence: null,
       },
       lastMessage: null,

@@ -29,6 +29,7 @@ import { searchContacts } from './contacts';
 import { effectiveMuteUntil, setChatMuted, timedMuteUntil } from './mute';
 import { setChatPinned } from './pin';
 import { setChatUnreadMarked } from './unread-mark';
+import { memberRpcMethods } from './members';
 import { readContactPresences } from './presence';
 import { readProfile } from './profile';
 import { joinChatTarget, resolveChatTarget } from './resolve-chat';
@@ -43,12 +44,10 @@ windows.
 The writes here change the account's own place in a chat: `setArchived` and
 `setPinned` move a dialog within its lists, `setMuted` changes its
 notification state, `setUnreadMarked` changes its unread badge,
-`setAutoDelete` changes its history TTL,
-`joinChat`/`joinInvite` add a chat,
-and `leaveChat` removes one. `deleteChat` removes a private chat's history (or,
-for its creator, the group or channel itself) and
-`blockUser` is its optional bot follow-up, and `setBlocked` is the standalone
-block/unblock write. They all stay out of a batch. The album ledger is
+`setAutoDelete` changes its history TTL, `joinChat`/`joinInvite` add a chat, and `leaveChat` removes one.
+`deleteChat` removes a private chat's history (or, for its creator, the group or channel itself) and
+`blockUser` is its optional bot follow-up, and `setBlocked` is the standalone block/unblock write, and the
+member writes change who may do what in a chat. They all stay out of a batch. The album ledger is
 consulted wherever a count is served, so the badge and the list agree on what
 an album is worth.
 */
@@ -280,6 +279,10 @@ export const dialogsRpcMethods = {
       return { profile: await readProfile(context.client, chatId) };
     },
   },
+
+  // The participant list and its writes: registered beside the functions
+  // they name in `members.ts`, spread in here with the dialogs half.
+  ...memberRpcMethods,
 
   searchContacts: {
     // The picker's read: the address book on a blank query, Telegram's own

@@ -136,6 +136,19 @@ interface ThreadPaneProps {
   */
   onLeaveChat: () => void;
   /**
+  Opens a member's 1:1 chat from the participant list.
+  */
+  onOpenChat: (chat: ChatDto) => void;
+  /**
+  The account's own user id, for the member list's self row.
+  */
+  selfId: PeerId | null;
+  /**
+  The latest live member change the shell folded, for the header's
+  participant list to re-read on.
+  */
+  memberChange: { chatId: PeerId; seq: number } | null;
+  /**
   Asks for the open private chat's history to be deleted; absent where the
   chat cannot be written.
   */
@@ -203,6 +216,9 @@ export function ThreadPane({
   canBlock,
   onRequestBlock,
   canLeave,
+  onOpenChat,
+  selfId,
+  memberChange,
   onLeaveChat,
   onDeleteChat,
   onBack,
@@ -309,6 +325,9 @@ export function ThreadPane({
         positions={threads.positions}
         onBack={onBack}
         onLeaveChat={onLeaveChat}
+        onOpenChat={onOpenChat}
+        selfId={selfId}
+        memberChange={memberChange}
         onDeleteChat={onDeleteChat}
         onSetArchived={onSetArchived}
         onSearch={onSearch}

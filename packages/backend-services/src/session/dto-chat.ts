@@ -35,6 +35,7 @@ export function toChatDto(peer: Peer): ChatDto {
       // in Settings, and nobody edits another person's here.
       canEditProfile: false,
       canEditUsername: false,
+      canManageMembers: false,
       // A basic user object carries no blocked flag — that lives on the full
       // user — so the dialog read answers false here and the dialogs handler
       // overlays the tracker's word (seeded once from `contacts.getBlocked`).
@@ -53,6 +54,7 @@ export function toChatDto(peer: Peer): ChatDto {
     canSetAutoDelete: canSetAutoDelete(peer),
     canEditProfile: canEditProfile(peer),
     canEditUsername: canEditUsername(peer),
+    canManageMembers: canManageMembers(peer),
     blocked: false,
     canBlock: false,
   };
@@ -225,6 +227,32 @@ function canEditUsername(chat: Chat): boolean {
     }
     default: {
       return false;
+    }
+  }
+}
+
+/**
+Whether the account may manage this chat's members: promote and demote
+administrators, restrict and ban members. The creator always may, as may
+an administrator holding the `banUsers` or `addAdmins` right (the rights
+Telegram asks for those calls) and a basic group's administrator. A person,
+a `min` peer and a chat the account is not in say no, conservatively: the
+rights on a reduced peer cannot be trusted, and the member writes re-check
+server-side besides.
+*/
+export function canManageMembers(chat: Chat): boolean {
+  if (!chat.isMember || chat.isMin) return false;
+  if (chat.isCreator) return true;
+  switch (chat.chatType) {
+    case 'channel':
+    case 'supergroup':
+    case 'gigagroup':
+    case 'community': {
+      const rights = chat.adminRights;
+      return rights?.banUsers === true || rights?.addAdmins === true;
+    }
+    default: {
+      return chat.isAdmin;
     }
   }
 }

@@ -564,6 +564,20 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
   Telegram sends no blocked update, so the engine echoes a `blocked` event after its own write like the mute echo; the
   tracker also keeps a blocked chat's messages out of browser push. A blocked open chat replaces the composer with a
   notice and an Unblock action.
+- **Members are a directory read, and managing them is answer-first.** `getChatMembers` (batch-whitelisted) pages
+  Telegram's participant list — member as `ChatDto` plus role, rank, join date and rights — clamped to Telegram's
+  200-per-call cap, memory-only in the SPA (no IndexedDB kind: a stale roster is worse than the round trip) behind
+  the profile popup's Members row, an overlay like the popup itself. The four writes (`setChatMemberRole`,
+  `setChatMemberRestricted`, `setChatMemberBanned`, `kickChatMember`) resolve the chat server-side and refuse a
+  403 before Telegram unless `ChatDto.canManageMembers` holds (creator, `banUsers`/`addAdmins` administrator, basic
+  group's administrator; never a `min` peer or non-member), answer with the member read back, and echo a
+  `chat_member` event the open list refolds by re-reading its first page — the raw `updateChannelParticipant` maps
+  onto the same event, a `left`/absent participant reading as `member: null`, while basic groups'
+  `updateChatParticipants` is not folded live. Rights ride the bridge in the client's own words
+  (`ChatAdminRightsDto`, and `ChatMemberPermissionsDto` which the engine inverts onto Telegram's banned-rights
+  spelling, fanning coarse permissions over the per-subtype flags). The SPA writes are never optimistic (a refused
+  promotion must not repaint as done, the leave rule), and an administrator target gets no actions unless the
+  account is the creator.
 - **Leaving is a membership write, and the row leaves every tab.** `leaveChat` calls mtcute's high-level `leaveChat`
   (`channels.leaveChannel` or `messages.deleteChatUser`) and stays off the batch whitelist. `ChatDto.canLeave` gates
   both the thread header's ⋮ menu and the chat-list row's context menu, through `useShellChatLeaving`: a joined group

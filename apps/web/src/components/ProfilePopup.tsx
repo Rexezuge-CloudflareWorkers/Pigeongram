@@ -79,6 +79,11 @@ interface ProfilePopupProps {
   (no capability, or the chat is a preview), which also hides the row.
   */
   onRequestBlock?: () => void;
+  /**
+  Opens the participant list; absent where the chat has no members to list
+  (a person, a bot, a preview), which also hides the row.
+  */
+  onOpenMembers?: () => void;
 }
 
 export function ProfilePopup({
@@ -95,6 +100,7 @@ export function ProfilePopup({
   onEditProfile,
   blocked = false,
   onRequestBlock,
+  onOpenMembers,
 }: ProfilePopupProps) {
   const { t } = useTranslation();
   const titleId = useId();
@@ -203,8 +209,22 @@ export function ProfilePopup({
             </div>
           ) : null}
           {!loading && !error && profile?.about ? <p className="max-w-[46ch] text-[15px] text-muted">{profile.about}</p> : null}
-          {loading || error || members === null ? null : (
-            <p className="text-sm text-muted">{t('profile.memberCount', '{{count, number}} Members', { count: members })}</p>
+          {loading || error || onOpenMembers === undefined ? null : (
+            <button
+              type="button"
+              onClick={onOpenMembers}
+              className="mt-1 flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-[15px] font-medium transition-colors hover:bg-panel focus-visible:bg-panel focus-visible:outline-none"
+            >
+              <span className="flex items-center gap-3">
+                <Icon name="people" />
+                <span>{t('profile.members', 'Members')}</span>
+              </span>
+              {members === null ? null : (
+                <span className="text-sm font-normal text-muted">
+                  {t('profile.memberCount', '{{count, number}} Members', { count: members })}
+                </span>
+              )}
+            </button>
           )}
           {onEditProfile === undefined || error ? null : (
             <button

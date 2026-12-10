@@ -5,6 +5,7 @@ caller importing `UpdateEvent` from the shared barrel sees one contract.
 */
 
 import type { CallDto } from './call-types';
+import type { ChatMemberDto } from './member-types';
 import type { MeDto, MessageDto, MessagePollDto, MessageReactionDto, PeerId, PresenceDto } from './types';
 
 /**
@@ -274,6 +275,24 @@ export type UpdateEvent =
       it was removed, absent when the username was not part of the change.
       */
       username?: string | null;
+    }
+  | {
+      type: 'chat_member';
+      /**
+      Marked id of the chat whose participant list changed.
+      */
+      chatId: PeerId;
+      /**
+      The affected member's user id.
+      */
+      userId: PeerId;
+      /**
+      The member as Telegram now holds them, or null when they have left
+      (kicked, banned out of view, or departed on their own). The engine
+      echoes this after its own member writes, whose answers carry the
+      read-back member; a raw participant update carries the same shape.
+      */
+      member: ChatMemberDto | null;
     }
   | {
       type: 'call_signaling';

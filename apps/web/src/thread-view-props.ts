@@ -276,6 +276,19 @@ export interface ThreadViewProps {
   */
   onOpenScheduled: () => void;
   /**
+  Opens a member's 1:1 chat from the participant list.
+  */
+  onOpenChat: (chat: ChatDto) => void;
+  /**
+  The account's own user id, for the member list's self row.
+  */
+  selfId: PeerId | null;
+  /**
+  The latest live member change the shell folded: the participant list in
+  the header re-reads when the change is for the open chat.
+  */
+  memberChange: { chatId: PeerId; seq: number } | null;
+  /**
   The message the composer is editing, or null when it is composing a new
   message.
   */

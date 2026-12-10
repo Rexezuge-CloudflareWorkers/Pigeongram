@@ -9,6 +9,7 @@ import { draftFromRaw } from './draft';
 import {
   autoDeleteEvent,
   blockedEvent,
+  chatMemberEvent,
   chatProfileEvent,
   draftEvent,
   meEvent,
@@ -18,6 +19,7 @@ import {
   scheduledNewEvent,
   unreadMarkedEvent,
 } from './echo-events';
+import { chatMemberUpdateEvent } from './members';
 import { presenceOf } from './presence';
 import { timedMuteUntil } from './mute';
 import { typingEvent } from './typing';
@@ -240,6 +242,9 @@ export function mapRawUpdate(info: RawUpdateInfo, calls?: CallRegistry): UpdateE
       // one event for the three envelopes (see typing.ts).
       return typingEvent(info, update);
     }
+    case 'updateChannelParticipant': {
+      return chatMemberUpdateEvent(update, info.peers);
+    }
     case 'updatePhoneCall': {
       // A call moved on: it was requested, accepted, confirmed or discarded.
       // The engine remembers the access hash, so the browser can answer the
@@ -366,6 +371,14 @@ export function echoEvent(method: string, result: unknown): UpdateEvent | null {
   if (method === 'updateMyProfile' || method === 'setMyUsername' || method === 'deleteMyProfilePhoto') return meEvent(result);
   if (method === 'updateChatProfile' || method === 'setChatUsername' || method === 'deleteChatProfilePhoto')
     return chatProfileEvent(result);
+  if (
+    method === 'setChatMemberRole' ||
+    method === 'setChatMemberRestricted' ||
+    method === 'setChatMemberBanned' ||
+    method === 'kickChatMember'
+  ) {
+    return chatMemberEvent(result);
+  }
   if (method === 'leaveChat') return leftEvent(result);
   if (method === 'deleteChat') return chatDeletedEvent(result);
   if (method === 'deleteScheduledMessages' || method === 'sendScheduled') return scheduledDeletedEvent(result);

@@ -1,4 +1,4 @@
-import { healthContract, pushContract, sessionContract } from '@pigeongram/contracts';
+import { healthContract, operatorContract, pushContract, sessionContract } from '@pigeongram/contracts';
 import type { RawRoutes } from '@rexezuge/http/hono';
 import { forwardToEngine } from './engine';
 
@@ -6,7 +6,8 @@ type Raw = Pick<RawRoutes<Env>, 'registerContract'>;
 
 /**
 The endpoints that are `@pigeongram/contracts` definitions: the public health
-check, the session and login plane, and the push subscription pair.
+check, the session and login plane, the push subscription pair, and the
+operator wake/stats pair the SPA never calls.
 
 The kit's `registerContract` validates the request by the contract's zod schemas
 (a malformed body is a `400` before the engine is woken), documents it, and
@@ -36,5 +37,10 @@ export function registerContractRoutes(raw: Raw): void {
   raw.registerContract(pushContract, {
     subscribePush: ({ body }, c) => forwardToEngine(c, { body }),
     unsubscribePush: ({ body }, c) => forwardToEngine(c, { body }),
+  });
+
+  raw.registerContract(operatorContract, {
+    wakeEngine: (_input, c) => forwardToEngine(c),
+    getStats: (_input, c) => forwardToEngine(c),
   });
 }

@@ -5,7 +5,9 @@ import { formatPresence } from '../format';
 import { formatServicePeriod } from '../service-format';
 import type { ChatDto, ProfileDto } from '../types';
 import { Avatar } from './Avatar';
+import { Button } from './Button';
 import { Icon } from './Icon';
+import { InlineError } from './InlineError';
 import { Spinner } from './Spinner';
 
 /**
@@ -35,6 +37,11 @@ interface ProfilePopupProps {
   Why the profile could not be read, when it could not.
   */
   error: string | null;
+  /**
+  Re-reads the profile, for the card's inline error. Absent where there is
+  nothing to re-run.
+  */
+  onRetry?: () => void;
   onClose: () => void;
   /**
   Focuses this callback's target when the popup unmounts. Defaults to the
@@ -79,6 +86,7 @@ export function ProfilePopup({
   profile,
   loading,
   error,
+  onRetry,
   onClose,
   returnFocus,
   exiting = false,
@@ -184,7 +192,16 @@ export function ProfilePopup({
           </div>
           {presence ? <p className="text-sm text-muted">{presence}</p> : null}
           {loading ? <Spinner inline size={16} label={t('profile.loading', 'Loading The Profile…')} /> : null}
-          {error ? <p className="text-sm text-danger">{error}</p> : null}
+          {error ? (
+            <div className="flex w-full flex-col items-stretch gap-2">
+              <InlineError message={error} className="rounded-lg text-left" />
+              {onRetry ? (
+                <Button variant="text" onClick={onRetry}>
+                  {t('thread.tryAgain', 'Try Again')}
+                </Button>
+              ) : null}
+            </div>
+          ) : null}
           {!loading && !error && profile?.about ? <p className="max-w-[46ch] text-[15px] text-muted">{profile.about}</p> : null}
           {loading || error || members === null ? null : (
             <p className="text-sm text-muted">{t('profile.memberCount', '{{count, number}} Members', { count: members })}</p>

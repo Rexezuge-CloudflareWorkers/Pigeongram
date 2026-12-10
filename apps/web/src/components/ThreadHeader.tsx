@@ -349,6 +349,7 @@ export function ThreadHeader({
             profile={profile}
             loading={loading}
             error={error}
+            onRetry={() => read(chat.id, true)}
             onClose={closeProfile}
             returnFocus={() => openerRef.current?.focus()}
             autoDeletePeriodSeconds={autoDeletePeriodSeconds}

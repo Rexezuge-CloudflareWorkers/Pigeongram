@@ -292,7 +292,9 @@
     "blockConfirmBody": "{{title}} からメッセージや通話を受け取れなくなります。いつでもブロックを解除できます。",
     "blockUser": "ユーザーをブロック",
     "blocking": "ブロック中…",
-    "blockedNotice": "このユーザーをブロックしています。会話を再開するにはブロックを解除してください。"
+    "blockedNotice": "このユーザーをブロックしています。会話を再開するにはブロックを解除してください。",
+    "loadFailedTitle": "メッセージを読み込めませんでした",
+    "tryAgain": "再試行"
   },
   "composer": {
     "attachFiles": "ファイルを添付",

@@ -236,6 +236,7 @@ export function ThreadPane({
           loadingOlder={comments.loadingOlder}
           pending={comments.pending}
           error={comments.error}
+          onRetry={() => void comments.retry()}
           exitingIds={comments.deletion.exitingIds}
           reactingIds={comments.reactingIds}
           votingIds={comments.votingIds}
@@ -292,6 +293,7 @@ export function ThreadPane({
         exitingIds={threads.deletion.exitingIds}
         pending={threads.pending}
         error={threads.error}
+        onRetryOpen={() => void threads.retryOpen()}
         unavailable={threads.unavailable}
         botCommands={threads.botCommands}
         description={threads.description}

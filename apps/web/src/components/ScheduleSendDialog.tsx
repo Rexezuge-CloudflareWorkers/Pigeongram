@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from './Button';
 import { Dialog } from './Dialog';
+import { InlineError } from './InlineError';
 
 /**
 The composer's schedule picker, reached from the send button's options menu.
@@ -83,11 +84,7 @@ export function ScheduleSendDialog({ onClose, onConfirm, returnFocus, exiting = 
           }}
         />
       </label>
-      {error === null ? null : (
-        <p className="mt-2 text-sm text-error" role="alert">
-          {error}
-        </p>
-      )}
+      {error === null ? null : <InlineError message={error} className="mt-3 rounded-lg" />}
     </Dialog>
   );
 }

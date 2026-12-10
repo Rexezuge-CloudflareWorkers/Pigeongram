@@ -29,6 +29,12 @@ answers; the server stays the truth.
 interface UseThreadOpenOptions {
   thread: ChatThread | null;
   setThread: Dispatch<SetStateAction<ChatThread | null>>;
+  /**
+  Reports a background failure (a refresh over a painted window) to the
+  shell's toast: the messages on screen are the truth, so the refusal is an
+  interruption there, not a card.
+  */
+  onError: (failure: unknown) => void;
   positions: ThreadPositionMemory;
   /**
   Takes the newest markup-bearing message a read saw, or null when the open
@@ -46,6 +52,11 @@ interface UseThreadOpenOptions {
 
 interface ThreadOpening {
   open: (dialog: DialogDto, options?: OpenThreadOptions) => Promise<OpenThreadResult>;
+  /**
+  Re-runs the last open, for the load-failed card's Try Again. Null once the
+  open has been reset by a close.
+  */
+  retry: () => Promise<void>;
   /**
   Cancels an open in flight and clears the chat-specific answers, so a close
   or a newer open cannot be overwritten by a stale read.
@@ -86,7 +97,14 @@ function keyboardCandidate(messages: readonly MessageDto[]): MessageDto | null {
   return messages.reduce<MessageDto | null>((seed, message) => foldKeyboardSeed(seed, message), null);
 }
 
-export function useThreadOpen({ thread, setThread, positions, setKeyboardSeed, onUnavailable }: UseThreadOpenOptions): ThreadOpening {
+export function useThreadOpen({
+  thread,
+  setThread,
+  onError,
+  positions,
+  setKeyboardSeed,
+  onUnavailable,
+}: UseThreadOpenOptions): ThreadOpening {
   const { loadPinnedMessages } = useDataSaver();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -98,22 +116,42 @@ export function useThreadOpen({ thread, setThread, positions, setKeyboardSeed, o
   // Every open takes a ticket: a slow read for a chat the reader already left
   // must not paint over the one they are in, and closing cancels too.
   const ticket = useRef(0);
+  // The open itself, held in a ref so `retry` can re-run the latest one
+  // without depending on the callback being rebuilt.
+  const openRef = useRef<ThreadOpening['open'] | null>(null);
+  // The last open, so the load-failed card can re-run it. Cleared with the
+  // reset, so a retry after a close has nothing stale to send.
+  const lastOpen = useRef<{ dialog: DialogDto; options?: OpenThreadOptions } | null>(null);
+  // Whether a window is on screen for the chat being read: a failure over a
+  // painted window is a toast, a failure over nothing is the card. `report`
+  // runs from reads the ticket guards, so it reads the window the open
+  // painted rather than the thread prop: the paint lands in the same tick as
+  // the refresh it accompanies, and the prop does not follow until the
+  // effect runs.
+  const paintedRef = useRef<ChatThread | null>(null);
 
   /**
   Files a failed read: a chat Telegram no longer offers is not an error to
   retry, so it reports itself to the caller once and leaves the error slot
-  empty for the card to explain.
+  empty for the card to explain. Any other refusal blocks only when nothing
+  painted — over a cached window it is the shell's toast, and the messages
+  stay.
   */
   const report = useCallback(
     (failure: unknown, chatId: PeerId): void => {
-      if (!isUnavailable(failure)) {
-        setError(failureText(failure));
+      if (isUnavailable(failure)) {
+        setUnavailable(true);
+        onUnavailable(chatId);
         return;
       }
-      setUnavailable(true);
-      onUnavailable(chatId);
+      const open = paintedRef.current;
+      if (open !== null && open.chat.id === chatId && open.messages.length > 0) {
+        onError(failure);
+        return;
+      }
+      setError(failureText(failure));
     },
-    [onUnavailable],
+    [onError, onUnavailable],
   );
 
   // The cache follows the open thread: a send, a read or a live message moves
@@ -130,6 +168,7 @@ export function useThreadOpen({ thread, setThread, positions, setKeyboardSeed, o
 
   const reset = useCallback((): void => {
     ticket.current += 1;
+    lastOpen.current = null;
     setLoading(false);
     setError(null);
     setUnavailable(false);
@@ -137,6 +176,12 @@ export function useThreadOpen({ thread, setThread, positions, setKeyboardSeed, o
     setDescription(null);
     setKeyboardSeed(null);
   }, [setKeyboardSeed]);
+
+  const retry = useCallback(async (): Promise<void> => {
+    const last = lastOpen.current;
+    if (last === null) return;
+    await openRef.current?.(last.dialog, last.options);
+  }, []);
 
   /**
   Reads the newest page beside a painted cache entry and folds it in. The same
@@ -174,6 +219,7 @@ export function useThreadOpen({ thread, setThread, positions, setKeyboardSeed, o
       // A fresh read is a new session: only a comments detour keeps the
       // remembered position, because it leaves this thread open.
       positions.forget();
+      lastOpen.current = { dialog, options };
       const sequence = ++ticket.current;
       // The menu and the empty-chat description belong to the chat being
       // opened, so the previous chat's answer must not survive a failed read.
@@ -196,6 +242,7 @@ export function useThreadOpen({ thread, setThread, positions, setKeyboardSeed, o
       }
       const painted = cachedOpen(cached, dialog);
       if (painted !== null) {
+        paintedRef.current = painted;
         setLoading(false);
         setThread(painted);
         setKeyboardSeed(keyboardCandidate(painted.messages));
@@ -203,6 +250,7 @@ export function useThreadOpen({ thread, setThread, positions, setKeyboardSeed, o
         return { messages: painted.messages, comments: null, commentsError: null };
       }
 
+      paintedRef.current = null;
       setThread({
         chat,
         messages: [],
@@ -280,6 +328,9 @@ export function useThreadOpen({ thread, setThread, positions, setKeyboardSeed, o
     },
     [positions, refresh, setThread, setKeyboardSeed, report, loadPinnedMessages],
   );
+  useEffect(() => {
+    openRef.current = open;
+  }, [open]);
 
-  return { open, reset, loading, error, setError, unavailable, botCommands, description };
+  return { open, retry, reset, loading, error, setError, unavailable, botCommands, description };
 }

@@ -292,7 +292,9 @@
     "blockConfirmBody": "{{title}} Will No Longer Be Able To Message You Or Call You. You Can Unblock Them At Any Time.",
     "blockUser": "Block User",
     "blocking": "Blocking…",
-    "blockedNotice": "You Blocked This User. Unblock Them To Resume The Conversation."
+    "blockedNotice": "You Blocked This User. Unblock Them To Resume The Conversation.",
+    "loadFailedTitle": "Messages Could Not Be Loaded",
+    "tryAgain": "Try Again"
   },
   "composer": {
     "attachFiles": "Attach Files",

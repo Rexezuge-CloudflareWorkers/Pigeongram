@@ -292,7 +292,9 @@
     "blockConfirmBody": "{{title}} 将无法再向你发送消息或拨打电话。你可以随时取消拉黑。",
     "blockUser": "拉黑用户",
     "blocking": "正在拉黑…",
-    "blockedNotice": "你已拉黑此用户。取消拉黑即可继续对话。"
+    "blockedNotice": "你已拉黑此用户。取消拉黑即可继续对话。",
+    "loadFailedTitle": "无法加载消息",
+    "tryAgain": "重试"
   },
   "composer": {
     "attachFiles": "附加文件",

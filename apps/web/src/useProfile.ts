@@ -34,9 +34,10 @@ interface ProfileController {
   */
   error: string | null;
   /**
-  Reads a peer's profile, unless it is already known.
+  Reads a peer's profile, unless it is already known. `force` bypasses the
+  kept copy and the persistent cache, re-reading from Telegram.
   */
-  read: (chatId: PeerId) => void;
+  read: (chatId: PeerId, force?: boolean) => void;
   /**
   Folds a chat's new auto-delete period into the kept profile, when one is
   kept: the profile carries the same period from its full-peer read, and a
@@ -68,10 +69,13 @@ export function useProfile(peer: PeerId | null): ProfileController {
   const wanted = useRef<PeerId | null>(null);
   const pending = useRef<PeerId | null>(null);
 
-  const load = useCallback((chatId: PeerId): void => {
+  const load = useCallback((chatId: PeerId, force = false): void => {
     wanted.current = chatId;
+    // A failed read is what the retry re-runs: it bypasses the kept copy and
+    // the persistent cache alike, so it cannot answer itself with the stale
+    // state that just failed to refresh.
     const cached = cache.current.get(chatId);
-    if (cached) {
+    if (cached && !force) {
       setRead({ chatId, profile: cached });
       setFailed(null);
       setLoadingFor(null);
@@ -86,7 +90,7 @@ export function useProfile(peer: PeerId | null): ProfileController {
       // on an earlier load. It never answers a failed read, and a stale one is
       // harmless: a profile is descriptive text, not a watermark or a count.
       let stored: ProfileDto | null = null;
-      if (isCacheAvailable()) {
+      if (!force && isCacheAvailable()) {
         try {
           stored = await readProfile(chatId);
         } catch {

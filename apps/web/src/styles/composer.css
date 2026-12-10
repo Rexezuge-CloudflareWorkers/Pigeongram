@@ -290,9 +290,6 @@
 
 .composer .composer-error {
   flex-basis: 100%;
-  margin: 0;
-  color: var(--danger);
-  font-size: 13px;
 }
 
 @keyframes recording-pulse {

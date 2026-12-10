@@ -1,6 +1,7 @@
 import QRCode from 'qrcode';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { InlineError } from './InlineError';
 import { loginPhaseMessage } from '../login-copy';
 import type { EngineStateDto } from '../types';
 import { Spinner } from './Spinner';
@@ -44,11 +45,7 @@ export function LoginScreen({ state, error, onPhone, onCode, onPassword, onRetry
         {phoneForm ? <PhoneForm onSubmit={onPhone} onBack={() => setUsePhone(false)} /> : null}
         {awaitingCode ? <CodeForm state={state} onSubmit={onCode} onRetry={onRetry} /> : null}
         {phase === 'password' ? <PasswordForm invalid={state?.passwordInvalid === true} onSubmit={onPassword} /> : null}
-        {error ? (
-          <p key={error} className="error anim-fade-in">
-            {error}
-          </p>
-        ) : null}
+        {error ? <InlineError key={error} message={error} className="rounded-lg" /> : null}
         {phase === 'error' || error ? (
           <button type="button" className="ghost" onClick={onRetry}>
             {t('login.startOver', 'Start Over')}
@@ -203,7 +200,10 @@ function CodeForm({
         onChange={(event) => setCode(event.target.value)}
       />
       {state?.codeInvalid ? (
-        <p className="error">{t('login.codeRejected', 'That Code Was Rejected — Check The Latest Message And Try Again.')}</p>
+        <InlineError
+          message={t('login.codeRejected', 'That Code Was Rejected — Check The Latest Message And Try Again.')}
+          className="rounded-lg"
+        />
       ) : null}
       <button type="submit" disabled={submitting || code.trim().length === 0} aria-busy={submitting}>
         {submitting ? (
@@ -246,7 +246,9 @@ function PasswordForm({ invalid, onSubmit }: { invalid: boolean; onSubmit: (pass
         aria-label={t('a11y.cloudPassword', 'Cloud password')}
         onChange={(event) => setPassword(event.target.value)}
       />
-      {invalid ? <p className="error">{t('login.passwordRejected', 'That Password Was Rejected — Try Again.')}</p> : null}
+      {invalid ? (
+        <InlineError message={t('login.passwordRejected', 'That Password Was Rejected — Try Again.')} className="rounded-lg" />
+      ) : null}
       <button type="submit" disabled={submitting || password.length === 0} aria-busy={submitting}>
         {submitting ? (
           <>

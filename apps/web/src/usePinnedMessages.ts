@@ -49,6 +49,10 @@ export interface PinnedMessagesController {
   Whether a page older than the loaded one may exist.
   */
   hasMore: boolean;
+  /**
+  Re-reads the first page, for the dialog's inline error.
+  */
+  retry: () => void;
   openList: () => void;
   close: () => void;
   loadOlder: () => void;
@@ -220,6 +224,7 @@ export function usePinnedMessages({ chatId, revision, enabled }: UsePinnedMessag
     loadingOlder: current?.loadingOlder ?? false,
     error: current?.error ?? null,
     hasMore: current?.nextOffsetId !== null && current?.nextOffsetId !== undefined,
+    retry: openList,
     openList,
     close,
     loadOlder,

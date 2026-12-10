@@ -292,7 +292,9 @@
     "blockConfirmBody": "{{title}} 將無法再傳訊息給你或撥打電話。你隨時可以取消封鎖。",
     "blockUser": "封鎖使用者",
     "blocking": "正在封鎖…",
-    "blockedNotice": "你已封鎖此使用者。取消封鎖即可繼續對話。"
+    "blockedNotice": "你已封鎖此使用者。取消封鎖即可繼續對話。",
+    "loadFailedTitle": "無法載入訊息",
+    "tryAgain": "重試"
   },
   "composer": {
     "attachFiles": "附加檔案",

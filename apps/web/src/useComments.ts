@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { fetchComments, readHistory } from './api';
 import { dropComments, isCacheAvailable, readComments, writeComments } from './cache';
 import type { CommentsSnapshot } from './cache';
@@ -68,6 +68,9 @@ export function useComments({ onCommentSent, onError, onNotice, promptExternalLi
   const [loading, setLoading] = useState(false);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Which read failed last, so the inline error's retry re-runs it: the open
+  // (with its prefetched outcome) or the older page. Cleared with the screen.
+  const failedRead = useRef<(() => Promise<void>) | null>(null);
 
   // The socket handler is created once (when the socket attaches) but must
   // always see the latest thread; a layout effect runs with the commit, so no
@@ -170,6 +173,8 @@ export function useComments({ onCommentSent, onError, onNotice, promptExternalLi
     [applyComments],
   );
 
+  const openRef = useRef<CommentsController['open'] | null>(null);
+
   const open = useCallback(
     async (chat: ChatDto, message: MessageDto, prefetched?: PrefetchedComments): Promise<void> => {
       const count = message.comments?.count ?? 0;
@@ -195,6 +200,7 @@ export function useComments({ onCommentSent, onError, onNotice, promptExternalLi
             },
       );
       setError(null);
+      failedRead.current = null;
       setLoading(true);
       try {
         const post = { chatId: chat.id, messageId: message.id };
@@ -211,22 +217,49 @@ export function useComments({ onCommentSent, onError, onNotice, promptExternalLi
         } else if (prefetched.ok) {
           applyComments(post, prefetched.result);
         } else {
-          setError(prefetched.error);
+          // A prefetched refusal painted nothing but the post: the inline
+          // error carries it, and its retry re-runs the open without the
+          // prefetched outcome. Comments a cache paint already supplied are
+          // the window's truth, so a refusal over them is the toast instead.
+          const openThread = threadRef.current;
+          if (openThread !== null && openThread.comments.length > 0) {
+            onError(prefetched.error);
+          } else {
+            setError(prefetched.error);
+            failedRead.current = () => openRef.current?.(chat, message) ?? Promise.resolve();
+          }
         }
       } catch (failure) {
-        setError(failureText(failure));
+        const openThread = threadRef.current;
+        if (openThread !== null && openThread.comments.length > 0) {
+          onError(failure);
+        } else {
+          setError(failureText(failure));
+          failedRead.current = () => openRef.current?.(chat, message) ?? Promise.resolve();
+        }
       } finally {
         setLoading(false);
       }
     },
-    [applyComments, paintComments, refresh],
+    [applyComments, paintComments, refresh, onError, threadRef],
   );
+  useEffect(() => {
+    openRef.current = open;
+  }, [open]);
 
   const close = useCallback((): void => {
     setThread(null);
     setKeyboardSeed(null);
     setDismissedKeyboardId(null);
     setError(null);
+    failedRead.current = null;
+  }, []);
+
+  const retry = useCallback(async (): Promise<void> => {
+    const rerun = failedRead.current;
+    if (rerun === null) return;
+    failedRead.current = null;
+    await rerun();
   }, []);
 
   const loadOlder = useCallback(async (): Promise<void> => {
@@ -237,6 +270,7 @@ export function useComments({ onCommentSent, onError, onNotice, promptExternalLi
     loadingOlderRef.current = true;
     setLoadingOlder(true);
     setError(null);
+    failedRead.current = null;
     try {
       const result = await fetchComments(post.chatId, post.messageId, {
         limit: COMMENTS_LIMIT,
@@ -264,12 +298,14 @@ export function useComments({ onCommentSent, onError, onNotice, promptExternalLi
         })),
       );
     } catch (failure) {
-      setError(failureText(failure));
+      // A failed older page over a painted window is the shell's toast; the
+      // Load Older control beside it is the retry.
+      onError(failure);
     } finally {
       loadingOlderRef.current = false;
       setLoadingOlder(false);
     }
-  }, []);
+  }, [onError, threadRef]);
 
   /**
   Removes comments from the open window ahead of Telegram's answer.
@@ -322,6 +358,7 @@ export function useComments({ onCommentSent, onError, onNotice, promptExternalLi
     loadingOlder,
     pending,
     error,
+    retry,
     reactingIds,
     votingIds,
     pressingButtonIds,

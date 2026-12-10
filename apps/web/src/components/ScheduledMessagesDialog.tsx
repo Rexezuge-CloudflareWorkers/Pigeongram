@@ -3,6 +3,7 @@ import { formatDateTime, formatListStamp, previewOf } from '../format';
 import type { ScheduledMessagesController } from '../useScheduledMessages';
 import { Button } from './Button';
 import { Dialog } from './Dialog';
+import { InlineError } from './InlineError';
 import { Presence } from './Presence';
 import { Spinner } from './Spinner';
 
@@ -22,7 +23,7 @@ interface ScheduledMessagesDialogProps {
 
 export function ScheduledMessagesDialog({ controller }: ScheduledMessagesDialogProps) {
   const { t } = useTranslation();
-  const { isOpen, messages, loading, error, busyIds, close, sendNow, remove, edited } = controller;
+  const { isOpen, messages, loading, error, busyIds, close, sendNow, remove, edited, retry } = controller;
   return (
     <Presence visible={isOpen}>
       {isOpen ? (
@@ -39,7 +40,7 @@ export function ScheduledMessagesDialog({ controller }: ScheduledMessagesDialogP
           {loading && messages.length === 0 ? (
             <Spinner inline size={16} label={t('scheduled.loading', 'Loading Scheduled Messages…')} />
           ) : null}
-          {error !== null && messages.length === 0 ? <p className="text-error">{error}</p> : null}
+          {error !== null && messages.length === 0 ? <InlineError message={error} onRetry={retry} className="rounded-lg" /> : null}
           {!loading && error === null && messages.length === 0 ? <p>{t('scheduled.empty', 'No Scheduled Messages.')}</p> : null}
           {messages.length > 0 ? (
             <ul className="max-h-[55vh] space-y-2 overflow-y-auto">
@@ -78,7 +79,7 @@ export function ScheduledMessagesDialog({ controller }: ScheduledMessagesDialogP
               })}
             </ul>
           ) : null}
-          {error !== null && messages.length > 0 ? <p className="mt-3 text-sm text-error">{error}</p> : null}
+          {error !== null && messages.length > 0 ? <InlineError message={error} className="mt-3 rounded-lg" /> : null}
         </Dialog>
       ) : null}
     </Presence>

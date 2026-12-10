@@ -5,6 +5,7 @@ import type { DialogDto, MessageDto, PeerId } from '../types';
 import { Avatar } from './Avatar';
 import { ConfirmDialog } from './ConfirmDialog';
 import { Icon } from './Icon';
+import { InlineError } from './InlineError';
 import { TextField } from './TextField';
 
 /**
@@ -186,11 +187,7 @@ export function ForwardPicker({ messages, dialogs, onForward, onClose, exiting =
                 : t('forward.noDestinations', 'No Chats You Can Write To.')}
             </p>
           ) : null}
-          {error ? (
-            <p role="alert" className="m-0 border-t border-line px-4 py-3 text-sm text-danger">
-              {error}
-            </p>
-          ) : null}
+          {error ? <InlineError message={error} onDismiss={() => setError(null)} className="mx-4 mb-3 rounded-lg" /> : null}
         </div>
       </div>
       {pending === null ? null : (

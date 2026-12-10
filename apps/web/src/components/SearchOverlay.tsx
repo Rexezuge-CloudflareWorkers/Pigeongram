@@ -6,8 +6,9 @@ import { highlightMatches } from '../search';
 import type { SearchScope } from '../search';
 import type { ChatDto, MessageDto } from '../types';
 import { useSearch } from '../useSearch';
-import { Icon } from './Icon';
 import { Chip } from './Chip';
+import { Icon } from './Icon';
+import { InlineError } from './InlineError';
 import { Spinner } from './Spinner';
 import { TextField } from './TextField';
 
@@ -45,7 +46,7 @@ interface SearchOverlayProps {
 
 export function SearchOverlay({ chat, initialScope, initialQuery = '', onOpenResult, onClose, exiting = false }: SearchOverlayProps) {
   const { t } = useTranslation();
-  const { query, setQuery, scope, setScope, messages, chats, loading, loadingMore, error, hasMore, loadMore } = useSearch({
+  const { query, setQuery, scope, setScope, messages, chats, loading, loadingMore, error, hasMore, loadMore, retry } = useSearch({
     active: true,
     initialScope,
     initialQuery,
@@ -194,11 +195,7 @@ export function SearchOverlay({ chat, initialScope, initialQuery = '', onOpenRes
             </button>
           ) : null}
         </div>
-        {error ? (
-          <p role="alert" className="m-0 border-t border-line px-4 py-3 text-sm text-danger">
-            {error}
-          </p>
-        ) : null}
+        {error ? <InlineError message={error} onRetry={retry} className="mx-4 mb-3 rounded-lg" /> : null}
       </div>
     </div>,
     document.body,

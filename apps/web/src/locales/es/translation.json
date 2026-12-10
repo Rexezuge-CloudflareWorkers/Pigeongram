@@ -292,7 +292,9 @@
     "blockConfirmBody": "{{title}} Ya No Podrá Enviarte Mensajes Ni Llamarte. Puedes Desbloquearlo Cuando Quieras.",
     "blockUser": "Bloquear Usuario",
     "blocking": "Bloqueando…",
-    "blockedNotice": "Has Bloqueado A Este Usuario. Desbloquéalo Para Continuar La Conversación."
+    "blockedNotice": "Has Bloqueado A Este Usuario. Desbloquéalo Para Continuar La Conversación.",
+    "loadFailedTitle": "Los Mensajes No Se Pudieron Cargar",
+    "tryAgain": "Intentar De Nuevo"
   },
   "composer": {
     "attachFiles": "Adjuntar archivos",

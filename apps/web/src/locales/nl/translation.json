@@ -292,7 +292,9 @@
     "blockConfirmBody": "{{title}} Kan Je Niet Meer Berichten Of Bellen. Je Kunt De Blokering Op Elk Moment Opheffen.",
     "blockUser": "Gebruiker Blokkeren",
     "blocking": "Blokkeren…",
-    "blockedNotice": "Je Hebt Deze Gebruiker Geblokkeerd. Hef De Blokering Op Om Het Gesprek Te Hervatten."
+    "blockedNotice": "Je Hebt Deze Gebruiker Geblokkeerd. Hef De Blokering Op Om Het Gesprek Te Hervatten.",
+    "loadFailedTitle": "Berichten Laden Mislukt",
+    "tryAgain": "Probeer Opnieuw"
   },
   "composer": {
     "attachFiles": "Bestanden toevoegen",

@@ -149,7 +149,16 @@ export interface ThreadViewProps {
   filters them to the open chat and renders them after the loaded list.
   */
   pending: readonly PendingMessage[];
+  /**
+  The failure of an open that painted nothing: the pane shows the
+  load-failed card in the list's place. Background failures go to the
+  shell's toast instead.
+  */
   error: string | null;
+  /**
+  Re-runs the last open, for the load-failed card's Try Again.
+  */
+  onRetryOpen: () => void;
   /**
   Whether the chat is one Telegram no longer offers to this account: the pane
   replaces the message list and the composer with the unavailable card, since

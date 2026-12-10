@@ -55,14 +55,14 @@ export function useThread({
   const outbox = useOutbox({ onError });
   const {
     open,
+    retry: retryOpen,
     reset: resetOpen,
     loading,
     error,
-    setError,
     unavailable,
     botCommands,
     description,
-  } = useThreadOpen({ thread, setThread, positions, setKeyboardSeed, onUnavailable });
+  } = useThreadOpen({ thread, setThread, onError, positions, setKeyboardSeed, onUnavailable });
 
   // The socket handler is created once (when the socket attaches) but must
   // always see the latest thread: a poll update names a loaded message, and a
@@ -98,7 +98,7 @@ export function useThread({
     return active !== null && active.messageId === dismissedKeyboardId ? null : active;
   }, [thread?.messages, keyboardSeed, dismissedKeyboardId]);
 
-  const { loadingOlder, loadingNewer, loadOlder, loadNewer, jumpToLatest } = useThreadPaging({ threadRef, setThread, setError });
+  const { loadingOlder, loadingNewer, loadOlder, loadNewer, jumpToLatest } = useThreadPaging({ threadRef, setThread, onError });
   // The banner and the pinned-list revision follow the pin updates and the
   // write's answer; the hook owns the read that names the banner's body.
   const pinned = useThreadPinned({ setThread, threadRef, onError });
@@ -282,6 +282,7 @@ export function useThread({
     loadingNewer,
     pending: outbox.pending,
     error,
+    retryOpen,
     unavailable,
     botCommands,
     description,

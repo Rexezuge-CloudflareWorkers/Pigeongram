@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fetchPinnedMessages } from '../../apps/web/src/api';
+import { InlineError } from '../../apps/web/src/components/InlineError';
 import { PinnedBanner } from '../../apps/web/src/components/PinnedBanner';
 import { PinnedMessagesDialog } from '../../apps/web/src/components/PinnedMessagesDialog';
 import type { PinnedMessagesController } from '../../apps/web/src/usePinnedMessages';
@@ -64,6 +65,7 @@ function controller(overrides: Partial<PinnedMessagesController> = {}): PinnedMe
     loadingOlder: false,
     error: null,
     hasMore: false,
+    retry: vi.fn(),
     openList: vi.fn(),
     close: vi.fn(),
     loadOlder: vi.fn(),
@@ -134,10 +136,13 @@ describe('PinnedMessagesDialog', () => {
     const { rerender } = render(<PinnedMessagesDialog chat={CHAT} controller={busy} onOpenPost={vi.fn()} />);
     expect(screen.getByText('Loading Pinned Messages…')).not.toBeNull();
 
-    const failedFirst = controller({ messages: [], error: 'The Pinned Messages Could Not Be Read' });
+    const retry = vi.fn();
+    const failedFirst = controller({ messages: [], error: 'The Pinned Messages Could Not Be Read', retry });
     rerender(<PinnedMessagesDialog chat={CHAT} controller={failedFirst} onOpenPost={vi.fn()} />);
     expect(screen.getByText('The Pinned Messages Could Not Be Read')).not.toBeNull();
     expect(screen.queryByText('No Pinned Messages.')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Try Again' }));
+    expect(retry).toHaveBeenCalledTimes(1);
 
     const failedOlder = controller({ hasMore: true, error: 'The Older Page Could Not Be Read' });
     rerender(<PinnedMessagesDialog chat={CHAT} controller={failedOlder} onOpenPost={vi.fn()} />);
@@ -165,6 +170,28 @@ describe('PinnedMessagesDialog', () => {
     });
     expect(screen.queryByRole('dialog')).toBeNull();
     vi.useRealTimers();
+  });
+});
+
+describe('InlineError', () => {
+  it('names the failure with the warning mark and offers its actions', () => {
+    const onRetry = vi.fn();
+    const onDismiss = vi.fn();
+    render(<InlineError message="The Read Failed" onRetry={onRetry} onDismiss={onDismiss} />);
+
+    const alert = screen.getByRole('alert');
+    expect(alert.textContent).toContain('The Read Failed');
+    expect(alert.querySelector('[data-icon="warning"]')).not.toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Try Again' }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
+
+  it('paints no action where there is nothing to offer', () => {
+    render(<InlineError message="The Read Failed" />);
+    expect(screen.queryByRole('button')).toBeNull();
   });
 });
 

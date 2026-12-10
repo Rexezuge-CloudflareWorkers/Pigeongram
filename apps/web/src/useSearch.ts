@@ -43,6 +43,12 @@ interface SearchController {
   */
   hasMore: boolean;
   loadMore: () => void;
+  /**
+  Re-runs the first page of the current search, for the overlay's inline
+  error. A failed query is re-read from its first page; a failed later page
+  is paged again by `loadMore` instead.
+  */
+  retry: () => void;
 }
 
 interface UseSearchOptions {
@@ -80,13 +86,17 @@ export function useSearch({ active, initialScope, initialQuery = '' }: UseSearch
   // Every search takes a ticket; a slower answer that loses to a later query
   // must not put its page on screen.
   const sequence = useRef(0);
+  // Bumped by `retry`, so re-running the same query re-reads it instead of
+  // reusing the answer already in state.
+  const [attempt, setAttempt] = useState(0);
 
   const setScope = useCallback((nextScope: SearchScope): void => {
     setScopeState((current) => (sameScope(current, nextScope) ? current : nextScope));
   }, []);
 
   const needle = query.trim();
-  const key = searchKey(scope, needle);
+  const keyWithAttempt = (base: string): string => `${base}\0${String(attempt)}`;
+  const key = keyWithAttempt(searchKey(scope, needle));
   // The first page is the answer for exactly this search; anything else is a
   // search still in flight (or one that has not been typed yet).
   const current = answer !== null && answer.key === key ? answer : null;
@@ -97,7 +107,7 @@ export function useSearch({ active, initialScope, initialQuery = '' }: UseSearch
     if (!active) return;
     const searched = query.trim();
     if (searched.length === 0) return;
-    const searchedKey = searchKey(scope, searched);
+    const searchedKey = keyWithAttempt(searchKey(scope, searched));
     const ticket = ++sequence.current;
     const timer = setTimeout(() => {
       void loadPage(searched, scope, null)
@@ -111,7 +121,11 @@ export function useSearch({ active, initialScope, initialQuery = '' }: UseSearch
         });
     }, DEBOUNCE_MS);
     return () => clearTimeout(timer);
-  }, [active, query, scope]);
+  }, [active, query, scope, attempt]);
+
+  const retry = useCallback((): void => {
+    setAttempt((currentAttempt) => currentAttempt + 1);
+  }, []);
 
   const loadMore = useCallback((): void => {
     if (current === null || current.next === null || moreInFlight.current) return;
@@ -161,6 +175,7 @@ export function useSearch({ active, initialScope, initialQuery = '' }: UseSearch
     error: current?.error ?? null,
     hasMore: current !== null && current.next !== null,
     loadMore,
+    retry,
   };
 }
 

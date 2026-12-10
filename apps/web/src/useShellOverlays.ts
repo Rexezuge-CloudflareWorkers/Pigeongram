@@ -31,9 +31,11 @@ interface ShellOverlayController {
   search: { scope: SearchScope; query?: string } | null;
   openGlobalSearch: () => void;
   /**
-  Searches the open chat, when there is one.
+  Searches the open chat, when there is one. `topicId` is the open thread's
+  forum topic: above General the chat scope carries it, so the search stays
+  inside the topic the reader is reading.
   */
-  openThreadSearch: (chat: ChatDto | null) => void;
+  openThreadSearch: (chat: ChatDto | null, topicId?: number | null) => void;
   /**
   Searches every chat for a tapped hashtag.
   */
@@ -60,8 +62,16 @@ export function useShellOverlays({ openSearchResult, openFoundChat }: UseShellOv
   const [newChat, setNewChat] = useState(false);
 
   const openGlobalSearch = useCallback((): void => setSearch({ scope: { kind: 'all' } }), []);
-  const openThreadSearch = useCallback((chat: ChatDto | null): void => {
-    if (chat !== null) setSearch({ scope: { kind: 'chat', chatId: chat.id } });
+  const openThreadSearch = useCallback((chat: ChatDto | null, topicId?: number | null): void => {
+    if (chat !== null) {
+      setSearch({
+        scope: {
+          kind: 'chat',
+          chatId: chat.id,
+          ...(topicId !== undefined && topicId !== null && topicId > 1 && { topicId }),
+        },
+      });
+    }
   }, []);
   const searchHashtag = useCallback((hashtag: string): void => {
     setSearch({ scope: { kind: 'all' }, query: hashtag });

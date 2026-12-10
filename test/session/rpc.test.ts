@@ -920,7 +920,7 @@ describe('getPinnedMessages dispatch', () => {
   function fakePinnedClient(): { client: TelegramClient; calls: Array<{ chatId: number; params: unknown }> } {
     const calls: Array<{ chatId: number; params: unknown }> = [];
     const client = {
-      searchMessages: async (params: { chatId: number; filter: unknown; limit: number; offset?: number }) => {
+      searchMessages: async (params: { chatId: number; filter: unknown; limit: number; offset?: number; threadId?: number }) => {
         calls.push({ chatId: params.chatId, params });
         const found = [message(9), message(7)];
         return Object.assign(found, { next: 7 });
@@ -953,6 +953,30 @@ describe('getPinnedMessages dispatch', () => {
   it('rejects a chat that is not a marked peer id', async () => {
     const { client, calls } = fakePinnedClient();
     await expect(rpc(client, 'getPinnedMessages', { chatId: 0 })).rejects.toThrow('marked Telegram peer id');
+    expect(calls).toEqual([]);
+  });
+
+  it('filters by thread above General, so a topic banner shows only its own pins', async () => {
+    const { client, calls } = fakePinnedClient();
+    await rpc(client, 'getPinnedMessages', { chatId: 1, topicId: 9 });
+    expect(calls[0].params).toMatchObject({ chatId: 1, filter: { _: 'inputMessagesFilterPinned' }, threadId: 9 });
+  });
+
+  it('omits the thread filter at General and when no topic is named', async () => {
+    const { client, calls } = fakePinnedClient();
+    await rpc(client, 'getPinnedMessages', { chatId: 1, topicId: 1 });
+    await rpc(client, 'getPinnedMessages', { chatId: 1 });
+    expect(calls).toHaveLength(2);
+    for (const call of calls) {
+      expect(call.params).not.toHaveProperty('threadId');
+    }
+  });
+
+  it('rejects an invalid topic id before Telegram is touched', async () => {
+    const { client, calls } = fakePinnedClient();
+    for (const topicId of [0, -1, 2.5, '9']) {
+      await expect(rpc(client, 'getPinnedMessages', { chatId: 1, topicId })).rejects.toThrow('topicId');
+    }
     expect(calls).toEqual([]);
   });
 });
@@ -1166,6 +1190,51 @@ describe('searchMessages dispatch', () => {
 
     await rpc(client, 'searchMessages', { chatId: 1, query: 'ada', limit: 999 });
     expect(calls).toEqual([{ chatId: 1, query: 'ada', limit: 100 }]);
+  });
+
+  it('filters by thread above General, so a topic search stays in its topic', async () => {
+    const calls: Record<string, unknown>[] = [];
+    const client = {
+      searchMessages: async (input: Record<string, unknown>) => {
+        calls.push(input);
+        return Object.assign([message(5)], { next: undefined });
+      },
+    } as unknown as TelegramClient;
+
+    await rpc(client, 'searchMessages', { chatId: 1, query: 'ada', topicId: 9 });
+    expect(calls).toEqual([{ chatId: 1, query: 'ada', limit: 50, threadId: 9 }]);
+  });
+
+  it('omits the thread filter at General and when no topic is named', async () => {
+    const calls: Record<string, unknown>[] = [];
+    const client = {
+      searchMessages: async (input: Record<string, unknown>) => {
+        calls.push(input);
+        return Object.assign([], { next: undefined });
+      },
+    } as unknown as TelegramClient;
+
+    await rpc(client, 'searchMessages', { chatId: 1, query: 'ada', topicId: 1 });
+    await rpc(client, 'searchMessages', { chatId: 1, query: 'ada' });
+    expect(calls).toHaveLength(2);
+    for (const call of calls) {
+      expect(call).not.toHaveProperty('threadId');
+    }
+  });
+
+  it('rejects an invalid topic id before Telegram is touched', async () => {
+    const calls: unknown[] = [];
+    const client = {
+      searchMessages: async (input: unknown) => {
+        calls.push(input);
+        return Object.assign([], { next: undefined });
+      },
+    } as unknown as TelegramClient;
+
+    for (const topicId of [0, -1, 2.5, '9']) {
+      await expect(rpc(client, 'searchMessages', { chatId: 1, query: 'ada', topicId })).rejects.toThrow('topicId');
+    }
+    expect(calls).toEqual([]);
   });
 });
 

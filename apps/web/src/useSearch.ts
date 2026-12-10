@@ -190,6 +190,7 @@ async function loadPage(query: string, scope: SearchScope, next: SearchNext | nu
     const offsetId = next?.kind === 'chat' ? next.offsetId : undefined;
     const result: SearchMessagesResult = await searchMessages(scope.chatId, query, {
       limit: PAGE_LIMIT,
+      ...(scope.topicId !== undefined && { topicId: scope.topicId }),
       ...(offsetId !== undefined && { offsetId }),
     });
     return {
@@ -212,7 +213,7 @@ async function loadPage(query: string, scope: SearchScope, next: SearchNext | nu
 
 function sameScope(left: SearchScope, right: SearchScope): boolean {
   if (left.kind === 'all' || right.kind === 'all') return left.kind === right.kind;
-  return left.chatId === right.chatId;
+  return left.chatId === right.chatId && (left.topicId ?? null) === (right.topicId ?? null);
 }
 
 /**
@@ -220,7 +221,7 @@ The identity of one search: its scope and its trimmed query. The answer in
 state is only shown while its key still matches the one on screen.
 */
 function searchKey(scope: SearchScope, needle: string): string {
-  return `${scope.kind === 'chat' ? String(scope.chatId) : 'all'}\0${needle}`;
+  return `${scope.kind === 'chat' ? `${String(scope.chatId)}:${String(scope.topicId ?? 0)}` : 'all'}\0${needle}`;
 }
 
 function messageKey(message: MessageDto): string {

@@ -642,7 +642,10 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
   custom-emoji icon, never a colour, and Telegram fixes the colour at creation), and a reorder de-duplicates to at
   most 100 ids. Closing the General topic is not special-cased engine-side; the SPA hides that affordance.
   `TopicDto.isGeneralHidden` carries the General row's raw `hidden` flag for the footer's Hide/Show toggle.
-  Turning the whole forum on or off (`toggleForum`, owner-only) and custom-emoji topic icons stay out of scope.
+  In-chat search and the pinned read take the same `topicId` above General (thread-filtered, so a topic search,
+  banner and list show only its own pins), while the scheduled queue stays a chat-level surface with no topic
+  filter. Turning the whole forum on or off (`toggleForum`, owner-only) and custom-emoji topic icons stay out of
+  scope.
 - **Creating a poll is answer-first, and the attach button grew a menu.** `sendPoll` (a write, off the batch whitelist)
   sends mtcute's poll/quiz media: question and answers validated in `session/poll-params.ts` (2–10 trimmed, unrepeated
   answers; a quiz names one `correctIndex` and an optional `solution`, single-choice always), `commentTo` routing a

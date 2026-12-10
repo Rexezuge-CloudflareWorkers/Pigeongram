@@ -33,6 +33,12 @@ interface SearchOverlayProps {
   it the overlay only searches all chats.
   */
   chat: ChatDto | null;
+  /**
+  The open thread's forum topic, when the open chat is a topic thread. The
+  This Chat scope carries it above General, so searching from a topic thread
+  stays inside the topic; All Chats never carries it.
+  */
+  topicId?: number | null;
   initialScope: SearchScope;
   initialQuery?: string;
   onOpenResult: (message: MessageDto, chat: ChatDto) => void;
@@ -44,7 +50,15 @@ interface SearchOverlayProps {
   exiting?: boolean;
 }
 
-export function SearchOverlay({ chat, initialScope, initialQuery = '', onOpenResult, onClose, exiting = false }: SearchOverlayProps) {
+export function SearchOverlay({
+  chat,
+  topicId,
+  initialScope,
+  initialQuery = '',
+  onOpenResult,
+  onClose,
+  exiting = false,
+}: SearchOverlayProps) {
   const { t } = useTranslation();
   const { query, setQuery, scope, setScope, messages, chats, loading, loadingMore, error, hasMore, loadMore, retry } = useSearch({
     active: true,
@@ -130,7 +144,16 @@ export function SearchOverlay({ chat, initialScope, initialQuery = '', onOpenRes
           />
           {chat === null ? null : (
             <div role="group" aria-label={t('a11y.searchScope', 'Search scope')} className="mt-2 flex gap-1">
-              <ScopeButton active={inChat} onClick={() => setScope({ kind: 'chat', chatId: chat.id })}>
+              <ScopeButton
+                active={inChat}
+                onClick={() =>
+                  setScope({
+                    kind: 'chat',
+                    chatId: chat.id,
+                    ...(topicId !== undefined && topicId !== null && topicId > 1 && { topicId }),
+                  })
+                }
+              >
                 {t('search.thisChat', 'This Chat')}
               </ScopeButton>
               <ScopeButton active={!inChat} onClick={() => setScope({ kind: 'all' })}>

@@ -1,7 +1,8 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fetchTopics } from '../../apps/web/src/api/chats';
-import { fetchChatScreen, readHistory } from '../../apps/web/src/api/threads';
+import { searchMessages } from '../../apps/web/src/api/search';
+import { fetchChatScreen, fetchPinnedMessages, readHistory } from '../../apps/web/src/api/threads';
 import type { CommentsController } from '../../apps/web/src/comments-controller';
 import type { Route } from '../../apps/web/src/routes';
 import type { ThreadController } from '../../apps/web/src/thread-controller';
@@ -226,6 +227,49 @@ describe('topics bridge client', () => {
       params: { calls: { method: string; params: Record<string, unknown> }[] };
     };
     expect(second.params.calls[0]).toEqual({ method: 'getHistory', params: { chatId: FORUM_ID } });
+  });
+
+  it('sends a topic-scoped pinned read and in-chat search, and omits General', async () => {
+    const fetchMock = vi.fn(() => Response.json({ messages: [] }, { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await fetchPinnedMessages(FORUM_ID, { limit: 5, topicId: 10 });
+    expect(sentBody(fetchMock)).toEqual({
+      method: 'getPinnedMessages',
+      params: { chatId: FORUM_ID, limit: 5, topicId: 10 },
+    });
+
+    await fetchPinnedMessages(FORUM_ID, { limit: 5, topicId: 1 });
+    expect(sentBody(fetchMock, 1).params).toEqual({ chatId: FORUM_ID, limit: 5 });
+
+    await searchMessages(FORUM_ID, 'ada', { topicId: 10 });
+    expect(sentBody(fetchMock, 2).params).toEqual({ chatId: FORUM_ID, query: 'ada', limit: 50, topicId: 10 });
+
+    await searchMessages(FORUM_ID, 'ada', { topicId: 1 });
+    expect(sentBody(fetchMock, 3).params).toEqual({ chatId: FORUM_ID, query: 'ada', limit: 50 });
+  });
+
+  it('batches the banner pin read with the topic, and plain at General', async () => {
+    const fetchMock = vi.fn(() =>
+      Response.json(
+        {
+          results: [
+            { ok: true, result: { messages: [] } },
+            { ok: true, result: { messages: [] } },
+          ],
+        },
+        { status: 200 },
+      ),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    await fetchChatScreen(FORUM_ID, null, { topicId: 10 });
+    const topicCalls = (sentBody(fetchMock).params as unknown as { calls: Array<Record<string, unknown>> }).calls;
+    expect(topicCalls).toContainEqual({ method: 'getPinnedMessages', params: { chatId: FORUM_ID, limit: 1, topicId: 10 } });
+
+    await fetchChatScreen(FORUM_ID, null, { topicId: 1 });
+    const generalCalls = (sentBody(fetchMock, 1).params as unknown as { calls: Array<Record<string, unknown>> }).calls;
+    expect(generalCalls).toContainEqual({ method: 'getPinnedMessages', params: { chatId: FORUM_ID, limit: 1 } });
   });
 
   it('sends a topic read receipt with its topic and watermark, and omits General', async () => {

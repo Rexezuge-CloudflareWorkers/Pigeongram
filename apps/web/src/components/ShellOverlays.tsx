@@ -13,6 +13,11 @@ interface ShellOverlaysProps {
   */
   chat: ChatDto | null;
   /**
+  The open thread's forum topic, when the open chat is a topic thread: the
+  search overlay's This Chat scope carries it above General.
+  */
+  topicId?: number | null;
+  /**
   Every loaded dialog, the forward picker's destinations.
   */
   dialogs: readonly DialogDto[];
@@ -49,6 +54,7 @@ holds it for the exit beat after its state has already been cleared.
 */
 export function ShellOverlays({
   chat,
+  topicId,
   dialogs,
   forwardTarget,
   onForward,
@@ -74,6 +80,7 @@ export function ShellOverlays({
         {search === null ? null : (
           <SearchOverlay
             chat={chat}
+            topicId={topicId}
             initialScope={search.scope}
             initialQuery={search.query}
             onOpenResult={onOpenResult}

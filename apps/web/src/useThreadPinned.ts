@@ -62,7 +62,12 @@ export function useThreadPinned({ setThread, threadRef, onError }: UseThreadPinn
   const refresh = useCallback(
     (chatId: PeerId): void => {
       if (!loadPinnedMessages) return;
-      void fetchPinnedMessages(chatId, { limit: 1 })
+      // A topic thread's banner names only that topic's newest pin. The open
+      // thread is the authority for which topic that is, and only when it is
+      // the chat being refreshed.
+      const open = threadRef.current;
+      const topicId = open !== null && open.chat.id === chatId ? open.topicId : null;
+      void fetchPinnedMessages(chatId, { limit: 1, ...(topicId !== null && topicId > 1 && { topicId }) })
         .then((result) => {
           setThread((current) => applyThreadPinnedMessage(current, chatId, result.messages[0] ?? null));
         })
@@ -70,7 +75,7 @@ export function useThreadPinned({ setThread, threadRef, onError }: UseThreadPinn
           // A stale banner settles on the next open.
         });
     },
-    [setThread, loadPinnedMessages],
+    [setThread, loadPinnedMessages, threadRef],
   );
 
   const fold = useCallback(

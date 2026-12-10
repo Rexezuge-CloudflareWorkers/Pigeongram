@@ -102,7 +102,9 @@ export const messagesRpcMethods = {
   Telegram's pinned list is a search with the pinned filter, so this read
   shares the in-chat search's cursor and ordering. It is read-only and rides
   the chat screen's batch: the thread's banner and the pinned list open with
-  the first page.
+  the first page. Above General the same search is thread-filtered, so a
+  topic thread's banner and list show only that topic's pins; General (or an
+  absent topic) reads the whole chat's pins.
   */
   getPinnedMessages: {
     readOnly: true,
@@ -110,10 +112,12 @@ export const messagesRpcMethods = {
       const chatId = requirePeerId(params.chatId);
       const limit = clampInt(params.limit, 1, 100, 50);
       const offset = optionalInt(params.offsetId);
+      const topicId = optionalTopicId(params.topicId);
       const found = await context.client.searchMessages({
         chatId,
         filter: SearchFilters.Pinned,
         limit,
+        ...topicThreadFragment(topicId),
         ...(offset !== undefined && { offset }),
       });
       return { messages: found.map(toMessageDto), nextOffsetId: found.next };

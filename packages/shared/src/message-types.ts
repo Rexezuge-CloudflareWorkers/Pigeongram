@@ -123,6 +123,12 @@ it returned.
 */
 export interface GetPinnedMessagesParams {
   chatId: PeerId;
+  /**
+  The forum topic whose pins to read (`1` is General). The engine filters by
+  thread only above General, so `1` and an absent topic both read the whole
+  chat's pins.
+  */
+  topicId?: number;
   limit?: number;
   /**
   Pagination cursor: return pinned messages older than this message id.

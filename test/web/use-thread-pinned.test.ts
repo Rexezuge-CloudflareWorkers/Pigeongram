@@ -126,6 +126,25 @@ describe('useThreadPinned', () => {
     await waitFor(() => expect(model.thread?.pinnedMessage?.id).toBe(3));
   });
 
+  it('re-reads the banner inside the open topic, and the whole chat at General', async () => {
+    pinnedRead.mockResolvedValue({ messages: [message(3, { topicId: 7 })] });
+    const topicThread = harness(thread({ topicId: 7 }));
+
+    act(() => topicThread.result.current.fold({ type: 'message_pinned', chatId: 1, messageIds: [2], pinned: true }));
+
+    expect(pinnedRead).toHaveBeenCalledWith(1, { limit: 1, topicId: 7 });
+    await waitFor(() => expect(topicThread.thread?.pinnedMessage?.id).toBe(3));
+
+    pinnedRead.mockClear();
+    pinnedWrite.mockResolvedValue({ chatId: 1, messageId: 2, pinned: true });
+    const generalThread = harness(thread({ topicId: 1 }));
+
+    act(() => generalThread.result.current.setPinned(message(2, { topicId: 1 }), true));
+    await waitFor(() => expect(generalThread.thread?.messages.find((entry) => entry.id === 2)?.pinned).toBe(true));
+
+    expect(pinnedRead).toHaveBeenCalledWith(1, { limit: 1 });
+  });
+
   it('clears the banner when the live unpin names it', () => {
     pinnedRead.mockResolvedValue({ messages: [] });
     const model = harness(thread({ pinnedMessage: message(2) }));

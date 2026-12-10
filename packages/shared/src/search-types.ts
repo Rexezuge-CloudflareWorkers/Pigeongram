@@ -9,6 +9,12 @@ import type { ChatDto, MessageDto, PeerId } from './types';
 export interface SearchMessagesParams {
   chatId: PeerId;
   query: string;
+  /**
+  The forum topic to search within (`1` is General). The engine passes a
+  thread filter only above General, so `1` and an absent topic both search
+  the whole chat.
+  */
+  topicId?: number;
   limit?: number;
   /**
   Pagination cursor: return messages older than this message id, as answered

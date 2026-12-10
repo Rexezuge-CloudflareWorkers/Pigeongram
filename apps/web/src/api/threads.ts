@@ -115,7 +115,10 @@ export async function fetchChatScreen(
   // reader who opted out of pinned loads skips it altogether.
   const pinnedIndex = withPinned ? calls.length : undefined;
   if (withPinned) {
-    calls.push({ method: 'getPinnedMessages', params: { chatId, limit: 1 } });
+    // A topic thread's banner names only that topic's newest pin; General
+    // (and a plain chat) reads the whole chat's pins, as before.
+    const pinnedTopic = topicId !== undefined && topicId !== null && topicId > 1 ? { topicId } : {};
+    calls.push({ method: 'getPinnedMessages', params: { chatId, limit: 1, ...pinnedTopic } });
   }
   // A window around an unread divider is not the newest page, but the chat's
   // reply keyboard is the newest message's. One more read, inside the same
@@ -155,8 +158,17 @@ oldest message the page returned, so paging moves back through the pins.
 */
 export const fetchPinnedMessages = (
   chatId: PeerId,
-  options: { limit?: number; offsetId?: number } = {},
-): Promise<GetPinnedMessagesResult> => rpc('getPinnedMessages', { chatId, ...options });
+  options: { limit?: number; offsetId?: number; topicId?: number | null } = {},
+): Promise<GetPinnedMessagesResult> => {
+  const { topicId, ...rest } = options;
+  return rpc('getPinnedMessages', {
+    chatId,
+    ...rest,
+    // Only a named topic above General rides the call; General reads the
+    // whole chat's pins, as the engine reads it.
+    ...(topicId !== undefined && topicId !== null && topicId > 1 && { topicId }),
+  });
+};
 
 /**
 Pins a message in its chat, or unpins it. The answer is the state the engine

@@ -343,7 +343,7 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
           }}
           onBack={router.back}
           calls={calls}
-          onSearch={() => overlays.openThreadSearch(selected)}
+          onSearch={() => overlays.openThreadSearch(selected, threads.thread?.topicId ?? null)}
           onForward={forwarding.open}
           onOpenMedia={openViewer}
           onReadThrough={markRead}
@@ -359,6 +359,7 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
       </TelegramLinkProvider>
       <ShellOverlays
         chat={selected}
+        topicId={threads.thread?.topicId ?? null}
         dialogs={allDialogs}
         forwardTarget={forwarding.target}
         onForward={forwarding.forward}

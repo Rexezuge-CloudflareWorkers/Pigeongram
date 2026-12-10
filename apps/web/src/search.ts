@@ -6,9 +6,12 @@ starts, and how a result's text is split around the query for highlighting.
 */
 
 /**
-What a search covers: every chat the account can search, or one chat.
+What a search covers: every chat the account can search, or one chat. A chat
+scope may name the open thread's forum topic (only ever above General, where
+`1` needs no addressing); searching that chat from its topic thread then
+stays inside the topic, while the plain chat scope covers the whole chat.
 */
-export type SearchScope = { kind: 'all' } | { kind: 'chat'; chatId: PeerId };
+export type SearchScope = { kind: 'all' } | { kind: 'chat'; chatId: PeerId; topicId?: number };
 
 /**
 The cursor of the next page, tagged with the read that produced it so the

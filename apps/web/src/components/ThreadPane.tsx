@@ -73,6 +73,7 @@ export function ThreadPane({
   const { loadPinnedMessages } = useDataSaver();
   const pinned = usePinnedMessages({
     chatId: threads.thread?.chat.id ?? null,
+    topicId: threadTopicId,
     revision: threads.pinnedRevision,
     enabled: loadPinnedMessages,
   });

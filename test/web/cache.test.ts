@@ -594,6 +594,22 @@ describe('expanded cache projections', () => {
     expect((await readContacts())?.map((chat) => chat.id)).toEqual([2]);
   });
 
+  it('keeps a topic pinned list beside the whole chat list', async () => {
+    await writePinned({ chatId: 2, topicId: 9, messages: [message(12)], nextOffsetId: 13 });
+    expect((await readPinned(2, 9))?.nextOffsetId).toBe(13);
+    expect(await readPinned(2)).toBeNull();
+    expect(await readPinned(2, 1)).toBeNull();
+    expect(await readPinned(2, 10)).toBeNull();
+
+    // General is the whole chat, so it shares the plain key and paint.
+    await writePinned({ chatId: 2, messages: [message(3)], nextOffsetId: null });
+    expect((await readPinned(2, 1))?.messages.map((entry) => entry.id)).toEqual([3]);
+
+    await dropPinned(2);
+    expect(await readPinned(2, 9)).toBeNull();
+    expect(await readPinned(2)).toBeNull();
+  });
+
   it('drops one projection at a time', async () => {
     await dropComments(2, 9);
     await dropPinned(2);

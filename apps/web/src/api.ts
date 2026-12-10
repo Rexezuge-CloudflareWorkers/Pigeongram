@@ -62,6 +62,7 @@ export {
   sendComment,
   sendMessage,
   sendReaction,
+  sendPoll,
   sendScheduled,
   sendVote,
   setMessagePinned,

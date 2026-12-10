@@ -18,10 +18,12 @@ interface HarnessProps {
   initialOpen?: boolean;
   anchor?: 'point' | 'trigger';
   align?: 'start' | 'end';
+  placement?: 'above' | 'below';
+  focusOnOpen?: boolean;
   remeasureOn?: unknown;
 }
 
-function Harness({ initialOpen = true, anchor = 'point', align, remeasureOn }: HarnessProps) {
+function Harness({ initialOpen = true, anchor = 'point', align, placement, focusOnOpen, remeasureOn }: HarnessProps) {
   const [open, setOpen] = useState(initialOpen);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const { menuRef, position, onKeyDown } = useAnchoredMenu({
@@ -34,6 +36,8 @@ function Harness({ initialOpen = true, anchor = 'point', align, remeasureOn }: H
           ? { kind: 'trigger', rect: triggerRef.current.getBoundingClientRect() }
           : null,
     align,
+    placement,
+    focusOnOpen,
     trigger: triggerRef,
     returnFocus: () => triggerRef.current?.focus(),
     remeasureOn,
@@ -146,6 +150,23 @@ describe('useAnchoredMenu', () => {
     // 1000 + 40 - 200 = 840, clamped to 1024 - 200 - 8.
     expect((menu as HTMLElement).style.left).toBe('816px');
     expect((menu as HTMLElement).style.top).toBe('58px');
+  });
+
+  it('anchors above a trigger when placement asks for it', () => {
+    mockRects(rect(100, 200, 40, 30), rect(0, 0, 200, 100));
+    render(<Harness anchor="trigger" placement="above" />);
+
+    const menu = screen.getByRole('menu', { name: 'Test menu' });
+    // Above the trigger: 200 - 100 (menu height) - 8 (margin).
+    expect((menu as HTMLElement).style.top).toBe('92px');
+    expect((menu as HTMLElement).style.left).toBe('100px');
+  });
+
+  it('does not move focus on open when focusOnOpen is false', () => {
+    render(<Harness focusOnOpen={false} />);
+
+    expect(screen.getByRole('menu')).not.toBeNull();
+    expect(document.activeElement).not.toBe(screen.getByRole('menuitem', { name: 'First' }));
   });
 
   it('moves focus with the arrow keys and wraps at the ends', () => {

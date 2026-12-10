@@ -8,7 +8,7 @@ import type { ActiveReplyKeyboard } from '../reply-keyboard';
 import type { CommentsThread } from '../state';
 import { isNearTop, usePrependAnchor } from '../thread-paging';
 import { settleToBottom } from '../thread-position';
-import type { MessageButtonDto, MessageDto, MessageReactionDto, MessageReplyKeyboardButtonDto } from '../types';
+import type { MessageButtonDto, MessageDto, MessageReactionDto, MessageReplyKeyboardButtonDto, PollDraft } from '../types';
 import type { UploadRequest } from '../upload';
 import type { DraftsController } from '../useDrafts';
 import { Avatar } from './Avatar';
@@ -60,6 +60,11 @@ interface CommentsViewProps {
   onLoadOlder: () => void;
   onSend: (text: string, replyTo?: number) => Promise<void>;
   onAttach: (request: UploadRequest) => Promise<void>;
+  /**
+  Creates a poll comment from the composer's dialog, into the discussion
+  group this screen already posts into.
+  */
+  onCreatePoll: (draft: PollDraft, replyTo?: number) => Promise<void>;
   onRetryPending: (key: string) => void;
   onDiscardPending: (key: string) => void;
   onReact: (message: MessageDto, reaction: MessageReactionDto) => void;
@@ -123,6 +128,7 @@ export function CommentsView({
   onLoadOlder,
   onSend,
   onAttach,
+  onCreatePoll,
   onRetryPending,
   onDiscardPending,
   onReact,
@@ -345,6 +351,7 @@ export function CommentsView({
         onCancelReply={() => setReplyingTo(null)}
         onSend={send}
         onAttach={attach}
+        onCreatePoll={onCreatePoll}
         onPressReplyKeyboard={pressReplyKeyboard}
         initialText={draftSeed}
         onDraftSync={(text, replyToId) =>

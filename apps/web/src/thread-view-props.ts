@@ -10,6 +10,7 @@ import type {
   MessageReactionDto,
   MessageReplyKeyboardButtonDto,
   PeerId,
+  PollDraft,
   PresenceDto,
   StickerDto,
 } from './types';
@@ -315,6 +316,12 @@ export interface ThreadViewProps {
   and the pack identity the engine can fall back to.
   */
   onSendSticker: (sticker: StickerDto, set: { id: string; accessHash: string } | null, replyTo?: number) => Promise<void>;
+  /**
+  Creates a poll from the composer's dialog. The view offers it only in a
+  group or channel — a user account cannot poll a private chat — and only
+  where the caller supplies it.
+  */
+  onCreatePoll?: (draft: PollDraft, replyTo?: number) => Promise<void>;
   onRetryPending: (key: string) => void;
   onDiscardPending: (key: string) => void;
   onReact: (message: MessageDto, reaction: MessageReactionDto) => void;

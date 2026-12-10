@@ -129,7 +129,10 @@
     "memberActions": "Ações do membro",
     "searchMembers": "Pesquisar membros",
     "inviteLinkExpiry": "Expiração do link de convite",
-    "inviteLinkUsageLimit": "Número máximo de usos"
+    "inviteLinkUsageLimit": "Número máximo de usos",
+    "removeOption": "Remover opção",
+    "answerOption": "Resposta {{index}}",
+    "attachMenu": "Opções de anexo"
   },
   "landing": {
     "title": "O seu Telegram, no Cloudflare Workers",
@@ -687,7 +690,21 @@
     "voteCount_one": "{{count, number}} voto",
     "voteCount_few": "{{count, number}} votos",
     "voteCount_many": "{{count, number}} votos",
-    "voteCount_other": "{{count, number}} votos"
+    "voteCount_other": "{{count, number}} votos",
+    "createPoll": "Criar Enquete",
+    "creating": "Criando…",
+    "question": "Pergunta",
+    "questionPlaceholder": "Fazer Uma Pergunta",
+    "questionCount": "{{count}} De {{max}}",
+    "answers": "Respostas",
+    "answer": "Resposta",
+    "addOption": "Adicionar Opção",
+    "multipleAnswers": "Permitir Várias Respostas",
+    "quizMode": "Questionário",
+    "correctAnswerHint": "Marcar A Resposta Correta",
+    "solution": "Solução",
+    "solutionPlaceholder": "Explicação Mostrada Após Votar",
+    "createFailed": "Não Foi Possível Criar A Enquete"
   },
   "errors": {
     "clipboardUnavailable": "A área de transferência não está disponível",

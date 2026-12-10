@@ -129,7 +129,10 @@
     "memberActions": "Member actions",
     "searchMembers": "Search members",
     "inviteLinkExpiry": "Invite link expiry",
-    "inviteLinkUsageLimit": "Maximum number of uses"
+    "inviteLinkUsageLimit": "Maximum number of uses",
+    "removeOption": "Remove option",
+    "answerOption": "Answer {{index}}",
+    "attachMenu": "Attachment options"
   },
   "landing": {
     "title": "Your Telegram, On Cloudflare Workers",
@@ -687,7 +690,21 @@
     "voteCount_one": "{{count, number}} Vote",
     "voteCount_few": "{{count, number}} Votes",
     "voteCount_many": "{{count, number}} Votes",
-    "voteCount_other": "{{count, number}} Votes"
+    "voteCount_other": "{{count, number}} Votes",
+    "createPoll": "Create Poll",
+    "creating": "Creating…",
+    "question": "Question",
+    "questionPlaceholder": "Ask A Question",
+    "questionCount": "{{count}} Of {{max}}",
+    "answers": "Answers",
+    "answer": "Answer",
+    "addOption": "Add Option",
+    "multipleAnswers": "Allow Multiple Answers",
+    "quizMode": "Quiz",
+    "correctAnswerHint": "Mark The Correct Answer",
+    "solution": "Solution",
+    "solutionPlaceholder": "Explanation Shown After Voting",
+    "createFailed": "The Poll Could Not Be Created"
   },
   "errors": {
     "clipboardUnavailable": "The Clipboard Is Not Available",

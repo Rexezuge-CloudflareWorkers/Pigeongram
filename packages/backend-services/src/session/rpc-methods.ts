@@ -7,6 +7,7 @@ import { inviteLinkRpcMethods } from './invite-links';
 import { dialogsRpcMethods } from './rpc-dialogs';
 import { dispatchBatch } from './rpc-batch';
 import { messagesRpcMethods } from './rpc-messages';
+import { pollsRpcMethods } from './rpc-polls';
 import { scheduledRpcMethods } from './rpc-scheduled';
 import { searchRpcMethods } from './rpc-search';
 import type { StickerRegistry } from './sticker-registry';
@@ -70,6 +71,7 @@ export const RPC_METHODS = {
   ...dialogsRpcMethods,
   ...inviteLinkRpcMethods,
   ...messagesRpcMethods,
+  ...pollsRpcMethods,
   ...scheduledRpcMethods,
   ...searchRpcMethods,
   ...stickerRpcMethods,

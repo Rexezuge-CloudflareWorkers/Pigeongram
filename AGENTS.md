@@ -590,6 +590,17 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
   Revoking the primary mints a replacement (`primaryReplaced`). No write echoes an update — Telegram sends none —
   so the dialog re-reads on open and after its writes; editing links, naming them, paid links and acting on join
   requests (the pending count rides `ChatInviteLinkDto`) stay out of scope.
+- **Creating a poll is answer-first, and the attach button grew a menu.** `sendPoll` (a write, off the batch whitelist)
+  sends mtcute's poll/quiz media: question and answers validated in `session/poll-params.ts` (2–10 trimmed, unrepeated
+  answers; a quiz names one `correctIndex` and an optional `solution`, single-choice always), `commentTo` routing a
+  comment poll into the discussion group exactly like `sendComment`. A user account cannot poll a private chat
+  (`MEDIA_INVALID`), so the SPA offers creation only in groups/channels — the thread view gates on kind, the comments
+  composer posts into a supergroup by construction. There is no optimistic row and no outbox entry: the dialog holds
+  the form (and one `randomId` per opening, reused on retry) until the bridge answers, then both surfaces fold the
+  returned message by id. The dialog opens from the composer's attach menu — the attach button still opens the file
+  picker on click; hover (fine pointers, 300 ms intent), touch long-press, right-click and the arrow keys open the menu
+  above it — and from a bot's `request_poll` reply-keyboard button where creation is offered (`AttachButton` owns the
+  gestures; `useAnchoredMenu`'s `placement: 'above'` and `focusOnOpen: false` exist for it).
 - **Leaving is a membership write, and the row leaves every tab.** `leaveChat` calls mtcute's high-level `leaveChat`
   (`channels.leaveChannel` or `messages.deleteChatUser`) and stays off the batch whitelist. `ChatDto.canLeave` gates
   both the thread header's ⋮ menu and the chat-list row's context menu, through `useShellChatLeaving`: a joined group
@@ -780,8 +791,11 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
   exemption. The contract is single-sourced in `packages/shared/`, and `apps/web/src/types.ts` re-exports it, so a
   change reaches both ends without a manual mirror. The `rpc-types.ts` split from
   `types.ts`, the later `search-types.ts` and `chat-link-types.ts` splits from `rpc-types.ts`, and the recent
-  `update-types.ts` and `chat-action-types.ts` splits were the last such splits; anything else over 400 is split before
-  it lands.
+  `update-types.ts` and `chat-action-types.ts` splits, the `batch-types.ts` split from `rpc-types.ts`, and the poll
+  extractions (`rpc-polls.ts` from `rpc-messages.ts`, `useComposerPoll.tsx` and `useComposerVoice.ts` from
+  `Composer.tsx`) were the last such
+  splits; anything else over 400 is split before it lands. `pnpm run check:god-files` passes `--fail-on-hard`, matching
+  CI, so a file over the cap fails locally too.
 - **No speculative exports.** An export exists because a caller outside its module uses it: a helper only its own module
   calls stays private, and an unreferenced symbol is deleted rather than kept for a later screen. `knip` is not the guard
   here, because it false-positives on the mirrored contract modules — their exports are the contract, not dead code.

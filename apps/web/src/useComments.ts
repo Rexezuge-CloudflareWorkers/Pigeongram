@@ -329,7 +329,7 @@ export function useComments({ onCommentSent, onError, onNotice, promptExternalLi
 
   const deletion = useMessageDelete({ remove: removeMessages, restore: restoreMessages, onError });
 
-  const { pending, reactingIds, send, attach, react, retryPending, discardPending, clearPending } = useCommentsSend({
+  const { pending, reactingIds, send, attach, sendPoll, react, retryPending, discardPending, clearPending } = useCommentsSend({
     thread,
     setThread,
     refresh,
@@ -368,6 +368,7 @@ export function useComments({ onCommentSent, onError, onNotice, promptExternalLi
     loadOlder,
     send,
     attach,
+    sendPoll,
     retryPending,
     discardPending,
     clearPending,

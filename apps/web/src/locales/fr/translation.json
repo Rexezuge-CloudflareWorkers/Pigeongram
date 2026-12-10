@@ -129,7 +129,10 @@
     "memberActions": "Actions du membre",
     "searchMembers": "Rechercher des membres",
     "inviteLinkExpiry": "Expiration du lien d'invitation",
-    "inviteLinkUsageLimit": "Nombre maximal d'utilisations"
+    "inviteLinkUsageLimit": "Nombre maximal d'utilisations",
+    "removeOption": "Supprimer l'option",
+    "answerOption": "Réponse {{index}}",
+    "attachMenu": "Options de pièce jointe"
   },
   "landing": {
     "title": "Votre Telegram, sur Cloudflare Workers",
@@ -687,7 +690,21 @@
     "voteCount_one": "{{count, number}} vote",
     "voteCount_few": "{{count, number}} votes",
     "voteCount_many": "{{count, number}} votes",
-    "voteCount_other": "{{count, number}} votes"
+    "voteCount_other": "{{count, number}} votes",
+    "createPoll": "Créer Un Sondage",
+    "creating": "Création…",
+    "question": "Question",
+    "questionPlaceholder": "Poser Une Question",
+    "questionCount": "{{count}} Sur {{max}}",
+    "answers": "Réponses",
+    "answer": "Réponse",
+    "addOption": "Ajouter Une Option",
+    "multipleAnswers": "Autoriser Plusieurs Réponses",
+    "quizMode": "Quiz",
+    "correctAnswerHint": "Marquer La Bonne Réponse",
+    "solution": "Solution",
+    "solutionPlaceholder": "Explication Affichée Après Le Vote",
+    "createFailed": "Le Sondage N'a Pas Pu Être Créé"
   },
   "errors": {
     "clipboardUnavailable": "Le presse-papiers n'est pas disponible",

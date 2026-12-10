@@ -86,6 +86,7 @@ export function ThreadView({
   onSaveEdit,
   onAttach,
   onSendSticker,
+  onCreatePoll,
   onRetryPending,
   onDiscardPending,
   onReact,
@@ -384,6 +385,10 @@ export function ThreadView({
           onSchedule={schedule}
           onAttach={attach}
           onSendSticker={sendSticker}
+          {...(onCreatePoll !== undefined &&
+            (chat.kind === 'group' || chat.kind === 'supergroup' || chat.kind === 'channel') && {
+              onCreatePoll,
+            })}
           onPressReplyKeyboard={pressReplyKeyboard}
           draftText={draft?.text}
           onDraftSync={(text, replyToId) => onDraftSync(chat.id, text, replyToId)}

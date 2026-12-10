@@ -129,7 +129,10 @@
     "memberActions": "メンバーの操作",
     "searchMembers": "メンバーを検索",
     "inviteLinkExpiry": "招待リンクの有効期限",
-    "inviteLinkUsageLimit": "使用回数の上限"
+    "inviteLinkUsageLimit": "使用回数の上限",
+    "removeOption": "選択肢を削除",
+    "answerOption": "回答 {{index}}",
+    "attachMenu": "添付オプション"
   },
   "landing": {
     "title": "Cloudflare Workers 上の Telegram",
@@ -687,7 +690,21 @@
     "voteCount_one": "{{count, number}} 票",
     "voteCount_few": "{{count, number}} 票",
     "voteCount_many": "{{count, number}} 票",
-    "voteCount_other": "{{count, number}} 票"
+    "voteCount_other": "{{count, number}} 票",
+    "createPoll": "投票を作成",
+    "creating": "作成中…",
+    "question": "質問",
+    "questionPlaceholder": "質問する",
+    "questionCount": "{{count}} / {{max}}",
+    "answers": "回答",
+    "answer": "回答",
+    "addOption": "選択肢を追加",
+    "multipleAnswers": "複数回答を許可",
+    "quizMode": "クイズ",
+    "correctAnswerHint": "正しい回答をマーク",
+    "solution": "解説",
+    "solutionPlaceholder": "投票後に表示される解説",
+    "createFailed": "投票を作成できませんでした"
   },
   "errors": {
     "clipboardUnavailable": "クリップボードを利用できません",

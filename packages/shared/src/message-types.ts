@@ -295,3 +295,74 @@ export interface PressCallbackButtonResult {
 export interface GetPollResultsResult {
   poll: MessagePollDto;
 }
+
+/**
+Creates a poll (or a quiz) in a chat the account can post to.
+
+A user account cannot send a poll to a private chat — Telegram answers
+`MEDIA_INVALID` — so the SPA offers creation only in groups and channels;
+the refusal still maps through the boundary when it happens anyway. A quiz
+names the one correct answer (`correctIndex`, zero-based into `answers`)
+and may carry the explanation shown after voting (`solution`).
+
+`commentTo` turns the send into a comment on a channel post, exactly as it
+does for uploads: `chatId` is then the channel, `commentTo` the post, and
+`replyTo` a comment inside the discussion thread.
+*/
+/**
+The poll form itself, before a caller says where it lands: what the
+creation dialog collects and what the send carries besides the chat. The
+composer hands this shape to whichever surface owns the chat.
+*/
+export interface PollDraft {
+  /**
+  The poll's question, 1–255 characters.
+  */
+  question: string;
+  /**
+  The answer texts, oldest choice first: 2–10 entries of 1–100 characters.
+  */
+  answers: string[];
+  /**
+  Whether several answers may be chosen at once. Always off for a quiz.
+  */
+  multiple?: boolean;
+  /**
+  Whether this is a quiz with one correct answer instead of a plain poll.
+  */
+  quiz?: boolean;
+  /**
+  Quiz only: the zero-based index of the correct answer.
+  */
+  correctIndex?: number;
+  /**
+  Quiz only: the explanation shown to a voter who answered, at most 200
+  characters.
+  */
+  solution?: string;
+  /**
+  Client-chosen Telegram `random_id`, reused by a retry so an accepted poll
+  is not created twice.
+  */
+  randomId?: string;
+}
+
+export interface SendPollParams extends PollDraft {
+  chatId: PeerId;
+  /**
+  Id of the message to reply to: in `chatId`, or a comment inside the
+  discussion thread when `commentTo` is set.
+  */
+  replyTo?: number;
+  /**
+  Id of the channel post this poll comments on.
+  */
+  commentTo?: number;
+}
+
+export interface SendPollResult {
+  /**
+  The poll message as Telegram returned it.
+  */
+  message: MessageDto;
+}

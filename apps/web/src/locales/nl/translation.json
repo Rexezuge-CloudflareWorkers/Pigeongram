@@ -129,7 +129,10 @@
     "memberActions": "Lidacties",
     "searchMembers": "Leden zoeken",
     "inviteLinkExpiry": "Verloop van de uitnodigingslink",
-    "inviteLinkUsageLimit": "Maximum aantal gebruiken"
+    "inviteLinkUsageLimit": "Maximum aantal gebruiken",
+    "removeOption": "Optie verwijderen",
+    "answerOption": "Antwoord {{index}}",
+    "attachMenu": "Bijlageopties"
   },
   "landing": {
     "title": "Jouw Telegram, op Cloudflare Workers",
@@ -687,7 +690,21 @@
     "voteCount_one": "{{count, number}} stem",
     "voteCount_few": "{{count, number}} stemmen",
     "voteCount_many": "{{count, number}} stemmen",
-    "voteCount_other": "{{count, number}} stemmen"
+    "voteCount_other": "{{count, number}} stemmen",
+    "createPoll": "Maak Een Peiling",
+    "creating": "Maken…",
+    "question": "Vraag",
+    "questionPlaceholder": "Stel Een Vraag",
+    "questionCount": "{{count}} Van {{max}}",
+    "answers": "Antwoorden",
+    "answer": "Antwoord",
+    "addOption": "Optie Toevoegen",
+    "multipleAnswers": "Meerdere Antwoorden Toestaan",
+    "quizMode": "Quiz",
+    "correctAnswerHint": "Markeer Het Juiste Antwoord",
+    "solution": "Oplossing",
+    "solutionPlaceholder": "Uitleg Wordt Na Het Stemmen Getoond",
+    "createFailed": "De Peiling Kon Niet Worden Gemaakt"
   },
   "errors": {
     "clipboardUnavailable": "Klembord is niet beschikbaar",

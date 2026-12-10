@@ -12,17 +12,24 @@ The chat's reply keyboard: the custom keyboard a bot shows above the composer.
 Text buttons send their text as a message, exactly as typing it would. A web
 view button is a Mini App: a Telegram-hosted link is handed to the installed
 app (a browser tab cannot inject the signed `initData` a Mini App needs), and
-anything else opens as a normal link. The remaining kinds — a contact, a
-location, a poll or a peer request — need Telegram's own UI and are shown
-disabled instead of silently dropped.
+anything else opens as a normal link. A poll request opens the composer's
+poll dialog where poll creation is offered. The remaining kinds — a
+contact, a location or a peer request — need Telegram's own UI and are
+shown disabled instead of silently dropped.
 */
 
 interface ReplyKeyboardProps {
   keyboard: ActiveReplyKeyboard;
   onPress: (button: MessageReplyKeyboardButtonDto) => void;
+  /**
+  Opens the poll dialog for a `request_poll` button. Absent where poll
+  creation is not offered (a private chat), and the button stays disabled
+  with the needs-the-app reason it has always carried.
+  */
+  onRequestPoll?: () => void;
 }
 
-export function ReplyKeyboard({ keyboard, onPress }: ReplyKeyboardProps) {
+export function ReplyKeyboard({ keyboard, onPress, onRequestPoll }: ReplyKeyboardProps) {
   const { t } = useTranslation();
   return (
     <div
@@ -33,7 +40,12 @@ export function ReplyKeyboard({ keyboard, onPress }: ReplyKeyboardProps) {
       {keyboard.keyboard.rows.map((row, rowIndex) => (
         <div className="flex gap-1.5" key={rowIndex}>
           {row.map((button, buttonIndex) => (
-            <ReplyKeyboardButton key={`${String(rowIndex)}:${String(buttonIndex)}`} button={button} onPress={onPress} />
+            <ReplyKeyboardButton
+              key={`${String(rowIndex)}:${String(buttonIndex)}`}
+              button={button}
+              onPress={onPress}
+              {...(onRequestPoll !== undefined && { onRequestPoll })}
+            />
           ))}
         </div>
       ))}
@@ -44,9 +56,11 @@ export function ReplyKeyboard({ keyboard, onPress }: ReplyKeyboardProps) {
 function ReplyKeyboardButton({
   button,
   onPress,
+  onRequestPoll,
 }: {
   button: MessageReplyKeyboardButtonDto;
   onPress: (button: MessageReplyKeyboardButtonDto) => void;
+  onRequestPoll?: () => void;
 }) {
   const { t } = useTranslation();
   const handleLink = useTelegramLinkHandler();
@@ -82,6 +96,14 @@ function ReplyKeyboardButton({
   if (button.kind === 'text') {
     return (
       <button type="button" className={className} onClick={() => onPress(button)}>
+        {button.text}
+      </button>
+    );
+  }
+
+  if (button.kind === 'request_poll' && onRequestPoll !== undefined) {
+    return (
+      <button type="button" className={className} onClick={onRequestPoll}>
         {button.text}
       </button>
     );

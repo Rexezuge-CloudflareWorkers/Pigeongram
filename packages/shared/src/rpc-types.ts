@@ -4,7 +4,7 @@ The RPC half of the JSON contract: the method names exposed over
 and `chat-link-types.ts` to stay under the god-file cap.
 */
 
-import type { EngineErrorCode } from './errors';
+export type { BatchableRpcMethod, RpcBatchCall, RpcBatchOutcome } from './batch-types';
 import type { BotCommandDto, DialogDto, MeDto, MessageDto, PeerId, ProfileDto } from './types';
 
 export type {
@@ -97,6 +97,9 @@ export type {
   ReadHistoryParams,
   SendMessageParams,
   SendMessageResult,
+  PollDraft,
+  SendPollParams,
+  SendPollResult,
   SendScheduledParams,
   SendScheduledResult,
   SendReactionParams,
@@ -128,6 +131,7 @@ export type RpcMethod =
   | 'searchGlobal'
   | 'sendReaction'
   | 'sendVote'
+  | 'sendPoll'
   | 'pressCallbackButton'
   | 'getPollResults'
   | 'getComments'
@@ -178,64 +182,6 @@ export type RpcMethod =
   | 'rateCall'
   // The meta-method: several reads in one request.
   | 'batch';
-
-/**
-The methods a `batch` call may carry: deliberately the read-only half of
-{@link RpcMethod}, because a batch runs calls concurrently and a write would
-have no defined completion order. `readHistory` and every write stay out.
-*/
-export type BatchableRpcMethod =
-  | 'getMe'
-  | 'getDialogs'
-  | 'getHistory'
-  | 'getPinnedMessages'
-  | 'getScheduledMessages'
-  | 'getDrafts'
-  | 'searchMessages'
-  | 'searchGlobal'
-  | 'getPollResults'
-  | 'getComments'
-  | 'getBotCommands'
-  | 'getProfile'
-  | 'getChatMembers'
-  | 'getChatInviteLinks'
-  | 'searchContacts'
-  | 'getStickerLibrary'
-  | 'getStickerSet'
-  | 'resolveChat'
-  | 'resolveInvite';
-
-/**
-One call inside a `batch`.
-*/
-export interface RpcBatchCall {
-  method: BatchableRpcMethod;
-  params?: Record<string, unknown>;
-}
-
-/**
-The outcome of one call inside a `batch`.
-
-A failed call is reported on its own, so one broken read (a post without a
-comments section) never takes the reads beside it down with it.
-*/
-export interface RpcBatchOutcome {
-  ok: boolean;
-  /**
-  The call's result, when it succeeded.
-  */
-  result?: unknown;
-  /**
-  The failure's message, when it failed.
-  */
-  error?: string;
-  /**
-  The bridge code the failure maps to (`not_found`, `conflict`, …), so the
-  caller can tell a chat Telegram no longer offers from a failed read without
-  matching on prose.
-  */
-  code?: EngineErrorCode;
-}
 
 export interface GetDialogsParams {
   limit?: number;

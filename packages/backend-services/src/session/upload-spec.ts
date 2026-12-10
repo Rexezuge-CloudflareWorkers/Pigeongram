@@ -43,6 +43,11 @@ export interface UploadSpec extends UploadMediaSpec {
   */
   replyTo?: number;
   /**
+  The forum topic to upload into (`1` is General). Meaningless beside
+  `commentTo`, where the discussion group is the destination.
+  */
+  topicId?: number;
+  /**
   Client-chosen Telegram `random_id`, reused by a retry so an accepted send
   is not duplicated. An album has none: Telegram picks the group's id.
   */
@@ -63,6 +68,10 @@ export interface UploadGroupSpec {
   caption?: string;
   commentTo?: number;
   replyTo?: number;
+  /**
+  The forum topic the album lands in (`1` is General); see `UploadSpec`.
+  */
+  topicId?: number;
 }
 
 const MAX_CAPTION_LENGTH = 1024;
@@ -85,6 +94,7 @@ export function parseUploadSpec(url: URL, request: Request, config: UploadConfig
   const caption = parseCaption(url.searchParams.get('caption'));
   const commentTo = parseOptionalMessageId(url.searchParams.get('commentTo'), 'commentTo');
   const replyTo = parseOptionalMessageId(url.searchParams.get('replyTo'), 'replyTo');
+  const topicId = parseOptionalMessageId(url.searchParams.get('topicId'), 'topicId', 'forum topic id');
   const fileName = parseFileName(url.searchParams.get('fileName'));
   const mime = parseMime(url.searchParams.get('mime'));
   const width = parseQuantity(url.searchParams.get('width'));
@@ -100,6 +110,7 @@ export function parseUploadSpec(url: URL, request: Request, config: UploadConfig
     ...(caption !== null && { caption }),
     ...(commentTo !== null && { commentTo }),
     ...(replyTo !== null && { replyTo }),
+    ...(topicId !== null && { topicId }),
     ...(fileName !== null && { fileName }),
     ...(mime !== null && { mime }),
     ...(width !== null && { width }),
@@ -146,6 +157,7 @@ export function parseUploadGroupSpec(url: URL, request: Request, config: UploadC
   const caption = parseCaption(url.searchParams.get('caption'));
   const commentTo = parseOptionalMessageId(url.searchParams.get('commentTo'), 'commentTo');
   const replyTo = parseOptionalMessageId(url.searchParams.get('replyTo'), 'replyTo');
+  const topicId = parseOptionalMessageId(url.searchParams.get('topicId'), 'topicId', 'forum topic id');
 
   return {
     chatId,
@@ -153,6 +165,7 @@ export function parseUploadGroupSpec(url: URL, request: Request, config: UploadC
     ...(caption !== null && { caption }),
     ...(commentTo !== null && { commentTo }),
     ...(replyTo !== null && { replyTo }),
+    ...(topicId !== null && { topicId }),
   };
 }
 
@@ -174,11 +187,11 @@ function validateAlbumKinds(items: readonly UploadItemSpec[]): void {
 A positive message id from the query string, or null when absent/unusable —
 but an explicitly present garbage value is an error, not an omission.
 */
-function parseOptionalMessageId(value: string | null, name: string): number | null {
+function parseOptionalMessageId(value: string | null, name: string, what = 'message id'): number | null {
   if (value === null) return null;
   const messageId = parseNumber(value);
   if (!Number.isSafeInteger(messageId) || messageId <= 0) {
-    throw new EngineError(`${name} must be a positive message id`, 400);
+    throw new EngineError(`${name} must be a positive ${what}`, 400);
   }
   return messageId;
 }

@@ -97,6 +97,38 @@ describe('useDrafts', () => {
     expect(result.current.localFor(-1009, 77)).toBeUndefined();
   });
 
+  it('keeps each topic draft apart and restores only into its own thread', async () => {
+    const { result } = renderHook(() => useDrafts());
+    await act(async () => {
+      await result.current.save(7, 'in topic nine', 42, 9);
+      await result.current.save(7, 'plain');
+    });
+    expect(saveDraft).toHaveBeenCalledWith({ chatId: 7, text: 'in topic nine', replyTo: 42, topicId: 9 });
+    expect(result.current.forChat(7, 9)?.text).toBe('in topic nine');
+    expect(result.current.forChat(7, 10)).toBeUndefined();
+    expect(result.current.forChat(7)?.text).toBe('plain');
+    // General is the plain draft's thread: the same key answers.
+    expect(result.current.forChat(7, 1)?.text).toBe('plain');
+  });
+
+  it('sends no topic for General and folds a topic snapshot under its topic', async () => {
+    const { result } = renderHook(() => useDrafts());
+    await act(async () => {
+      await result.current.save(7, 'general', undefined, 1);
+    });
+    expect(saveDraft).toHaveBeenCalledWith({ chatId: 7, text: 'general', replyTo: undefined });
+
+    act(() => {
+      result.current.applySnapshot([{ chatId: 7, text: 'topic draft', replyToMsgId: null, topicId: 9, date: 1 }]);
+    });
+    expect(result.current.forChat(7, 9)?.text).toBe('topic draft');
+    expect(result.current.forChat(7)).toBeUndefined();
+    act(() => {
+      result.current.applyEvent({ chatId: 7, text: null, replyToMsgId: null, topicId: 9, date: 2 });
+    });
+    expect(result.current.forChat(7, 9)).toBeUndefined();
+  });
+
   it('prunes a removed chat and clears everything on sign-out', async () => {
     const { result } = renderHook(() => useDrafts());
     await act(async () => {

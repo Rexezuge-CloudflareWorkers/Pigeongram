@@ -4,6 +4,7 @@ import {
   TYPING_VALID_MS,
   applyTyping,
   clearTyping,
+  clearTypingForChat,
   nextTypingExpiry,
   pruneExpiredTyping,
   typingForChat,
@@ -71,17 +72,29 @@ describe('clearTyping', () => {
     let map = applyTyping(EMPTY_TYPING, change(), 0);
     map = applyTyping(map, change({ userId: 2, userTitle: 'Bob' }), 0);
 
-    const cleared = clearTyping(map, -5, 1);
+    const cleared = clearTyping(map, '-5:0', 1);
     expect(typingForChat(cleared, -5, 0)).toEqual({ action: 'typing', userTitle: 'Bob' });
-    expect(clearTyping(map, -5, 99)).toBe(map);
+    expect(clearTyping(map, '-5:0', 99)).toBe(map);
   });
 
-  it('clears a whole chat and is a no-op for an unknown chat', () => {
+  it('clears a whole chat-and-topic and is a no-op for an unknown key', () => {
     const map = applyTyping(EMPTY_TYPING, change(), 0);
 
-    expect(clearTyping(map, -5).size).toBe(0);
-    expect(clearTyping(map, -99)).toBe(map);
-    expect(clearTyping(map, -99, 1)).toBe(map);
+    expect(clearTyping(map, '-5:0').size).toBe(0);
+    expect(clearTyping(map, '-99:0')).toBe(map);
+    expect(clearTyping(map, '-99:0', 1)).toBe(map);
+  });
+
+  it('clears every topic of a chat at once', () => {
+    let map = applyTyping(EMPTY_TYPING, change(), 0);
+    map = applyTyping(map, change({ topicId: 9 }), 0);
+    map = applyTyping(map, change({ topicId: 10, userId: 2, userTitle: 'Bob' }), 0);
+    map = applyTyping(map, change({ chatId: -6 }), 0);
+
+    const cleared = clearTypingForChat(map, -5);
+    expect(typingForChat(cleared, -5, 0)).toBeNull();
+    expect(typingForChat(cleared, -6, 0)).toEqual({ action: 'typing', userTitle: 'Ada Lovelace' });
+    expect(clearTypingForChat(cleared, -5)).toBe(cleared);
   });
 });
 
@@ -109,5 +122,33 @@ describe('typingForChat', () => {
     expect(typingForChat(map, -5, TYPING_VALID_MS - 1)).not.toBeNull();
     expect(typingForChat(map, -5, TYPING_VALID_MS)).toBeNull();
     expect(typingForChat(map, -99, 0)).toBeNull();
+  });
+
+  it('keeps topics apart: the header reads its own topic, the list any topic', () => {
+    let map = applyTyping(EMPTY_TYPING, change({ topicId: 9 }), 0);
+    map = applyTyping(map, change({ topicId: 10, userId: 2, userTitle: 'Bob' }), 100);
+
+    // The open topic's header matches only its own entries.
+    expect(typingForChat(map, -5, 200, 9)).toEqual({ action: 'typing', userTitle: 'Ada Lovelace' });
+    expect(typingForChat(map, -5, 200, 10)).toEqual({ action: 'typing', userTitle: 'Bob' });
+    expect(typingForChat(map, -5, 200, null)).toBeNull();
+    expect(typingForChat(map, -5, 200, 1)).toBeNull();
+    // The chat-list read (no topic given) sees composing anywhere in the chat.
+    expect(typingForChat(map, -5, 200)).toEqual({ action: 'typing', userTitle: 'Ada Lovelace' });
+  });
+
+  it('cancels only within the named topic', () => {
+    let map = applyTyping(EMPTY_TYPING, change({ topicId: 9 }), 0);
+    map = applyTyping(map, change({ userId: 2, userTitle: 'Bob' }), 0);
+
+    const cancelled = applyTyping(map, change({ topicId: 9, action: 'cancel' }), 100);
+    expect(typingForChat(cancelled, -5, 100, 9)).toBeNull();
+    expect(typingForChat(cancelled, -5, 100, null)).toEqual({ action: 'typing', userTitle: 'Bob' });
+  });
+
+  it('treats a topic-less event as the plain chat, not General', () => {
+    const map = applyTyping(EMPTY_TYPING, change(), 0);
+    expect(typingForChat(map, -5, 0, null)).not.toBeNull();
+    expect(typingForChat(map, -5, 0, 1)).toBeNull();
   });
 });

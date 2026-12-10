@@ -190,10 +190,20 @@ export function useDialogs({ onError, onNotice, me = null }: DialogsOptions): Di
           return;
         }
         case 'draft': {
+          // A named topic's draft folds into that topic's composer (the
+          // drafts map), never into the chat-level row preview; a plain or
+          // General draft is the row's own.
+          if (update.topicId !== undefined && update.topicId !== null && update.topicId > 1) return;
           const draft =
             update.text === null
               ? null
-              : { chatId: update.chatId, text: update.text, replyToMsgId: update.replyToMsgId, date: update.date };
+              : {
+                  chatId: update.chatId,
+                  text: update.text,
+                  replyToMsgId: update.replyToMsgId,
+                  topicId: update.topicId ?? null,
+                  date: update.date,
+                };
           commit(applyDraftDialog(current, update.chatId, draft), applyDraftDialog(currentArchive, update.chatId, draft));
           return;
         }

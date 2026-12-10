@@ -5,6 +5,7 @@ import type { MessageDto } from '../types';
 import { resolveCommentTarget } from './comments';
 import { toMessageDto } from './dto';
 import { EngineError } from './errors';
+import { topicThreadFragment } from './params';
 import type { UploadGroupSpec, UploadMediaSpec, UploadSpec } from './upload-spec';
 
 /**
@@ -49,8 +50,12 @@ export async function sendUploadedMedia(
       : toMessageDto(await client.sendMedia(discussion.peer, media, { ...params, replyTo: discussion.rootId }));
   }
 
+  // `commentTo` wins above: the discussion group is the destination, so a
+  // topic address of the channel means nothing there and is omitted (the
+  // SPA never sends both).
   const message = await client.sendMedia(spec.chatId, media, {
     ...params,
+    ...topicThreadFragment(spec.topicId),
     ...(spec.replyTo !== undefined && { replyTo: spec.replyTo }),
   });
   return toMessageDto(message);
@@ -82,8 +87,10 @@ export async function sendUploadedMediaGroup(
   try {
     let messages: Message[];
     if (spec.commentTo === undefined) {
+      // Same `commentTo`-wins rule as the single-file path above.
       messages = await client.sendMediaGroup(spec.chatId, medias, {
         ...params,
+        ...topicThreadFragment(spec.topicId),
         ...(spec.replyTo !== undefined && { replyTo: spec.replyTo }),
       });
     } else {

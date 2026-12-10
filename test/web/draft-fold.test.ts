@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyDraftDialog } from '../../apps/web/src/state/draft';
+import { applyDraftDialog, draftMatchesTopic } from '../../apps/web/src/state/draft';
 import type { ChatDto, DialogDto, DraftDto } from '../../apps/web/src/types';
 
 /**
@@ -51,5 +51,30 @@ describe('applyDraftDialog', () => {
     const rows = [dialog(DRAFT)];
     expect(applyDraftDialog(rows, 8, null)).toBe(rows);
     expect(applyDraftDialog(rows, 7, DRAFT)).toBe(rows);
+  });
+
+  it('treats a draft that only changed topic as changed', () => {
+    const rows = [dialog(DRAFT)];
+    const topicDraft: DraftDto = { ...DRAFT, topicId: 9 };
+    expect(applyDraftDialog(rows, 7, topicDraft)).not.toBe(rows);
+  });
+});
+
+describe('draftMatchesTopic', () => {
+  it('matches a named topic only strictly', () => {
+    expect(draftMatchesTopic(9, 9)).toBe(true);
+    expect(draftMatchesTopic(10, 9)).toBe(false);
+    expect(draftMatchesTopic(null, 9)).toBe(false);
+    expect(draftMatchesTopic(undefined, 9)).toBe(false);
+    expect(draftMatchesTopic(1, 9)).toBe(false);
+  });
+
+  it('matches a plain or General thread against a peer or General draft', () => {
+    for (const threadTopicId of [null, 1, undefined] as const) {
+      expect(draftMatchesTopic(null, threadTopicId)).toBe(true);
+      expect(draftMatchesTopic(undefined, threadTopicId)).toBe(true);
+      expect(draftMatchesTopic(1, threadTopicId)).toBe(true);
+      expect(draftMatchesTopic(9, threadTopicId)).toBe(false);
+    }
   });
 });

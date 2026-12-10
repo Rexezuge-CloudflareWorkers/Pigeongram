@@ -47,6 +47,11 @@ identity is what lets the engine read it again instead of failing the send.
 export interface SendStickerParams {
   chatId: PeerId;
   /**
+  The forum topic to send the sticker into (`1` is General, which needs no
+  addressing).
+  */
+  topicId?: number;
+  /**
   Decimal document id of the sticker, as a `StickerDto` carried it.
   */
   documentId: string;

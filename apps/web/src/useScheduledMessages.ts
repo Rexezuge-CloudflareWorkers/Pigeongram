@@ -61,6 +61,11 @@ export interface ScheduledMessagesController {
 interface UseScheduledMessagesOptions {
   chatId: PeerId | null;
   /**
+  The open thread's forum topic (`1` is General): a message scheduled from a
+  topic thread lands in that topic. The queue itself stays chat-scoped.
+  */
+  topicId?: number | null;
+  /**
   A preview chat has no write affordances, including scheduling.
   */
   enabled: boolean;
@@ -86,6 +91,7 @@ interface ScheduledView {
 
 export function useScheduledMessages({
   chatId,
+  topicId,
   enabled,
   onError,
   onSent,
@@ -181,7 +187,7 @@ export function useScheduledMessages({
   const schedule = useCallback(
     (text: string, scheduleDate: number, replyTo?: number): Promise<void> => {
       if (!enabled || chatId === null) return Promise.resolve();
-      return sendMessage(chatId, text, replyTo, randomMessageId(), scheduleDate)
+      return sendMessage(chatId, text, replyTo, randomMessageId(), scheduleDate, topicId)
         .then((result) => {
           if (chatId === null) return;
           fold(chatId, { type: 'scheduled_new', message: result.message });
@@ -190,7 +196,7 @@ export function useScheduledMessages({
           onError(failure);
         });
     },
-    [chatId, enabled, fold, onError],
+    [chatId, topicId, enabled, fold, onError],
   );
 
   const act = useCallback(

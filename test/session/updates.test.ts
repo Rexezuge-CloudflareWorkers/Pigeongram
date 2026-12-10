@@ -340,7 +340,14 @@ describe('mapRawUpdate', () => {
           action: { _: 'sendMessageTypingAction' },
         }),
       ),
-    ).toEqual({ type: 'typing', chatId: getMarkedPeerId(5, 'chat'), userId: 1, userTitle: 'Ada Lovelace', action: 'typing' });
+    ).toEqual({
+      type: 'typing',
+      chatId: getMarkedPeerId(5, 'chat'),
+      userId: 1,
+      userTitle: 'Ada Lovelace',
+      action: 'typing',
+      topicId: null,
+    });
     expect(
       mapRawUpdate(
         info({
@@ -356,6 +363,28 @@ describe('mapRawUpdate', () => {
       userId: 1,
       userTitle: 'Ada Lovelace',
       action: 'recording',
+      topicId: null,
+    });
+  });
+
+  it('carries the forum topic of channel typing onto the event', () => {
+    expect(
+      mapRawUpdate(
+        info({
+          _: 'updateChannelUserTyping',
+          channelId: 20,
+          topMsgId: 9,
+          fromId: { _: 'peerUser', userId: 1 },
+          action: { _: 'sendMessageTypingAction' },
+        }),
+      ),
+    ).toEqual({
+      type: 'typing',
+      chatId: getMarkedPeerId(20, 'channel'),
+      userId: 1,
+      userTitle: 'Ada Lovelace',
+      action: 'typing',
+      topicId: 9,
     });
   });
 
@@ -375,6 +404,7 @@ describe('mapRawUpdate', () => {
       userId: getMarkedPeerId(20, 'channel'),
       userTitle: null,
       action: 'typing',
+      topicId: null,
     });
   });
 
@@ -394,18 +424,7 @@ describe('mapRawUpdate', () => {
     ).toBeNull();
   });
 
-  it('does not fold forum-topic typing under the plain peer', () => {
-    expect(
-      mapRawUpdate(
-        info({
-          _: 'updateChannelUserTyping',
-          channelId: 20,
-          topMsgId: 9,
-          fromId: { _: 'peerUser', userId: 1 },
-          action: { _: 'sendMessageTypingAction' },
-        }),
-      ),
-    ).toBeNull();
+  it('drops a private envelope that names a topic (a bot private forum)', () => {
     expect(mapRawUpdate(info({ _: 'updateUserTyping', userId: 1, topMsgId: 9, action: { _: 'sendMessageTypingAction' } }))).toBeNull();
   });
 

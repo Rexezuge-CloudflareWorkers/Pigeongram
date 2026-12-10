@@ -42,6 +42,11 @@ export interface ThreadViewProps {
   */
   topicTitle?: string | null;
   /**
+  The forum topic this thread shows (`1` is General, null a plain chat): the
+  pending rows filter to the open topic's own sends, never another topic's.
+  */
+  topicId?: number | null;
+  /**
   Whether the open chat sits in the account's archive. The header offers the
   move in the direction the chat is not in: an archived chat can be brought
   back, a chat in the list can be put away.

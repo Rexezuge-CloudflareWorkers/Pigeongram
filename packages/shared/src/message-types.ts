@@ -14,6 +14,13 @@ export interface SendMessageParams {
   chatId: PeerId;
   text: string;
   /**
+  The forum topic to send into (`1` is General, which needs no addressing:
+  the engine passes a topic only above General). Composes with `replyTo`: a
+  reply inside a named topic carries both, so the wire names the message and
+  its topic.
+  */
+  topicId?: number;
+  /**
   Id of the message to reply to, in the same chat.
   */
   replyTo?: number;
@@ -194,6 +201,12 @@ export interface ReadHistoryParams {
   passes what the user actually scrolled through.
   */
   maxId?: number;
+  /**
+  The forum topic being read (`1` is General). Above General, `maxId` is
+  required: the mark-everything form must never fire from a topic view, so
+  the engine refuses a topic read at its own gate.
+  */
+  topicId?: number;
 }
 
 export interface SendReactionParams {
@@ -349,6 +362,11 @@ export interface PollDraft {
 
 export interface SendPollParams extends PollDraft {
   chatId: PeerId;
+  /**
+  The forum topic to create the poll in (`1` is General). Ignored on the
+  `commentTo` path, where the discussion group is the destination.
+  */
+  topicId?: number;
   /**
   Id of the message to reply to: in `chatId`, or a comment inside the
   discussion thread when `commentTo` is set.

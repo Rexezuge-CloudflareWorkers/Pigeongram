@@ -357,6 +357,29 @@ describe('readHistory dispatch', () => {
     await expect(rpc(client, 'readHistory', { chatId: 2, maxId: -1 })).rejects.toThrow('Expected a non-negative integer');
     expect(reads).toEqual([]);
   });
+
+  it('reads a topic up to its watermark when one is given', async () => {
+    const { client, reads } = fakeClient();
+    await rpc(client, 'readHistory', { chatId: 2, maxId: 12, topicId: 9 });
+    expect(reads).toEqual([{ chatId: 2, maxId: 12 }]);
+  });
+
+  it('refuses the mark-everything form from a named topic', async () => {
+    const { client, reads } = fakeClient();
+    await expect(rpc(client, 'readHistory', { chatId: 2, topicId: 9 })).rejects.toThrow('maxId is required');
+    await expect(rpc(client, 'readHistory', { chatId: 2, maxId: 0, topicId: 9 })).rejects.toThrow('maxId is required');
+    expect(reads).toEqual([]);
+  });
+
+  it('keeps General and malformed topics on the plain rules', async () => {
+    const { client, reads } = fakeClient();
+    await rpc(client, 'readHistory', { chatId: 2, topicId: 1 });
+    expect(reads).toEqual([{ chatId: 2 }]);
+    await expect(rpc(client, 'readHistory', { chatId: 2, maxId: 12, topicId: 0 })).rejects.toThrow(
+      'topicId must be a positive forum topic id',
+    );
+    expect(reads).toEqual([{ chatId: 2 }]);
+  });
 });
 
 describe('getHistory dispatch', () => {
@@ -800,6 +823,33 @@ describe('sendMessage dispatch', () => {
     const { client, calls } = fakeSendClient();
     for (const randomId of ['', 'abc', '-1', '0', '1.5', 12, '9223372036854775808']) {
       await expect(rpc(client, 'sendMessage', { chatId: 1, text: 'hi', randomId })).rejects.toThrow('randomId');
+    }
+    expect(calls).toEqual([]);
+  });
+
+  it('carries a thread id for a named topic, alone and beside a reply', async () => {
+    const { client, calls } = fakeSendClient();
+    await rpc(client, 'sendMessage', { chatId: 1, text: 'hi', topicId: 9 });
+    expect(calls[0].params).toEqual({ threadId: 9 });
+    await rpc(client, 'sendMessage', { chatId: 1, text: 'hi', topicId: 9, replyTo: 42 });
+    expect(calls[1].params).toEqual({ threadId: 9, replyTo: 42 });
+  });
+
+  it('passes nothing for General and composes a topic with a schedule', async () => {
+    const { client, calls } = fakeSendClient();
+    await rpc(client, 'sendMessage', { chatId: 1, text: 'hi', topicId: 1, replyTo: 42 });
+    expect(calls[0].params).toEqual({ replyTo: 42 });
+    const scheduleDate = Date.now() + 60_000;
+    await rpc(client, 'sendMessage', { chatId: 1, text: 'hi', topicId: 9, scheduleDate });
+    expect(calls[1].params).toMatchObject({ threadId: 9, schedule: new Date(scheduleDate) });
+  });
+
+  it('rejects a malformed topic id before Telegram is touched', async () => {
+    const { client, calls } = fakeSendClient();
+    for (const topicId of [0, -1, 1.5, '9']) {
+      await expect(rpc(client, 'sendMessage', { chatId: 1, text: 'hi', topicId })).rejects.toThrow(
+        'topicId must be a positive forum topic id',
+      );
     }
     expect(calls).toEqual([]);
   });

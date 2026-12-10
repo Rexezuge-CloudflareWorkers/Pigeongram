@@ -260,6 +260,58 @@ describe('sending a sticker', () => {
     await expect(sendStickerMessage(client({}), new StickerRegistry(), { chatId: 2 })).rejects.toMatchObject({ status: 400 });
   });
 
+  it('carries a thread id for a named topic, nothing for General', async () => {
+    const registry = new StickerRegistry();
+    await readStickerLibrary(
+      client({
+        call: vi.fn(async (request: { _: string }) =>
+          request._ === 'messages.getRecentStickers'
+            ? { _: 'messages.recentStickers', hash: Long.ZERO, packs: [], stickers: [stickerDocument(7)], dates: [1] }
+            : { _: 'messages.favedStickersNotModified' },
+        ),
+        getInstalledStickers: vi.fn(async () => []),
+      }),
+      registry,
+    );
+    const sent: unknown[] = [];
+    const fake = client({
+      sendMedia: vi.fn(async (_chatId: number, _document: unknown, params?: unknown) => {
+        sent.push(params);
+        return {
+          id: 9,
+          chat: { id: 2 },
+          groupedId: null,
+          sender: null,
+          isOutgoing: true,
+          date: new Date(0),
+          editDate: null,
+          isService: false,
+          text: '',
+          entities: [],
+          reactions: null,
+          media: null,
+          views: null,
+          isPinned: false,
+          markup: null,
+          replyKeyboard: null,
+          raw: { _: 'message', media: null },
+          replyToMessage: null,
+          forward: null,
+          comments: null,
+        };
+      }),
+    });
+
+    await sendStickerMessage(fake, registry, { chatId: 2, documentId: '7', topicId: 9, replyTo: 3 });
+    expect(sent[0]).toMatchObject({ clearDraft: true, threadId: 9, replyTo: 3 });
+    await sendStickerMessage(fake, registry, { chatId: 2, documentId: '7', topicId: 1 });
+    expect(sent[1]).not.toHaveProperty('threadId');
+    await expect(sendStickerMessage(fake, registry, { chatId: 2, documentId: '7', topicId: 0 })).rejects.toMatchObject({
+      status: 400,
+    });
+    expect(sent).toHaveLength(2);
+  });
+
   it('404s a document the registry lost and no pack restores', async () => {
     await expect(
       sendStickerMessage(client({ getStickerSet: vi.fn() }), new StickerRegistry(), { chatId: 2, documentId: '7' }),

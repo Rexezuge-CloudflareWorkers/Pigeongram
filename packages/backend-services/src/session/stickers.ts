@@ -6,7 +6,15 @@ import type { MessageDto } from '../types';
 import { toMessageDto } from './dto';
 import { toStickerDto, toStickerSetDto } from './dto-sticker';
 import { EngineError } from './errors';
-import { optionalMessageId, optionalRandomId, parseLong, requirePeerId, requireRecord } from './params';
+import {
+  optionalMessageId,
+  optionalRandomId,
+  optionalTopicId,
+  parseLong,
+  requirePeerId,
+  requireRecord,
+  topicThreadFragment,
+} from './params';
 import type { PartialMethodTable } from './rpc-methods';
 import type { StickerRegistry } from './sticker-registry';
 
@@ -179,9 +187,11 @@ export async function sendStickerMessage(
   if (documentId === undefined) throw new EngineError('documentId is required', 400);
   const sticker = await resolveSticker(client, registry, documentId, optionalSetRef(params.set));
   const replyTo = optionalMessageId(params.replyTo);
+  const topicId = optionalTopicId(params.topicId);
   const randomId = optionalRandomId(params.randomId);
   const message = await client.sendMedia(chatId, sticker.inputDocument, {
     clearDraft: true,
+    ...topicThreadFragment(topicId),
     ...(replyTo !== undefined && { replyTo }),
     ...(randomId !== undefined && { randomId }),
   });

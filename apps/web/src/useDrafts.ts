@@ -1,17 +1,22 @@
 import { useCallback, useMemo, useState } from 'react';
 import { saveDraft } from './api';
+import { chatThreadKey } from './thread-state';
 import type { DraftDto, PeerId } from './types';
 
 /**
 The account's drafts, as the shell holds them.
 
-Telegram keeps one draft per peer, so the server drafts are a map by marked
-chat id. The boot fills it from `getDrafts` — the read that also covers the
-peers no dialog names — and live `draft` updates and the reader's own
-debounced saves fold into the same map, which is what makes a second tab
-(or the phone) visible here at once. A chat-list dialog carries its own
-draft too; the map is the restore path for peers the list does not hold,
-above all a comment in progress in a discussion group.
+Telegram keeps one draft per peer per forum topic, so the server drafts are
+a map by chat-and-topic key (`chatThreadKey`): a named topic keeps its own
+draft apart, while General (`1`) and the plain peer draft share the plain
+key, because the SPA addresses General with no topic at all. A topic above
+General restores only into that topic; a plain or General thread takes the
+plain-key draft. The boot fills it from `getDrafts` — the read that also
+covers the peers no dialog names — and live `draft` updates and the
+reader's own debounced saves fold into the same map, which is what makes a
+second tab (or the phone) visible here at once. A chat-list dialog carries
+its own draft too; the map is the restore path for peers the list does not
+hold, above all a comment in progress in a discussion group.
 
 A post whose discussion thread does not exist yet has no peer to save
 against, so its half-typed comment is held locally by `(channel, post)`
@@ -24,9 +29,10 @@ export interface DraftsController {
   */
   applySnapshot: (drafts: readonly DraftDto[]) => void;
   /**
-  The draft a thread composer restores for a chat, if Telegram holds one.
+  The draft a thread composer restores for a chat (and topic), if Telegram
+  holds one for it.
   */
-  forChat: (chatId: PeerId) => DraftDto | undefined;
+  forChat: (chatId: PeerId, topicId?: number | null) => DraftDto | undefined;
   /**
   The draft a comments composer restores for a top-level comment: the
   discussion peer's draft when it answers the thread's root (or carries no
@@ -40,13 +46,14 @@ export interface DraftsController {
   /**
   Folds one live draft change (or an echoed own save) into the map.
   */
-  applyEvent: (update: { chatId: PeerId; text: string | null; replyToMsgId: number | null; date: number }) => void;
+  applyEvent: (update: { chatId: PeerId; text: string | null; replyToMsgId: number | null; topicId?: number | null; date: number }) => void;
   /**
   Saves one chat's draft to Telegram and folds it locally at once. Never
   rejects: the next keystroke retries, and a refused save must not cost the
-  reader their composer's focus.
+  reader their composer's focus. `topicId` above General addresses the
+  draft to that topic; General and plain chats save the peer draft.
   */
-  save: (chatId: PeerId, text: string, replyToId?: number) => Promise<void>;
+  save: (chatId: PeerId, text: string, replyToId?: number, topicId?: number | null) => Promise<void>;
   /**
   Routes a comments composer's save: to the discussion peer's server draft
   once the thread exists, into the local hold while it does not.
@@ -83,48 +90,70 @@ function localKey(channelId: PeerId, postId: number): string {
   return `${channelId}:${postId}`;
 }
 
+/**
+The server map's key for one draft: the chat-and-topic key, with General
+(`1`) and the plain peer draft sharing the plain key — the SPA never
+addresses General by id, so the two are one draft here. A named topic above
+General keeps its own key apart.
+*/
+function draftKey(chatId: PeerId, topicId: number | null | undefined): string {
+  return chatThreadKey(chatId, topicId !== undefined && topicId !== null && topicId > 1 ? topicId : null);
+}
+
 export function useDrafts(): DraftsController {
-  const [server, setServer] = useState<ReadonlyMap<PeerId, DraftDto>>(new Map());
+  const [server, setServer] = useState<ReadonlyMap<string, DraftDto>>(new Map());
   const [local, setLocal] = useState<ReadonlyMap<string, LocalHold>>(new Map());
 
   const applySnapshot = useCallback((drafts: readonly DraftDto[]): void => {
-    setServer(new Map(drafts.map((draft) => [draft.chatId, draft])));
+    setServer(new Map(drafts.map((draft) => [draftKey(draft.chatId, draft.topicId), draft])));
   }, []);
 
-  const applyEvent = useCallback((update: { chatId: PeerId; text: string | null; replyToMsgId: number | null; date: number }): void => {
-    setServer((current) => {
-      if (update.text === null) {
-        if (!current.has(update.chatId)) return current;
+  const applyEvent = useCallback(
+    (update: { chatId: PeerId; text: string | null; replyToMsgId: number | null; topicId?: number | null; date: number }): void => {
+      const key = draftKey(update.chatId, update.topicId);
+      setServer((current) => {
+        if (update.text === null) {
+          if (!current.has(key)) return current;
+          const next = new Map(current);
+          next.delete(key);
+          return next;
+        }
         const next = new Map(current);
-        next.delete(update.chatId);
+        next.set(key, {
+          chatId: update.chatId,
+          text: update.text,
+          replyToMsgId: update.replyToMsgId,
+          topicId: update.topicId ?? null,
+          date: update.date,
+        });
         return next;
-      }
-      const next = new Map(current);
-      next.set(update.chatId, {
-        chatId: update.chatId,
-        text: update.text,
-        replyToMsgId: update.replyToMsgId,
-        date: update.date,
       });
-      return next;
-    });
-  }, []);
+    },
+    [],
+  );
 
-  const save = useCallback(async (chatId: PeerId, text: string, replyToId?: number): Promise<void> => {
+  const save = useCallback(async (chatId: PeerId, text: string, replyToId?: number, topicId?: number | null): Promise<void> => {
     const trimmed = text.trim();
+    const key = draftKey(chatId, topicId);
+    const namedTopic = topicId !== undefined && topicId !== null && topicId > 1 ? topicId : null;
     // Fold locally first: the preview and a reopen read this map, and the
     // bridge answer only confirms what the reader already sees.
     setServer((current) => {
       const next = new Map(current);
       if (trimmed.length === 0) {
-        next.delete(chatId);
+        next.delete(key);
       } else {
-        next.set(chatId, { chatId, text, replyToMsgId: replyToId ?? null, date: Date.now() });
+        next.set(key, { chatId, text, replyToMsgId: replyToId ?? null, topicId: namedTopic, date: Date.now() });
       }
       return next;
     });
     try {
-      await saveDraft({ chatId, text: trimmed.length === 0 ? null : text, replyTo: replyToId });
+      await saveDraft({
+        chatId,
+        text: trimmed.length === 0 ? null : text,
+        replyTo: replyToId,
+        ...(namedTopic !== null && { topicId: namedTopic }),
+      });
     } catch {
       // The local fold above keeps the reopen honest in this tab; the next
       // keystroke (or the next boot read) reconciles the server copy.
@@ -175,10 +204,18 @@ export function useDrafts(): DraftsController {
 
   const prune = useCallback((chatId: PeerId): void => {
     setServer((current) => {
-      if (!current.has(chatId)) return current;
+      const prefix = `${chatId}:`;
+      let removed = false;
       const next = new Map(current);
-      next.delete(chatId);
-      return next;
+      for (const key of current.keys()) {
+        if (!key.startsWith(prefix)) {
+          continue;
+        }
+
+        next.delete(key);
+        removed = true;
+      }
+      return removed ? next : current;
     });
   }, []);
 
@@ -190,9 +227,9 @@ export function useDrafts(): DraftsController {
   return useMemo<DraftsController>(
     () => ({
       applySnapshot,
-      forChat: (chatId) => server.get(chatId),
+      forChat: (chatId, topicId) => server.get(draftKey(chatId, topicId)),
       forComments: (discussionChatId, rootId) => {
-        const draft = server.get(discussionChatId);
+        const draft = server.get(draftKey(discussionChatId, null));
         if (!draft) return;
         return draft.replyToMsgId === null || draft.replyToMsgId === rootId ? draft : undefined;
       },

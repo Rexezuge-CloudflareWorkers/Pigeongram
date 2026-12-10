@@ -176,10 +176,16 @@ export const sendMessage = (
   replyTo?: number,
   randomId?: string,
   scheduleDate?: number,
+  /**
+  The open thread's forum topic; only a named topic above General rides the
+  call, since General needs no addressing on the wire.
+  */
+  topicId?: number | null,
 ): Promise<SendMessageResult> =>
   rpc('sendMessage', {
     chatId,
     text,
+    ...(topicId !== undefined && topicId !== null && topicId > 1 && { topicId }),
     ...(replyTo !== undefined && { replyTo }),
     ...(randomId !== undefined && { randomId }),
     ...(scheduleDate !== undefined && { scheduleDate }),
@@ -219,8 +225,12 @@ its members as one batch; the engine returns the copies in the destination.
 export const forwardMessages = (chatId: PeerId, messageIds: number[], toChatId: PeerId): Promise<ForwardMessagesResult> =>
   rpc('forwardMessages', { chatId, messageIds, toChatId });
 
-export const readHistory = (chatId: PeerId, maxId?: number): Promise<unknown> =>
-  rpc('readHistory', { chatId, ...(maxId !== undefined && { maxId }) });
+export const readHistory = (chatId: PeerId, maxId?: number, topicId?: number | null): Promise<unknown> =>
+  rpc('readHistory', {
+    chatId,
+    ...(maxId !== undefined && { maxId }),
+    ...(topicId !== undefined && topicId !== null && topicId > 1 && { topicId }),
+  });
 
 export const fetchComments = (
   chatId: PeerId,
@@ -291,7 +301,7 @@ folds it once the bridge answers, like a scheduled send.
 export const sendPoll = (
   chatId: PeerId,
   draft: PollDraft,
-  options: { replyTo?: number; commentTo?: number } = {},
+  options: { replyTo?: number; commentTo?: number; topicId?: number | null } = {},
 ): Promise<SendPollResult> =>
   rpc('sendPoll', {
     chatId,
@@ -302,6 +312,7 @@ export const sendPoll = (
     ...(draft.correctIndex !== undefined && { correctIndex: draft.correctIndex }),
     ...(draft.solution !== undefined && { solution: draft.solution }),
     ...(draft.randomId !== undefined && { randomId: draft.randomId }),
+    ...(options.topicId !== undefined && options.topicId !== null && options.topicId > 1 && { topicId: options.topicId }),
     ...(options.replyTo !== undefined && { replyTo: options.replyTo }),
     ...(options.commentTo !== undefined && { commentTo: options.commentTo }),
   });

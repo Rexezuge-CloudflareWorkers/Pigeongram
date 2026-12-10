@@ -202,10 +202,10 @@ function commentPost(): Message {
 
 function commentClient(discussion: readonly number[] | null): {
   client: TelegramClient;
-  sent: Array<{ peer: unknown; replyTo?: number }>;
+  sent: Array<{ peer: unknown; replyTo?: number; threadId?: number }>;
   commented: number[];
 } {
-  const sent: Array<{ peer: unknown; replyTo?: number }> = [];
+  const sent: Array<{ peer: unknown; replyTo?: number; threadId?: number }> = [];
   const commented: number[] = [];
   const client = {
     resolvePeer: async () => ({ _: 'inputPeerChannel', channelId: 20, accessHash: Long.fromNumber(20_000) }),
@@ -228,16 +228,24 @@ function commentClient(discussion: readonly number[] | null): {
       users: [],
     }),
     getMessages: async () => [commentPost()],
-    sendMedia: async (peer: unknown, _media: unknown, params: { replyTo?: number }) => {
-      sent.push({ peer, ...(params.replyTo !== undefined && { replyTo: params.replyTo }) });
+    sendMedia: async (peer: unknown, _media: unknown, params: { replyTo?: number; threadId?: number }) => {
+      sent.push({
+        peer,
+        ...(params.replyTo !== undefined && { replyTo: params.replyTo }),
+        ...(params.threadId !== undefined && { threadId: params.threadId }),
+      });
       return { id: 98 };
     },
     commentMedia: async () => {
       commented.push(1);
       return { id: 99 };
     },
-    sendMediaGroup: async (peer: unknown, _medias: unknown, params: { replyTo?: number }) => {
-      sent.push({ peer, ...(params.replyTo !== undefined && { replyTo: params.replyTo }) });
+    sendMediaGroup: async (peer: unknown, _medias: unknown, params: { replyTo?: number; threadId?: number }) => {
+      sent.push({
+        peer,
+        ...(params.replyTo !== undefined && { replyTo: params.replyTo }),
+        ...(params.threadId !== undefined && { threadId: params.threadId }),
+      });
       return [{ id: 98 }];
     },
     commentMediaGroup: async () => {
@@ -343,5 +351,92 @@ describe('sendUploadedMedia voice', () => {
 
     expect(captured).toEqual([{ type: 'voice', duration: 7, mime: 'audio/ogg', bytes: [1, 2, 3, 4] }]);
     expect(message).toEqual({ id: 5 });
+  });
+});
+
+describe('sendUploadedMedia topics', () => {
+  it('carries a thread id on the plain-chat single send, beside the reply', async () => {
+    const calls: Array<{ peer: unknown; params: unknown }> = [];
+    const client = {
+      sendMedia: vi.fn(async (peer: unknown, _media: InputMediaLike, params?: unknown) => {
+        calls.push({ peer, params });
+        return { id: 21 };
+      }),
+    } as unknown as TelegramClient;
+
+    await sendUploadedMedia(client, { chatId: 10, kind: 'document', size: 1, topicId: 9, replyTo: 3 }, stream([[1]]));
+
+    expect(calls).toEqual([{ peer: 10, params: { threadId: 9, replyTo: 3 } }]);
+  });
+
+  it('passes nothing for General on either plain branch', async () => {
+    const single: unknown[] = [];
+    const grouped: unknown[] = [];
+    const client = {
+      sendMedia: vi.fn(async (_peer: unknown, _media: InputMediaLike, params?: unknown) => {
+        await readAll(mediaFile(_media));
+        single.push(params);
+        return { id: 22 };
+      }),
+      sendMediaGroup: vi.fn(async (_peer: unknown, medias: InputMediaLike[], params?: unknown) => {
+        for (const media of medias) await readAll(mediaFile(media));
+        grouped.push(params);
+        return [{ id: 23 }, { id: 24 }];
+      }),
+    } as unknown as TelegramClient;
+
+    await sendUploadedMedia(client, { chatId: 10, kind: 'document', size: 1, topicId: 1, replyTo: 3 }, stream([[1]]));
+    expect(single).toEqual([{ replyTo: 3 }]);
+
+    await sendUploadedMediaGroup(
+      client,
+      {
+        chatId: 10,
+        topicId: 1,
+        items: [
+          { kind: 'document', size: 1 },
+          { kind: 'document', size: 1 },
+        ],
+      },
+      stream([[1], [2]]),
+    );
+    expect(grouped).toEqual([{}]);
+  });
+
+  it('carries a thread id on the plain-chat album branch', async () => {
+    const calls: Array<{ peer: unknown; params: unknown }> = [];
+    const client = {
+      sendMediaGroup: vi.fn(async (peer: unknown, medias: InputMediaLike[], params?: unknown) => {
+        for (const media of medias) await readAll(mediaFile(media));
+        calls.push({ peer, params });
+        return [{ id: 25 }, { id: 26 }];
+      }),
+    } as unknown as TelegramClient;
+
+    await sendUploadedMediaGroup(
+      client,
+      {
+        chatId: 10,
+        topicId: 9,
+        replyTo: 3,
+        items: [
+          { kind: 'document', size: 1 },
+          { kind: 'document', size: 1 },
+        ],
+      },
+      stream([[1], [2]]),
+    );
+
+    expect(calls).toEqual([{ peer: 10, params: { threadId: 9, replyTo: 3 } }]);
+  });
+
+  it('omits a topic address on the comment branches, where the discussion group wins', async () => {
+    const single = commentClient([12, 10]);
+    await sendUploadedMedia(single.client, { ...singleFile, topicId: 9 }, stream([[1]]));
+    expect(single.sent).toEqual([{ peer: GROUP_PEER, replyTo: 10 }]);
+
+    const grouped = commentClient([12, 10]);
+    await sendUploadedMediaGroup(grouped.client, { ...album, topicId: 9 }, stream([[1], [2]]));
+    expect(grouped.sent).toEqual([{ peer: GROUP_PEER, replyTo: 10 }]);
   });
 });

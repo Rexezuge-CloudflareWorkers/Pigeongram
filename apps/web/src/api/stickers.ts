@@ -26,6 +26,11 @@ export function sendSticker(
   documentId: string,
   options: {
     replyTo?: number;
+    /**
+    The open thread's forum topic; only a named topic above General rides
+    the call.
+    */
+    topicId?: number | null;
     randomId?: string;
     /**
     The pack the sticker came from, so the send survives an engine restart
@@ -37,6 +42,7 @@ export function sendSticker(
   return rpc<SendStickerResult>('sendSticker', {
     chatId,
     documentId,
+    ...(options.topicId !== undefined && options.topicId !== null && options.topicId > 1 && { topicId: options.topicId }),
     ...(options.replyTo !== undefined && { replyTo: options.replyTo }),
     ...(options.randomId !== undefined && { randomId: options.randomId }),
     ...(options.set !== undefined && { set: options.set }),

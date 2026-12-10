@@ -79,6 +79,7 @@ export function useThread({
   // messages of the thread's window: a queued message is not in the history.
   const scheduled = useScheduledMessages({
     chatId: thread?.chat.id ?? null,
+    topicId: thread?.topicId ?? null,
     enabled: thread !== null && !unavailable,
     onError,
     onSent,

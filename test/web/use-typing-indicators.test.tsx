@@ -12,7 +12,7 @@ function typingEvent(overrides: Partial<Extract<UpdateEvent, { type: 'typing' }>
   return { type: 'typing', chatId: -5, userId: 1, userTitle: 'Ada Lovelace', action: 'typing', ...overrides };
 }
 
-function messageFrom(senderId: number | null): MessageDto {
+function messageFrom(senderId: number | null, topicId: number | null = null): MessageDto {
   return {
     id: 9,
     chatId: -5,
@@ -25,6 +25,7 @@ function messageFrom(senderId: number | null): MessageDto {
     pinned: false,
     editDate: null,
     text: 'sent instead',
+    topicId,
   } as unknown as MessageDto;
 }
 
@@ -94,6 +95,22 @@ describe('useTypingIndicators', () => {
     expect(result.current.forChat(-5)).not.toBeNull();
     act(() => result.current.applyEvent({ type: 'user_status', userId: 1, presence: null }));
     expect(result.current.forChat(-5)).not.toBeNull();
+  });
+
+  it('keeps a topic entry apart from the plain chat', () => {
+    const { result } = renderHook(() => useTypingIndicators());
+
+    act(() => result.current.applyEvent(typingEvent({ topicId: 9 })));
+    expect(result.current.forChat(-5, 9)).toEqual({ action: 'typing', userTitle: 'Ada Lovelace' });
+    expect(result.current.forChat(-5, null)).toBeNull();
+    // The chat-list read sees composing anywhere in the chat.
+    expect(result.current.forChat(-5)).toEqual({ action: 'typing', userTitle: 'Ada Lovelace' });
+
+    // A message in another topic does not end this topic's composing.
+    act(() => result.current.applyEvent({ type: 'new_message', message: messageFrom(1, 10) }));
+    expect(result.current.forChat(-5, 9)).not.toBeNull();
+    act(() => result.current.applyEvent({ type: 'new_message', message: messageFrom(1, 9) }));
+    expect(result.current.forChat(-5, 9)).toBeNull();
   });
 
   it('prunes a removed chat and clears everything on demand', () => {

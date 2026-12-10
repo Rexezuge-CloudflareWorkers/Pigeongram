@@ -5,6 +5,7 @@ import { useDataSaver } from '../data-saver';
 import { groupMessages } from '../groups';
 import { isAtBottom, jumpToMessage, positionThread, readThreadPosition, settleToBottom } from '../thread-position';
 import { isNearBottom, isNearTop, usePrependAnchor } from '../thread-paging';
+import { chatThreadKey } from '../thread-state';
 import type { ThreadViewProps } from '../thread-view-props';
 import { useDraftReplyRestore } from '../useDraftReplyRestore';
 import { useReadWatermark } from '../useReadWatermark';
@@ -29,6 +30,7 @@ export function ThreadView({
   presence,
   typing,
   topicTitle,
+  topicId = null,
   archived,
   preview,
   onJoin,
@@ -144,7 +146,7 @@ export function ThreadView({
   // Pending sends are filtered by the same stable scope the controller used
   // when it enqueued them; a comments detour can leave another chat's entries
   // in the outbox without leaking them into this thread.
-  const threadScope = chat === null ? null : String(chat.id);
+  const threadScope = chat === null ? null : chatThreadKey(chat.id, topicId);
   const pendingForChat = threadScope === null ? [] : pending.filter((entry) => entry.scope === threadScope);
   const lastPendingKey = pendingForChat.at(-1)?.key ?? null;
   useLayoutEffect(() => {
@@ -361,6 +363,7 @@ export function ThreadView({
       {unavailable || loadFailed ? null : (
         <ThreadFooter
           chat={chat}
+          topicId={topicId}
           preview={preview}
           blocked={blocked}
           canBlock={canBlock}

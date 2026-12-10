@@ -26,6 +26,20 @@ loaded list can be opened at all; a preview is memory-only, because Telegram
 is the only source that can resolve it again.
 */
 
+/**
+One best-effort read receipt. A named topic's receipt rides its topic id and
+always carries a watermark — the engine refuses the mark-everything form
+from a topic view, so a topic receipt with no usable maxId is skipped
+outright rather than sent to be refused. A plain receipt with no maxId
+marks the whole chat, as before.
+*/
+function sendReadReceipt(chatId: PeerId, maxId: number | undefined, topicId: number | null): void {
+  if (topicId !== null && topicId > 1 && (maxId === undefined || maxId <= 0)) return;
+  void readHistory(chatId, maxId, topicId).catch(() => {
+    // Read receipts are best-effort; the next open retries.
+  });
+}
+
 export function useSignedInNavigation({
   dialogs,
   threads,
@@ -320,9 +334,7 @@ export function useSignedInNavigation({
       if (maxId <= boundary) return;
       threads.setReadWatermark(chatId, maxId);
       applyRead(chatId, maxId, open?.messages ?? []);
-      void readHistory(chatId, maxId).catch(() => {
-        // Read receipts are best-effort; the next open retries.
-      });
+      sendReadReceipt(chatId, maxId, open?.topicId ?? null);
     },
     [activePreview, applyRead, findDialog, threads],
   );
@@ -332,6 +344,8 @@ export function useSignedInNavigation({
   bottom. The unread backlog is not necessarily loaded, so the receipt is sent
   with no max id — the bridge marks everything to Telegram's own newest message
   — while the lists and the open thread move to the newest id the client knows.
+  From a named topic thread the receipt instead carries that boundary and
+  the topic: the mark-everything form must never fire from a topic view.
   */
   const markAllRead = useCallback(
     (chatId: PeerId): void => {
@@ -344,9 +358,8 @@ export function useSignedInNavigation({
       const boundary = Math.max(newest, current);
       threads.setReadWatermark(chatId, boundary);
       applyReadAll(chatId, boundary);
-      void readHistory(chatId).catch(() => {
-        // Read receipts are best-effort; the next open retries.
-      });
+      const topicId = open?.topicId ?? null;
+      sendReadReceipt(chatId, topicId !== null && topicId > 1 ? boundary : undefined, topicId);
     },
     [activePreview, applyReadAll, findDialog, threads],
   );

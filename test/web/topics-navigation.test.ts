@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fetchTopics } from '../../apps/web/src/api/chats';
-import { fetchChatScreen } from '../../apps/web/src/api/threads';
+import { fetchChatScreen, readHistory } from '../../apps/web/src/api/threads';
 import type { CommentsController } from '../../apps/web/src/comments-controller';
 import type { Route } from '../../apps/web/src/routes';
 import type { ThreadController } from '../../apps/web/src/thread-controller';
@@ -186,8 +186,8 @@ describe('forum chat navigation', () => {
 });
 
 describe('topics bridge client', () => {
-  function sentBody(fetchMock: ReturnType<typeof vi.fn>): { method: string; params?: Record<string, unknown> } {
-    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+  function sentBody(fetchMock: ReturnType<typeof vi.fn>, index = 0): { method: string; params?: Record<string, unknown> } {
+    const [, init] = fetchMock.mock.calls[index] as unknown as [string, RequestInit];
     return JSON.parse(init.body as string) as { method: string; params?: Record<string, unknown> };
   }
 
@@ -226,5 +226,19 @@ describe('topics bridge client', () => {
       params: { calls: { method: string; params: Record<string, unknown> }[] };
     };
     expect(second.params.calls[0]).toEqual({ method: 'getHistory', params: { chatId: FORUM_ID } });
+  });
+
+  it('sends a topic read receipt with its topic and watermark, and omits General', async () => {
+    const fetchMock = vi.fn(() => Response.json({}, { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await readHistory(FORUM_ID, 42, 10);
+    expect(sentBody(fetchMock)).toEqual({ method: 'readHistory', params: { chatId: FORUM_ID, maxId: 42, topicId: 10 } });
+
+    await readHistory(FORUM_ID, 42, 1);
+    expect(sentBody(fetchMock, 1).params).toEqual({ chatId: FORUM_ID, maxId: 42 });
+
+    await readHistory(FORUM_ID);
+    expect(sentBody(fetchMock, 2).params).toEqual({ chatId: FORUM_ID });
   });
 });

@@ -21,6 +21,12 @@ export interface DraftDto {
   text: string;
   replyToMsgId: number | null;
   /**
+  The forum topic the draft belongs to (`1` is General), or null/absent for
+  the peer's plain draft. Optional because a cached paint from before topic
+  drafts existed carries no field; it then reads as the plain draft.
+  */
+  topicId?: number | null;
+  /**
   Unix milliseconds of the draft's last update.
   */
   date: number;
@@ -37,6 +43,13 @@ export interface SaveDraftParams {
   chatId: PeerId;
   text?: string | null;
   replyTo?: number;
+  /**
+  The forum topic the draft belongs to (`1` is General); absent is the
+  peer's plain draft. A named topic above General addresses the save with
+  both the reply target (or the topic itself) and the topic id, so the
+  draft lands in that topic's composer and nowhere else.
+  */
+  topicId?: number;
 }
 
 /**
@@ -47,6 +60,11 @@ export interface SaveDraftResult {
   chatId: PeerId;
   text: string | null;
   replyToMsgId: number | null;
+  /**
+  The forum topic the saved draft belongs to, or null for the peer's plain
+  draft; absent reads the same way.
+  */
+  topicId?: number | null;
 }
 
 /**

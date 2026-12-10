@@ -53,10 +53,12 @@ export function typingActionOf(action: tl.TypeSendMessageAction | undefined): Ty
 }
 
 /**
-The one `typing` event for Telegram's three composing envelopes. A
-forum-topic envelope names a topic beside the peer; this client has no topic
-surface, so it is not folded under the plain peer — the same reading the
-draft mapping applies.
+The one `typing` event for Telegram's three composing envelopes. A channel
+envelope may name the forum topic the peer composes in (`topMsgId`); it
+rides the event as `topicId` so the SPA can show it in that topic's header
+and in the chat list alike. A private envelope that names a topic (a bot's
+private forum) stays dropped: this client has no such surface. Basic
+groups have no topics, so their envelope never carries one.
 */
 export function typingEvent(
   info: RawUpdateInfo,
@@ -67,11 +69,10 @@ export function typingEvent(
       return userTypingEvent(info, update);
     }
     case 'updateChatUserTyping': {
-      return chatTypingEvent(info, getMarkedPeerId(update.chatId, 'chat'), update.fromId, update.action);
+      return chatTypingEvent(info, getMarkedPeerId(update.chatId, 'chat'), update.fromId, update.action, null);
     }
     case 'updateChannelUserTyping': {
-      if (update.topMsgId !== undefined) return null;
-      return chatTypingEvent(info, getMarkedPeerId(update.channelId, 'channel'), update.fromId, update.action);
+      return chatTypingEvent(info, getMarkedPeerId(update.channelId, 'channel'), update.fromId, update.action, update.topMsgId ?? null);
     }
   }
 }
@@ -82,6 +83,8 @@ id.
 */
 function userTypingEvent(info: RawUpdateInfo, update: tl.RawUpdateUserTyping): UpdateEvent | null {
   const action = typingActionOf(update.action);
+  // A topic on a private envelope is a bot's private forum: out of scope,
+  // dropped rather than folded under the plain chat.
   if (update.topMsgId !== undefined || action === null || isSelf(info, update.userId)) return null;
   return {
     type: 'typing',
@@ -95,19 +98,25 @@ function userTypingEvent(info: RawUpdateInfo, update: tl.RawUpdateUserTyping): U
 /**
 A group's or channel's typing. `chatId` arrives already marked by the caller,
 which is the one place that knows whether the envelope named a basic group or
-a channel.
+a channel; `topicId` is the forum topic the envelope named, or null.
 */
-function chatTypingEvent(info: RawUpdateInfo, chatId: number, fromId: tl.TypePeer, action: tl.TypeSendMessageAction): UpdateEvent | null {
+function chatTypingEvent(
+  info: RawUpdateInfo,
+  chatId: number,
+  fromId: tl.TypePeer,
+  action: tl.TypeSendMessageAction,
+  topicId: number | null,
+): UpdateEvent | null {
   const mapped = typingActionOf(action);
   if (mapped === null) return null;
   const userId = getMarkedPeerId(fromId);
   if (fromId._ !== 'peerUser') {
     // An anonymous admin: Telegram names the chat itself, so the marked chat
     // id stands in for the user and there is no name to show.
-    return { type: 'typing', chatId, userId, userTitle: null, action: mapped };
+    return { type: 'typing', chatId, userId, userTitle: null, action: mapped, topicId };
   }
   if (isSelf(info, fromId.userId)) return null;
-  return { type: 'typing', chatId, userId, userTitle: userTitleOf(info, fromId.userId), action: mapped };
+  return { type: 'typing', chatId, userId, userTitle: userTitleOf(info, fromId.userId), action: mapped, topicId };
 }
 
 /**

@@ -90,8 +90,21 @@ describe('useScheduledMessages', () => {
     await act(async () => {
       await result.current.schedule('later', 1_900_000_100_000);
     });
-    expect(sendMessage).toHaveBeenCalledWith(2, 'later', undefined, expect.stringMatching(/^\d+$/), 1_900_000_100_000);
+    expect(sendMessage).toHaveBeenCalledWith(2, 'later', undefined, expect.stringMatching(/^\d+$/), 1_900_000_100_000, undefined);
     expect(result.current.messages.map((item) => item.id)).toEqual([3]);
+  });
+
+  it('schedules into the open thread topic when one is given', async () => {
+    const queued = message(4, 1_900_000_100_000);
+    sendMessage.mockResolvedValueOnce({ message: queued, scheduled: true });
+    const onError = vi.fn();
+    const hook = renderHook(() =>
+      useScheduledMessages({ chatId: 2, topicId: 9, enabled: true, onError, onSent: vi.fn(), onEdit: vi.fn() }),
+    );
+    await act(async () => {
+      await hook.result.current.schedule('in topic', 1_900_000_100_000, 5);
+    });
+    expect(sendMessage).toHaveBeenCalledWith(2, 'in topic', 5, expect.stringMatching(/^\d+$/), 1_900_000_100_000, 9);
   });
 
   it('retires queue rows and folds live copies when a message is sent now', async () => {

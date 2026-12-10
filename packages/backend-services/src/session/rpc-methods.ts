@@ -5,6 +5,7 @@ import { callRpcMethods } from './call-rpc';
 import { parseBatchCalls } from './params';
 import { inviteLinkRpcMethods } from './invite-links';
 import { dialogsRpcMethods } from './rpc-dialogs';
+import { draftsRpcMethods } from './rpc-drafts';
 import { dispatchBatch } from './rpc-batch';
 import { messagesRpcMethods } from './rpc-messages';
 import { pollsRpcMethods } from './rpc-polls';
@@ -70,6 +71,7 @@ an ordinary entry with `readOnly: false`.
 export const RPC_METHODS = {
   ...callRpcMethods,
   ...dialogsRpcMethods,
+  ...draftsRpcMethods,
   ...inviteLinkRpcMethods,
   ...messagesRpcMethods,
   ...pollsRpcMethods,

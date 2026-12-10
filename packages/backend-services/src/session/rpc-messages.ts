@@ -10,12 +10,14 @@ import {
   optionalRandomId,
   optionalScheduleDate,
   optionalText,
+  optionalTopicId,
   requireBoolean,
   requireCallbackData,
   requireMessageId,
   requireMessageIds,
   requirePeerId,
   requireText,
+  topicThreadFragment,
 } from './params';
 import { completeOldestAlbum, readTopicWindow, readWindow } from './history-window';
 import { resolveReplyPreviews } from './reply-previews';
@@ -42,10 +44,7 @@ export const messagesRpcMethods = {
       // paging, so a positive skip would hide the messages next to a jump.
       const addOffset = clampInt(params.addOffset, -50, 0, 0);
       const anchorId = optionalInt(params.anchorId);
-      const topicId = optionalInt(params.topicId);
-      if (topicId !== undefined && topicId < 1) {
-        throw new EngineError('topicId must be a positive forum topic id', 400);
-      }
+      const topicId = optionalTopicId(params.topicId);
       // A topic window reads through the thread-filtered search, whose
       // offset carries no date — `offsetDate` is dropped on that path only.
       const page =
@@ -67,9 +66,11 @@ export const messagesRpcMethods = {
       const chatId = requirePeerId(params.chatId);
       const text = requireText(params.text);
       const replyTo = optionalMessageId(params.replyTo);
+      const topicId = optionalTopicId(params.topicId);
       const randomId = optionalRandomId(params.randomId);
       const scheduleDate = optionalScheduleDate(params.scheduleDate);
       const message = await context.client.sendText(chatId, text, {
+        ...topicThreadFragment(topicId),
         ...(replyTo !== undefined && { replyTo }),
         ...(randomId !== undefined && { randomId }),
         ...(scheduleDate !== undefined && { schedule: new Date(scheduleDate) }),
@@ -185,6 +186,15 @@ export const messagesRpcMethods = {
     run: async (context, params) => {
       const chatId = requirePeerId(params.chatId);
       const maxId = optionalInt(params.maxId);
+      const topicId = optionalTopicId(params.topicId);
+      // A topic read needs the watermark it stops at: the mark-everything
+      // form (no maxId) must never fire from a topic view, where it would
+      // mark the whole chat read. Per-topic scoping of the call itself is
+      // unverified live — mtcute's `readHistory` takes no topic, so the
+      // server's reading of a topic-scoped maxId is what settles it.
+      if (topicId !== undefined && topicId > 1 && (maxId === undefined || maxId === 0)) {
+        throw new EngineError('maxId is required to mark a forum topic read', 400);
+      }
       if (maxId === undefined || maxId === 0) {
         await context.client.readHistory(chatId);
       } else {

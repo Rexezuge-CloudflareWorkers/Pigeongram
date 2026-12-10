@@ -115,6 +115,31 @@ export function optionalInt(value: unknown): number | undefined {
 }
 
 /**
+A forum topic a bridge call addresses, or `undefined` when none was named.
+Present means a positive id (`1` is General): anything else is a 400 before
+Telegram is touched, like every other parameter here.
+*/
+export function optionalTopicId(value: unknown): number | undefined {
+  if (value === undefined || value === null) return undefined;
+  if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 1) {
+    throw new EngineError('topicId must be a positive forum topic id', 400);
+  }
+  return value;
+}
+
+/**
+The mtcute send fragment that lands a message in a forum topic: a `threadId`
+only above General (`1`), because General needs no addressing and a thread
+id there would name the topic's own opening message as a reply. mtcute
+builds `inputReplyToMessage{replyToMsgId: replyTo ?? threadId, topMsgId:
+threadId}` from it, so a real reply inside a topic passes both and the wire
+names the message and its topic.
+*/
+export function topicThreadFragment(topicId: number | undefined): { threadId?: number } {
+  return topicId !== undefined && topicId > 1 ? { threadId: topicId } : {};
+}
+
+/**
 The shortest lead time the bridge accepts for a scheduled send. Telegram's own
 clients need a moment to queue the message, and a time already in the past
 would be sent immediately instead of at the time the caller asked for.

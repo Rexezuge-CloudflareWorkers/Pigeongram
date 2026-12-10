@@ -297,7 +297,9 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
           drafts={drafts}
           selectedDialogDraft={selected ? (findDialog(selected.id)?.draft ?? null) : null}
           selected={selected}
-          typing={selected ? typing.forChat(selected.id) : null}
+          typing={
+            selected ? typing.forChat(selected.id, threads.thread?.chat.id === selected.id ? (threads.thread.topicId ?? null) : null) : null
+          }
           presence={selectedDialog.presence}
           archived={selectedDialog.archived}
           preview={selectedPreview}

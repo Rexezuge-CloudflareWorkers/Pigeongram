@@ -10,11 +10,12 @@ describe('composerSends', () => {
   function harness() {
     const clearReply = vi.fn();
     const onSend = vi.fn(async () => {});
+    const onSchedule = vi.fn(async () => {});
     const onAttach = vi.fn(async () => {});
     const onSendSticker = vi.fn(async () => {});
     const onPressReplyKeyboard = vi.fn();
-    const sends = composerSends({ clearReply, onSend, onAttach, onSendSticker, onPressReplyKeyboard });
-    return { sends, clearReply, onSend, onAttach, onSendSticker, onPressReplyKeyboard };
+    const sends = composerSends({ clearReply, onSend, onSchedule, onAttach, onSendSticker, onPressReplyKeyboard });
+    return { sends, clearReply, onSend, onSchedule, onAttach, onSendSticker, onPressReplyKeyboard };
   }
 
   it('clears the reply target before a text send', async () => {
@@ -22,6 +23,13 @@ describe('composerSends', () => {
     await sends.send('hello', 3);
     expect(clearReply).toHaveBeenCalled();
     expect(onSend).toHaveBeenCalledWith('hello', 3);
+  });
+
+  it('clears the reply target before a scheduled send', async () => {
+    const { sends, clearReply, onSchedule } = harness();
+    await sends.schedule('later', 123, 4);
+    expect(clearReply).toHaveBeenCalled();
+    expect(onSchedule).toHaveBeenCalledWith('later', 123, 4);
   });
 
   it('clears the reply target before an attachment', async () => {

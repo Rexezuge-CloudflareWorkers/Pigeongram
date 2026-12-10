@@ -200,9 +200,10 @@ export function ThreadView({
   // The day a pending send falls on, when it is not the loaded list's last day.
   const lastGroupDate = groups.at(-1)?.[0]?.date ?? null;
 
-  const { send, attach, sendSticker, pressReplyKeyboard } = composerSends({
+  const { send, schedule, attach, sendSticker, pressReplyKeyboard } = composerSends({
     clearReply: () => setReplyingTo(null),
     onSend,
+    onSchedule,
     onAttach,
     onSendSticker,
     onPressReplyKeyboard,
@@ -369,7 +370,7 @@ export function ThreadView({
           onCancelEdit={onCancelEdit}
           onSaveEdit={onSaveEdit}
           onSend={send}
-          onSchedule={onSchedule}
+          onSchedule={schedule}
           onAttach={attach}
           onSendSticker={sendSticker}
           onPressReplyKeyboard={pressReplyKeyboard}

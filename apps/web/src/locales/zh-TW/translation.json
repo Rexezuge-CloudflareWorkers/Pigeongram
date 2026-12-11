@@ -20,7 +20,9 @@
   "a11y": {
     "backToChannel": "返回頻道",
     "backToChatList": "返回聊天清單",
+    "backToTopics": "返回話題",
     "backToChats": "返回聊天室",
+    "backToDestinations": "返回轉寄目標",
     "botCommands": "機器人指令",
     "botKeyboard": "機器人鍵盤",
     "chatActions": "聊天動作",
@@ -132,7 +134,10 @@
     "inviteLinkUsageLimit": "最大使用次數",
     "removeOption": "移除選項",
     "answerOption": "答案 {{index}}",
-    "attachMenu": "附件選項"
+    "attachMenu": "附件選項",
+    "newTopic": "新建話題",
+    "topicActions": "話題操作",
+    "topicIconColor": "話題顏色 {{color}}"
   },
   "landing": {
     "title": "你的 Telegram，運行於 Cloudflare Workers",
@@ -364,6 +369,7 @@
   },
   "forward": {
     "title": "轉寄至…",
+    "pickTopic": "選擇話題",
     "forwarding": "轉寄中…",
     "close": "關閉轉寄挑選器",
     "placeholder": "搜尋聊天室",
@@ -988,5 +994,32 @@
     "revokeBody": "此後無人能透過此連結加入 {{title}}。",
     "regenerateTitle": "重新產生主要連結？",
     "regenerateBody": "目前的主要連結將失效，並會產生新的連結。"
+  },
+  "topics": {
+    "title": "話題",
+    "general": "一般",
+    "loadOlder": "載入較早的話題",
+    "empty": "尚無話題。",
+    "closed": "已關閉",
+    "draft": "草稿",
+    "loadError": "話題載入失敗。",
+    "retry": "重試",
+    "newTopic": "新建話題",
+    "createTopic": "建立話題",
+    "topicTitle": "話題標題",
+    "titleCount": "{{count}} / {{max}}",
+    "iconColor": "圖示顏色",
+    "editTopic": "編輯話題",
+    "saveTitle": "儲存標題",
+    "closeTopic": "關閉話題",
+    "reopenTopic": "重新開啟話題",
+    "pinTopic": "釘選話題",
+    "unpinTopic": "取消釘選話題",
+    "moveUp": "上移",
+    "moveDown": "下移",
+    "deleteTopicHistory": "刪除話題記錄",
+    "deleteConfirmTitle": "刪除此話題及其記錄？",
+    "hideGeneral": "隱藏一般話題",
+    "showGeneral": "顯示一般話題"
   }
 }

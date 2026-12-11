@@ -20,7 +20,9 @@
   "a11y": {
     "backToChannel": "Powrót do kanału",
     "backToChatList": "Powrót do listy czatów",
+    "backToTopics": "Powrót Do Tematów",
     "backToChats": "Powrót do czatów",
+    "backToDestinations": "Powrót do miejsc docelowych",
     "botCommands": "Polecenia bota",
     "botKeyboard": "Klawiatura bota",
     "chatActions": "Akcje czatu",
@@ -132,7 +134,10 @@
     "inviteLinkUsageLimit": "Maksymalna liczba użyć",
     "removeOption": "Usuń opcję",
     "answerOption": "Odpowiedź {{index}}",
-    "attachMenu": "Opcje załącznika"
+    "attachMenu": "Opcje załącznika",
+    "newTopic": "Nowy temat",
+    "topicActions": "Akcje tematu",
+    "topicIconColor": "Kolor tematu {{color}}"
   },
   "landing": {
     "title": "Twój Telegram na Cloudflare Workers",
@@ -364,6 +369,7 @@
   },
   "forward": {
     "title": "Prześlij dalej…",
+    "pickTopic": "Wybierz Temat",
     "forwarding": "Przesyłanie…",
     "close": "Zamknij wybór odbiorcy",
     "placeholder": "Szukaj czatów",
@@ -988,5 +994,32 @@
     "revokeBody": "Nikt nie będzie mógł dołączyć do {{title}} przy użyciu tego linku.",
     "regenerateTitle": "Wygenerować ponownie link główny?",
     "regenerateBody": "Obecny link główny przestanie działać i zostanie utworzony nowy."
+  },
+  "topics": {
+    "title": "Tematy",
+    "general": "Ogólny",
+    "loadOlder": "Załaduj Starsze Tematy",
+    "empty": "Brak Jeszcze Tematów.",
+    "closed": "Zamknięty",
+    "draft": "Szkic",
+    "loadError": "Nie Można Załadować Tematów.",
+    "retry": "Spróbuj Ponownie",
+    "newTopic": "Nowy Temat",
+    "createTopic": "Utwórz Temat",
+    "topicTitle": "Tytuł Tematu",
+    "titleCount": "{{count}} Z {{max}}",
+    "iconColor": "Kolor Ikony",
+    "editTopic": "Edytuj Temat",
+    "saveTitle": "Zapisz Tytuł",
+    "closeTopic": "Zamknij Temat",
+    "reopenTopic": "Otwórz Ponownie Temat",
+    "pinTopic": "Przypnij Temat",
+    "unpinTopic": "Odepnij Temat",
+    "moveUp": "Przenieś W Górę",
+    "moveDown": "Przenieś W Dół",
+    "deleteTopicHistory": "Usuń Historię Tematu",
+    "deleteConfirmTitle": "Usunąć Ten Temat Wraz Z Jego Historią?",
+    "hideGeneral": "Ukryj Temat Ogólny",
+    "showGeneral": "Pokaż Temat Ogólny"
   }
 }

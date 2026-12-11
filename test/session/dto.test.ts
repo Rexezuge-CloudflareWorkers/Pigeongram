@@ -77,10 +77,26 @@ const rawSupergroup = {
   accessHash: Long.fromNumber(30_000),
 } as unknown as tl.RawChannel;
 
+const rawForumSupergroup = {
+  ...rawSupergroup,
+  id: 31,
+  title: 'Forum Team',
+  forum: true,
+  accessHash: Long.fromNumber(31_000),
+} as unknown as tl.RawChannel;
+
+const rawMinForumSupergroup = {
+  ...rawForumSupergroup,
+  id: 32,
+  title: 'Min Forum',
+  min: true,
+  accessHash: Long.fromNumber(32_000),
+} as unknown as tl.RawChannel;
+
 function index(): PeersIndex {
   return PeersIndex.from({
     users: [rawUser, rawUserWithPhoto, rawBot],
-    chats: [rawGroup, rawChannel, rawSupergroup],
+    chats: [rawGroup, rawChannel, rawSupergroup, rawForumSupergroup, rawMinForumSupergroup],
   });
 }
 
@@ -155,6 +171,8 @@ describe('toChatDto', () => {
       canEditUsername: false,
       canManageMembers: false,
       canManageInviteLinks: false,
+      canManageTopics: false,
+      isForum: false,
       presence: null,
     });
     expect(toChatDto(new User(rawBot))).toEqual({
@@ -175,6 +193,8 @@ describe('toChatDto', () => {
       canEditUsername: false,
       canManageMembers: false,
       canManageInviteLinks: false,
+      canManageTopics: false,
+      isForum: false,
       presence: null,
     });
     expect(toChatDto(new Chat(rawGroup))).toEqual({
@@ -195,6 +215,8 @@ describe('toChatDto', () => {
       canEditUsername: false,
       canManageMembers: false,
       canManageInviteLinks: false,
+      canManageTopics: false,
+      isForum: false,
       presence: null,
     });
     expect(toChatDto(new Chat(rawChannel))).toEqual({
@@ -215,6 +237,8 @@ describe('toChatDto', () => {
       canEditUsername: false,
       canManageMembers: false,
       canManageInviteLinks: false,
+      canManageTopics: false,
+      isForum: false,
       presence: null,
     });
     expect(toChatDto(new Chat(rawSupergroup))).toEqual({
@@ -235,6 +259,8 @@ describe('toChatDto', () => {
       canEditUsername: false,
       canManageMembers: false,
       canManageInviteLinks: false,
+      canManageTopics: false,
+      isForum: false,
       presence: null,
     });
   });
@@ -506,6 +532,8 @@ describe('toChatDto', () => {
       canEditUsername: false,
       canManageMembers: false,
       canManageInviteLinks: false,
+      canManageTopics: false,
+      isForum: false,
       presence: null,
     });
     expect(toChatDto(new Chat(rawGroupWithPhoto))).toEqual({
@@ -526,6 +554,8 @@ describe('toChatDto', () => {
       canEditUsername: false,
       canManageMembers: false,
       canManageInviteLinks: false,
+      canManageTopics: false,
+      isForum: false,
       presence: null,
     });
   });
@@ -544,6 +574,7 @@ describe('toMessageDto', () => {
       id: 7,
       chatId: 1,
       groupedId: null,
+      topicId: null,
       senderId: 1,
       senderName: 'Ada Lovelace',
       senderPhoto: null,
@@ -1595,6 +1626,8 @@ describe('toDialogDto', () => {
         canEditUsername: false,
         canManageMembers: false,
         canManageInviteLinks: false,
+        canManageTopics: false,
+        isForum: false,
         presence: null,
       },
       lastMessage: null,
@@ -1871,5 +1904,71 @@ describe('the account and the remaining media kinds', () => {
     const polled = pollMessage();
     expect(toDialogMessageDto(polled).poll?.id).toBe(String(POLL_ID));
     expect(toDialogMessageDto(polled).media).toBeNull();
+  });
+});
+
+describe('forum topic ids', () => {
+  const FORUM_PEER = { _: 'peerChannel', channelId: 31 };
+
+  function forumMessage(overrides: Record<string, unknown> = {}): Message {
+    return message({ peerId: FORUM_PEER, ...overrides });
+  }
+
+  it('marks a forum supergroup on the chat DTO, and no other chat', () => {
+    expect(toChatDto(new Chat(rawForumSupergroup)).isForum).toBe(true);
+    expect(toChatDto(new Chat(rawSupergroup)).isForum).toBe(false);
+    expect(toChatDto(new User(rawUser)).isForum).toBe(false);
+    // A min peer's forum flag cannot be trusted, so it never reads true.
+    expect(toChatDto(new Chat(rawMinForumSupergroup)).isForum).toBe(false);
+  });
+
+  it('reads null outside a forum supergroup', () => {
+    expect(toMessageDto(message({ peerId: { _: 'peerChannel', channelId: 30 } })).topicId).toBeNull();
+    expect(toMessageDto(message({})).topicId).toBeNull();
+    expect(toDialogMessageDto(message({ peerId: { _: 'peerChannel', channelId: 30 } })).topicId).toBeNull();
+  });
+
+  it('reads 1 for a General-topic message with no forum header', () => {
+    expect(toMessageDto(forumMessage()).topicId).toBe(1);
+    expect(toDialogMessageDto(forumMessage()).topicId).toBe(1);
+  });
+
+  it('reads a reply-header top for a plain message inside a named topic', () => {
+    const dto = toMessageDto(forumMessage({ replyTo: { _: 'messageReplyHeader', forumTopic: true, replyToMsgId: 42 } }));
+    expect(dto.topicId).toBe(42);
+  });
+
+  it('lets an explicit reply top win over its reply target', () => {
+    const dto = toMessageDto(forumMessage({ replyTo: { _: 'messageReplyHeader', forumTopic: true, replyToMsgId: 55, replyToTopId: 42 } }));
+    expect(dto.topicId).toBe(42);
+  });
+
+  it('reads the topic_created service message as its own topic', () => {
+    const created = new Message(
+      {
+        _: 'messageService',
+        id: 42,
+        peerId: FORUM_PEER,
+        fromId: { _: 'peerUser', userId: 1 },
+        date: 1_700_000_000,
+        action: { _: 'messageActionTopicCreate', title: 'News', iconColor: 7_322_096 },
+        out: false,
+      } as unknown as tl.RawMessageService,
+      index(),
+    );
+    expect(toMessageDto(created).topicId).toBe(42);
+    expect(toDialogMessageDto(created).topicId).toBe(42);
+  });
+
+  it('reads null for a monoforum message (a saved peer, not a topic)', () => {
+    const dto = toMessageDto(
+      forumMessage({ savedPeerId: { _: 'peerUser', userId: 1 }, replyTo: { _: 'messageReplyHeader', forumTopic: true, replyToMsgId: 42 } }),
+    );
+    expect(dto.topicId).toBeNull();
+  });
+
+  it('reads null for a min-peer forum chat', () => {
+    const dto = toMessageDto(message({ peerId: { _: 'peerChannel', channelId: 32 } }));
+    expect(dto.topicId).toBeNull();
   });
 });

@@ -3,6 +3,7 @@ import { stickerUrl } from './api';
 import { failureText } from './failure';
 import type { PendingMessage } from './outbox';
 import { localPreviewUrl, pendingMedia, pendingStickerMedia, randomMessageId, revokePreview } from './outbox';
+import { chatThreadKey } from './thread-state';
 import type { MessageDto, PeerId, StickerDto } from './types';
 import type { UploadRequest } from './upload';
 
@@ -11,14 +12,14 @@ The outbox behind optimistic sends. A message appears in the thread and the
 chat list the moment it is enqueued; this hook owns the bridge round trip,
 per-upload progress, retries and URL cleanup, and never blocks the composer.
 
-Text sends are chained per chat so rapid messages keep submission order;
-uploads run independently, so a large file never delays the next text.
+Text sends are chained per chat-and-topic so rapid messages keep submission
+order; uploads run independently, so a large file never delays the next text.
 */
 
 export type PendingBody =
-  | { kind: 'text'; text: string; replyTo?: number }
+  | { kind: 'text'; text: string; replyTo?: number; topicId?: number | null }
   | { kind: 'file'; request: UploadRequest }
-  | { kind: 'sticker'; documentId: string; replyTo?: number; set?: { id: string; accessHash: string } };
+  | { kind: 'sticker'; documentId: string; replyTo?: number; topicId?: number | null; set?: { id: string; accessHash: string } };
 
 /**
 The sticker a pending entry carries: the document id the engine minted, and
@@ -58,6 +59,11 @@ interface PendingJob {
 
 interface EnqueueBase {
   chatId: PeerId;
+  /**
+  The forum topic the send belongs to; absent/null is a plain chat (or a
+  comment, whose destination is its discussion group).
+  */
+  topicId?: number | null;
   scope: string;
   replyTo?: number;
   replyPreview?: MessageDto | null;
@@ -101,9 +107,9 @@ export function useOutbox({ onError }: UseOutboxOptions): OutboxController {
   const sequence = useRef(0);
   const jobs = useRef(new Map<string, PendingJob>());
   const running = useRef(new Set<string>());
-  // One chain of text sends per chat. Failed sends settle their own chain link,
-  // so a failure never blocks the next message.
-  const chains = useRef(new Map<PeerId, Promise<void>>());
+  // One chain of text sends per chat-and-topic. Failed sends settle their own
+  // chain link, so a failure never blocks the next message.
+  const chains = useRef(new Map<string, Promise<void>>());
   // `clear` (sign-out) invalidates in-flight work; late answers are ignored.
   const generation = useRef(0);
   const reportError = useRef(onError);
@@ -149,6 +155,7 @@ export function useOutbox({ onError }: UseOutboxOptions): OutboxController {
             kind: 'sticker',
             documentId: job.sticker.sticker.id,
             ...(job.entry.replyTo !== null && { replyTo: job.entry.replyTo }),
+            ...(job.entry.topicId !== null && { topicId: job.entry.topicId }),
             ...(job.sticker.set !== null && { set: job.sticker.set }),
           };
         } else if (job.request === null) {
@@ -157,6 +164,7 @@ export function useOutbox({ onError }: UseOutboxOptions): OutboxController {
             kind: 'text',
             text: job.entry.text,
             ...(job.entry.replyTo !== null && { replyTo: job.entry.replyTo }),
+            ...(job.entry.topicId !== null && { topicId: job.entry.topicId }),
           };
         } else {
           update(key, { status: 'uploading', progress: null, failure: null });
@@ -177,21 +185,21 @@ export function useOutbox({ onError }: UseOutboxOptions): OutboxController {
     [fail, settle, update],
   );
 
-  const chain = useCallback((chatId: PeerId, run: () => Promise<void>): void => {
-    const previous = chains.current.get(chatId) ?? Promise.resolve();
+  const chain = useCallback((key: string, run: () => Promise<void>): void => {
+    const previous = chains.current.get(key) ?? Promise.resolve();
     // `run` never rejects: a failed send settles its own link, so the next
     // message in the chat is not blocked by it.
     const next = previous.then(run).finally(() => {
-      if (chains.current.get(chatId) === next) chains.current.delete(chatId);
+      if (chains.current.get(key) === next) chains.current.delete(key);
     });
-    chains.current.set(chatId, next);
+    chains.current.set(key, next);
   }, []);
 
   const add = useCallback(
     (entry: PendingMessage, job: PendingJob, ordered: boolean): void => {
       jobs.current.set(entry.key, job);
       setPending((current) => [...current, entry]);
-      if (ordered) chain(entry.chatId, () => execute(entry.key));
+      if (ordered) chain(chatThreadKey(entry.chatId, entry.topicId), () => execute(entry.key));
       else void execute(entry.key);
     },
     [chain, execute],
@@ -206,6 +214,7 @@ export function useOutbox({ onError }: UseOutboxOptions): OutboxController {
         sequence: sequence.current,
         randomId,
         chatId: input.chatId,
+        topicId: input.topicId ?? null,
         scope: input.scope,
         kind: 'text',
         text: input.text,
@@ -240,6 +249,7 @@ export function useOutbox({ onError }: UseOutboxOptions): OutboxController {
         sequence: sequence.current,
         randomId: randomIds[0] ?? randomMessageId(),
         chatId: input.chatId,
+        topicId: input.topicId ?? null,
         scope: input.scope,
         kind: 'file',
         text: input.request.caption,
@@ -267,6 +277,7 @@ export function useOutbox({ onError }: UseOutboxOptions): OutboxController {
         sequence: sequence.current,
         randomId,
         chatId: input.chatId,
+        topicId: input.topicId ?? null,
         scope: input.scope,
         kind: 'sticker',
         text: '',
@@ -303,7 +314,7 @@ export function useOutbox({ onError }: UseOutboxOptions): OutboxController {
       const job = jobs.current.get(key);
       if (!job) return;
       update(key, { status: job.request === null ? 'sending' : 'uploading', progress: null, failure: null });
-      if (job.request === null) chain(job.entry.chatId, () => execute(key));
+      if (job.request === null) chain(chatThreadKey(job.entry.chatId, job.entry.topicId), () => execute(key));
       else void execute(key);
     },
     [chain, execute, update],

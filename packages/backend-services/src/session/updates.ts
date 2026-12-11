@@ -194,17 +194,19 @@ export function mapRawUpdate(info: RawUpdateInfo, calls?: CallRegistry): UpdateE
       };
     }
     case 'updateDraftMessage': {
-      // Forum-topic and monoforum drafts name a topic beside the peer; this
-      // client has no topic surface, so they are not folded under the parent
-      // peer the way a plain draft is. An empty draft is a deletion.
-      if (update.topMsgId !== undefined || update.savedPeerId !== undefined) return null;
+      // A monoforum draft names its saved peer beside the chat: another
+      // conversation entirely, still not folded under the parent peer. A
+      // forum-topic draft carries its topic onto the event, so each topic's
+      // composer folds its own. An empty draft is a deletion.
+      if (update.savedPeerId !== undefined) return null;
       const chatId = getMarkedPeerId(update.peer);
-      const draft = draftFromRaw(chatId, update.draft);
+      const draft = draftFromRaw(chatId, update.draft, update.topMsgId);
       return {
         type: 'draft',
         chatId,
         text: draft?.text ?? null,
         replyToMsgId: draft?.replyToMsgId ?? null,
+        topicId: draft?.topicId ?? update.topMsgId ?? null,
         date: draft?.date ?? 0,
       };
     }

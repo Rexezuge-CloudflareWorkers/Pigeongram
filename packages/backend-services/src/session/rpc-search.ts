@@ -3,7 +3,7 @@ import type { ChatDto } from '../types';
 import type { SearchGlobalCursor } from '../search-types';
 import { toChatDto, toMessageDto } from './dto';
 import { EngineError } from './errors';
-import { clampInt, optionalInt, requireMessageId, requirePeerId, requireQuery } from './params';
+import { clampInt, optionalInt, optionalTopicId, requireMessageId, requirePeerId, requireQuery, topicThreadFragment } from './params';
 import type { PartialMethodTable } from './rpc-methods';
 
 /**
@@ -23,10 +23,14 @@ export const searchRpcMethods = {
       const query = requireQuery(params.query);
       const limit = clampInt(params.limit, 1, 100, 50);
       const offset = optionalInt(params.offsetId);
+      const topicId = optionalTopicId(params.topicId);
       const found = await context.client.searchMessages({
         chatId,
         query,
         limit,
+        // Only above General: `1` (or absent) is the whole-chat search, exactly
+        // as on the send side, so no `threadId` crosses to Telegram there.
+        ...topicThreadFragment(topicId),
         ...(offset !== undefined && { offset }),
       });
       return { messages: found.map(toMessageDto), nextOffsetId: found.next };

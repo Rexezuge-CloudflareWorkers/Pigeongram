@@ -20,7 +20,9 @@
   "a11y": {
     "backToChannel": "Retour au canal",
     "backToChatList": "Retour à la liste des discussions",
+    "backToTopics": "Retour Aux Sujets",
     "backToChats": "Retour aux discussions",
+    "backToDestinations": "Retour aux destinations",
     "botCommands": "Commandes du bot",
     "botKeyboard": "Clavier du bot",
     "chatActions": "Actions de la discussion",
@@ -132,7 +134,10 @@
     "inviteLinkUsageLimit": "Nombre maximal d'utilisations",
     "removeOption": "Supprimer l'option",
     "answerOption": "Réponse {{index}}",
-    "attachMenu": "Options de pièce jointe"
+    "attachMenu": "Options de pièce jointe",
+    "newTopic": "Nouveau sujet",
+    "topicActions": "Actions du sujet",
+    "topicIconColor": "Couleur du sujet {{color}}"
   },
   "landing": {
     "title": "Votre Telegram, sur Cloudflare Workers",
@@ -364,6 +369,7 @@
   },
   "forward": {
     "title": "Transférer vers…",
+    "pickTopic": "Choisir Un Sujet",
     "forwarding": "Transfert…",
     "close": "Fermer le sélecteur de transfert",
     "placeholder": "Rechercher des discussions",
@@ -988,5 +994,32 @@
     "revokeBody": "Plus personne ne pourra rejoindre {{title}} avec ce lien.",
     "regenerateTitle": "Régénérer le lien principal ?",
     "regenerateBody": "Le lien principal actuel cessera de fonctionner et un nouveau sera créé."
+  },
+  "topics": {
+    "title": "Sujets",
+    "general": "Général",
+    "loadOlder": "Charger Les Sujets Plus Anciens",
+    "empty": "Pas Encore De Sujets.",
+    "closed": "Fermé",
+    "draft": "Brouillon",
+    "loadError": "Impossible De Charger Les Sujets.",
+    "retry": "Réessayer",
+    "newTopic": "Nouveau Sujet",
+    "createTopic": "Créer Le Sujet",
+    "topicTitle": "Titre Du Sujet",
+    "titleCount": "{{count}} Sur {{max}}",
+    "iconColor": "Couleur De L'Icône",
+    "editTopic": "Modifier Le Sujet",
+    "saveTitle": "Enregistrer Le Titre",
+    "closeTopic": "Fermer Le Sujet",
+    "reopenTopic": "Rouvrir Le Sujet",
+    "pinTopic": "Épingler Le Sujet",
+    "unpinTopic": "Désépingler Le Sujet",
+    "moveUp": "Déplacer Vers Le Haut",
+    "moveDown": "Déplacer Vers Le Bas",
+    "deleteTopicHistory": "Supprimer L'Historique Du Sujet",
+    "deleteConfirmTitle": "Supprimer Ce Sujet Et Son Historique ?",
+    "hideGeneral": "Masquer Le Sujet Général",
+    "showGeneral": "Afficher Le Sujet Général"
   }
 }

@@ -20,7 +20,9 @@
   "a11y": {
     "backToChannel": "Back To The Channel",
     "backToChatList": "Back To Chat List",
+    "backToTopics": "Back To Topics",
     "backToChats": "Back To Chats",
+    "backToDestinations": "Back to destinations",
     "botCommands": "Bot Commands",
     "botKeyboard": "Bot keyboard",
     "chatActions": "Chat actions",
@@ -132,7 +134,10 @@
     "inviteLinkUsageLimit": "Maximum number of uses",
     "removeOption": "Remove option",
     "answerOption": "Answer {{index}}",
-    "attachMenu": "Attachment options"
+    "attachMenu": "Attachment options",
+    "newTopic": "New topic",
+    "topicActions": "Topic actions",
+    "topicIconColor": "Topic colour {{color}}"
   },
   "landing": {
     "title": "Your Telegram, On Cloudflare Workers",
@@ -364,6 +369,7 @@
   },
   "forward": {
     "title": "Forward To…",
+    "pickTopic": "Pick A Topic",
     "forwarding": "Forwarding…",
     "close": "Close Forward Picker",
     "placeholder": "Search Chats",
@@ -988,5 +994,32 @@
     "revokeBody": "Anyone Using This Link Will No Longer Be Able To Join {{title}}.",
     "regenerateTitle": "Regenerate The Primary Link?",
     "regenerateBody": "The Current Primary Link Stops Working And A New One Is Created."
+  },
+  "topics": {
+    "title": "Topics",
+    "general": "General",
+    "loadOlder": "Load Older Topics",
+    "empty": "No Topics Yet.",
+    "closed": "Closed",
+    "draft": "Draft",
+    "loadError": "Topics Could Not Be Loaded.",
+    "retry": "Retry",
+    "newTopic": "New Topic",
+    "createTopic": "Create Topic",
+    "topicTitle": "Topic Title",
+    "titleCount": "{{count}} Of {{max}}",
+    "iconColor": "Icon Color",
+    "editTopic": "Edit Topic",
+    "saveTitle": "Save Title",
+    "closeTopic": "Close Topic",
+    "reopenTopic": "Reopen Topic",
+    "pinTopic": "Pin Topic",
+    "unpinTopic": "Unpin Topic",
+    "moveUp": "Move Up",
+    "moveDown": "Move Down",
+    "deleteTopicHistory": "Delete Topic History",
+    "deleteConfirmTitle": "Delete This Topic And Its History?",
+    "hideGeneral": "Hide General Topic",
+    "showGeneral": "Show General Topic"
   }
 }

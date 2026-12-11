@@ -82,6 +82,7 @@ export function useThreadPaging({ threadRef, setThread, onError }: UseThreadPagi
         offsetId: oldest.id,
         // The bridge speaks unix seconds; the DTO carries milliseconds.
         offsetDate: Math.floor(oldest.date / 1000),
+        ...(open.topicId !== null && open.topicId !== undefined && open.topicId > 0 && { topicId: open.topicId }),
       });
       if (isCacheAvailable()) {
         void writePage({
@@ -128,7 +129,11 @@ export function useThreadPaging({ threadRef, setThread, onError }: UseThreadPagi
     loadingNewerRef.current = true;
     setLoadingNewer(true);
     try {
-      const result = await fetchHistory(chat.id, { limit: PAGE_LIMIT, ...newerWindow(end) });
+      const result = await fetchHistory(chat.id, {
+        limit: PAGE_LIMIT,
+        ...newerWindow(end),
+        ...(open.topicId !== null && open.topicId !== undefined && open.topicId > 0 && { topicId: open.topicId }),
+      });
       const pageEnd = result.messages.reduce((newest, message) => Math.max(newest, message.id), end);
       setThread((current) => {
         // A jump may have moved the window to the newest page meanwhile.
@@ -161,7 +166,10 @@ export function useThreadPaging({ threadRef, setThread, onError }: UseThreadPagi
     loadingNewerRef.current = true;
     setLoadingNewer(true);
     try {
-      const result = await fetchHistory(chat.id, { limit: PAGE_LIMIT });
+      const result = await fetchHistory(chat.id, {
+        limit: PAGE_LIMIT,
+        ...(open.topicId !== null && open.topicId !== undefined && open.topicId > 0 && { topicId: open.topicId }),
+      });
       setThread((current) => {
         if (!current || current.chat.id !== chat.id) return current;
         const newest = result.messages.at(-1)?.id ?? null;

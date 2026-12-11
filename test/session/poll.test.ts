@@ -198,6 +198,36 @@ describe('sendPoll RPC', () => {
     expect(sendMedia).not.toHaveBeenCalled();
   });
 
+  it('carries a thread id for a named topic on the plain-chat branch', async () => {
+    const sendMedia = vi.fn(async () => message(44));
+    await rpc({ sendMedia } as unknown as TelegramClient, 'sendPoll', {
+      chatId: GROUP_ID,
+      question: 'Q',
+      answers: ['A', 'B'],
+      topicId: 9,
+      replyTo: 3,
+    });
+    expect(sendMedia).toHaveBeenCalledWith(
+      GROUP_ID,
+      { type: 'poll', question: 'Q', answers: ['A', 'B'], multiple: false },
+      { threadId: 9, replyTo: 3 },
+    );
+  });
+
+  it('passes nothing for General and refuses a malformed topic id', async () => {
+    const sendMedia = vi.fn(async () => message(45));
+    await rpc({ sendMedia } as unknown as TelegramClient, 'sendPoll', {
+      chatId: GROUP_ID,
+      question: 'Q',
+      answers: ['A', 'B'],
+      topicId: 1,
+    });
+    expect(sendMedia).toHaveBeenCalledWith(GROUP_ID, expect.objectContaining({ type: 'poll' }), {});
+    await expect(
+      rpc({ sendMedia } as unknown as TelegramClient, 'sendPoll', { chatId: GROUP_ID, question: 'Q', answers: ['A', 'B'], topicId: 0 }),
+    ).rejects.toThrow('topicId must be a positive forum topic id');
+  });
+
   function commentClient(discussionResult: tl.messages.RawDiscussionMessage) {
     const sent: Array<{ peer: unknown; media: unknown; params: unknown }> = [];
     const commented: Array<{ postId: number; media: unknown; params: unknown }> = [];
@@ -256,6 +286,13 @@ describe('sendPoll RPC', () => {
   it('replies a poll comment to the named comment', async () => {
     const { client, sent } = commentClient(discussion());
     await rpc(client, 'sendPoll', { chatId: CHANNEL_ID, commentTo: 7, replyTo: 55, question: 'Q', answers: ['A', 'B'] });
+    expect(sent).toHaveLength(1);
+    expect(sent[0]?.params).toEqual({ replyTo: 55 });
+  });
+
+  it('omits a topic address on the comment path, where the discussion group wins', async () => {
+    const { client, sent } = commentClient(discussion());
+    await rpc(client, 'sendPoll', { chatId: CHANNEL_ID, commentTo: 7, replyTo: 55, topicId: 9, question: 'Q', answers: ['A', 'B'] });
     expect(sent).toHaveLength(1);
     expect(sent[0]?.params).toEqual({ replyTo: 55 });
   });

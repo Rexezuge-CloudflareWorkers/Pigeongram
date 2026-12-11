@@ -38,7 +38,15 @@ export interface PendingMessage {
   */
   chatId: PeerId;
   /**
-  The controller's filter: a chat id for a thread, a post key for comments.
+  The forum topic the send belongs to (`1` is General), or null for a plain
+  chat or a comment. A topic pending shows only in its own topic's thread
+  and never folds into the chat-list preview: the preview is the chat's
+  last received message, and a still-local send in some topic is not it.
+  */
+  topicId: number | null;
+  /**
+  The controller's filter: a chat-and-topic key for a thread (`chatThreadKey`),
+  a post key for comments.
   */
   scope: string;
   kind: 'text' | 'file' | 'sticker';
@@ -169,6 +177,7 @@ export function pendingAsMessage(entry: PendingMessage): MessageDto {
     pinned: false,
     // A pending send has never been edited.
     editDate: null,
+    topicId: entry.topicId,
     text: entry.text,
     entities: [],
     reactions: [],
@@ -207,7 +216,14 @@ Overlays pending sends on the server dialogs for rendering only. Applying
 the newest pending entry of each chat through `applyNewMessage` keeps the
 pinned/unpinned ordering rule in one place; dropping an entry is the whole
 rollback.
+
+A pending send addressed to a forum topic — General (`1`) included — never
+folds in: it shows only in its own topic's thread. The dialog preview stays
+the last received message, and a local send in some topic is not that.
+Plain-chat pendings (`topicId: null`) fold exactly as before.
 */
 export function withPendingDialogs(dialogs: DialogDto[], pending: readonly PendingMessage[], activeChatId: PeerId | null): DialogDto[] {
-  return pending.reduce((current, entry) => applyNewMessage(current, pendingAsMessage(entry), activeChatId), dialogs);
+  return pending
+    .filter((entry) => entry.topicId === null)
+    .reduce((current, entry) => applyNewMessage(current, pendingAsMessage(entry), activeChatId), dialogs);
 }

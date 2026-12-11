@@ -20,7 +20,9 @@
   "a11y": {
     "backToChannel": "채널로 돌아가기",
     "backToChatList": "채팅 목록으로 돌아가기",
+    "backToTopics": "토픽으로 돌아가기",
     "backToChats": "채팅으로 돌아가기",
+    "backToDestinations": "대상 목록으로 돌아가기",
     "botCommands": "봇 명령",
     "botKeyboard": "봇 키보드",
     "chatActions": "채팅 작업",
@@ -132,7 +134,10 @@
     "inviteLinkUsageLimit": "최대 사용 횟수",
     "removeOption": "옵션 제거",
     "answerOption": "답변 {{index}}",
-    "attachMenu": "첨부 옵션"
+    "attachMenu": "첨부 옵션",
+    "newTopic": "새 주제",
+    "topicActions": "주제 작업",
+    "topicIconColor": "주제 색상 {{color}}"
   },
   "landing": {
     "title": "Cloudflare Workers에서 만나는 Telegram",
@@ -364,6 +369,7 @@
   },
   "forward": {
     "title": "전달 대상…",
+    "pickTopic": "토픽 선택",
     "forwarding": "전달 중…",
     "close": "전달 선택기 닫기",
     "placeholder": "채팅 검색",
@@ -988,5 +994,32 @@
     "revokeBody": "이제 누구도 이 링크로 {{title}}에 참여할 수 없습니다.",
     "regenerateTitle": "기본 링크를 재생성할까요?",
     "regenerateBody": "현재 기본 링크는 작동하지 않으며 새 링크가 만들어집니다."
+  },
+  "topics": {
+    "title": "토픽",
+    "general": "일반",
+    "loadOlder": "이전 토픽 불러오기",
+    "empty": "아직 토픽이 없습니다.",
+    "closed": "닫힘",
+    "draft": "임시 저장",
+    "loadError": "토픽을 불러올 수 없습니다.",
+    "retry": "다시 시도",
+    "newTopic": "새 주제",
+    "createTopic": "주제 만들기",
+    "topicTitle": "주제 제목",
+    "titleCount": "{{count}} / {{max}}",
+    "iconColor": "아이콘 색상",
+    "editTopic": "주제 편집",
+    "saveTitle": "제목 저장",
+    "closeTopic": "주제 닫기",
+    "reopenTopic": "주제 다시 열기",
+    "pinTopic": "주제 고정",
+    "unpinTopic": "고정 해제",
+    "moveUp": "위로 이동",
+    "moveDown": "아래로 이동",
+    "deleteTopicHistory": "주제 기록 삭제",
+    "deleteConfirmTitle": "이 주제와 기록을 삭제할까요?",
+    "hideGeneral": "일반 주제 숨기기",
+    "showGeneral": "일반 주제 표시"
   }
 }

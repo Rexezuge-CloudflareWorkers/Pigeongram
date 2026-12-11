@@ -20,7 +20,9 @@
   "a11y": {
     "backToChannel": "Torna al canale",
     "backToChatList": "Torna all'elenco chat",
+    "backToTopics": "Torna Agli Argomenti",
     "backToChats": "Torna alle chat",
+    "backToDestinations": "Torna alle destinazioni",
     "botCommands": "Comandi bot",
     "botKeyboard": "Tastiera del bot",
     "chatActions": "Azioni chat",
@@ -132,7 +134,10 @@
     "inviteLinkUsageLimit": "Numero massimo di utilizzi",
     "removeOption": "Rimuovi opzione",
     "answerOption": "Risposta {{index}}",
-    "attachMenu": "Opzioni allegato"
+    "attachMenu": "Opzioni allegato",
+    "newTopic": "Nuovo argomento",
+    "topicActions": "Azioni argomento",
+    "topicIconColor": "Colore dell'argomento {{color}}"
   },
   "landing": {
     "title": "Il tuo Telegram, su Cloudflare Workers",
@@ -364,6 +369,7 @@
   },
   "forward": {
     "title": "Inoltra a…",
+    "pickTopic": "Scegli Un Argomento",
     "forwarding": "Inoltro in corso…",
     "close": "Chiudi il selettore di inoltro",
     "placeholder": "Cerca chat",
@@ -988,5 +994,32 @@
     "revokeBody": "Nessuno potrà più unirsi a {{title}} con questo link.",
     "regenerateTitle": "Rigenerare il link primario?",
     "regenerateBody": "Il link primario attuale smetterà di funzionare e ne verrà creato uno nuovo."
+  },
+  "topics": {
+    "title": "Argomenti",
+    "general": "Generale",
+    "loadOlder": "Carica Argomenti Più Vecchi",
+    "empty": "Ancora Nessun Argomento.",
+    "closed": "Chiuso",
+    "draft": "Bozza",
+    "loadError": "Impossibile Caricare Gli Argomenti.",
+    "retry": "Riprova",
+    "newTopic": "Nuovo Argomento",
+    "createTopic": "Crea Argomento",
+    "topicTitle": "Titolo Dell'Argomento",
+    "titleCount": "{{count}} Di {{max}}",
+    "iconColor": "Colore Dell'Icona",
+    "editTopic": "Modifica Argomento",
+    "saveTitle": "Salva Titolo",
+    "closeTopic": "Chiudi Argomento",
+    "reopenTopic": "Riapri Argomento",
+    "pinTopic": "Fissa Argomento",
+    "unpinTopic": "Annulla Fissaggio",
+    "moveUp": "Sposta Su",
+    "moveDown": "Sposta Giù",
+    "deleteTopicHistory": "Elimina Cronologia Argomento",
+    "deleteConfirmTitle": "Eliminare Questo Argomento E La Sua Cronologia?",
+    "hideGeneral": "Nascondi Argomento Generale",
+    "showGeneral": "Mostra Argomento Generale"
   }
 }

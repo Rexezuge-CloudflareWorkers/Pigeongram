@@ -20,7 +20,9 @@
   "a11y": {
     "backToChannel": "Terug naar het kanaal",
     "backToChatList": "Terug naar de chatlijst",
+    "backToTopics": "Terug Naar Onderwerpen",
     "backToChats": "Terug naar chats",
+    "backToDestinations": "Terug naar bestemmingen",
     "botCommands": "Botopdrachten",
     "botKeyboard": "Bottoetsenbord",
     "chatActions": "Chatacties",
@@ -132,7 +134,10 @@
     "inviteLinkUsageLimit": "Maximum aantal gebruiken",
     "removeOption": "Optie verwijderen",
     "answerOption": "Antwoord {{index}}",
-    "attachMenu": "Bijlageopties"
+    "attachMenu": "Bijlageopties",
+    "newTopic": "Nieuw onderwerp",
+    "topicActions": "Onderwerpsacties",
+    "topicIconColor": "OnderwerpKleur {{color}}"
   },
   "landing": {
     "title": "Jouw Telegram, op Cloudflare Workers",
@@ -364,6 +369,7 @@
   },
   "forward": {
     "title": "Doorsturen naar…",
+    "pickTopic": "Kies Een Onderwerp",
     "forwarding": "Doorsturen…",
     "close": "Kiezer voor doorsturen sluiten",
     "placeholder": "Chats zoeken",
@@ -988,5 +994,32 @@
     "revokeBody": "Niemand kan met deze link nog lid worden van {{title}}.",
     "regenerateTitle": "Primaire link opnieuw genereren?",
     "regenerateBody": "De huidige primaire link stopt met werken en er wordt een nieuwe gemaakt."
+  },
+  "topics": {
+    "title": "Onderwerpen",
+    "general": "Algemeen",
+    "loadOlder": "Oudere Onderwerpen Laden",
+    "empty": "Nog Geen Onderwerpen.",
+    "closed": "Gesloten",
+    "draft": "Concept",
+    "loadError": "Onderwerpen Konden Niet Worden Geladen.",
+    "retry": "Opnieuw Proberen",
+    "newTopic": "Nieuw Onderwerp",
+    "createTopic": "Onderwerp Maken",
+    "topicTitle": "Onderwerptitel",
+    "titleCount": "{{count}} Van {{max}}",
+    "iconColor": "Pictogramkleur",
+    "editTopic": "Onderwerp Bewerken",
+    "saveTitle": "Titel Opslaan",
+    "closeTopic": "Onderwerp Sluiten",
+    "reopenTopic": "Onderwerp Heropenen",
+    "pinTopic": "Onderwerp Vastpinnen",
+    "unpinTopic": "Vastpinnen Opheffen",
+    "moveUp": "Omhoog Verplaatsen",
+    "moveDown": "Omlaag Verplaatsen",
+    "deleteTopicHistory": "Onderwerpgeschiedenis Wissen",
+    "deleteConfirmTitle": "Dit Onderwerp En Zijn Geschiedenis Wissen?",
+    "hideGeneral": "Algemeen Onderwerp Verbergen",
+    "showGeneral": "Algemeen Onderwerp Tonen"
   }
 }

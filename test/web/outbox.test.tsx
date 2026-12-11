@@ -103,6 +103,7 @@ function pending(overrides: Partial<PendingMessage> = {}): PendingMessage {
     sequence: 1,
     randomId: '123456789',
     chatId: 2,
+    topicId: null,
     scope: '2',
     kind: 'text',
     text: 'hello',
@@ -146,6 +147,25 @@ describe('the chat list overlay', () => {
     expect(synthetic.id).toBe(-7);
     expect(synthetic.outgoing).toBe(true);
     expect(synthetic.chatId).toBe(2);
+  });
+
+  it('never folds a topic pending into the chat preview, General included', () => {
+    const dialogs = [dialog(bob, dialogMessage(message({ id: 10, chatId: 2, text: 'see you' })))];
+
+    for (const topicId of [9, 1] as const) {
+      const rows = withPendingDialogs(dialogs, [pending({ topicId })], 2);
+      expect(rows[0].lastMessage?.text).toBe('see you');
+    }
+
+    // A plain pending beside the topic one still folds; the topic entry
+    // shows only in its own thread.
+    const rows = withPendingDialogs(dialogs, [pending({ topicId: 9, text: 'in topic' }), pending({ text: 'plain' })], 2);
+    expect(rows[0].lastMessage?.text).toBe('plain');
+  });
+
+  it('stamps a topic pending with its topic', () => {
+    const synthetic = pendingAsMessage(pending({ topicId: 9 }));
+    expect(synthetic.topicId).toBe(9);
   });
 });
 
@@ -416,5 +436,59 @@ describe('the outbox', () => {
     // A retry reuses the entry's random id, so Telegram drops a duplicate.
     expect(deliver.mock.calls[1]?.[1]).toEqual(deliver.mock.calls[0]?.[1]);
     expect(deliver.mock.calls[1]?.[0]).toEqual({ kind: 'sticker', documentId: '43' });
+  });
+
+  it('records the topic on the entry and carries it into the body', async () => {
+    const deliver = vi.fn<(body: PendingBody, randomIds: readonly string[]) => Promise<MessageDto[]>>(async () => [
+      message({ id: 31, chatId: 2, outgoing: true, text: 'in topic' }),
+    ]);
+    const { result } = renderHook(() => useOutbox({ onError: vi.fn() }));
+
+    act(() => {
+      result.current.send({ chatId: 2, topicId: 9, scope: '2:9', text: 'in topic', deliver, onSettled: vi.fn() });
+    });
+
+    expect(result.current.pending[0].topicId).toBe(9);
+    await waitFor(() => {
+      expect(deliver).toHaveBeenCalledTimes(1);
+    });
+    expect(deliver.mock.calls[0]?.[0]).toEqual({ kind: 'text', text: 'in topic', topicId: 9 });
+  });
+
+  it('chains text sends per topic, not per chat', async () => {
+    const releases: Array<(messages: MessageDto[]) => void> = [];
+    const deliver = vi.fn(
+      (_body: PendingBody, _randomIds: readonly string[]) =>
+        new Promise<MessageDto[]>((resolve) => {
+          releases.push(resolve);
+        }),
+    );
+    const { result } = renderHook(() => useOutbox({ onError: vi.fn() }));
+
+    act(() => {
+      result.current.send({ chatId: 2, topicId: 9, scope: '2:9', text: 'topic first', deliver, onSettled: vi.fn() });
+      result.current.send({ chatId: 2, topicId: 10, scope: '2:10', text: 'other topic', deliver, onSettled: vi.fn() });
+      result.current.send({ chatId: 2, topicId: 9, scope: '2:9', text: 'topic second', deliver, onSettled: vi.fn() });
+    });
+
+    // Both topics start at once; the same topic's second send waits its turn.
+    await waitFor(() => {
+      expect(deliver).toHaveBeenCalledTimes(2);
+    });
+
+    await act(async () => {
+      releases[0]?.([message({ id: 32, chatId: 2, outgoing: true, text: 'topic first' })]);
+    });
+    await waitFor(() => {
+      expect(deliver).toHaveBeenCalledTimes(3);
+    });
+
+    await act(async () => {
+      releases[1]?.([message({ id: 33, chatId: 2, outgoing: true, text: 'other topic' })]);
+      releases[2]?.([message({ id: 34, chatId: 2, outgoing: true, text: 'topic second' })]);
+    });
+    await waitFor(() => {
+      expect(result.current.pending).toHaveLength(0);
+    });
   });
 });

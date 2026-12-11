@@ -37,6 +37,16 @@ export interface ThreadViewProps {
   */
   typing: TypingIndicator | null;
   /**
+  The open forum topic's title, under the chat name while nobody types.
+  Null outside a topic (and on a deep link that named only the topic id).
+  */
+  topicTitle?: string | null;
+  /**
+  The forum topic this thread shows (`1` is General, null a plain chat): the
+  pending rows filter to the open topic's own sends, never another topic's.
+  */
+  topicId?: number | null;
+  /**
   Whether the open chat sits in the account's archive. The header offers the
   move in the direction the chat is not in: an archived chat can be brought
   back, a chat in the list can be put away.
@@ -231,6 +241,11 @@ export interface ThreadViewProps {
   */
   positions: ThreadPositionMemory;
   onBack: () => void;
+  /**
+  Leaves the open topic for the forum's topics list; the header's back
+  affordance uses it instead of `onBack` while a topic is open.
+  */
+  onBackToTopics?: () => void;
   /**
   Asks to leave the open chat. The shell owns the confirmation and the write.
   */

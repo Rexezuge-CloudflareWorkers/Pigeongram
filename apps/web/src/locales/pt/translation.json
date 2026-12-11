@@ -20,7 +20,9 @@
   "a11y": {
     "backToChannel": "Voltar ao canal",
     "backToChatList": "Voltar à lista de conversas",
+    "backToTopics": "Voltar Aos Tópicos",
     "backToChats": "Voltar às conversas",
+    "backToDestinations": "Voltar aos destinos",
     "botCommands": "Comandos do bot",
     "botKeyboard": "Teclado do bot",
     "chatActions": "Ações da conversa",
@@ -132,7 +134,10 @@
     "inviteLinkUsageLimit": "Número máximo de usos",
     "removeOption": "Remover opção",
     "answerOption": "Resposta {{index}}",
-    "attachMenu": "Opções de anexo"
+    "attachMenu": "Opções de anexo",
+    "newTopic": "Novo tópico",
+    "topicActions": "Ações do tópico",
+    "topicIconColor": "Cor do tópico {{color}}"
   },
   "landing": {
     "title": "O seu Telegram, no Cloudflare Workers",
@@ -364,6 +369,7 @@
   },
   "forward": {
     "title": "Reencaminhar para…",
+    "pickTopic": "Escolher Um Tópico",
     "forwarding": "A reencaminhar…",
     "close": "Fechar seletor de reencaminhamento",
     "placeholder": "Pesquisar conversas",
@@ -988,5 +994,32 @@
     "revokeBody": "Ninguém poderá entrar em {{title}} com este link.",
     "regenerateTitle": "Regenerar o link principal?",
     "regenerateBody": "O link principal atual deixa de funcionar e um novo é criado."
+  },
+  "topics": {
+    "title": "Tópicos",
+    "general": "Geral",
+    "loadOlder": "Carregar Tópicos Mais Antigos",
+    "empty": "Ainda Sem Tópicos.",
+    "closed": "Fechado",
+    "draft": "Rascunho",
+    "loadError": "Não Foi Possível Carregar Os Tópicos.",
+    "retry": "Tentar Novamente",
+    "newTopic": "Novo Tópico",
+    "createTopic": "Criar Tópico",
+    "topicTitle": "Título Do Tópico",
+    "titleCount": "{{count}} De {{max}}",
+    "iconColor": "Cor Do Ícone",
+    "editTopic": "Editar Tópico",
+    "saveTitle": "Salvar Título",
+    "closeTopic": "Fechar Tópico",
+    "reopenTopic": "Reabrir Tópico",
+    "pinTopic": "Fixar Tópico",
+    "unpinTopic": "Desafixar Tópico",
+    "moveUp": "Mover Para Cima",
+    "moveDown": "Mover Para Baixo",
+    "deleteTopicHistory": "Excluir Histórico Do Tópico",
+    "deleteConfirmTitle": "Excluir Este Tópico E Seu Histórico?",
+    "hideGeneral": "Ocultar Tópico Geral",
+    "showGeneral": "Mostrar Tópico Geral"
   }
 }

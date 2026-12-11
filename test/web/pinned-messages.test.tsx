@@ -345,6 +345,46 @@ describe('usePinnedMessages', () => {
     expect(pinnedRead).not.toHaveBeenCalled();
   });
 
+  it('reads a topic’s pages with its topic id, and the whole chat at General', async () => {
+    pinnedRead
+      .mockResolvedValueOnce({ messages: [message(9), message(7)], nextOffsetId: 7 })
+      .mockResolvedValueOnce({ messages: [message(5)] });
+    const { result } = renderHook(() => usePinnedMessages({ chatId: 1, topicId: 9, revision: 0, enabled: true }));
+
+    act(() => result.current.openList());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(pinnedRead).toHaveBeenNthCalledWith(1, 1, { limit: 50, topicId: 9 });
+
+    act(() => result.current.loadOlder());
+    await waitFor(() => expect(result.current.messages.map((entry) => entry.id)).toEqual([9, 7, 5]));
+    expect(pinnedRead).toHaveBeenNthCalledWith(2, 1, { limit: 50, offsetId: 7, topicId: 9 });
+
+    pinnedRead.mockReset();
+    pinnedRead.mockResolvedValue({ messages: [message(9)] });
+    const general = renderHook(() => usePinnedMessages({ chatId: 1, topicId: 1, revision: 0, enabled: true }));
+    act(() => general.result.current.openList());
+    await waitFor(() => expect(pinnedRead).toHaveBeenCalledWith(1, { limit: 50 }));
+  });
+
+  it('resets and closes when the open topic changes', async () => {
+    pinnedRead.mockResolvedValue({ messages: [message(9)] });
+    const { result, rerender } = renderHook(
+      ({ topicId }: { topicId: number | null }) => usePinnedMessages({ chatId: 1, topicId, revision: 0, enabled: true }),
+      {
+        initialProps: { topicId: 9 as number | null },
+      },
+    );
+
+    act(() => result.current.openList());
+    await waitFor(() => expect(result.current.messages).toHaveLength(1));
+
+    rerender({ topicId: 10 });
+    expect(result.current.isOpen).toBe(false);
+    expect(result.current.messages).toEqual([]);
+    act(() => result.current.loadOlder());
+    expect(pinnedRead).toHaveBeenCalledTimes(1);
+  });
+
   it('never serves a view for a chat it is not showing', async () => {
     pinnedRead.mockResolvedValue({ messages: [message(9)] });
     const { result, rerender } = renderHook(({ chatId }) => usePinnedMessages({ chatId, revision: 0, enabled: true }), {

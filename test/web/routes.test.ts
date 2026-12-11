@@ -1,8 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { parentRoute, pathForRoute, routeForPath, sameRoute } from '../../apps/web/src/routes';
+import { parentRoute, pathForRoute, routeForChat, routeForPath, sameRoute } from '../../apps/web/src/routes';
 import type { Route, SettingsSection } from '../../apps/web/src/routes';
 
-const chat = (chatId: number, postId: number | null = null): Route => ({ view: 'chat', chatId, postId });
+const chat = (chatId: number, postId: number | null = null, topicId: number | null = null): Route => ({
+  view: 'chat',
+  chatId,
+  postId,
+  topicId,
+});
 const comments = (postId: number): Route => ({ view: 'comments', chatId: 2, postId });
 const archived: Route = { view: 'archived' };
 const settings = (section: SettingsSection | null = null): Route => ({ view: 'settings', section });
@@ -19,6 +24,12 @@ describe('routeForPath', () => {
     expect(routeForPath('/chat/2/post')).toEqual({ view: 'list' });
     expect(routeForPath('/chat/2/post/0')).toEqual({ view: 'list' });
     expect(routeForPath('/chat/2/post/5/nope')).toEqual({ view: 'list' });
+    expect(routeForPath('/chat/2/topic')).toEqual({ view: 'list' });
+    expect(routeForPath('/chat/2/topic/0')).toEqual({ view: 'list' });
+    expect(routeForPath('/chat/2/topic/-1')).toEqual({ view: 'list' });
+    expect(routeForPath('/chat/2/topic/abc')).toEqual({ view: 'list' });
+    expect(routeForPath('/chat/2/topic/7/extra')).toEqual({ view: 'list' });
+    expect(routeForPath('/chat/2/topic/7/post')).toEqual({ view: 'list' });
   });
 
   it('reads a chat, a linked post and a comments thread', () => {
@@ -28,6 +39,14 @@ describe('routeForPath', () => {
     expect(routeForPath('/chat/2/post/42')).toEqual(chat(2, 42));
     expect(routeForPath('/chat/2/post/42/')).toEqual(chat(2, 42));
     expect(routeForPath('/chat/2/post/42/comments')).toEqual(comments(42));
+  });
+
+  it('reads a forum topic, its post, and drops the topic on comments', () => {
+    expect(routeForPath('/chat/2/topic/7')).toEqual(chat(2, null, 7));
+    expect(routeForPath('/chat/2/topic/1')).toEqual(chat(2, null, 1));
+    expect(routeForPath('/chat/2/topic/7/post/42')).toEqual(chat(2, 42, 7));
+    expect(routeForPath('/chat/2/topic/7/post/42/comments')).toEqual(comments(42));
+    expect(routeForPath('/chat/-100/topic/7/post/42/')).toEqual(chat(-100, 42, 7));
   });
 
   it('decodes segments before parsing ids', () => {
@@ -73,6 +92,8 @@ describe('pathForRoute', () => {
       settings('storage'),
       chat(2),
       chat(2, 42),
+      chat(2, null, 7),
+      chat(2, 42, 7),
       chat(-1_000_000_000_030, 7),
       comments(42),
     ];
@@ -87,6 +108,8 @@ describe('pathForRoute', () => {
     expect(pathForRoute(settings())).toBe('/settings');
     expect(pathForRoute(settings('data'))).toBe('/settings/data');
     expect(pathForRoute(chat(2))).toBe('/chat/2');
+    expect(pathForRoute(chat(2, null, 7))).toBe('/chat/2/topic/7');
+    expect(pathForRoute(chat(2, 42, 7))).toBe('/chat/2/topic/7/post/42');
     expect(pathForRoute(chat(-1_000_000_000_030, 42))).toBe('/chat/-1000000000030/post/42');
     expect(pathForRoute(comments(42))).toBe('/chat/2/post/42/comments');
   });
@@ -100,6 +123,10 @@ describe('sameRoute', () => {
     expect(sameRoute(chat(2), chat(2))).toBe(true);
     expect(sameRoute(chat(2), chat(2, 5))).toBe(false);
     expect(sameRoute(chat(2, 5), chat(2, 6))).toBe(false);
+    expect(sameRoute(chat(2, null, 7), chat(2, null, 7))).toBe(true);
+    expect(sameRoute(chat(2, null, 7), chat(2, null, 8))).toBe(false);
+    expect(sameRoute(chat(2, null, 7), chat(2))).toBe(false);
+    expect(sameRoute(chat(2, 42, 7), chat(2, 42))).toBe(false);
     expect(sameRoute(chat(2), chat(3))).toBe(false);
     expect(sameRoute(chat(2, 5), comments(5))).toBe(false);
     expect(sameRoute(comments(5), comments(5))).toBe(true);
@@ -124,5 +151,21 @@ describe('parentRoute', () => {
     expect(parentRoute(settings())).toEqual({ view: 'list' });
     expect(parentRoute(settings('data'))).toEqual(settings());
     expect(parentRoute(settings('appearance'))).toEqual(settings());
+  });
+
+  it('steps a topic thread back to the topics list, and a plain chat to the list', () => {
+    expect(parentRoute(chat(2, null, 7))).toEqual(chat(2));
+    expect(parentRoute(chat(2, 42, 7))).toEqual(chat(2));
+    expect(parentRoute(chat(2, null, 1))).toEqual(chat(2));
+  });
+});
+
+describe('routeForChat', () => {
+  it('carries a topic beside the chat and its post, and drops it on comments', () => {
+    expect(routeForChat(2, null)).toEqual(chat(2));
+    expect(routeForChat(2, null, undefined, 7)).toEqual(chat(2, null, 7));
+    expect(routeForChat(2, 42, undefined, 7)).toEqual(chat(2, 42, 7));
+    expect(routeForChat(2, 42, 9, 7)).toEqual(comments(42));
+    expect(routeForChat(2, 42, 9)).toEqual(comments(42));
   });
 });

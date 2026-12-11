@@ -122,6 +122,13 @@ export type UpdateEvent =
       */
       replyToMsgId: number | null;
       /**
+      The forum topic the draft belongs to (`1` is General), or null/absent
+      for the peer's plain draft. Optional because an event from before
+      topic drafts existed carries no field; it then reads as the plain
+      draft.
+      */
+      topicId?: number | null;
+      /**
       Unix milliseconds of the draft's last update.
       */
       date: number;
@@ -232,6 +239,13 @@ export type UpdateEvent =
       lasts, so the SPA also expires them on a timer.
       */
       action: 'typing' | 'recording' | 'cancel';
+      /**
+      The forum topic the peer is composing in (`1` is General), or
+      null/absent for the plain chat. Optional because an event from before
+      topic typing existed carries no field; it then reads as the plain
+      chat.
+      */
+      topicId?: number | null;
     }
   | {
       type: 'call';

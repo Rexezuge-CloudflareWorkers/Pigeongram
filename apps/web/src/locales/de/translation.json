@@ -20,7 +20,9 @@
   "a11y": {
     "backToChannel": "Zurück zum Kanal",
     "backToChatList": "Zurück zur Chatliste",
+    "backToTopics": "Zurück Zu Den Themen",
     "backToChats": "Zurück zu den Chats",
+    "backToDestinations": "Zurück zu den Zielen",
     "botCommands": "Bot-Befehle",
     "botKeyboard": "Bot-Tastatur",
     "chatActions": "Chat-Aktionen",
@@ -132,7 +134,10 @@
     "inviteLinkUsageLimit": "Maximale Anzahl der Verwendungen",
     "removeOption": "Option entfernen",
     "answerOption": "Antwort {{index}}",
-    "attachMenu": "Anhangsoptionen"
+    "attachMenu": "Anhangsoptionen",
+    "newTopic": "Neues Thema",
+    "topicActions": "Themenaktionen",
+    "topicIconColor": "Themenfarbe {{color}}"
   },
   "landing": {
     "title": "Dein Telegram auf Cloudflare Workers",
@@ -364,6 +369,7 @@
   },
   "forward": {
     "title": "Weiterleiten an…",
+    "pickTopic": "Thema Auswählen",
     "forwarding": "Wird weitergeleitet…",
     "close": "Auswahl zum Weiterleiten schließen",
     "placeholder": "Chats durchsuchen",
@@ -988,5 +994,32 @@
     "revokeBody": "Niemand kann mit diesem Link {{title}} beitreten.",
     "regenerateTitle": "Primären Link neu generieren?",
     "regenerateBody": "Der aktuelle primäre Link funktioniert nicht mehr und ein neuer wird erstellt."
+  },
+  "topics": {
+    "title": "Themen",
+    "general": "Allgemein",
+    "loadOlder": "Ältere Themen Laden",
+    "empty": "Noch Keine Themen.",
+    "closed": "Geschlossen",
+    "draft": "Entwurf",
+    "loadError": "Themen Konnten Nicht Geladen Werden.",
+    "retry": "Erneut Versuchen",
+    "newTopic": "Neues Thema",
+    "createTopic": "Thema Erstellen",
+    "topicTitle": "Thematitel",
+    "titleCount": "{{count}} Von {{max}}",
+    "iconColor": "Themenfarbe",
+    "editTopic": "Thema Bearbeiten",
+    "saveTitle": "Titel Speichern",
+    "closeTopic": "Thema Schließen",
+    "reopenTopic": "Thema Wieder Öffnen",
+    "pinTopic": "Thema Anheften",
+    "unpinTopic": "Anheftung Aufheben",
+    "moveUp": "Nach Oben Verschieben",
+    "moveDown": "Nach Unten Verschieben",
+    "deleteTopicHistory": "Themenverlauf Löschen",
+    "deleteConfirmTitle": "Dieses Thema Und Seinen Verlauf Löschen?",
+    "hideGeneral": "Allgemein Ausblenden",
+    "showGeneral": "Allgemein Einblenden"
   }
 }

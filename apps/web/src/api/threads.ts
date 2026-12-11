@@ -88,14 +88,20 @@ export async function fetchChatScreen(
     offsetId?: number;
     addOffset?: number;
     anchorId?: number;
+    /**
+    The forum topic whose window to read (`1` for General); absent or null
+    reads the plain, unfiltered chat history.
+    */
+    topicId?: number | null;
     withCommands?: boolean;
     withLatest?: boolean;
     withPinned?: boolean;
     commentsLimit?: number;
   } = {},
 ): Promise<ChatScreen> {
-  const { withCommands = false, withLatest = false, withPinned = true, commentsLimit = 50, ...history } = options;
-  const calls: RpcBatchCall[] = [{ method: 'getHistory', params: { chatId, ...history } }];
+  const { withCommands = false, withLatest = false, withPinned = true, commentsLimit = 50, topicId, ...history } = options;
+  const topic = topicId !== undefined && topicId !== null && topicId > 0 ? { topicId } : {};
+  const calls: RpcBatchCall[] = [{ method: 'getHistory', params: { chatId, ...history, ...topic } }];
   const commandsIndex = withCommands ? calls.length : undefined;
   if (withCommands) {
     calls.push({ method: 'getBotCommands', params: { chatId } });
@@ -109,14 +115,17 @@ export async function fetchChatScreen(
   // reader who opted out of pinned loads skips it altogether.
   const pinnedIndex = withPinned ? calls.length : undefined;
   if (withPinned) {
-    calls.push({ method: 'getPinnedMessages', params: { chatId, limit: 1 } });
+    // A topic thread's banner names only that topic's newest pin; General
+    // (and a plain chat) reads the whole chat's pins, as before.
+    const pinnedTopic = topicId !== undefined && topicId !== null && topicId > 1 ? { topicId } : {};
+    calls.push({ method: 'getPinnedMessages', params: { chatId, limit: 1, ...pinnedTopic } });
   }
   // A window around an unread divider is not the newest page, but the chat's
   // reply keyboard is the newest message's. One more read, inside the same
   // event and over the same connection, answers which keyboard the chat shows.
   const latestIndex = withLatest ? calls.length : undefined;
   if (withLatest) {
-    calls.push({ method: 'getHistory', params: { chatId, limit: 1 } });
+    calls.push({ method: 'getHistory', params: { chatId, limit: 1, ...topic } });
   }
   const outcomes = await rpcBatch(calls);
   const messages = batchResult<GetHistoryResult>(outcomes[0], t('errors.chatHistoryRead', 'The Chat History Could Not Be Read')).messages;
@@ -149,8 +158,17 @@ oldest message the page returned, so paging moves back through the pins.
 */
 export const fetchPinnedMessages = (
   chatId: PeerId,
-  options: { limit?: number; offsetId?: number } = {},
-): Promise<GetPinnedMessagesResult> => rpc('getPinnedMessages', { chatId, ...options });
+  options: { limit?: number; offsetId?: number; topicId?: number | null } = {},
+): Promise<GetPinnedMessagesResult> => {
+  const { topicId, ...rest } = options;
+  return rpc('getPinnedMessages', {
+    chatId,
+    ...rest,
+    // Only a named topic above General rides the call; General reads the
+    // whole chat's pins, as the engine reads it.
+    ...(topicId !== undefined && topicId !== null && topicId > 1 && { topicId }),
+  });
+};
 
 /**
 Pins a message in its chat, or unpins it. The answer is the state the engine
@@ -161,7 +179,7 @@ export const setMessagePinned = (chatId: PeerId, messageId: number, pinned: bool
 
 export const fetchHistory = (
   chatId: PeerId,
-  options: { limit?: number; offsetId?: number; offsetDate?: number; addOffset?: number; anchorId?: number } = {},
+  options: { limit?: number; offsetId?: number; offsetDate?: number; addOffset?: number; anchorId?: number; topicId?: number } = {},
 ): Promise<GetHistoryResult> => rpc('getHistory', { chatId, ...options });
 
 export const sendMessage = (
@@ -170,10 +188,16 @@ export const sendMessage = (
   replyTo?: number,
   randomId?: string,
   scheduleDate?: number,
+  /**
+  The open thread's forum topic; only a named topic above General rides the
+  call, since General needs no addressing on the wire.
+  */
+  topicId?: number | null,
 ): Promise<SendMessageResult> =>
   rpc('sendMessage', {
     chatId,
     text,
+    ...(topicId !== undefined && topicId !== null && topicId > 1 && { topicId }),
     ...(replyTo !== undefined && { replyTo }),
     ...(randomId !== undefined && { randomId }),
     ...(scheduleDate !== undefined && { scheduleDate }),
@@ -210,11 +234,24 @@ export const sendScheduled = (chatId: PeerId, messageIds: readonly number[]): Pr
 Forwards messages from their source chat into another chat. An album sends
 its members as one batch; the engine returns the copies in the destination.
 */
-export const forwardMessages = (chatId: PeerId, messageIds: number[], toChatId: PeerId): Promise<ForwardMessagesResult> =>
-  rpc('forwardMessages', { chatId, messageIds, toChatId });
+export const forwardMessages = (
+  chatId: PeerId,
+  messageIds: number[],
+  toChatId: PeerId,
+  /**
+  The destination forum topic (`1` is General, sent as chosen; the engine
+  omits mtcute's `toThreadId` there). Absent forwards to the plain chat.
+  */
+  toTopicId?: number,
+): Promise<ForwardMessagesResult> =>
+  rpc('forwardMessages', { chatId, messageIds, toChatId, ...(toTopicId !== undefined && { toTopicId }) });
 
-export const readHistory = (chatId: PeerId, maxId?: number): Promise<unknown> =>
-  rpc('readHistory', { chatId, ...(maxId !== undefined && { maxId }) });
+export const readHistory = (chatId: PeerId, maxId?: number, topicId?: number | null): Promise<unknown> =>
+  rpc('readHistory', {
+    chatId,
+    ...(maxId !== undefined && { maxId }),
+    ...(topicId !== undefined && topicId !== null && topicId > 1 && { topicId }),
+  });
 
 export const fetchComments = (
   chatId: PeerId,
@@ -285,7 +322,7 @@ folds it once the bridge answers, like a scheduled send.
 export const sendPoll = (
   chatId: PeerId,
   draft: PollDraft,
-  options: { replyTo?: number; commentTo?: number } = {},
+  options: { replyTo?: number; commentTo?: number; topicId?: number | null } = {},
 ): Promise<SendPollResult> =>
   rpc('sendPoll', {
     chatId,
@@ -296,6 +333,7 @@ export const sendPoll = (
     ...(draft.correctIndex !== undefined && { correctIndex: draft.correctIndex }),
     ...(draft.solution !== undefined && { solution: draft.solution }),
     ...(draft.randomId !== undefined && { randomId: draft.randomId }),
+    ...(options.topicId !== undefined && options.topicId !== null && options.topicId > 1 && { topicId: options.topicId }),
     ...(options.replyTo !== undefined && { replyTo: options.replyTo }),
     ...(options.commentTo !== undefined && { commentTo: options.commentTo }),
   });

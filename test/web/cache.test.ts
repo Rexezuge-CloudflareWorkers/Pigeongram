@@ -117,6 +117,7 @@ function message(id: number): MessageDto {
 function thread(): ChatThread {
   return {
     chat: CHAT,
+    topicId: null,
     messages: [message(1), message(2), message(3)],
     readInboxMaxId: 3,
     readOutboxMaxId: 3,
@@ -283,6 +284,43 @@ describe('cache store', () => {
     expect(await readThread(2)).not.toBeNull(); // the older, cacheable entry survives
     await resetCache();
     await writeThread({ ...thread(), focusMessageId: 42 });
+    expect(await readThread(2)).toBeNull();
+  });
+
+  it('keys thread windows by topic and falls back to the legacy plain key', async () => {
+    // A topic window lives under its composite key only.
+    await writeThread({ ...thread(), topicId: 5 });
+    expect((await readThread(2, 5))?.topicId).toBe(5);
+    expect(await readThread(2, null)).toBeNull();
+    expect(await readThread(2, 6)).toBeNull();
+    expect(await cacheGet('threads', '2:5')).not.toBeNull();
+
+    // A plain write goes to the new `:0` key, never the legacy plain key.
+    await resetCache();
+    await writeThread(thread());
+    expect(await cacheGet('threads', '2:0')).not.toBeNull();
+    expect(await cacheGet('threads', '2')).toBeNull();
+
+    // A legacy record under the plain key still paints a plain reopen.
+    await resetCache();
+    const now = Date.now();
+    await cachePut('threads', { key: '2', value: { ...thread(), topicId: undefined }, size: 10, savedAt: now, accessedAt: now });
+    const legacy = await readThread(2);
+    expect(legacy?.messages.map((entry) => entry.id)).toEqual([1, 2, 3]);
+    expect(legacy?.topicId).toBeNull();
+    // ...but never a topic reopen.
+    expect(await readThread(2, 5)).toBeNull();
+  });
+
+  it('forgets every topic window of a chat on drop and prunes deleted ids across topics', async () => {
+    await writeThread({ ...thread(), topicId: 5 });
+    await writeThread(thread());
+    await dropDeletedMessages(2, [2]);
+    expect((await readThread(2, 5))?.messages.map((entry) => entry.id)).toEqual([1, 3]);
+    expect((await readThread(2))?.messages.map((entry) => entry.id)).toEqual([1, 3]);
+
+    await dropChat(2);
+    expect(await readThread(2, 5)).toBeNull();
     expect(await readThread(2)).toBeNull();
   });
 
@@ -554,6 +592,22 @@ describe('expanded cache projections', () => {
 
     await writeContacts([CHAT]);
     expect((await readContacts())?.map((chat) => chat.id)).toEqual([2]);
+  });
+
+  it('keeps a topic pinned list beside the whole chat list', async () => {
+    await writePinned({ chatId: 2, topicId: 9, messages: [message(12)], nextOffsetId: 13 });
+    expect((await readPinned(2, 9))?.nextOffsetId).toBe(13);
+    expect(await readPinned(2)).toBeNull();
+    expect(await readPinned(2, 1)).toBeNull();
+    expect(await readPinned(2, 10)).toBeNull();
+
+    // General is the whole chat, so it shares the plain key and paint.
+    await writePinned({ chatId: 2, messages: [message(3)], nextOffsetId: null });
+    expect((await readPinned(2, 1))?.messages.map((entry) => entry.id)).toEqual([3]);
+
+    await dropPinned(2);
+    expect(await readPinned(2, 9)).toBeNull();
+    expect(await readPinned(2)).toBeNull();
   });
 
   it('drops one projection at a time', async () => {

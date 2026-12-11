@@ -15,8 +15,16 @@ export interface ThreadHeaderProps {
   do, and hands the line back when the entry expires or cancels.
   */
   typing: TypingIndicator | null;
+  /**
+  The open topic's title, shown under the chat name when nobody is typing.
+  */
+  topicTitle?: string | null;
   archived: boolean;
   onBack: () => void;
+  /**
+  Leaves the open topic for the forum's topics list; absent outside a topic.
+  */
+  onBackToTopics?: () => void;
   /**
   Moves the chat into the archive, or back out of it. The promise settles
   when the move is done, so the confirmation can wait for it.

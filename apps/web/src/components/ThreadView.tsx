@@ -5,6 +5,7 @@ import { useDataSaver } from '../data-saver';
 import { groupMessages } from '../groups';
 import { isAtBottom, jumpToMessage, positionThread, readThreadPosition, settleToBottom } from '../thread-position';
 import { isNearBottom, isNearTop, usePrependAnchor } from '../thread-paging';
+import { chatThreadKey } from '../thread-state';
 import type { ThreadViewProps } from '../thread-view-props';
 import { useDraftReplyRestore } from '../useDraftReplyRestore';
 import { useReadWatermark } from '../useReadWatermark';
@@ -13,9 +14,9 @@ import type { MessageDto } from '../types';
 import { DayPill } from './DayPill';
 import { JumpToLatest } from './JumpToLatest';
 import { MessageSkeleton } from './MessageSkeleton';
+import { LoadNewerButton, LoadOlderButton } from './PagerButton';
 import { PendingThreadRows } from './PendingThreadRows';
 import { PinnedBanner } from './PinnedBanner';
-import { Spinner } from './Spinner';
 import { ThreadEmpty } from './ThreadEmpty';
 import { ThreadFooter } from './ThreadFooter';
 import { ThreadHeader } from './ThreadHeader';
@@ -28,6 +29,8 @@ export function ThreadView({
   chat,
   presence,
   typing,
+  topicTitle,
+  topicId = null,
   archived,
   preview,
   onJoin,
@@ -50,6 +53,7 @@ export function ThreadView({
   pressingButtonIds,
   readOutboxMaxId,
   onBack,
+  onBackToTopics,
   onSetArchived,
   canArchive,
   muted,
@@ -142,7 +146,7 @@ export function ThreadView({
   // Pending sends are filtered by the same stable scope the controller used
   // when it enqueued them; a comments detour can leave another chat's entries
   // in the outbox without leaking them into this thread.
-  const threadScope = chat === null ? null : String(chat.id);
+  const threadScope = chat === null ? null : chatThreadKey(chat.id, topicId);
   const pendingForChat = threadScope === null ? [] : pending.filter((entry) => entry.scope === threadScope);
   const lastPendingKey = pendingForChat.at(-1)?.key ?? null;
   useLayoutEffect(() => {
@@ -240,8 +244,10 @@ export function ThreadView({
         chat={chat}
         presence={presence}
         typing={typing}
+        topicTitle={topicTitle}
         archived={archived}
         onBack={onBack}
+        onBackToTopics={onBackToTopics}
         onSetArchived={onSetArchived}
         canArchive={canArchive}
         muted={muted}
@@ -300,13 +306,7 @@ export function ThreadView({
             }}
           >
             {messages.length > 0 && (loadingOlder || hasMoreOlder) ? (
-              <button type="button" className="load-older" disabled={loadingOlder} aria-busy={loadingOlder} onClick={onLoadOlder}>
-                {loadingOlder ? (
-                  <Spinner inline size={14} label={t('common.loading', 'Loading…')} />
-                ) : (
-                  t('thread.loadOlderMessages', 'Load Older Messages')
-                )}
-              </button>
+              <LoadOlderButton loading={loadingOlder} label={t('thread.loadOlderMessages', 'Load Older Messages')} onLoad={onLoadOlder} />
             ) : null}
             {loading && messages.length === 0 ? <MessageSkeleton label={t('thread.loadingMessages', 'Loading Messages…')} /> : null}
             {!loading && messages.length === 0 ? <ThreadEmpty description={description} preview={preview !== null} /> : null}
@@ -343,13 +343,7 @@ export function ThreadView({
               onOpenMedia={onOpenMedia}
             />
             {!atLatest && messages.length > 0 ? (
-              <button type="button" className="load-newer" disabled={loadingNewer} aria-busy={loadingNewer} onClick={onLoadNewer}>
-                {loadingNewer ? (
-                  <Spinner inline size={14} label={t('common.loading', 'Loading…')} />
-                ) : (
-                  t('thread.loadNewerMessages', 'Load Newer Messages')
-                )}
-              </button>
+              <LoadNewerButton loading={loadingNewer} label={t('thread.loadNewerMessages', 'Load Newer Messages')} onLoad={onLoadNewer} />
             ) : null}
             <PendingThreadRows
               entries={pendingForChat}
@@ -369,6 +363,7 @@ export function ThreadView({
       {unavailable || loadFailed ? null : (
         <ThreadFooter
           chat={chat}
+          topicId={topicId}
           preview={preview}
           blocked={blocked}
           canBlock={canBlock}

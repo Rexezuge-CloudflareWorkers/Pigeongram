@@ -44,6 +44,12 @@ export interface ShellUpdateHandlerOptions {
   keeps its rows in Telegram's own order.
   */
   applyChatMember: (update: Extract<UpdateEvent, { type: 'chat_member' }>) => void;
+  /**
+  Folds a topic service message (created, edited, closed, or the General
+  topic shown or hidden) into the shell's topic-change counter: the open
+  topics pane re-reads its first page when the counter moves for its chat.
+  */
+  applyTopicChange: (chatId: PeerId) => void;
   selectedRef: RefObject<PeerId | null>;
 }
 
@@ -59,6 +65,7 @@ export function useShellUpdateHandler({
   typing,
   applyMe,
   applyChatMember,
+  applyTopicChange,
   selectedRef,
 }: ShellUpdateHandlerOptions): (update: UpdateEvent) => void {
   return useCallback(
@@ -82,6 +89,12 @@ export function useShellUpdateHandler({
         return;
       }
       if (update.type === 'chat_member') applyChatMember(update);
+      if (
+        update.type === 'new_message' &&
+        (update.message.serviceAction?.kind === 'topic_created' || update.message.serviceAction?.kind === 'topic_edited')
+      ) {
+        applyTopicChange(update.message.chatId);
+      }
       if (update.type === 'draft') drafts.applyEvent(update);
       typing.applyEvent(update);
       applyCommentUpdate(update);
@@ -101,6 +114,7 @@ export function useShellUpdateHandler({
       typing,
       applyMe,
       applyChatMember,
+      applyTopicChange,
       selectedRef,
     ],
   );

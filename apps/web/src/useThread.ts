@@ -16,7 +16,7 @@ import { useThreadPositionMemory } from './thread-position';
 import { useLatestLayout } from './useLatest';
 import { usePollRefresh } from './usePollRefresh';
 import { useReactionToggle } from './useReactionToggle';
-import { applyThreadDeleted, applyThreadEdit, applyThreadNewMessage, applyThreadRestored } from './thread-state';
+import { applyThreadDeleted, applyThreadEdit, applyThreadNewMessage, applyThreadRestored, messageInThreadTopic } from './thread-state';
 import type { ChatThread } from './thread-state';
 import type { OpenThreadOptions } from './thread-window';
 import type { ChatDto, DialogDto, MessageDto, MessagePollDto, MessageReplyKeyboardButtonDto, PeerId, UpdateEvent } from './types';
@@ -79,6 +79,7 @@ export function useThread({
   // messages of the thread's window: a queued message is not in the history.
   const scheduled = useScheduledMessages({
     chatId: thread?.chat.id ?? null,
+    topicId: thread?.topicId ?? null,
     enabled: thread !== null && !unavailable,
     onError,
     onSent,
@@ -217,6 +218,11 @@ export function useThread({
   const applyUpdate = useCallback(
     (update: UpdateEvent): void => {
       if (update.type === 'new_message') {
+        // Another topic's message never seeds this topic's keyboard or folds
+        // into its window (the fold guards again); with no thread open the
+        // seed still belongs to the chat being read next.
+        const open = threadRef.current;
+        if (open !== null && !messageInThreadTopic(open, update.message)) return;
         // The reply keyboard belongs to the chat, not to the window: a message
         // that carries a markup decides it even when the loaded range is behind
         // a backlog and the message itself waits for paging.
@@ -225,6 +231,8 @@ export function useThread({
         return;
       }
       if (update.type === 'edit_message') {
+        const open = threadRef.current;
+        if (open !== null && !messageInThreadTopic(open, update.message)) return;
         edit.refresh(update.message);
         setKeyboardSeed((current) => foldKeyboardSeed(current, update.message, true));
         setThread((current) => applyThreadEdit(current, update.message));

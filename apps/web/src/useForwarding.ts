@@ -21,7 +21,7 @@ interface ForwardController {
   target: readonly MessageDto[] | null;
   open: (messages: readonly MessageDto[]) => void;
   close: () => void;
-  forward: (dialog: DialogDto) => Promise<void>;
+  forward: (dialog: DialogDto, toTopicId?: number) => Promise<void>;
 }
 
 export function useForwarding(
@@ -40,13 +40,14 @@ export function useForwarding(
   }, []);
 
   const forward = useCallback(
-    async (dialog: DialogDto): Promise<void> => {
+    async (dialog: DialogDto, toTopicId?: number): Promise<void> => {
       const source = target?.[0]?.chatId;
       if (target === null || source === undefined) return;
       const result = await forwardMessages(
         source,
         target.map((message) => message.id),
         dialog.chat.id,
+        toTopicId,
       );
       // The thread applies only what belongs to the open chat, so a forward to
       // another dialog cannot leak its copies into the source.

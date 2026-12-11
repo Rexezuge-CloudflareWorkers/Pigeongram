@@ -6,6 +6,7 @@ import type { ChatThread } from '../../apps/web/src/thread-state';
 const api = vi.hoisted(() => ({
   sendMessage: vi.fn(),
   sendSticker: vi.fn(),
+  sendPoll: vi.fn(),
 }));
 const uploader = vi.hoisted(() => ({
   sendUploadBatch: vi.fn(),
@@ -63,9 +64,10 @@ function message(id: number): MessageDto {
   } as unknown as MessageDto;
 }
 
-function thread(): ChatThread {
+function thread(topicId: number | null = null): ChatThread {
   return {
     chat: chat(),
+    topicId,
     messages: [message(3)],
     readInboxMaxId: 0,
     readOutboxMaxId: 0,
@@ -108,12 +110,12 @@ describe('useThreadSends', () => {
     await result.current.send('Hello', 3);
 
     const entry = outbox.send.mock.calls[0]?.[0];
-    expect(entry).toMatchObject({ chatId: 2, scope: '2', text: 'Hello', replyTo: 3 });
+    expect(entry).toMatchObject({ chatId: 2, scope: '2:0', text: 'Hello', replyTo: 3 });
     expect(entry.replyPreview?.id).toBe(3);
 
     api.sendMessage.mockResolvedValueOnce({ message: message(9) });
     const delivered = await entry.deliver({ kind: 'text', text: 'Hello' }, ['11']);
-    expect(api.sendMessage).toHaveBeenCalledWith(2, 'Hello', undefined, '11');
+    expect(api.sendMessage).toHaveBeenCalledWith(2, 'Hello', undefined, '11', undefined, undefined);
     expect(delivered).toHaveLength(1);
 
     entry.onSettled(delivered);
@@ -136,7 +138,7 @@ describe('useThreadSends', () => {
     await result.current.attach(request);
 
     const entry = outbox.attach.mock.calls[0]?.[0];
-    expect(entry).toMatchObject({ chatId: 2, scope: '2', request });
+    expect(entry).toMatchObject({ chatId: 2, scope: '2:0', request });
     expect(entry.replyPreview?.id).toBe(3);
 
     uploader.sendUploadBatch.mockImplementationOnce(async (_destination, _request, onProgress, onMessage) => {
@@ -157,7 +159,7 @@ describe('useThreadSends', () => {
     const entry = outbox.sendSticker.mock.calls[0]?.[0];
     expect(entry).toMatchObject({
       chatId: 2,
-      scope: '2',
+      scope: '2:0',
       sticker,
       set: { id: '10', accessHash: '100' },
       replyTo: 3,
@@ -184,5 +186,41 @@ describe('useThreadSends', () => {
     api.sendSticker.mockResolvedValueOnce({ message: message(9) });
     await entry.deliver({ kind: 'sticker', documentId: '7' }, []);
     expect(api.sendSticker).toHaveBeenCalledWith(2, '7', {});
+  });
+
+  it('addresses every send to the open thread topic', async () => {
+    const { result, outbox } = setup(thread(9));
+
+    await result.current.send('Hello', 3);
+    const sendEntry = outbox.send.mock.calls[0]?.[0];
+    expect(sendEntry).toMatchObject({ chatId: 2, topicId: 9, scope: '2:9' });
+    api.sendMessage.mockResolvedValueOnce({ message: message(9) });
+    await sendEntry.deliver({ kind: 'text', text: 'Hello', replyTo: 3, topicId: 9 }, ['11']);
+    expect(api.sendMessage).toHaveBeenCalledWith(2, 'Hello', 3, '11', undefined, 9);
+
+    await result.current.sendSticker(sticker, null, 3);
+    const stickerEntry = outbox.sendSticker.mock.calls[0]?.[0];
+    expect(stickerEntry).toMatchObject({ topicId: 9, scope: '2:9' });
+    api.sendSticker.mockResolvedValueOnce({ message: message(10) });
+    await stickerEntry.deliver({ kind: 'sticker', documentId: '7', replyTo: 3, topicId: 9 }, ['12']);
+    expect(api.sendSticker).toHaveBeenCalledWith(2, '7', { replyTo: 3, topicId: 9, randomId: '12' });
+
+    const request = { files: [], caption: '', grouped: false, sendAsFile: false };
+    await result.current.attach(request);
+    const attachEntry = outbox.attach.mock.calls[0]?.[0];
+    expect(attachEntry).toMatchObject({ topicId: 9, scope: '2:9' });
+    uploader.sendUploadBatch.mockImplementationOnce(async () => {});
+    await attachEntry.deliver({ kind: 'file', request }, ['13'], vi.fn());
+    expect(uploader.sendUploadBatch).toHaveBeenCalledWith(
+      expect.objectContaining({ chatId: 2, topicId: 9 }),
+      expect.anything(),
+      expect.anything(),
+      expect.anything(),
+      ['13'],
+    );
+
+    api.sendPoll.mockResolvedValueOnce({ message: message(11) });
+    await result.current.sendPoll({ question: 'Q?', answers: ['A', 'B'] }, 3);
+    expect(api.sendPoll).toHaveBeenCalledWith(2, expect.objectContaining({ question: 'Q?' }), { topicId: 9, replyTo: 3 });
   });
 });

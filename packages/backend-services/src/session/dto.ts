@@ -12,6 +12,7 @@ import { photoVersion, toChatDto } from './dto-chat';
 import { draftFromRaw } from './draft';
 import { timedMuteUntil } from './mute';
 import { toPollDto } from './dto-poll';
+import { topicIdOf } from './dto-topic';
 import { toMessageWebPageDto } from './web-page';
 import { videoQualities } from './dto-video';
 import type {
@@ -150,6 +151,7 @@ export function toMessageDto(message: Message): MessageDto {
     id: message.id,
     chatId: message.chat.id,
     groupedId: message.groupedId?.toString() ?? null,
+    topicId: topicIdOf(message),
     senderId: sender === null ? 0 : sender.id,
     senderName,
     senderPhoto: sender === null ? null : photoVersion(sender),
@@ -369,5 +371,6 @@ export function toDialogMessageDto(message: Message): DialogMessageDto {
     // The album this message belongs to, so the SPA can tell that a message
     // continues the album the chat list already counted once.
     groupedId: message.groupedId?.toString() ?? null,
+    topicId: topicIdOf(message),
   };
 }

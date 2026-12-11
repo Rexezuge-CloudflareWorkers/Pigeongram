@@ -1,17 +1,14 @@
-import type { CommentsController } from '../comments-controller';
 import { useDataSaver } from '../data-saver';
-import type { ThreadController } from '../thread-controller';
 import { threadReachesLatest } from '../thread-state';
-import type { ChatDto, DraftDto, MessageDto, PeerId, PresenceDto } from '../types';
-import type { DraftsController } from '../useDrafts';
-import type { TypingIndicator } from '../state/typing';
-import type { ChatPreview } from '../navigation-types';
+import type { ThreadPaneProps } from '../thread-pane-props';
+import { draftMatchesTopic } from '../state/draft';
 import { usePinnedMessages } from '../usePinnedMessages';
 import { CommentsView } from './CommentsView';
 import { DeleteMessagesDialog } from './DeleteMessagesDialog';
 import { PinnedMessagesDialog } from './PinnedMessagesDialog';
 import { ScheduledMessagesDialog } from './ScheduledMessagesDialog';
 import { ThreadView } from './ThreadView';
+import { TopicsView } from './TopicsView';
 
 /**
 The `newMessageIds` of no thread: the state between chats carries no
@@ -24,175 +21,6 @@ The conversation pane: the comments screen when it is open, the chat thread
 otherwise. Split out of `App.tsx` so the app shell stays readable (and under
 the god-file cap) while the two views keep their own props.
 */
-/**
-The calls' half of the app shell, as the conversation pane sees it.
-*/
-interface ThreadPaneCalls {
-  startCall: (chatId: number) => void;
-  /**
-  Whether a call is already up. The header's call button is disabled then:
-  the controller refuses the second call anyway, but a disabled button says
-  so before the tap.
-  */
-  callActive: boolean;
-}
-
-interface ThreadPaneProps {
-  threads: ThreadController;
-  comments: CommentsController;
-  /**
-  The open chat, or null while no chat is open.
-  */
-  selected: ChatDto | null;
-  /**
-  The open chat's live presence, kept current by the dialogs.
-  */
-  presence: PresenceDto | null;
-  /**
-  Who is composing in the open chat right now, while anyone is; the header
-  shows it in place of the presence underneath it.
-  */
-  typing: TypingIndicator | null;
-  /**
-  Whether the open chat sits in the account's archive.
-  */
-  archived: boolean;
-  /**
-  The open chat as a preview when the account has not joined it; Join takes
-  the composer's place.
-  */
-  preview: ChatPreview | null;
-  /**
-  Joins the open preview chat.
-  */
-  onJoin: () => void;
-  /**
-  Whether the open chat is in the loaded list, so the archive move is
-  meaningful. A chat reached through search is transient.
-  */
-  canArchive: boolean;
-  /**
-  Whether the open chat's notifications are muted.
-  */
-  muted: boolean;
-  /**
-  Whether the open chat is in the loaded list, so muting it is meaningful. A
-  chat reached through search is transient.
-  */
-  canMute: boolean;
-  /**
-  Asks to mute or unmute the open chat's notifications; the shell owns the
-  duration picker and the write.
-  */
-  onRequestMute: () => void;
-  /**
-  Whether the open chat carries the manual unread mark.
-  */
-  unreadMarked?: boolean;
-  /**
-  Marks the open chat as unread, or clears its mark. Absent for a chat with
-  no dialog in the loaded list, whose mark has no row to fold into.
-  */
-  onSetUnreadMarked?: (marked: boolean) => void;
-  /**
-  The open chat's auto-delete period in seconds, as the loaded dialog carries
-  it: `0` when off, null when the read did not carry one.
-  */
-  autoDeletePeriodSeconds: number | null;
-  /**
-  Whether the open chat's auto-delete timer may be set (capability and a
-  dialog in the loaded list).
-  */
-  canSetAutoDelete: boolean;
-  /**
-  Sets the open chat's auto-delete timer, or clears it with `0`.
-  */
-  onSetAutoDelete: (periodSeconds: number) => Promise<void>;
-  /**
-  Reports a failure to the shell's toast: the header's profile editor has
-  no toast of its own.
-  */
-  onError: (message: string) => void;
-  /**
-  Whether the open chat's peer is blocked.
-  */
-  blocked: boolean;
-  /**
-  Whether the peer may be blocked or unblocked from the open chat.
-  */
-  canBlock: boolean;
-  /**
-  Asks to block or unblock the open chat's peer. The shell owns the
-  confirmation and the write.
-  */
-  onRequestBlock: () => void;
-  /**
-  Whether the open chat is one the account can leave: a joined group or
-  channel it did not create. Telegram's refusal is the backstop.
-  */
-  canLeave: boolean;
-  /**
-  Asks to leave the open chat. The shell owns the confirmation and the write.
-  */
-  onLeaveChat: () => void;
-  /**
-  Opens a member's 1:1 chat from the participant list.
-  */
-  onOpenChat: (chat: ChatDto) => void;
-  /**
-  The account's own user id, for the member list's self row.
-  */
-  selfId: PeerId | null;
-  /**
-  The latest live member change the shell folded, for the header's
-  participant list to re-read on.
-  */
-  memberChange: { chatId: PeerId; seq: number } | null;
-  /**
-  Asks for the open private chat's history to be deleted; absent where the
-  chat cannot be written.
-  */
-  onDeleteChat?: () => void;
-  onBack: () => void;
-  /**
-  Moves the open chat into the archive, or back out of it. The promise
-  settles when the move is done.
-  */
-  onSetArchived: (archived: boolean) => Promise<void>;
-  /**
-  The account's calls: the header starts one, and a call in progress
-  disables the button.
-  */
-  calls: ThreadPaneCalls;
-  /**
-  Opens the search overlay scoped to the open chat.
-  */
-  onSearch: () => void;
-  onForward: (messages: readonly MessageDto[]) => void;
-  onOpenMedia: (source: 'thread' | 'comments', messageId: number) => void;
-  onReadThrough: (chatId: PeerId, maxId: number) => void;
-  /**
-  Marks the whole chat read, including an unread backlog the thread has not
-  loaded. The down-arrow jump uses it before reading the newest window.
-  */
-  onMarkAllRead: (chatId: PeerId) => void;
-  onOpenComments: (message: MessageDto) => void;
-  /**
-  Opens one of the chat's pinned messages at its post, even when it sits
-  outside the loaded window. The shell owns the navigation.
-  */
-  onOpenPost: (messageId: number) => void;
-  /**
-  The account's drafts, for the comments composer's restore and saves.
-  */
-  drafts: DraftsController;
-  /**
-  The open chat's dialog-row draft, the fallback when the drafts map holds
-  none for it (the boot read failed, say).
-  */
-  selectedDialogDraft: DraftDto | null;
-}
-
 export function ThreadPane({
   threads,
   comments,
@@ -233,13 +61,19 @@ export function ThreadPane({
   onOpenPost,
   drafts,
   selectedDialogDraft,
+  topicsChat,
+  topicsChange,
+  onOpenTopic,
+  onBackToTopics,
 }: ThreadPaneProps) {
   // The pinned list is the pane's own overlay: it reads on demand and follows
   // the thread's pin revision, so it is instantiated before either branch.
   // The device's data-saver choice gates both its reads and its visibility.
+  const threadTopicId = threads.thread?.topicId ?? null;
   const { loadPinnedMessages } = useDataSaver();
   const pinned = usePinnedMessages({
     chatId: threads.thread?.chat.id ?? null,
+    topicId: threadTopicId,
     revision: threads.pinnedRevision,
     enabled: loadPinnedMessages,
   });
@@ -278,12 +112,19 @@ export function ThreadPane({
       </>
     );
   }
+  if (topicsChat !== null) {
+    const topicRevision = topicsChange && topicsChange.chatId === topicsChat.id ? topicsChange.seq : 0;
+    return <TopicsView chat={topicsChat} onBack={onBack} onOpenTopic={onOpenTopic} onError={onError} topicRevision={topicRevision} />;
+  }
   return (
     <>
       <ThreadView
         chat={selected}
         presence={presence}
         typing={typing}
+        topicTitle={threads.thread?.topicId ? (threads.thread.topicTitle ?? null) : null}
+        topicId={threads.thread?.topicId ?? null}
+        onBackToTopics={threads.thread?.topicId ? onBackToTopics : undefined}
         archived={archived}
         preview={preview === null ? null : { joining: preview.joining, requested: preview.requested }}
         onJoin={onJoin}
@@ -362,8 +203,13 @@ export function ThreadPane({
         onVote={threads.vote}
         onPressButton={threads.pressButton}
         onPressReplyKeyboard={threads.pressReplyKeyboardButton}
-        draft={preview !== null || selected === null ? null : (drafts.forChat(selected.id) ?? selectedDialogDraft)}
-        onDraftSync={drafts.save}
+        draft={
+          preview !== null || selected === null
+            ? null
+            : (drafts.forChat(selected.id, threadTopicId) ??
+              (selectedDialogDraft !== null && draftMatchesTopic(selectedDialogDraft.topicId, threadTopicId) ? selectedDialogDraft : null))
+        }
+        onDraftSync={(chatId, text, replyToId) => void drafts.save(chatId, text, replyToId, threadTopicId)}
         onReadThrough={onReadThrough}
         onOpenMedia={(messageId) => onOpenMedia('thread', messageId)}
         onOpenComments={onOpenComments}

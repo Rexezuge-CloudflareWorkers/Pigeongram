@@ -2,7 +2,7 @@ import type { CommentsController } from './comments-controller';
 import type { TelegramChatTarget, TelegramLink } from './links';
 import type { Route, SettingsSection } from './routes';
 import type { ThreadController } from './thread-controller';
-import type { ChatDto, ChatInvitePreviewDto, MessageDto, MessageForwardDto, PeerId } from './types';
+import type { ChatDto, ChatInvitePreviewDto, MessageDto, MessageForwardDto, PeerId, TopicDto } from './types';
 import type { DialogsController } from './useDialogs';
 import type { ExternalLinkPrompter } from './useExternalLinkPrompt';
 import type { MediaViewerController } from './useMediaViewer';
@@ -108,7 +108,22 @@ export interface SignedInNavigation {
   viewer: MediaViewerController;
   openViewer: (source: 'thread' | 'comments', messageId: number) => void;
   closeViewer: () => void;
-  openChat: (chat: ChatDto, target?: { postId?: number; commentId?: number }) => void;
+  openChat: (chat: ChatDto, target?: { postId?: number; commentId?: number; topicId?: number }) => void;
+  /**
+  The forum chat whose topics list the thread pane is showing, or null when
+  a thread (or nothing) is showing. Set by the route application: a forum
+  chat route without a topic is the list, not a thread.
+  */
+  topicsChat: ChatDto | null;
+  /**
+  Opens one topic of a forum from its topics list: remembers the topic's
+  title and read watermark for the open, then navigates to the topic route.
+  */
+  openTopic: (chatId: PeerId, topic: TopicDto) => void;
+  /**
+  Leaves the open topic thread for its forum's topics list.
+  */
+  backToTopics: () => void;
   /**
   Opens a search hit: the message's chat at the message itself. A chat the
   loaded list does not carry (a global hit) is kept as a transient dialog
@@ -191,6 +206,7 @@ What a resolved target should open, beyond the chat itself.
 export interface ResolveRequest {
   postId?: number;
   commentId?: number;
+  topicId?: number;
   /**
   The link that asked for the chat, whose own address is the most faithful
   handoff when the bridge cannot resolve it.

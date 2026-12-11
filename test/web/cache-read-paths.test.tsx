@@ -157,6 +157,7 @@ function message(id: number, date = 1000 + id): MessageDto {
 function thread(): ChatThread {
   return {
     chat: CHAT,
+    topicId: null,
     messages: [message(3)],
     readInboxMaxId: 3,
     readOutboxMaxId: 3,
@@ -313,7 +314,7 @@ describe('thread open failures', () => {
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
-    expect(readThread).toHaveBeenCalledWith(2);
+    expect(readThread).toHaveBeenCalledWith(2, null);
     expect(fetchChatScreen).toHaveBeenCalledTimes(1);
     expect(onError).toHaveBeenCalledTimes(1);
     expect(result.current.opening.error).toBeNull();

@@ -44,7 +44,7 @@ interface UseLinkRoutingOptions {
   answer that is no longer the newest is dropped.
   */
   resolutionRef: MutableRefObject<number>;
-  openChat: (chat: ChatDto, target?: { postId?: number; commentId?: number }) => void;
+  openChat: (chat: ChatDto, target?: { postId?: number; commentId?: number; topicId?: number }) => void;
   /**
   Keeps a chat outside the loaded list addressable for this session.
   */
@@ -131,6 +131,7 @@ export function useLinkRouting({
       openChat(chat, {
         ...(request.postId !== undefined && { postId: request.postId }),
         ...(request.commentId !== undefined && { commentId: request.commentId }),
+        ...(request.topicId !== undefined && { topicId: request.topicId }),
       });
       setPreview(
         member
@@ -278,6 +279,7 @@ export function useLinkRouting({
         openChat(known, {
           ...(link.postId !== null && { postId: link.postId }),
           ...(link.commentId !== null && { commentId: link.commentId }),
+          ...(link.topicId !== null && { topicId: link.topicId }),
         });
         return true;
       }
@@ -286,6 +288,7 @@ export function useLinkRouting({
         {
           ...(link.postId !== null && { postId: link.postId }),
           ...(link.commentId !== null && { commentId: link.commentId }),
+          ...(link.topicId !== null && { topicId: link.topicId }),
           link,
         },
         url,

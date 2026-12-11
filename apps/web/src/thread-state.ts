@@ -15,6 +15,17 @@ disagree about which chat the thread belongs to.
 */
 export interface ChatThread {
   chat: ChatDto;
+  /**
+  The forum topic this thread shows: null for a plain chat, `1` for General,
+  else the topic's opening message id. A thread opened via the topics list
+  carries its topic, so live messages from other topics never fold into it.
+  */
+  topicId: number | null;
+  /**
+  The topic's display title when the open knew it (the topics list), or null
+  for a plain chat and a deep link that named only the id.
+  */
+  topicTitle?: string | null;
   messages: MessageDto[];
   /**
   Id of the last read incoming message, seeded from the dialog when the chat
@@ -73,6 +84,27 @@ export interface ChatThread {
 }
 
 /**
+Whether a message belongs to the thread's topic. General (`1`) matches only
+General messages, a plain thread (`null`) only non-forum messages, and a
+named topic only its own — Telegram's per-topic window is a slice of the
+chat's ids, so a foreign message folded here would sit between this topic's
+rows and poison its cursors.
+*/
+export function messageInThreadTopic(thread: ChatThread | null, message: MessageDto): boolean {
+  if (thread === null) return false;
+  return (message.topicId ?? null) === (thread.topicId ?? null);
+}
+
+/**
+The one store key a thread window lives under, in memory and in IndexedDB:
+`${chatId}:${topicId ?? 0}`, so a plain chat is `:0`, General is `:1`, and
+every named topic keeps its own window apart.
+*/
+export function chatThreadKey(chatId: PeerId, topicId: number | null | undefined): string {
+  return `${chatId}:${topicId ?? 0}`;
+}
+
+/**
 Whether the loaded range reaches the chat's newest known message. False while
 an unread backlog or an older linked post leaves messages beyond the window. A
 thread with no window yet has nothing to page from, so it counts as latest
@@ -94,6 +126,9 @@ is already loaded, not beyond it.
 */
 export function applyThreadNewMessage(thread: ChatThread | null, message: MessageDto): ChatThread | null {
   if (!thread || thread.chat.id !== message.chatId) return thread;
+  // A message from another topic of the same forum never folds in: its id
+  // sits between this topic's ids, and appending it would corrupt the range.
+  if (!messageInThreadTopic(thread, message)) return thread;
   const latestMessageId = Math.max(thread.latestMessageId ?? 0, message.id);
   // Before the opening window arrives there is no range to be behind: keep the
   // message so it is on screen as soon as the thread paints. The open decides
@@ -127,11 +162,15 @@ The ids animate in, but an id the thread already held does not re-animate.
 */
 export function applyThreadSentMessages(thread: ChatThread | null, chatId: PeerId, messages: readonly MessageDto[]): ChatThread | null {
   if (!thread || thread.chat.id !== chatId || messages.length === 0) return thread;
-  const newest = messages.reduce((id, message) => Math.max(id, message.id), 0);
+  // Only this topic's sends land here; a send the engine placed elsewhere in
+  // the forum belongs to that topic's window, not this one.
+  const own = messages.filter((message) => messageInThreadTopic(thread, message));
+  if (own.length === 0) return thread;
+  const newest = own.reduce((id, message) => Math.max(id, message.id), 0);
   // A send the reader made lands past the window and is the reader's own
   // action; the held live message behind a gap waits, so only ids the thread
   // did not already hold can be new.
-  const fresh = messages.filter((message) => thread.messages.every((candidate) => candidate.id !== message.id));
+  const fresh = own.filter((message) => thread.messages.every((candidate) => candidate.id !== message.id));
   let newMessageIds = thread.newMessageIds;
   if (fresh.length > 0) {
     const next = new Set(newMessageIds);
@@ -142,7 +181,7 @@ export function applyThreadSentMessages(thread: ChatThread | null, chatId: PeerI
     ...thread,
     latestMessageId: Math.max(thread.latestMessageId ?? 0, newest),
     ...(threadReachesLatest(thread) && { windowEndId: Math.max(thread.windowEndId ?? 0, newest) }),
-    messages: mergeMessages(thread.messages, [...messages]),
+    messages: mergeMessages(thread.messages, [...own]),
     newMessageIds,
   };
 }
@@ -156,6 +195,9 @@ the server copy is the one the reader should see.
 */
 export function applyThreadEdit(thread: ChatThread | null, message: MessageDto): ChatThread | null {
   if (!thread || thread.chat.id !== message.chatId) return thread;
+  // `replaceMessage` appends an unseen id, so an edit from another topic
+  // (whose id falls inside this window's range) must stop here, not land.
+  if (!messageInThreadTopic(thread, message)) return thread;
   const pinnedMessage = thread.pinnedMessage?.id === message.id ? message : thread.pinnedMessage;
   if (thread.windowEndId === null) {
     // Before the window arrives, only a message already on screen (a live one
@@ -243,7 +285,9 @@ export function applyThreadRestored(thread: ChatThread | null, messages: readonl
   if (!thread || messages.length === 0) return thread;
   const chatId = messages[0].chatId;
   if (thread.chat.id !== chatId) return thread;
-  const fresh = messages.filter((message) => thread.messages.every((loaded) => loaded.id !== message.id));
+  const fresh = messages.filter(
+    (message) => messageInThreadTopic(thread, message) && thread.messages.every((loaded) => loaded.id !== message.id),
+  );
   if (fresh.length === 0) return thread;
   const newest = fresh.reduce((id, message) => Math.max(id, message.id), 0);
   return {

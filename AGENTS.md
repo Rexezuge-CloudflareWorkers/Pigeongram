@@ -590,6 +590,62 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
   Revoking the primary mints a replacement (`primaryReplaced`). No write echoes an update — Telegram sends none —
   so the dialog re-reads on open and after its writes; editing links, naming them, paid links and acting on join
   requests (the pending count rides `ChatInviteLinkDto`) stay out of scope.
+- **Forum topics are a contract, an engine read, and a writable SPA surface.** `ChatDto.isForum`
+  (optional, so a cached paint reads false) names a full forum supergroup, and `MessageDto.topicId` /
+  `DialogMessageDto.topicId` (optional likewise; null outside a forum, `1` for General, else the topic's opening
+  id) are computed engine-side in `session/dto-topic.ts` from the raw reply header — `replyToTopId` first, then a
+  `forumTopic` header's reply target, then `1`, with a `topic_created` message as its own topic — never mtcute's
+  `replyToMessage.threadId` getter, which invents topics from discussion tops and reply targets. `getTopics`
+  (batch-whitelisted, `session/rpc-topics.ts`) pages a forum's topics through mtcute's `getForumTopics`: a resolved
+  non-forum chat is a 404 before Telegram, a `min` peer or unresolved chat proceeds, a topic whose top message the
+  response lacks lists with `lastMessage: null`, and the pagination triple stays in Telegram's unix seconds while
+  `TopicDto.date` is milliseconds. `getHistory`'s `topicId` reads one topic through a thread-filtered
+  `searchMessages` (the only high-level read with a thread filter), dropping `offsetDate`; Telegram accepting the
+  empty-query search with `topMsgId` and `addOffset` inside a topic are both unverified live until a forum account
+  settles them. The SPA surface: the chat route carries `topicId` (`/chat/:id/topic/:topicId[/post/:postId]`, dropped
+  on comments), a forum chat route without a topic shows `TopicsView` in the thread pane instead of a thread
+  (`useTopics`, memory-only — no IndexedDB kind, like the member list), and a topic route opens the
+  topic-filtered thread whose title and `topicReadInboxMaxId` the list row handed over (a deep link names only the
+  id, so the dialog's chat-level watermark stands in there). Thread windows are keyed `${chatId}:${topicId ?? 0}`
+  in the memory cache and IndexedDB alike (`chatThreadKey`), with a plain read falling back to the legacy
+  `String(chatId)` key; live folds match on `(message.topicId ?? null) === (thread.topicId ?? null)`. A plain post
+  route into a forum replaces itself with the topic route once the read names a topic above General. Sending
+  into a topic passes mtcute's `threadId` **only above General** (`1` passes neither it nor a synthetic reply;
+  a real reply inside a named topic passes both, so the wire carries `replyToMsgId` + `topMsgId`): the engine
+  validates `topicId` once in `params.ts` (`optionalTopicId`/`topicThreadFragment`) over `sendMessage`,
+  `sendPoll`, `sendSticker` and both upload routes (the shared `upload-spec` parser carries the optional
+  `topicId` query parameter, pre-flighted at the edge like every other upload field); on a `commentTo`
+  (discussion group) branch the topic is omitted — the discussion group wins. Forwards take a `toTopicId`
+  destination (mtcute's `toThreadId` only above General), and the picker enters a topics stage for forum
+  destinations. A topic-scoped `readHistory` requires `maxId` (the engine 400s the mark-everything form
+  from a topic view; per-topic scoping server-side is unverified live, since mtcute's `readHistory` takes no
+  topic). Drafts are addressed per topic (`DraftDto.topicId`, from the raw reply header's `topMsgId`): above
+  General a save carries `{replyToMsgId: reply ?? topicId, topMsgId: topicId}` — deletes included — while
+  General and plain chats keep the plain call byte-for-byte, and the SPA sends `topicId` only above General,
+  restoring a draft only into its own topic (a plain/General thread takes the peer and General drafts alike).
+  Typing rides the same composite key (`${chatId}:${topicId ?? 0}` in the SPA map): `updateChannelUserTyping`'s
+  `topMsgId` now surfaces as `topicId` (a private envelope's stays dropped — bot private forums are out of
+  scope), the thread header matches the open topic exactly and the chat-list preview any topic. Outbox entries
+  are keyed by chat-and-topic (chains and thread scope alike), and a pending send addressed to any topic —
+  General included — never folds into the dialog preview, which stays the last received message; it shows only
+  in its own topic's thread. Managing topics is seven writes (`createTopic`, `editTopic`, `setTopicClosed`,
+  `setTopicPinned`, `reorderPinnedTopics`, `deleteTopicHistory`, `setGeneralTopicHidden` in
+  `session/rpc-topic-writes.ts`, all off the batch whitelist), gated by `ChatDto.canManageTopics` — the creator or a
+  `manageTopics` administrator of a full (non-`min`) forum supergroup — which the engine re-checks on the resolved
+  chat before Telegram is touched (an unresolved chat is a 404, a chat that may not be managed a 403, the member
+  writes' shape). They are answer-first in the SPA (`TopicActionsDialog` behind `TopicsView`'s header and row
+  affordances, shown only under that gate): no write echoes, Telegram's `topic_created`/`topic_edited` service
+  messages carry the change, the shell folds them into a topic revision the open pane refetches on, and a write's
+  own answer refetches the list the same way (the dialog, passed the list's row by id, stays open on the refreshed
+  topic for rename/close/pin/move and closes for create/delete). Titles are trimmed to 1..128 characters at the
+  bridge, the icon colour is one of the six RGB palette values mtcute names `ForumTopic.COLOR_*` and is set only at creation (mtcute's edit takes a
+  custom-emoji icon, never a colour, and Telegram fixes the colour at creation), and a reorder de-duplicates to at
+  most 100 ids. Closing the General topic is not special-cased engine-side; the SPA hides that affordance.
+  `TopicDto.isGeneralHidden` carries the General row's raw `hidden` flag for the footer's Hide/Show toggle.
+  In-chat search and the pinned read take the same `topicId` above General (thread-filtered, so a topic search,
+  banner and list show only its own pins), while the scheduled queue stays a chat-level surface with no topic
+  filter. Turning the whole forum on or off (`toggleForum`, owner-only) and custom-emoji topic icons stay out of
+  scope.
 - **Creating a poll is answer-first, and the attach button grew a menu.** `sendPoll` (a write, off the batch whitelist)
   sends mtcute's poll/quiz media: question and answers validated in `session/poll-params.ts` (2–10 trimmed, unrepeated
   answers; a quiz names one `correctIndex` and an optional `solution`, single-choice always), `commentTo` routing a

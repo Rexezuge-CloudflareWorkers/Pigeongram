@@ -3,12 +3,14 @@ import {
   EMPTY_TYPING,
   applyTyping,
   clearTyping,
+  clearTypingForChat,
   nextTypingExpiry,
   pruneExpiredTyping,
   typingForChat,
   type TypingIndicator,
   type TypingMap,
 } from './state/typing';
+import { chatThreadKey } from './thread-state';
 import type { PeerId, UpdateEvent } from './types';
 
 /**
@@ -36,8 +38,10 @@ export interface TypingController {
   applyEvent: (update: UpdateEvent) => void;
   /**
   What a chat currently shows: the longest-composing live peer, or null.
+  With a topic (including null) only that topic's typing counts — the
+  thread header; without one, any topic's — the chat-list row.
   */
-  forChat: (chatId: PeerId) => TypingIndicator | null;
+  forChat: (chatId: PeerId, topicId?: number | null) => TypingIndicator | null;
   /**
   Drops a chat's entries without an update — the chat was left or deleted.
   */
@@ -70,11 +74,12 @@ export function useTypingIndicators(): TypingController {
     const { senderId } = update.message;
     if (senderId === null || update.message.outgoing) return;
     const { chatId } = update.message;
-    setMap((current) => clearTyping(current, chatId, senderId));
+    const key = chatThreadKey(chatId, update.message.topicId ?? null);
+    setMap((current) => clearTyping(current, key, senderId));
   }, []);
 
   const prune = useCallback((chatId: PeerId): void => {
-    setMap((current) => clearTyping(current, chatId));
+    setMap((current) => clearTypingForChat(current, chatId));
   }, []);
 
   const clear = useCallback((): void => {
@@ -87,7 +92,7 @@ export function useTypingIndicators(): TypingController {
       // Reading the clock here keeps an entry that lapsed between the timer
       // firing and this render from being shown; the timer is what makes the
       // fallback render happen at all.
-      forChat: (chatId) => typingForChat(map, chatId, Date.now()),
+      forChat: (chatId, topicId) => typingForChat(map, chatId, Date.now(), topicId),
       prune,
       clear,
     }),

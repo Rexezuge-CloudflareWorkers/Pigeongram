@@ -1,6 +1,6 @@
 import type { ChatThread } from '../thread-state';
 import type { BotCommandDto, ChatDto, MessageDto, PeerId, StickerSetDto } from '../types';
-import { cacheAll, cacheGet } from './db';
+import { cacheAll } from './db';
 import { isCommentsSnapshot, isMessageList, isMessageWindow, isPinnedSnapshot, isStickerSet } from './policy';
 import { forget, read, readDialogs, write, writeDialogs } from './store';
 import { threadMessageLimit } from './settings';
@@ -35,6 +35,11 @@ export interface CommentsSnapshot {
 
 export interface PinnedSnapshot {
   chatId: PeerId;
+  /**
+  The forum topic the list belongs to, when it was read above General.
+  Absent (and `1`) is the whole chat's list, matching the engine's read.
+  */
+  topicId?: number | null;
   messages: MessageDto[];
   nextOffsetId: number | null;
 }
@@ -74,11 +79,22 @@ export async function writeComments(snapshot: CommentsSnapshot): Promise<void> {
   );
 }
 
-export const readPinned = (chatId: PeerId): Promise<PinnedSnapshot | null> =>
-  read<PinnedSnapshot>('pinned', String(chatId), isPinnedSnapshot);
+/**
+The pinned list's store key: above General each topic keeps its own list
+(`chatId:topicId`), beside the whole chat's plain key. General and a plain
+chat share the one whole-chat key, exactly as the engine's unfiltered pinned
+search reads them, so a snapshot written before topics existed stays the
+whole chat's paint.
+*/
+function pinnedKey(chatId: PeerId, topicId?: number | null): string {
+  return topicId !== undefined && topicId !== null && topicId > 1 ? `${chatId}:${topicId}` : String(chatId);
+}
+
+export const readPinned = (chatId: PeerId, topicId?: number | null): Promise<PinnedSnapshot | null> =>
+  read<PinnedSnapshot>('pinned', pinnedKey(chatId, topicId), isPinnedSnapshot);
 
 export const writePinned = (snapshot: PinnedSnapshot): Promise<void> =>
-  write('pinned', String(snapshot.chatId), { ...snapshot, messages: trim(snapshot.messages) }, isPinnedSnapshot);
+  write('pinned', pinnedKey(snapshot.chatId, snapshot.topicId), { ...snapshot, messages: trim(snapshot.messages) }, isPinnedSnapshot);
 
 export const readScheduled = (chatId: PeerId): Promise<MessageDto[] | null> =>
   read<MessageDto[]>('scheduled', String(chatId), isMessageList);
@@ -104,8 +120,20 @@ export async function dropComments(chatId: PeerId, postId: number): Promise<void
   await forget('comments', commentsKey(chatId, postId));
 }
 
+/**
+Forgets every pinned list of a chat: the whole chat's and each topic's. A
+pin anywhere in the chat changes the whole-chat list and its own topic's, so
+neither paint may survive it.
+*/
+async function forgetPinnedForChat(chatId: PeerId): Promise<void> {
+  const key = String(chatId);
+  for (const record of await cacheAll('pinned')) {
+    if (record.key === key || record.key.startsWith(`${key}:`)) await forget('pinned', record.key);
+  }
+}
+
 export async function dropPinned(chatId: PeerId): Promise<void> {
-  await forget('pinned', String(chatId));
+  await forgetPinnedForChat(chatId);
 }
 
 export async function dropScheduled(chatId: PeerId): Promise<void> {
@@ -120,11 +148,16 @@ paint, and the next open reads the bridge.
 export async function dropDeletedMessages(chatId: PeerId, messageIds: readonly number[]): Promise<void> {
   if (messageIds.length === 0) return;
   const removed = new Set(messageIds);
-  const thread = await cacheGet<ChatThread>('threads', String(chatId));
-  if (thread !== null && Array.isArray(thread.value.messages)) {
-    const messages = thread.value.messages.filter((message) => !removed.has(message.id));
-    if (messages.length === 0) await forget('threads', String(chatId));
-    else await write('threads', String(chatId), { ...thread.value, messages }, isThreadShape);
+  // Every topic window of the chat (and the legacy plain key) loses the ids:
+  // a deleted message may sit in any of them, and a stale paint would
+  // resurrect it in that topic.
+  for (const record of await cacheAll('threads')) {
+    if (record.key !== String(chatId) && !record.key.startsWith(`${chatId}:`)) continue;
+    const value = record.value as ChatThread;
+    if (!Array.isArray(value.messages)) continue;
+    const messages = value.messages.filter((message) => !removed.has(message.id));
+    if (messages.length === 0) await forget('threads', record.key);
+    else await write('threads', record.key, { ...value, messages }, isThreadShape);
   }
   for (const record of await cacheAll('pages')) {
     if (!record.key.startsWith(`${chatId}:`)) continue;
@@ -144,8 +177,14 @@ rather than by chat, so they stay under their own cap and freshness window.
 */
 export async function dropChat(chatId: PeerId): Promise<void> {
   const key = String(chatId);
-  for (const store of ['threads', 'pinned', 'scheduled', 'profiles'] as const) {
+  await forgetPinnedForChat(chatId);
+  for (const store of ['scheduled', 'profiles'] as const) {
     await forget(store, key);
+  }
+  // Thread windows are keyed per topic (`chat:topic`) plus the legacy plain
+  // key: forget every one of this chat's, by prefix scan.
+  for (const record of await cacheAll('threads')) {
+    if (record.key === key || record.key.startsWith(`${key}:`)) await forget('threads', record.key);
   }
   for (const store of ['pages', 'comments'] as const) {
     for (const record of await cacheAll(store)) {

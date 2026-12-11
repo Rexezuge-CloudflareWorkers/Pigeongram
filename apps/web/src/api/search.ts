@@ -16,12 +16,15 @@ const SEARCH_LIMIT = 50;
 export const searchMessages = (
   chatId: PeerId,
   query: string,
-  options: { limit?: number; offsetId?: number } = {},
+  options: { limit?: number; offsetId?: number; topicId?: number | null } = {},
 ): Promise<SearchMessagesResult> =>
   rpc('searchMessages', {
     chatId,
     query,
     limit: options.limit ?? SEARCH_LIMIT,
+    // Only a named topic above General rides the call; General searches the
+    // whole chat, as the engine reads it.
+    ...(options.topicId !== undefined && options.topicId !== null && options.topicId > 1 && { topicId: options.topicId }),
     ...(options.offsetId !== undefined && { offsetId: options.offsetId }),
   });
 

@@ -20,7 +20,9 @@
   "a11y": {
     "backToChannel": "Volver al canal",
     "backToChatList": "Volver a la lista de chats",
+    "backToTopics": "Volver A Temas",
     "backToChats": "Volver a los chats",
+    "backToDestinations": "Volver a los destinos",
     "botCommands": "Comandos del bot",
     "botKeyboard": "Teclado del bot",
     "chatActions": "Acciones del chat",
@@ -132,7 +134,10 @@
     "inviteLinkUsageLimit": "Número máximo de usos",
     "removeOption": "Quitar opción",
     "answerOption": "Respuesta {{index}}",
-    "attachMenu": "Opciones de adjuntos"
+    "attachMenu": "Opciones de adjuntos",
+    "newTopic": "Tema nuevo",
+    "topicActions": "Acciones del tema",
+    "topicIconColor": "Color del icono {{color}}"
   },
   "landing": {
     "title": "Tu Telegram, en Cloudflare Workers",
@@ -364,6 +369,7 @@
   },
   "forward": {
     "title": "Reenviar a…",
+    "pickTopic": "Elegir Un Tema",
     "forwarding": "Reenviando…",
     "close": "Cerrar el selector de reenvío",
     "placeholder": "Buscar chats",
@@ -988,5 +994,32 @@
     "revokeBody": "Ya nadie podrá unirse a {{title}} con este enlace.",
     "regenerateTitle": "¿Regenerar el enlace principal?",
     "regenerateBody": "El enlace principal actual dejará de funcionar y se creará uno nuevo."
+  },
+  "topics": {
+    "title": "Temas",
+    "general": "General",
+    "loadOlder": "Cargar Temas Anteriores",
+    "empty": "Aún No Hay Temas.",
+    "closed": "Cerrado",
+    "draft": "Borrador",
+    "loadError": "No Se Pudieron Cargar Los Temas.",
+    "retry": "Reintentar",
+    "newTopic": "Tema Nuevo",
+    "createTopic": "Crear Tema",
+    "topicTitle": "Título Del Tema",
+    "titleCount": "{{count}} De {{max}}",
+    "iconColor": "Color Del Icono",
+    "editTopic": "Editar Tema",
+    "saveTitle": "Guardar Título",
+    "closeTopic": "Cerrar Tema",
+    "reopenTopic": "Reabrir Tema",
+    "pinTopic": "Fijar Tema",
+    "unpinTopic": "Desfijar Tema",
+    "moveUp": "Mover Arriba",
+    "moveDown": "Mover Abajo",
+    "deleteTopicHistory": "Borrar Historial Del Tema",
+    "deleteConfirmTitle": "¿Borrar Este Tema Y Su Historial?",
+    "hideGeneral": "Ocultar Tema General",
+    "showGeneral": "Mostrar Tema General"
   }
 }

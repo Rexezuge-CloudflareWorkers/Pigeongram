@@ -62,6 +62,11 @@ interface UploadDestination {
   chatId: PeerId;
   commentTo?: number;
   replyTo?: number;
+  /**
+  The forum topic the upload lands in (the open thread's); a comment upload
+  posts into the discussion group instead and carries none.
+  */
+  topicId?: number | null;
 }
 
 export function mediaKind(file: File): UploadKind {

@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import type { ActiveReplyKeyboard } from '../reply-keyboard';
 import type { BotCommandDto, ChatDto, MessageDto, MessageReplyKeyboardButtonDto, PollDraft, StickerDto } from '../types';
+import { chatThreadKey } from '../thread-state';
 import type { UploadRequest } from '../upload';
 import { Composer } from './Composer';
 
@@ -16,6 +17,12 @@ while this one decides which of them takes the composer's place.
 
 interface ThreadFooterProps {
   chat: ChatDto;
+  /**
+  The forum topic the open thread shows (`1` is General): the composer is
+  keyed per chat-and-topic, so a topic switch reseeds its draft instead of
+  leaking the previous topic's text.
+  */
+  topicId?: number | null;
   /**
   The open chat as a public preview, when the account has not joined it.
   */
@@ -77,6 +84,7 @@ interface ThreadFooterProps {
 
 export function ThreadFooter({
   chat,
+  topicId = null,
   preview,
   blocked,
   canBlock,
@@ -140,11 +148,11 @@ export function ThreadFooter({
   return (
     <>
       {/*
-      A per-chat instance keeps a draft and an open command menu from leaking
-      into the next thread.
+      A per-chat-and-topic instance keeps a draft and an open command menu
+      from leaking into the next thread or topic.
       */}
       <Composer
-        key={chat.id}
+        key={chatThreadKey(chat.id, topicId)}
         placeholder={replyKeyboard?.keyboard.placeholder ?? t('thread.messagePlaceholder', 'Message')}
         editTarget={editTarget}
         replyTarget={replyTarget}

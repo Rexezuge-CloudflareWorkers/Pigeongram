@@ -1,4 +1,4 @@
-import { Long, Message, PeersIndex, Poll, User } from '@mtcute/core';
+import { Long, Message, PeersIndex, Poll, SearchFilters, User } from '@mtcute/core';
 import type { tl } from '@mtcute/core';
 import type { TelegramClient } from '@mtcute/core/client.js';
 import { describe, expect, it, vi } from 'vitest';
@@ -357,6 +357,29 @@ describe('readHistory dispatch', () => {
     await expect(rpc(client, 'readHistory', { chatId: 2, maxId: -1 })).rejects.toThrow('Expected a non-negative integer');
     expect(reads).toEqual([]);
   });
+
+  it('reads a topic up to its watermark when one is given', async () => {
+    const { client, reads } = fakeClient();
+    await rpc(client, 'readHistory', { chatId: 2, maxId: 12, topicId: 9 });
+    expect(reads).toEqual([{ chatId: 2, maxId: 12 }]);
+  });
+
+  it('refuses the mark-everything form from a named topic', async () => {
+    const { client, reads } = fakeClient();
+    await expect(rpc(client, 'readHistory', { chatId: 2, topicId: 9 })).rejects.toThrow('maxId is required');
+    await expect(rpc(client, 'readHistory', { chatId: 2, maxId: 0, topicId: 9 })).rejects.toThrow('maxId is required');
+    expect(reads).toEqual([]);
+  });
+
+  it('keeps General and malformed topics on the plain rules', async () => {
+    const { client, reads } = fakeClient();
+    await rpc(client, 'readHistory', { chatId: 2, topicId: 1 });
+    expect(reads).toEqual([{ chatId: 2 }]);
+    await expect(rpc(client, 'readHistory', { chatId: 2, maxId: 12, topicId: 0 })).rejects.toThrow(
+      'topicId must be a positive forum topic id',
+    );
+    expect(reads).toEqual([{ chatId: 2 }]);
+  });
 });
 
 describe('getHistory dispatch', () => {
@@ -447,14 +470,91 @@ describe('getHistory dispatch', () => {
   });
 });
 
+/**
+A fake client whose thread-filtered `searchMessages` answers from a script
+of pages, so a topic window's calls can be observed one by one.
+*/
+function fakeTopicHistoryClient(pages: readonly (readonly Message[])[]): {
+  client: TelegramClient;
+  calls: unknown[];
+} {
+  const calls: unknown[] = [];
+  const client = {
+    searchMessages: async (params: unknown) => {
+      calls.push(params);
+      return pages[calls.length - 1] ?? [];
+    },
+    getMessages: async (chatId: number, ids: number[]) => ids.map(() => null),
+  } as unknown as TelegramClient;
+  return { client, calls };
+}
+
+describe('getHistory topic dispatch', () => {
+  it('reads a plain topic page through the thread-filtered search, oldest first', async () => {
+    const { client, calls } = fakeTopicHistoryClient([[message(12), message(11)]]);
+
+    const result = (await rpc(client, 'getHistory', { chatId: 1, topicId: 42, limit: 2 })) as { messages: Array<{ id: number }> };
+
+    expect(result.messages.map((entry) => entry.id)).toEqual([11, 12]);
+    expect(calls).toEqual([{ chatId: 1, query: '', threadId: 42, filter: SearchFilters.Empty, limit: 2 }]);
+  });
+
+  it('carries the id offset and the newer skip, and drops the date a search has no use for', async () => {
+    const { client, calls } = fakeTopicHistoryClient([[message(12)]]);
+
+    await rpc(client, 'getHistory', { chatId: 1, topicId: 42, limit: 20, offsetId: 99, offsetDate: 123, addOffset: -5 });
+
+    expect(calls).toEqual([{ chatId: 1, query: '', threadId: 42, filter: SearchFilters.Empty, limit: 20, offset: 99, addOffset: -5 }]);
+  });
+
+  it('reads around an anchored topic post, with the newer context beside it', async () => {
+    const { client, calls } = fakeTopicHistoryClient([[message(30), message(29)]]);
+
+    const result = (await rpc(client, 'getHistory', { chatId: 1, topicId: 42, anchorId: 30 })) as { messages: Array<{ id: number }> };
+
+    expect(result.messages.map((entry) => entry.id)).toEqual([29, 30]);
+    expect(calls).toEqual([{ chatId: 1, query: '', threadId: 42, filter: SearchFilters.Empty, limit: 50, offset: 30, addOffset: -25 }]);
+  });
+
+  it('falls back to the topic page that ends at an anchor the window missed', async () => {
+    const { client, calls } = fakeTopicHistoryClient([[message(29)], [message(28), message(27)]]);
+
+    const result = (await rpc(client, 'getHistory', { chatId: 1, topicId: 42, anchorId: 30 })) as { messages: Array<{ id: number }> };
+
+    expect(result.messages.map((entry) => entry.id)).toEqual([27, 28]);
+    expect(calls).toHaveLength(2);
+    expect(calls[1]).toEqual({ chatId: 1, query: '', threadId: 42, filter: SearchFilters.Empty, limit: 50, offset: 31 });
+  });
+
+  it('completes the oldest topic album through the same filtered search', async () => {
+    const { client, calls } = fakeTopicHistoryClient([
+      [message(13, 7), message(12, 7), message(11, 7)],
+      [message(10, 7), message(9, 7)],
+    ]);
+
+    const result = (await rpc(client, 'getHistory', { chatId: 1, topicId: 42, limit: 3 })) as { messages: Array<{ id: number }> };
+
+    expect(result.messages.map((entry) => entry.id)).toEqual([9, 10, 11, 12, 13]);
+    expect(calls).toHaveLength(2);
+    expect(calls[1]).toEqual({ chatId: 1, query: '', threadId: 42, filter: SearchFilters.Empty, limit: 9, offset: 11 });
+  });
+
+  it('rejects a topic id below 1 before Telegram is touched', async () => {
+    const { client, calls } = fakeTopicHistoryClient([]);
+
+    await expect(rpc(client, 'getHistory', { chatId: 1, topicId: 0 })).rejects.toThrow('topicId must be a positive forum topic id');
+    expect(calls).toEqual([]);
+  });
+});
+
 describe('forwardMessages dispatch', () => {
   function fakeForwardClient(): {
     client: TelegramClient;
-    calls: Array<{ fromChatId: number; toChatId: number; messages: number[] }>;
+    calls: Array<{ fromChatId: number; toChatId: number; messages: number[]; toThreadId?: number }>;
   } {
-    const calls: Array<{ fromChatId: number; toChatId: number; messages: number[] }> = [];
+    const calls: Array<{ fromChatId: number; toChatId: number; messages: number[]; toThreadId?: number }> = [];
     const client = {
-      forwardMessagesById: async (params: { fromChatId: number; toChatId: number; messages: number[] }) => {
+      forwardMessagesById: async (params: { fromChatId: number; toChatId: number; messages: number[]; toThreadId?: number }) => {
         calls.push(params);
         return [message(31), message(32)];
       },
@@ -472,6 +572,37 @@ describe('forwardMessages dispatch', () => {
 
     expect(calls).toEqual([{ fromChatId: 1, toChatId: 5, messages: [12, 13] }]);
     expect(result.messages.map((entry) => entry.id)).toEqual([31, 32]);
+  });
+
+  it('passes a destination topic above General as mtcute toThreadId', async () => {
+    const { client, calls } = fakeForwardClient();
+
+    await rpc(client, 'forwardMessages', { chatId: 1, toChatId: 5, messageIds: [12], toTopicId: 42 });
+
+    expect(calls).toEqual([{ fromChatId: 1, toChatId: 5, messages: [12], toThreadId: 42 }]);
+  });
+
+  it('omits toThreadId for General and for an absent topic', async () => {
+    const { client, calls } = fakeForwardClient();
+
+    await rpc(client, 'forwardMessages', { chatId: 1, toChatId: 5, messageIds: [12], toTopicId: 1 });
+    await rpc(client, 'forwardMessages', { chatId: 1, toChatId: 5, messageIds: [13] });
+
+    expect(calls).toEqual([
+      { fromChatId: 1, toChatId: 5, messages: [12] },
+      { fromChatId: 1, toChatId: 5, messages: [13] },
+    ]);
+  });
+
+  it('rejects an invalid destination topic before Telegram is touched', async () => {
+    const { client, calls } = fakeForwardClient();
+
+    for (const toTopicId of [0, -3, 1.5]) {
+      await expect(rpc(client, 'forwardMessages', { chatId: 1, toChatId: 5, messageIds: [12], toTopicId })).rejects.toThrow(
+        'topicId must be a positive forum topic id',
+      );
+    }
+    expect(calls).toEqual([]);
   });
 
   it('rejects malformed message lists before Telegram is touched', async () => {
@@ -726,6 +857,33 @@ describe('sendMessage dispatch', () => {
     }
     expect(calls).toEqual([]);
   });
+
+  it('carries a thread id for a named topic, alone and beside a reply', async () => {
+    const { client, calls } = fakeSendClient();
+    await rpc(client, 'sendMessage', { chatId: 1, text: 'hi', topicId: 9 });
+    expect(calls[0].params).toEqual({ threadId: 9 });
+    await rpc(client, 'sendMessage', { chatId: 1, text: 'hi', topicId: 9, replyTo: 42 });
+    expect(calls[1].params).toEqual({ threadId: 9, replyTo: 42 });
+  });
+
+  it('passes nothing for General and composes a topic with a schedule', async () => {
+    const { client, calls } = fakeSendClient();
+    await rpc(client, 'sendMessage', { chatId: 1, text: 'hi', topicId: 1, replyTo: 42 });
+    expect(calls[0].params).toEqual({ replyTo: 42 });
+    const scheduleDate = Date.now() + 60_000;
+    await rpc(client, 'sendMessage', { chatId: 1, text: 'hi', topicId: 9, scheduleDate });
+    expect(calls[1].params).toMatchObject({ threadId: 9, schedule: new Date(scheduleDate) });
+  });
+
+  it('rejects a malformed topic id before Telegram is touched', async () => {
+    const { client, calls } = fakeSendClient();
+    for (const topicId of [0, -1, 1.5, '9']) {
+      await expect(rpc(client, 'sendMessage', { chatId: 1, text: 'hi', topicId })).rejects.toThrow(
+        'topicId must be a positive forum topic id',
+      );
+    }
+    expect(calls).toEqual([]);
+  });
 });
 
 describe('editMessage dispatch', () => {
@@ -762,7 +920,7 @@ describe('getPinnedMessages dispatch', () => {
   function fakePinnedClient(): { client: TelegramClient; calls: Array<{ chatId: number; params: unknown }> } {
     const calls: Array<{ chatId: number; params: unknown }> = [];
     const client = {
-      searchMessages: async (params: { chatId: number; filter: unknown; limit: number; offset?: number }) => {
+      searchMessages: async (params: { chatId: number; filter: unknown; limit: number; offset?: number; threadId?: number }) => {
         calls.push({ chatId: params.chatId, params });
         const found = [message(9), message(7)];
         return Object.assign(found, { next: 7 });
@@ -795,6 +953,30 @@ describe('getPinnedMessages dispatch', () => {
   it('rejects a chat that is not a marked peer id', async () => {
     const { client, calls } = fakePinnedClient();
     await expect(rpc(client, 'getPinnedMessages', { chatId: 0 })).rejects.toThrow('marked Telegram peer id');
+    expect(calls).toEqual([]);
+  });
+
+  it('filters by thread above General, so a topic banner shows only its own pins', async () => {
+    const { client, calls } = fakePinnedClient();
+    await rpc(client, 'getPinnedMessages', { chatId: 1, topicId: 9 });
+    expect(calls[0].params).toMatchObject({ chatId: 1, filter: { _: 'inputMessagesFilterPinned' }, threadId: 9 });
+  });
+
+  it('omits the thread filter at General and when no topic is named', async () => {
+    const { client, calls } = fakePinnedClient();
+    await rpc(client, 'getPinnedMessages', { chatId: 1, topicId: 1 });
+    await rpc(client, 'getPinnedMessages', { chatId: 1 });
+    expect(calls).toHaveLength(2);
+    for (const call of calls) {
+      expect(call.params).not.toHaveProperty('threadId');
+    }
+  });
+
+  it('rejects an invalid topic id before Telegram is touched', async () => {
+    const { client, calls } = fakePinnedClient();
+    for (const topicId of [0, -1, 2.5, '9']) {
+      await expect(rpc(client, 'getPinnedMessages', { chatId: 1, topicId })).rejects.toThrow('topicId');
+    }
     expect(calls).toEqual([]);
   });
 });
@@ -1008,6 +1190,51 @@ describe('searchMessages dispatch', () => {
 
     await rpc(client, 'searchMessages', { chatId: 1, query: 'ada', limit: 999 });
     expect(calls).toEqual([{ chatId: 1, query: 'ada', limit: 100 }]);
+  });
+
+  it('filters by thread above General, so a topic search stays in its topic', async () => {
+    const calls: Record<string, unknown>[] = [];
+    const client = {
+      searchMessages: async (input: Record<string, unknown>) => {
+        calls.push(input);
+        return Object.assign([message(5)], { next: undefined });
+      },
+    } as unknown as TelegramClient;
+
+    await rpc(client, 'searchMessages', { chatId: 1, query: 'ada', topicId: 9 });
+    expect(calls).toEqual([{ chatId: 1, query: 'ada', limit: 50, threadId: 9 }]);
+  });
+
+  it('omits the thread filter at General and when no topic is named', async () => {
+    const calls: Record<string, unknown>[] = [];
+    const client = {
+      searchMessages: async (input: Record<string, unknown>) => {
+        calls.push(input);
+        return Object.assign([], { next: undefined });
+      },
+    } as unknown as TelegramClient;
+
+    await rpc(client, 'searchMessages', { chatId: 1, query: 'ada', topicId: 1 });
+    await rpc(client, 'searchMessages', { chatId: 1, query: 'ada' });
+    expect(calls).toHaveLength(2);
+    for (const call of calls) {
+      expect(call).not.toHaveProperty('threadId');
+    }
+  });
+
+  it('rejects an invalid topic id before Telegram is touched', async () => {
+    const calls: unknown[] = [];
+    const client = {
+      searchMessages: async (input: unknown) => {
+        calls.push(input);
+        return Object.assign([], { next: undefined });
+      },
+    } as unknown as TelegramClient;
+
+    for (const topicId of [0, -1, 2.5, '9']) {
+      await expect(rpc(client, 'searchMessages', { chatId: 1, query: 'ada', topicId })).rejects.toThrow('topicId');
+    }
+    expect(calls).toEqual([]);
   });
 });
 

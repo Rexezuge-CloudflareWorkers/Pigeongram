@@ -2,7 +2,7 @@ import { InputMedia } from '@mtcute/core';
 import type { InputMediaLike } from '@mtcute/core';
 import { resolveCommentTarget } from './comments';
 import { toMessageDto } from './dto';
-import { optionalMessageId, optionalRandomId, requirePeerId } from './params';
+import { optionalMessageId, optionalRandomId, optionalTopicId, requirePeerId, topicThreadFragment } from './params';
 import { parseSendPollSpec } from './poll-params';
 import type { SendPollSpec } from './poll-params';
 import type { PartialMethodTable } from './rpc-methods';
@@ -42,16 +42,21 @@ export const pollsRpcMethods = {
       const chatId = requirePeerId(params.chatId);
       const spec = parseSendPollSpec(params);
       const replyTo = optionalMessageId(params.replyTo);
+      const topicId = optionalTopicId(params.topicId);
       const commentTo = optionalMessageId(params.commentTo);
       const randomId = optionalRandomId(params.randomId);
       const media = pollInputMedia(spec);
       if (commentTo === undefined) {
         const message = await context.client.sendMedia(chatId, media, {
+          ...topicThreadFragment(topicId),
           ...(replyTo !== undefined && { replyTo }),
           ...(randomId !== undefined && { randomId }),
         });
         return { message: toMessageDto(message) };
       }
+      // `commentTo` wins: the poll lands in the discussion group, so a
+      // topic address of the channel means nothing there and is omitted
+      // (the SPA never sends both).
       const { post, discussion } = await resolveCommentTarget(context.client, chatId, commentTo, replyTo);
       const message =
         discussion === null

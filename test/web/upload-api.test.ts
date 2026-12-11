@@ -104,9 +104,19 @@ describe('uploadFile', () => {
     void uploadFile(INPUT, new Blob(['abc']));
 
     const query = new URLSearchParams((FakeXhr.instances[0]!.open.mock.calls[0]?.[1] as string).split('?', 2)[1]);
-    for (const key of ['caption', 'commentTo', 'replyTo', 'width', 'height', 'duration', 'randomId']) {
+    for (const key of ['caption', 'commentTo', 'replyTo', 'width', 'height', 'duration', 'randomId', 'topicId']) {
       expect(query.has(key)).toBe(false);
     }
+  });
+
+  it('puts a named topic in the query and omits General', () => {
+    void uploadFile({ ...INPUT, topicId: 9 }, new Blob(['abc']));
+    const named = new URLSearchParams((FakeXhr.instances[0]!.open.mock.calls[0]?.[1] as string).split('?', 2)[1]);
+    expect(named.get('topicId')).toBe('9');
+
+    void uploadFile({ ...INPUT, topicId: 1 }, new Blob(['abc']));
+    const general = new URLSearchParams((FakeXhr.instances[1]!.open.mock.calls[0]?.[1] as string).split('?', 2)[1]);
+    expect(general.has('topicId')).toBe(false);
   });
 
   it('reports progress only when the browser knows the total', async () => {
@@ -203,5 +213,13 @@ describe('uploadGroup', () => {
     expect(query.has('caption')).toBe(false);
     expect(query.has('commentTo')).toBe(false);
     expect(query.has('replyTo')).toBe(false);
+    expect(query.has('topicId')).toBe(false);
+  });
+
+  it('puts a named topic in the album query', () => {
+    void uploadGroup({ chatId: 10, items: [ITEM], topicId: 9 }, new Blob(['abc']));
+
+    const query = new URLSearchParams((FakeXhr.instances[0]!.open.mock.calls[0]?.[1] as string).split('?', 2)[1]);
+    expect(query.get('topicId')).toBe('9');
   });
 });

@@ -15,6 +15,7 @@ function entry(overrides: Partial<PendingMessage> = {}): PendingMessage {
     sequence: 1,
     randomId: '42',
     chatId: 10,
+    topicId: null,
     scope: '10',
     kind: 'text',
     text: 'Hello',

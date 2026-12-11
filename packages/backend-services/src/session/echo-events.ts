@@ -79,11 +79,17 @@ is free, exactly like the mute echo above.
 */
 export function draftEvent(result: unknown): UpdateEvent | null {
   if (typeof result !== 'object' || result === null) return null;
-  const { chatId, text, replyToMsgId } = result as { chatId?: unknown; text?: unknown; replyToMsgId?: unknown };
+  const { chatId, text, replyToMsgId, topicId } = result as {
+    chatId?: unknown;
+    text?: unknown;
+    replyToMsgId?: unknown;
+    topicId?: unknown;
+  };
   if (typeof chatId !== 'number') return null;
   if (text !== null && typeof text !== 'string') return null;
   if (replyToMsgId !== null && typeof replyToMsgId !== 'number') return null;
-  return { type: 'draft', chatId, text: text, replyToMsgId: replyToMsgId, date: Date.now() };
+  if (topicId !== undefined && topicId !== null && typeof topicId !== 'number') return null;
+  return { type: 'draft', chatId, text: text, replyToMsgId: replyToMsgId, topicId: topicId ?? null, date: Date.now() };
 }
 
 /**

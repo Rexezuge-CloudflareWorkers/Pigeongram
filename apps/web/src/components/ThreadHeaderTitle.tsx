@@ -26,19 +26,31 @@ interface ThreadHeaderTitleProps {
   */
   typing: TypingIndicator | null;
   /**
+  The open forum topic's title. It takes the subtitle only while nobody is
+  typing — a live typing state outranks it, as it outranks presence.
+  */
+  topicTitle?: string | null;
+  /**
   Opens the profile, from the picture or the name — each control hands over
   itself so focus can return to the one that was used.
   */
   onOpenProfile: (opener: HTMLElement | null) => void;
 }
 
-export function ThreadHeaderTitle({ chat, presence, typing, onOpenProfile }: ThreadHeaderTitleProps) {
+export function ThreadHeaderTitle({ chat, presence, typing, topicTitle = null, onOpenProfile }: ThreadHeaderTitleProps) {
   const { t } = useTranslation();
   const presenceLabel = formatPresence(presence);
   const typingLabel = typing === null ? null : formatTyping(typing, chat.kind !== 'user' && chat.kind !== 'bot');
-  const subtitle = typingLabel ?? presenceLabel;
+  // A topic title fills the subtitle only while nobody is composing; typing
+  // outranks it, and it outranks presence (the topic is where the reader is).
+  const topicLabel = typingLabel === null ? topicTitle : null;
+  const subtitle = typingLabel ?? topicLabel ?? presenceLabel;
   const isOnline = presence?.status === 'online';
-  const subtitleClass = typingLabel ? 'thread-presence typing' : isOnline ? 'thread-presence online' : 'thread-presence';
+  const subtitleClass = typingLabel
+    ? 'thread-presence typing'
+    : topicLabel === null && isOnline
+      ? 'thread-presence online'
+      : 'thread-presence';
 
   return (
     <>

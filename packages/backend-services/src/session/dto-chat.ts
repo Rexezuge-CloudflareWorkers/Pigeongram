@@ -37,6 +37,8 @@ export function toChatDto(peer: Peer): ChatDto {
       canEditUsername: false,
       canManageMembers: false,
       canManageInviteLinks: false,
+      canManageTopics: false,
+      isForum: false,
       // A basic user object carries no blocked flag — that lives on the full
       // user — so the dialog read answers false here and the dialogs handler
       // overlays the tracker's word (seeded once from `contacts.getBlocked`).
@@ -57,6 +59,10 @@ export function toChatDto(peer: Peer): ChatDto {
     canEditUsername: canEditUsername(peer),
     canManageMembers: canManageMembers(peer),
     canManageInviteLinks: canManageInviteLinks(peer),
+    canManageTopics: canManageTopics(peer),
+    // A `min` peer's forum flag cannot be trusted (its reduced hash cannot
+    // address the topics either), so only a full forum supergroup reads true.
+    isForum: peer.isForum ? !peer.isMin : false,
     blocked: false,
     canBlock: false,
   };
@@ -282,6 +288,21 @@ export function canManageInviteLinks(chat: Chat): boolean {
       return chat.isAdmin;
     }
   }
+}
+
+/**
+Whether the account may manage a forum supergroup's topics: create,
+rename, close, pin and delete them. Only a full (non-`min`) forum
+supergroup answers — a monoforum, a `min` peer, a plain supergroup and a
+chat the account is not in all say no — and then only its creator or an
+administrator holding the `manageTopics` right. The raw flag is read
+defensively: mtcute types it boolean but passes `undefined` through when
+Telegram sent no flag.
+*/
+export function canManageTopics(chat: Chat): boolean {
+  if (!chat.isMember || chat.isMin || chat.chatType !== 'supergroup' || !chat.isForum) return false;
+  if (chat.isCreator) return true;
+  return chat.adminRights?.manageTopics === true;
 }
 
 function canSetAutoDelete(chat: Chat): boolean {

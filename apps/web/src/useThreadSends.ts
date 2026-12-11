@@ -2,7 +2,7 @@ import { useCallback } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 import { sendMessage, sendPoll, sendSticker } from './api';
 import type { ChatThread } from './thread-state';
-import { applyThreadSentMessages } from './thread-state';
+import { applyThreadSentMessages, chatThreadKey } from './thread-state';
 import type { MessageDto, PollDraft, StickerDto } from './types';
 import { sendUploadBatch } from './upload';
 import type { UploadRequest } from './upload';
@@ -45,13 +45,14 @@ export function useThreadSends({ thread, outbox, setThread, onSent }: ThreadSend
       const replyPreview = replyTo === undefined ? null : (thread.messages.find((message) => message.id === replyTo) ?? null);
       outbox.send({
         chatId: chat.id,
-        scope: String(chat.id),
+        topicId: thread.topicId,
+        scope: chatThreadKey(chat.id, thread.topicId),
         text,
         ...(replyTo !== undefined && { replyTo }),
         replyPreview,
         deliver: (body, randomIds) => {
           if (body.kind !== 'text') throw new Error('The Outbox Delivered A File Body For A Text Message');
-          return sendMessage(chat.id, body.text, body.replyTo, randomIds[0]).then((result) => [result.message]);
+          return sendMessage(chat.id, body.text, body.replyTo, randomIds[0], undefined, body.topicId).then((result) => [result.message]);
         },
         onSettled: (messages) => {
           setThread((current) => applyThreadSentMessages(current, chat.id, messages));
@@ -72,14 +73,19 @@ export function useThreadSends({ thread, outbox, setThread, onSent }: ThreadSend
         request.replyTo === undefined ? null : (thread.messages.find((message) => message.id === request.replyTo) ?? null);
       outbox.attach({
         chatId: chat.id,
-        scope: String(chat.id),
+        topicId: thread.topicId,
+        scope: chatThreadKey(chat.id, thread.topicId),
         request,
         replyPreview,
         deliver: (body, randomIds, onProgress) => {
           if (body.kind !== 'file') throw new Error('The Outbox Delivered A Text Body For An Attachment');
           const messages: MessageDto[] = [];
           return sendUploadBatch(
-            { chatId: chat.id, ...(request.replyTo !== undefined && { replyTo: request.replyTo }) },
+            {
+              chatId: chat.id,
+              topicId: thread.topicId,
+              ...(request.replyTo !== undefined && { replyTo: request.replyTo }),
+            },
             body.request,
             (fraction) => onProgress(fraction ?? 0),
             (message) => {
@@ -106,7 +112,8 @@ export function useThreadSends({ thread, outbox, setThread, onSent }: ThreadSend
       const replyPreview = replyTo === undefined ? null : (thread.messages.find((message) => message.id === replyTo) ?? null);
       outbox.sendSticker({
         chatId: chat.id,
-        scope: String(chat.id),
+        topicId: thread.topicId,
+        scope: chatThreadKey(chat.id, thread.topicId),
         sticker,
         set,
         ...(replyTo !== undefined && { replyTo }),
@@ -115,6 +122,7 @@ export function useThreadSends({ thread, outbox, setThread, onSent }: ThreadSend
           if (body.kind !== 'sticker') throw new Error('The Outbox Delivered A Non-Sticker Body For A Sticker');
           return sendSticker(chat.id, body.documentId, {
             ...(body.replyTo !== undefined && { replyTo: body.replyTo }),
+            ...(body.topicId !== undefined && body.topicId !== null && { topicId: body.topicId }),
             ...(randomIds[0] !== undefined && { randomId: randomIds[0] }),
             ...(body.set !== undefined && { set: body.set }),
           }).then((result) => [result.message]);
@@ -134,7 +142,10 @@ export function useThreadSends({ thread, outbox, setThread, onSent }: ThreadSend
     async (draft: PollDraft, replyTo?: number): Promise<void> => {
       const chat = thread?.chat;
       if (!chat) return;
-      const result = await sendPoll(chat.id, draft, { ...(replyTo !== undefined && { replyTo }) });
+      const result = await sendPoll(chat.id, draft, {
+        topicId: thread.topicId,
+        ...(replyTo !== undefined && { replyTo }),
+      });
       setThread((current) => applyThreadSentMessages(current, chat.id, [result.message]));
       onSent(result.message);
     },

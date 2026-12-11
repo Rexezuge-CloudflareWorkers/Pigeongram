@@ -25,6 +25,11 @@ export interface UploadInput {
   otherwise a message in `chatId`.
   */
   replyTo?: number;
+  /**
+  The forum topic to upload into; only a named topic above General rides the
+  query, since General needs no addressing.
+  */
+  topicId?: number | null;
   width?: number;
   height?: number;
   duration?: number;
@@ -55,6 +60,10 @@ export interface UploadGroupInput {
   caption?: string;
   commentTo?: number;
   replyTo?: number;
+  /**
+  The forum topic the album lands in; see `UploadInput.topicId`.
+  */
+  topicId?: number | null;
 }
 
 /**
@@ -75,6 +84,7 @@ export function uploadFile(input: UploadInput, body: Blob, onProgress?: (fractio
   if (input.caption) params.set('caption', input.caption);
   if (input.commentTo !== undefined) params.set('commentTo', String(input.commentTo));
   if (input.replyTo !== undefined) params.set('replyTo', String(input.replyTo));
+  if (input.topicId !== undefined && input.topicId !== null && input.topicId > 1) params.set('topicId', String(input.topicId));
   if (input.width !== undefined) params.set('width', String(input.width));
   if (input.height !== undefined) params.set('height', String(input.height));
   if (input.duration !== undefined) params.set('duration', String(input.duration));
@@ -98,6 +108,7 @@ export function uploadGroup(input: UploadGroupInput, body: Blob, onProgress?: (f
   if (input.caption) params.set('caption', input.caption);
   if (input.commentTo !== undefined) params.set('commentTo', String(input.commentTo));
   if (input.replyTo !== undefined) params.set('replyTo', String(input.replyTo));
+  if (input.topicId !== undefined && input.topicId !== null && input.topicId > 1) params.set('topicId', String(input.topicId));
   return sendUpload<SendUploadGroupResult>(`/user/upload-group?${params.toString()}`, body, onProgress);
 }
 

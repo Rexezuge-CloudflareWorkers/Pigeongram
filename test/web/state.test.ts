@@ -462,6 +462,7 @@ describe('thread state', () => {
   it('applies thread updates only while the thread belongs to the chat', () => {
     const thread = {
       chat: chat(1),
+      topicId: null,
       messages: [message({ id: 1, chatId: 1 })],
       readInboxMaxId: 5,
       readOutboxMaxId: 3,
@@ -487,6 +488,7 @@ describe('thread state', () => {
   it('keeps the thread value when nothing changes or no thread is open', () => {
     const thread = {
       chat: chat(1),
+      topicId: null,
       messages: [message({ id: 1, chatId: 1 })],
       readInboxMaxId: 0,
       readOutboxMaxId: 0,
@@ -580,6 +582,7 @@ describe('poll state', () => {
   it('folds a poll update into the open thread only when it belongs there', () => {
     const thread = {
       chat: chat(1),
+      topicId: null,
       messages: [message({ id: 5, chatId: 1, poll: POLL })],
       readInboxMaxId: 2,
       readOutboxMaxId: 0,
@@ -870,6 +873,7 @@ describe('read and key helpers', () => {
   function openThread(): ChatThread {
     return {
       chat: chat(1),
+      topicId: null,
       messages: [],
       readInboxMaxId: 4,
       readOutboxMaxId: 5,

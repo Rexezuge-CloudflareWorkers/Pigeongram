@@ -116,6 +116,40 @@ describe('SearchOverlay', () => {
     expect(screen.getByRole('button', { name: 'All Chats' }).getAttribute('aria-pressed')).toBe('true');
   });
 
+  it('searches inside the open topic when the thread scope names one', async () => {
+    const hit = message({ id: 9, chatId: 2, senderName: 'Bob', text: 'topic only' });
+    bridge.searchMessages.mockResolvedValue({ messages: [hit] });
+
+    render(
+      <SearchOverlay
+        chat={bob}
+        topicId={9}
+        initialScope={{ kind: 'chat', chatId: 2, topicId: 9 }}
+        onOpenResult={() => {}}
+        onClose={() => {}}
+      />,
+    );
+
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search messages' }), { target: { value: 'topic' } });
+
+    expect(await screen.findByText('Bob')).toBeDefined();
+    await waitFor(() => expect(bridge.searchMessages).toHaveBeenCalledWith(2, 'topic', { limit: 50, topicId: 9 }));
+  });
+
+  it('carries the open topic into the This Chat scope switched to from all chats', async () => {
+    const hit = message({ id: 9, chatId: 2, senderName: 'Bob', text: 'chat only' });
+    bridge.searchMessages.mockResolvedValue({ messages: [hit] });
+    bridge.searchGlobal.mockResolvedValue({ messages: [], chats: [] });
+
+    render(<SearchOverlay chat={bob} topicId={9} initialScope={{ kind: 'all' }} onOpenResult={() => {}} onClose={() => {}} />);
+
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search messages' }), { target: { value: 'chat' } });
+    fireEvent.click(screen.getByRole('button', { name: 'This Chat' }));
+
+    expect(await screen.findByText('Bob')).toBeDefined();
+    await waitFor(() => expect(bridge.searchMessages).toHaveBeenCalledWith(2, 'chat', { limit: 50, topicId: 9 }));
+  });
+
   it('pages with the cursor the previous page returned', async () => {
     const first = message({ id: 10, chatId: 2, text: 'first page' });
     const second = message({ id: 4, chatId: 2, text: 'second page' });

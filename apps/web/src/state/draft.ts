@@ -20,5 +20,19 @@ export function applyDraftDialog(dialogs: DialogDto[], chatId: PeerId, draft: Dr
 
 function sameDraft(a: DraftDto | null, b: DraftDto | null): boolean {
   if (a === null || b === null) return a === b;
-  return a.text === b.text && a.replyToMsgId === b.replyToMsgId && a.date === b.date;
+  return a.text === b.text && a.replyToMsgId === b.replyToMsgId && (a.topicId ?? null) === (b.topicId ?? null) && a.date === b.date;
+}
+
+/**
+Whether a draft belongs to the thread showing `threadTopicId`: a named
+topic above General takes only its own draft (strict), while a plain or
+General thread takes the peer draft and the General draft alike (both read
+as no topic). The dialog-row draft is a peer draft, so this is the gate its
+restore into a topic composer passes through.
+*/
+export function draftMatchesTopic(draftTopicId: number | null | undefined, threadTopicId: number | null | undefined): boolean {
+  if (threadTopicId !== undefined && threadTopicId !== null && threadTopicId > 1) {
+    return draftTopicId === threadTopicId;
+  }
+  return draftTopicId === undefined || draftTopicId === null || draftTopicId === 1;
 }

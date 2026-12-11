@@ -55,6 +55,16 @@ describe('parseUploadGroupSpec', () => {
     expect(spec).toMatchObject({ chatId: -100, caption: 'Album', commentTo: 9, replyTo: 11 });
   });
 
+  it('keeps a forum topic address and refuses a malformed one', () => {
+    const { url, request: body } = request(`chatId=-100&manifest=${encode([item(), item()])}&topicId=9`);
+    expect(parseUploadGroupSpec(url, body, config)).toMatchObject({ topicId: 9 });
+
+    for (const topicId of ['0', '-1', '1.5', 'nine']) {
+      const bad = request(`chatId=-100&manifest=${encode([item(), item()])}&topicId=${topicId}`);
+      expect(() => parseUploadGroupSpec(bad.url, bad.request, config), topicId).toThrowError(expect.objectContaining({ status: 400 }));
+    }
+  });
+
   it('accepts visual media together but not a document mixed with one', () => {
     const visualMedia = [item({ kind: 'photo' }), item({ kind: 'video' }), item({ kind: 'animation' })];
     const visual = request(`chatId=1&manifest=${encode(visualMedia)}`, { 'content-length': '9' });
@@ -127,6 +137,16 @@ describe('parseUploadSpec random id', () => {
     const spec = parseUploadSpec(url, body, config);
 
     expect(spec.randomId?.toString()).toBe('123456789');
+  });
+
+  it('keeps a forum topic address and refuses a malformed one', () => {
+    const { url, request: body } = single('chatId=1&kind=document&size=6&topicId=9');
+    expect(parseUploadSpec(url, body, config).topicId).toBe(9);
+
+    for (const topicId of ['0', '-1', '1.5', 'nine']) {
+      const bad = single(`chatId=1&kind=document&size=6&topicId=${topicId}`);
+      expect(() => parseUploadSpec(bad.url, bad.request, config), topicId).toThrowError(expect.objectContaining({ status: 400 }));
+    }
   });
 
   it('rejects a random id that is not a positive 64-bit integer', () => {

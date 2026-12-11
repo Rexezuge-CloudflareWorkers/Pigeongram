@@ -45,6 +45,7 @@ describe('saveDraft', () => {
       chatId: 7,
       text: 'half typed',
       replyToMsgId: 42,
+      topicId: null,
     });
     expect(call).toHaveBeenCalledWith({
       _: 'messages.saveDraft',
@@ -60,12 +61,14 @@ describe('saveDraft', () => {
       chatId: 7,
       text: null,
       replyToMsgId: null,
+      topicId: null,
     });
     expect(call).toHaveBeenCalledWith({ _: 'messages.saveDraft', peer: USER_PEER, message: '' });
     await expect(dispatch(client, 'saveDraft', { chatId: 7 })).resolves.toEqual({
       chatId: 7,
       text: null,
       replyToMsgId: null,
+      topicId: null,
     });
   });
 
@@ -86,9 +89,77 @@ describe('saveDraft', () => {
       chatId: 7,
       text: 'hi',
       replyToMsgId: null,
+      topicId: null,
     });
     expect(echoEvent('saveDraft', { chatId: 7, text: null, replyToMsgId: null })).toMatchObject({ type: 'draft', text: null });
     expect(echoEvent('saveDraft', { nope: true })).toBeNull();
+  });
+
+  it('addresses a plain topic draft with the topic as its own reply target', async () => {
+    const { client, call } = stubClient();
+    await expect(dispatch(client, 'saveDraft', { chatId: 7, text: 'in topic', topicId: 9 })).resolves.toEqual({
+      chatId: 7,
+      text: 'in topic',
+      replyToMsgId: null,
+      topicId: 9,
+    });
+    expect(call).toHaveBeenCalledWith({
+      _: 'messages.saveDraft',
+      peer: USER_PEER,
+      message: 'in topic',
+      replyTo: { _: 'inputReplyToMessage', replyToMsgId: 9, topMsgId: 9 },
+    });
+  });
+
+  it('carries both halves for a reply inside a topic', async () => {
+    const { client, call } = stubClient();
+    await dispatch(client, 'saveDraft', { chatId: 7, text: 'in topic', replyTo: 42, topicId: 9 });
+    expect(call).toHaveBeenCalledWith({
+      _: 'messages.saveDraft',
+      peer: USER_PEER,
+      message: 'in topic',
+      replyTo: { _: 'inputReplyToMessage', replyToMsgId: 42, topMsgId: 9 },
+    });
+  });
+
+  it('deletes a topic draft with the same topic addressing', async () => {
+    const { client, call } = stubClient();
+    await dispatch(client, 'saveDraft', { chatId: 7, text: ' ', topicId: 9 });
+    expect(call).toHaveBeenCalledWith({
+      _: 'messages.saveDraft',
+      peer: USER_PEER,
+      message: '',
+      replyTo: { _: 'inputReplyToMessage', replyToMsgId: 9, topMsgId: 9 },
+    });
+  });
+
+  it('keeps General byte-for-byte the plain addressing', async () => {
+    const { client, call } = stubClient();
+    await expect(dispatch(client, 'saveDraft', { chatId: 7, text: 'general', replyTo: 42, topicId: 1 })).resolves.toEqual({
+      chatId: 7,
+      text: 'general',
+      replyToMsgId: 42,
+      topicId: 1,
+    });
+    expect(call).toHaveBeenCalledWith({
+      _: 'messages.saveDraft',
+      peer: USER_PEER,
+      message: 'general',
+      replyTo: { _: 'inputReplyToMessage', replyToMsgId: 42 },
+    });
+  });
+
+  it('refuses a non-positive topic id before Telegram sees it', async () => {
+    const { client, call } = stubClient();
+    await expect(dispatch(client, 'saveDraft', { chatId: 7, text: 'x', topicId: 0 })).rejects.toMatchObject({ status: 400 });
+    expect(call).not.toHaveBeenCalled();
+  });
+
+  it('echoes a topic save with its topic', () => {
+    expect(echoEvent('saveDraft', { chatId: 7, text: 'hi', replyToMsgId: null, topicId: 9 })).toMatchObject({
+      type: 'draft',
+      topicId: 9,
+    });
   });
 });
 
@@ -118,6 +189,12 @@ describe('getDrafts', () => {
           topMsgId: 9,
           draft: { _: 'draftMessage', message: 'topic draft', date: 1_700_000_000 },
         },
+        {
+          _: 'updateDraftMessage',
+          peer: { _: 'peerChannel', channelId: 20 },
+          savedPeerId: { _: 'peerUser', userId: 7 },
+          draft: { _: 'draftMessage', message: 'monoforum draft', date: 1_700_000_000 },
+        },
         { _: 'updateUserStatus', userId: 7, status: { _: 'userStatusEmpty' } },
       ],
       users: [],
@@ -126,7 +203,10 @@ describe('getDrafts', () => {
       seq: 1,
     }));
     await expect(dispatch(client, 'getDrafts', {})).resolves.toEqual({
-      drafts: [{ chatId: 7, text: 'hello', replyToMsgId: 42, date: 1_700_000_000_000 }],
+      drafts: [
+        { chatId: 7, text: 'hello', replyToMsgId: 42, topicId: null, date: 1_700_000_000_000 },
+        { chatId: 7, text: 'topic draft', replyToMsgId: null, topicId: 9, date: 1_700_000_000_000 },
+      ],
     });
   });
 });
@@ -150,11 +230,12 @@ describe('draft updates', () => {
       chatId: getMarkedPeerId({ _: 'peerChannel', channelId: 20 } as tl.TypePeer),
       text: 'a comment',
       replyToMsgId: null,
+      topicId: null,
       date: 1_700_000_100_000,
     });
   });
 
-  it('maps an empty draft to a deletion and skips topic drafts', () => {
+  it('maps an empty draft to a deletion, carries a topic draft onto its event, and still skips monoforum drafts', () => {
     expect(
       mapRawUpdate(
         info({
@@ -163,7 +244,7 @@ describe('draft updates', () => {
           draft: { _: 'draftMessageEmpty' },
         }),
       ),
-    ).toEqual({ type: 'draft', chatId: 7, text: null, replyToMsgId: null, date: 0 });
+    ).toEqual({ type: 'draft', chatId: 7, text: null, replyToMsgId: null, topicId: null, date: 0 });
 
     expect(
       mapRawUpdate(
@@ -174,6 +255,17 @@ describe('draft updates', () => {
           draft: { _: 'draftMessage', message: 'topic', date: 1 },
         }),
       ),
+    ).toEqual({ type: 'draft', chatId: 7, text: 'topic', replyToMsgId: null, topicId: 3, date: 1000 });
+
+    expect(
+      mapRawUpdate(
+        info({
+          _: 'updateDraftMessage',
+          peer: { _: 'peerChannel', channelId: 20 },
+          savedPeerId: { _: 'peerUser', userId: 7 },
+          draft: { _: 'draftMessage', message: 'monoforum', date: 1 },
+        }),
+      ),
     ).toBeNull();
   });
 
@@ -182,8 +274,59 @@ describe('draft updates', () => {
       chatId: 7,
       text: 'x',
       replyToMsgId: null,
+      topicId: null,
       date: 5000,
     });
+    expect(
+      draftFromRaw(
+        7,
+        {
+          _: 'draftMessage',
+          message: 'x',
+          date: 5,
+          replyTo: { _: 'inputReplyToMessage', replyToMsgId: 42, topMsgId: 9 },
+        } as unknown as tl.RawDraftMessage,
+        3,
+      ),
+    ).toMatchObject({ replyToMsgId: 42, topicId: 9 });
+    expect(draftFromRaw(7, { _: 'draftMessage', message: 'x', date: 5 } as tl.RawDraftMessage, 9)).toMatchObject({ topicId: 9 });
+    // A plain topic draft's synthetic addressing (replyToMsgId == topMsgId
+    // == the topic) is not a user reply: it reads back with no target, or
+    // the composer would quote the topic's opening service message.
+    expect(
+      draftFromRaw(7, {
+        _: 'draftMessage',
+        message: 'x',
+        date: 5,
+        replyTo: { _: 'inputReplyToMessage', replyToMsgId: 9, topMsgId: 9 },
+      } as unknown as tl.RawDraftMessage),
+    ).toEqual({ chatId: 7, text: 'x', replyToMsgId: null, topicId: 9, date: 5000 });
+    // The same pairing via the envelope's topic id (header without topMsgId).
+    expect(
+      draftFromRaw(
+        7,
+        {
+          _: 'draftMessage',
+          message: 'x',
+          date: 5,
+          replyTo: { _: 'inputReplyToMessage', replyToMsgId: 9 },
+        } as unknown as tl.RawDraftMessage,
+        9,
+      ),
+    ).toMatchObject({ replyToMsgId: null, topicId: 9 });
+    // A reply target that differs from the topic is a real reply and stays.
+    expect(
+      draftFromRaw(
+        7,
+        {
+          _: 'draftMessage',
+          message: 'x',
+          date: 5,
+          replyTo: { _: 'inputReplyToMessage', replyToMsgId: 42 },
+        } as unknown as tl.RawDraftMessage,
+        9,
+      ),
+    ).toMatchObject({ replyToMsgId: 42, topicId: 9 });
     expect(
       draftFromRaw(7, {
         _: 'draftMessage',

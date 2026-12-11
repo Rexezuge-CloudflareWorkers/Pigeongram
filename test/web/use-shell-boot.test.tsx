@@ -18,7 +18,7 @@ import type { DialogDto, MeDto } from '../../apps/web/src/types';
 
 const ME: MeDto = { id: 1, firstName: 'Me', lastName: null, username: null, phone: null, photo: null };
 const DIALOG = { chat: { id: 2 }, archived: true } as DialogDto;
-const CHAT_ROUTE: Route = { view: 'chat', chatId: 2, postId: null };
+const CHAT_ROUTE: Route = { view: 'chat', chatId: 2, postId: null, topicId: null };
 
 function options(overrides: Partial<Parameters<typeof useShellBoot>[0]> = {}): Parameters<typeof useShellBoot>[0] {
   return {

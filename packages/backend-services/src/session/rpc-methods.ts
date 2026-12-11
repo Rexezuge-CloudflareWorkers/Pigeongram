@@ -5,6 +5,7 @@ import { callRpcMethods } from './call-rpc';
 import { parseBatchCalls } from './params';
 import { inviteLinkRpcMethods } from './invite-links';
 import { dialogsRpcMethods } from './rpc-dialogs';
+import { draftsRpcMethods } from './rpc-drafts';
 import { dispatchBatch } from './rpc-batch';
 import { messagesRpcMethods } from './rpc-messages';
 import { pollsRpcMethods } from './rpc-polls';
@@ -12,6 +13,8 @@ import { scheduledRpcMethods } from './rpc-scheduled';
 import { searchRpcMethods } from './rpc-search';
 import type { StickerRegistry } from './sticker-registry';
 import { stickerRpcMethods } from './stickers';
+import { topicsRpcMethods } from './rpc-topics';
+import { topicWriteRpcMethods } from './rpc-topic-writes';
 import type { UnreadAlbumLedger } from './unread-albums';
 
 /**
@@ -69,12 +72,15 @@ an ordinary entry with `readOnly: false`.
 export const RPC_METHODS = {
   ...callRpcMethods,
   ...dialogsRpcMethods,
+  ...draftsRpcMethods,
   ...inviteLinkRpcMethods,
   ...messagesRpcMethods,
   ...pollsRpcMethods,
   ...scheduledRpcMethods,
   ...searchRpcMethods,
   ...stickerRpcMethods,
+  ...topicsRpcMethods,
+  ...topicWriteRpcMethods,
 
   batch: {
     // A batch is a read of many reads; the batch parser refuses every write

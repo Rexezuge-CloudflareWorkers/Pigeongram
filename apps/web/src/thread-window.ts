@@ -15,6 +15,24 @@ export interface OpenThreadOptions {
   instead of the newest messages, and the view scrolls to it.
   */
   postId?: number;
+  /**
+  The forum topic to open (`1` for General, else its opening message id).
+  Absent or null opens the plain chat — or, on a forum chat, the topic read
+  stays unfiltered until the post-jump redirect names the topic.
+  */
+  topicId?: number | null;
+  /**
+  The topic's display title, when the topics list handed the open over.
+  A deep link names only the id, so it stays absent there.
+  */
+  topicTitle?: string | null;
+  /**
+  The topic's own last-read incoming id, from the topics read. When it rides
+  along it seeds the thread's watermark; without it the dialog's chat-level
+  watermark stands in, which overstates how much of this topic was read
+  (the deep-link caveat).
+  */
+  topicReadInboxMaxId?: number;
 }
 
 /**

@@ -79,6 +79,7 @@ describe('parseTelegramLink', () => {
       invite: null,
       stickerSet: null,
       postId: null,
+      topicId: null,
       commentId: null,
       deepLink: 'tg://resolve?domain=durov',
       webUrl: 'https://t.me/durov',
@@ -95,12 +96,49 @@ describe('parseTelegramLink', () => {
       invite: null,
       stickerSet: null,
       postId: 42,
+      topicId: null,
       commentId: 7,
       deepLink: 'tg://resolve?domain=durov&post=42&comment=7',
       webUrl: 'https://t.me/durov/42?comment=7',
     });
     // A comment only ever attaches to a post.
     expect(parseTelegramLink('https://t.me/durov?comment=7')?.commentId).toBeNull();
+  });
+
+  it('reads two numeric segments as a forum topic and its post', () => {
+    expect(parseTelegramLink('https://t.me/c/1234567890/10/42')).toEqual({
+      chat: { internalId: 1_234_567_890 },
+      invite: null,
+      stickerSet: null,
+      postId: 42,
+      topicId: 10,
+      commentId: null,
+      deepLink: 'tg://privatepost?channel=1234567890&post=42&topic=10',
+      webUrl: null,
+    });
+    expect(parseTelegramLink('https://t.me/durov/10/42?comment=7')).toEqual({
+      chat: { username: 'durov' },
+      invite: null,
+      stickerSet: null,
+      postId: 42,
+      topicId: 10,
+      commentId: 7,
+      deepLink: 'tg://resolve?domain=durov&post=42&topic=10&comment=7',
+      webUrl: 'https://t.me/durov/10/42?comment=7',
+    });
+    expect(parseTelegramLink('https://t.me/s/durov/10/42')?.topicId).toBe(10);
+    // A lone numeric segment stays the post, with no topic named.
+    expect(parseTelegramLink('https://t.me/durov/42')?.topicId).toBeNull();
+    expect(parseTelegramLink('https://t.me/c/1234567890/42')?.topicId).toBeNull();
+  });
+
+  it('reads the topic param on tg:// forms and rejects a broken pair', () => {
+    expect(parseTelegramLink('tg://resolve?domain=durov&topic=10&post=42')).toEqual(parseTelegramLink('https://t.me/durov/10/42'));
+    expect(parseTelegramLink('tg://privatepost?channel=1234567890&topic=10&post=42')).toEqual(
+      parseTelegramLink('https://t.me/c/1234567890/10/42'),
+    );
+    expect(parseTelegramLink('https://t.me/c/1234567890/10/nope')).toBeNull();
+    expect(parseTelegramLink('https://t.me/durov/10/nope')).toBeNull();
   });
 
   it('reads the channel-preview path as the channel itself', () => {
@@ -114,6 +152,7 @@ describe('parseTelegramLink', () => {
       invite: null,
       stickerSet: null,
       postId: 55,
+      topicId: null,
       commentId: null,
       deepLink: 'tg://privatepost?channel=1234567890&post=55',
       webUrl: null,
@@ -127,6 +166,7 @@ describe('parseTelegramLink', () => {
       invite: 'AbCd-123',
       stickerSet: null,
       postId: null,
+      topicId: null,
       commentId: null,
       deepLink: 'tg://join?invite=AbCd-123',
       webUrl: 'https://t.me/+AbCd-123',
@@ -139,6 +179,7 @@ describe('parseTelegramLink', () => {
       invite: null,
       stickerSet: 'UtyaDuck',
       postId: null,
+      topicId: null,
       commentId: null,
       deepLink: 'tg://addstickers?set=UtyaDuck',
       webUrl: 'https://t.me/addstickers/UtyaDuck',
@@ -164,6 +205,7 @@ describe('parseTelegramLink', () => {
       invite: null,
       stickerSet: null,
       postId: null,
+      topicId: null,
       commentId: null,
       deepLink: 'tg://settings',
       webUrl: null,
@@ -358,6 +400,7 @@ describe('forwardOriginLink', () => {
       invite: null,
       stickerSet: null,
       postId: null,
+      topicId: null,
       commentId: null,
       deepLink: 'tg://resolve?domain=carol',
       webUrl: 'https://t.me/carol',

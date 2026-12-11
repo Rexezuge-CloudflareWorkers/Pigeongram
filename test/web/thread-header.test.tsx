@@ -94,6 +94,8 @@ function renderHeader(
     onOpenScheduled?: () => void;
     onOpenChat?: (chat: ChatDto) => void;
     typing?: TypingIndicator | null;
+    topicTitle?: string | null;
+    onBackToTopics?: () => void;
   } = {},
 ): void {
   render(
@@ -101,6 +103,8 @@ function renderHeader(
       chat={peer}
       presence={peer.presence}
       typing={options.typing ?? null}
+      topicTitle={options.topicTitle ?? null}
+      onBackToTopics={options.onBackToTopics}
       archived={options.archived ?? false}
       onBack={() => {}}
       onSetArchived={options.onSetArchived ?? (async () => {})}
@@ -302,6 +306,27 @@ describe('ThreadHeader', () => {
 
     expect(screen.getByText('Typing…')).toBeDefined();
     expect(screen.queryByText('Online')).toBeNull();
+  });
+
+  it('shows the topic title under the chat name, until someone composes', () => {
+    renderHeader(chat, { topicTitle: 'News' });
+    expect(screen.getByText('News')).toBeDefined();
+    expect(screen.queryByText('Online')).toBeNull();
+
+    cleanup();
+    renderHeader(chat, { topicTitle: 'News', typing: { action: 'typing', userTitle: 'Bob' } });
+    expect(screen.getByText('Typing…')).toBeDefined();
+    expect(screen.queryByText('News')).toBeNull();
+  });
+
+  it('steps back to the topics list from the header while in a topic', () => {
+    const onBackToTopics = vi.fn();
+    renderHeader(chat, { topicTitle: 'News', onBackToTopics });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Back To Topics' }));
+
+    expect(onBackToTopics).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('button', { name: 'Back To Chat List' })).toBeNull();
   });
 
   it('names a composing member in a group, and a recording voice note by its action', () => {

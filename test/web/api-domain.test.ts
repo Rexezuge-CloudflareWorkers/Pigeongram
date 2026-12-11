@@ -1,12 +1,38 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  createTopic,
   deleteChatProfilePhoto,
   deleteMyProfilePhoto,
+  deleteTopicHistory,
+  editTopic,
+  joinInvite,
+  kickChatMember,
+  reorderPinnedTopics,
+  resolveInvite,
+  searchContacts,
+  setAutoDelete,
+  setBlocked,
+  setChatMemberBanned,
+  setChatMemberRestricted,
+  setChatMemberRole,
+  setChatUsername,
+  setGeneralTopicHidden,
+  setMuted,
   setMyUsername,
+  setTopicClosed,
+  setTopicPinned,
   updateChatProfile,
   updateMyProfile,
 } from '../../apps/web/src/api/chats';
 import { fetchStickerLibrary, fetchStickerSet, installStickerSet, sendSticker, stickerUrl } from '../../apps/web/src/api/stickers';
+import {
+  deleteScheduledMessages,
+  editMessage,
+  fetchScheduledMessages,
+  sendPoll,
+  sendScheduled,
+  setMessagePinned,
+} from '../../apps/web/src/api/threads';
 import { acceptCall, confirmCall, discardCall, fetchCallDhConfig, receivedCall, requestCall } from '../../apps/web/src/calls/api';
 
 /**
@@ -62,6 +88,36 @@ describe('sticker bridge client', () => {
     });
   });
 
+  it('rides a named topic above General on a sticker send, and omits the rest', async () => {
+    const topicFetch = installFetch({ message: { id: 10 } });
+    await sendSticker(5, '12345', { topicId: 10 });
+    expect(sent(topicFetch)).toEqual({
+      method: 'sendSticker',
+      params: { chatId: 5, documentId: '12345', topicId: 10 },
+    });
+
+    const generalFetch = installFetch({ message: { id: 11 } });
+    await sendSticker(5, '12345', { topicId: 1 });
+    expect(sent(generalFetch)).toEqual({
+      method: 'sendSticker',
+      params: { chatId: 5, documentId: '12345' },
+    });
+
+    const nullFetch = installFetch({ message: { id: 12 } });
+    await sendSticker(5, '12345', { topicId: null });
+    expect(sent(nullFetch)).toEqual({
+      method: 'sendSticker',
+      params: { chatId: 5, documentId: '12345' },
+    });
+
+    const absentFetch = installFetch({ message: { id: 13 } });
+    await sendSticker(5, '12345');
+    expect(sent(absentFetch)).toEqual({
+      method: 'sendSticker',
+      params: { chatId: 5, documentId: '12345' },
+    });
+  });
+
   it('builds the registry-addressed sticker URL with a preview flag', () => {
     expect(stickerUrl('12345', 'v1')).toBe('/user/sticker?documentId=12345&v=v1&thumb=1');
     expect(stickerUrl('12345', 'v1', false)).toBe('/user/sticker?documentId=12345&v=v1');
@@ -97,6 +153,192 @@ describe('profile bridge client', () => {
     const deleteFetch = installFetch({ chatId: -10_020, photo: null, chatProfile: true });
     await expect(deleteChatProfilePhoto({ chatId: -10_020 })).resolves.toEqual({ chatId: -10_020, photo: null, chatProfile: true });
     expect(sent(deleteFetch)).toEqual({ method: 'deleteChatProfilePhoto', params: { chatId: -10_020 } });
+  });
+});
+
+describe('chat bridge client', () => {
+  it('sends mute, auto-delete and block writes with only the supplied params', async () => {
+    const muteFetch = installFetch({ ok: true });
+    await expect(setMuted(-10_031, true)).resolves.toEqual({ ok: true });
+    expect(sent(muteFetch)).toEqual({ method: 'setMuted', params: { chatId: -10_031, muted: true } });
+
+    const timedMuteFetch = installFetch({ ok: true });
+    await setMuted(-10_031, true, 1_800_000_000);
+    expect(sent(timedMuteFetch)).toEqual({ method: 'setMuted', params: { chatId: -10_031, muted: true, muteUntil: 1_800_000_000 } });
+
+    const autoDeleteFetch = installFetch({ ok: true });
+    await setAutoDelete(-10_031, 86_400);
+    expect(sent(autoDeleteFetch)).toEqual({ method: 'setAutoDelete', params: { chatId: -10_031, periodSeconds: 86_400 } });
+
+    const blockFetch = installFetch({ ok: true });
+    await setBlocked(42, true);
+    expect(sent(blockFetch)).toEqual({ method: 'setBlocked', params: { chatId: 42, blocked: true } });
+  });
+
+  it('sends the chat username write against the named chat', async () => {
+    const fetchMock = installFetch({ chatId: -10_031, username: 'team', chatProfile: true });
+    await expect(setChatUsername({ chatId: -10_031, username: 'team' })).resolves.toEqual({
+      chatId: -10_031,
+      username: 'team',
+      chatProfile: true,
+    });
+    expect(sent(fetchMock)).toEqual({ method: 'setChatUsername', params: { chatId: -10_031, username: 'team' } });
+  });
+
+  it('searches contacts with and without a query', async () => {
+    const blankFetch = installFetch({ people: [], chats: [] });
+    await expect(searchContacts()).resolves.toEqual({ people: [], chats: [] });
+    expect(sent(blankFetch)).toEqual({ method: 'searchContacts', params: {} });
+
+    const queryFetch = installFetch({ people: [], chats: [] });
+    await searchContacts({ query: 'ada', limit: 20 });
+    expect(sent(queryFetch)).toEqual({ method: 'searchContacts', params: { query: 'ada', limit: 20 } });
+  });
+
+  it('resolves and joins an invite by its hash', async () => {
+    const resolveFetch = installFetch({ status: 'preview', preview: { title: 'Team' } });
+    await resolveInvite({ invite: 'abc123' });
+    expect(sent(resolveFetch)).toEqual({ method: 'resolveInvite', params: { invite: 'abc123' } });
+
+    const joinFetch = installFetch({ status: 'joined', chat: null });
+    await joinInvite({ invite: 'abc123' });
+    expect(sent(joinFetch)).toEqual({ method: 'joinInvite', params: { invite: 'abc123' } });
+  });
+});
+
+describe('forum topic bridge client', () => {
+  it('sends the topic writes with their params, icon colour included', async () => {
+    const createFetch = installFetch({ topic: { id: 42 } });
+    await createTopic({ chatId: -10_031, title: 'News', iconColor: 7_322_096 });
+    expect(sent(createFetch)).toEqual({
+      method: 'createTopic',
+      params: { chatId: -10_031, title: 'News', iconColor: 7_322_096 },
+    });
+
+    const editFetch = installFetch({ topic: { id: 42 } });
+    await editTopic({ chatId: -10_031, topicId: 42, title: 'Renamed' });
+    expect(sent(editFetch)).toEqual({ method: 'editTopic', params: { chatId: -10_031, topicId: 42, title: 'Renamed' } });
+
+    const closedFetch = installFetch({ ok: true });
+    await setTopicClosed({ chatId: -10_031, topicId: 42, closed: true });
+    expect(sent(closedFetch)).toEqual({ method: 'setTopicClosed', params: { chatId: -10_031, topicId: 42, closed: true } });
+
+    const pinnedFetch = installFetch({ ok: true });
+    await setTopicPinned({ chatId: -10_031, topicId: 42, pinned: false });
+    expect(sent(pinnedFetch)).toEqual({ method: 'setTopicPinned', params: { chatId: -10_031, topicId: 42, pinned: false } });
+  });
+
+  it('sends the pinned order, delete and General hidden writes', async () => {
+    const reorderFetch = installFetch({ ok: true });
+    await reorderPinnedTopics({ chatId: -10_031, topicIds: [3, 1, 2] });
+    expect(sent(reorderFetch)).toEqual({ method: 'reorderPinnedTopics', params: { chatId: -10_031, topicIds: [3, 1, 2] } });
+
+    const deleteFetch = installFetch({ ok: true });
+    await deleteTopicHistory({ chatId: -10_031, topicId: 42 });
+    expect(sent(deleteFetch)).toEqual({ method: 'deleteTopicHistory', params: { chatId: -10_031, topicId: 42 } });
+
+    const hiddenFetch = installFetch({ ok: true });
+    await setGeneralTopicHidden({ chatId: -10_031, hidden: true });
+    expect(sent(hiddenFetch)).toEqual({ method: 'setGeneralTopicHidden', params: { chatId: -10_031, hidden: true } });
+  });
+});
+
+describe('chat member bridge client', () => {
+  it('sends the member writes against the named chat and user', async () => {
+    const roleFetch = installFetch({ chatId: -10_031, userId: 7, member: null, chatMember: true });
+    await setChatMemberRole({ chatId: -10_031, userId: 7, admin: true, rank: 'Lead' });
+    expect(sent(roleFetch)).toEqual({
+      method: 'setChatMemberRole',
+      params: { chatId: -10_031, userId: 7, admin: true, rank: 'Lead' },
+    });
+
+    const restrictFetch = installFetch({ chatId: -10_031, userId: 7, member: null, chatMember: true });
+    await setChatMemberRestricted({ chatId: -10_031, userId: 7, restricted: true });
+    expect(sent(restrictFetch)).toEqual({
+      method: 'setChatMemberRestricted',
+      params: { chatId: -10_031, userId: 7, restricted: true },
+    });
+
+    const banFetch = installFetch({ chatId: -10_031, userId: 7, member: null, chatMember: true });
+    await setChatMemberBanned({ chatId: -10_031, userId: 7, banned: true });
+    expect(sent(banFetch)).toEqual({ method: 'setChatMemberBanned', params: { chatId: -10_031, userId: 7, banned: true } });
+
+    const kickFetch = installFetch({ chatId: -10_031, userId: 7, member: null, chatMember: true });
+    await kickChatMember({ chatId: -10_031, userId: 7 });
+    expect(sent(kickFetch)).toEqual({ method: 'kickChatMember', params: { chatId: -10_031, userId: 7 } });
+  });
+});
+
+describe('thread bridge client', () => {
+  it('sends pin, edit and scheduled-queue writes with only the supplied params', async () => {
+    const pinFetch = installFetch({ ok: true });
+    await setMessagePinned(-10_031, 42, true);
+    expect(sent(pinFetch)).toEqual({ method: 'setMessagePinned', params: { chatId: -10_031, messageId: 42, pinned: true } });
+
+    const editFetch = installFetch({ message: { id: 42 } });
+    await editMessage(-10_031, 42, 'Edited');
+    expect(sent(editFetch)).toEqual({ method: 'editMessage', params: { chatId: -10_031, messageId: 42, text: 'Edited' } });
+
+    const scheduledEditFetch = installFetch({ message: { id: 42 } });
+    await editMessage(-10_031, 42, 'Edited', 1_800_000_000);
+    expect(sent(scheduledEditFetch)).toEqual({
+      method: 'editMessage',
+      params: { chatId: -10_031, messageId: 42, text: 'Edited', scheduleDate: 1_800_000_000 },
+    });
+
+    const listFetch = installFetch({ messages: [] });
+    await fetchScheduledMessages(-10_031);
+    expect(sent(listFetch)).toEqual({ method: 'getScheduledMessages', params: { chatId: -10_031 } });
+
+    const deleteFetch = installFetch({ ok: true });
+    await deleteScheduledMessages(-10_031, [42, 43]);
+    expect(sent(deleteFetch)).toEqual({
+      method: 'deleteScheduledMessages',
+      params: { chatId: -10_031, messageIds: [42, 43] },
+    });
+
+    const sendFetch = installFetch({ messages: [] });
+    await sendScheduled(-10_031, [42]);
+    expect(sent(sendFetch)).toEqual({ method: 'sendScheduled', params: { chatId: -10_031, messageIds: [42] } });
+  });
+
+  it('sends a poll draft flattened, with its topic and comment routing', async () => {
+    const quizFetch = installFetch({ message: { id: 9 } });
+    await sendPoll(
+      -10_031,
+      {
+        question: 'Pick One?',
+        answers: ['Yes', 'No'],
+        multiple: false,
+        quiz: true,
+        correctIndex: 0,
+        solution: 'Because.',
+        randomId: 'poll-rnd',
+      },
+      { topicId: 10, replyTo: 7 },
+    );
+    expect(sent(quizFetch)).toEqual({
+      method: 'sendPoll',
+      params: {
+        chatId: -10_031,
+        question: 'Pick One?',
+        answers: ['Yes', 'No'],
+        multiple: false,
+        quiz: true,
+        correctIndex: 0,
+        solution: 'Because.',
+        randomId: 'poll-rnd',
+        topicId: 10,
+        replyTo: 7,
+      },
+    });
+
+    const commentFetch = installFetch({ message: { id: 10 } });
+    await sendPoll(-10_031, { question: 'Pick One?', answers: ['Yes', 'No'] }, { topicId: 1, commentTo: 42 });
+    expect(sent(commentFetch)).toEqual({
+      method: 'sendPoll',
+      params: { chatId: -10_031, question: 'Pick One?', answers: ['Yes', 'No'], commentTo: 42 },
+    });
   });
 });
 

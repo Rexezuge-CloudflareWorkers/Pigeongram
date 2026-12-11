@@ -87,6 +87,7 @@ function serviceMessage(overrides: Record<string, unknown> = {}): Message {
 interface FakeClientOptions {
   chat?: unknown;
   byId?: (ForumTopic | null)[];
+  byIdThrows?: boolean;
   created?: Message;
 }
 
@@ -114,7 +115,12 @@ function fakeClient(options: FakeClientOptions = {}): {
     reorderPinnedForumTopics: record('reorderPinnedForumTopics', undefined),
     deleteForumTopicHistory: record('deleteForumTopicHistory', undefined),
     toggleGeneralTopicHidden: record('toggleGeneralTopicHidden', serviceMessage()),
-    getForumTopicsById: record('getForumTopicsById', options.byId ?? [fakeTopic({ id: 77, title: 'Fresh Topic' })]),
+    getForumTopicsById: options.byIdThrows
+      ? async (...args: unknown[]): Promise<unknown> => {
+          calls.push({ method: 'getForumTopicsById', args });
+          throw new Error('read-back failed');
+        }
+      : record('getForumTopicsById', options.byId ?? [fakeTopic({ id: 77, title: 'Fresh Topic' })]),
   } as unknown as TelegramClient;
   return { client, calls };
 }
@@ -260,6 +266,15 @@ describe('the writes', () => {
     });
   });
 
+  it('falls back to a minimal topic when the create read-back throws', async () => {
+    const { client, calls } = fakeClient({ byIdThrows: true });
+
+    const result = await createTopic(client, { chatId: CHAT_ID, title: 'Fresh Topic', iconColor: 7_322_096 });
+
+    expect(calls).toContainEqual({ method: 'getForumTopicsById', args: [CHAT_ID, [77]] });
+    expect(result.topic).toMatchObject({ id: 77, title: 'Fresh Topic', iconColor: 7_322_096, lastMessage: null });
+  });
+
   it('prefers the service message reply thread id for the created topic', async () => {
     const { client, calls } = fakeClient({
       byId: [fakeTopic({ id: 99 })],
@@ -282,6 +297,29 @@ describe('the writes', () => {
       args: [{ chatId: CHAT_ID, topicId: 42, title: 'Renamed' }],
     });
     expect(result.topic).toMatchObject({ id: 42, title: 'Renamed' });
+  });
+
+  it('falls back to a minimal topic when the edit read-back is empty', async () => {
+    const { client } = fakeClient({ byId: [null] });
+
+    const result = await editTopic(client, { chatId: CHAT_ID, topicId: 42, title: 'Renamed' });
+
+    expect(result.topic).toEqual({
+      id: 42,
+      title: 'Renamed',
+      iconColor: null,
+      isClosed: false,
+      isPinned: false,
+      isGeneralHidden: false,
+      creatorId: null,
+      creatorName: null,
+      date: CREATED_AT * 1000,
+      lastMessage: null,
+      lastReadInboxId: 0,
+      unreadCount: 0,
+      unreadMentionsCount: 0,
+      draftText: null,
+    });
   });
 
   it('closes, pins, deletes and hides General through their mtcute calls', async () => {
@@ -320,5 +358,42 @@ describe('RPC registration', () => {
       'setTopicClosed',
       'setTopicPinned',
     ]);
+  });
+
+  it('dispatches each write method to its engine function', async () => {
+    const { client, calls } = fakeClient();
+    const context = { client } as never;
+
+    await expect(topicWriteRpcMethods.createTopic.run(context, { chatId: CHAT_ID, title: 'News' })).resolves.toMatchObject({
+      topic: { id: 77 },
+    });
+    await expect(topicWriteRpcMethods.editTopic.run(context, { chatId: CHAT_ID, topicId: 42, title: 'Renamed' })).resolves.toMatchObject({
+      topic: { id: 77 },
+    });
+    await expect(topicWriteRpcMethods.setTopicClosed.run(context, { chatId: CHAT_ID, topicId: 42, closed: true })).resolves.toEqual({
+      ok: true,
+    });
+    await expect(topicWriteRpcMethods.setTopicPinned.run(context, { chatId: CHAT_ID, topicId: 42, pinned: true })).resolves.toEqual({
+      ok: true,
+    });
+    await expect(topicWriteRpcMethods.reorderPinnedTopics.run(context, { chatId: CHAT_ID, topicIds: [42] })).resolves.toEqual({
+      ok: true,
+    });
+    await expect(topicWriteRpcMethods.deleteTopicHistory.run(context, { chatId: CHAT_ID, topicId: 42 })).resolves.toEqual({ ok: true });
+    await expect(topicWriteRpcMethods.setGeneralTopicHidden.run(context, { chatId: CHAT_ID, hidden: true })).resolves.toEqual({
+      ok: true,
+    });
+
+    expect(calls.map((call) => call.method)).toEqual(
+      expect.arrayContaining([
+        'createForumTopic',
+        'editForumTopic',
+        'toggleForumTopicClosed',
+        'toggleForumTopicPinned',
+        'reorderPinnedForumTopics',
+        'deleteForumTopicHistory',
+        'toggleGeneralTopicHidden',
+      ]),
+    );
   });
 });

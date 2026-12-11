@@ -69,6 +69,7 @@ describe('routeForPath', () => {
     expect(routeForPath('/settings/notifications')).toEqual(settings('notifications'));
     expect(routeForPath('/settings/data')).toEqual(settings('data'));
     expect(routeForPath('/settings/storage')).toEqual(settings('storage'));
+    expect(routeForPath('/settings/sessions')).toEqual(settings('sessions'));
   });
 
   it('falls back to the settings index for an unknown section', () => {
@@ -90,6 +91,7 @@ describe('pathForRoute', () => {
       settings('notifications'),
       settings('data'),
       settings('storage'),
+      settings('sessions'),
       chat(2),
       chat(2, 42),
       chat(2, null, 7),

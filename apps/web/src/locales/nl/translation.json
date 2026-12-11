@@ -533,7 +533,8 @@
     "accountUsernameHint": "5 tot 32 tekens: letters, cijfers en onderstrepingstekens. Laat leeg om je gebruikersnaam te verwijderen",
     "accountSave": "Profiel opslaan",
     "accountSaving": "Opslaan…",
-    "accountSaved": "Profiel opgeslagen"
+    "accountSaved": "Profiel opgeslagen",
+    "sessions": "Actieve Sessies"
   },
   "account": {
     "archivedChats": "Gearchiveerde chats",
@@ -1021,5 +1022,18 @@
     "deleteConfirmTitle": "Dit Onderwerp En Zijn Geschiedenis Wissen?",
     "hideGeneral": "Algemeen Onderwerp Verbergen",
     "showGeneral": "Algemeen Onderwerp Tonen"
+  },
+  "sessions": {
+    "currentDevice": "Huidig Apparaat",
+    "otherSessions": "Andere Sessies",
+    "noOtherSessions": "Geen Andere Sessies.",
+    "noSessions": "Geen Sessies Gevonden.",
+    "passwordPending": "Wachtwoord In Afwachting",
+    "unconfirmed": "Niet Bevestigd",
+    "unknownDevice": "Onbekend Apparaat",
+    "lastActive": "Laatst Actief {{date}}",
+    "created": "Aangemaakt {{date}}",
+    "loading": "Sessies Laden…",
+    "loadError": "Sessies Konden Niet Worden Geladen."
   }
 }

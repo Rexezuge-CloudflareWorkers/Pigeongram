@@ -113,6 +113,16 @@ describe('SettingsScreen', () => {
     expect(screen.getByRole('button', { name: 'Notifications' })).toBeDefined();
     expect(screen.getByRole('button', { name: 'Data Saver' })).toBeDefined();
     expect(screen.getByRole('button', { name: 'Storage' })).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Active Sessions' })).toBeDefined();
+  });
+
+  it('pushes the sessions section from the index', () => {
+    const onOpenSection = vi.fn();
+    renderSettings({ onOpenSection });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Active Sessions' }));
+
+    expect(onOpenSection).toHaveBeenCalledWith('sessions');
   });
 
   it('marks travel direction for the entrance choreography', () => {

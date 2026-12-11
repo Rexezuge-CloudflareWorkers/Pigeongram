@@ -25,6 +25,7 @@ import {
   updateMyProfile,
 } from '../../apps/web/src/api/chats';
 import { fetchStickerLibrary, fetchStickerSet, installStickerSet, sendSticker, stickerUrl } from '../../apps/web/src/api/stickers';
+import { getAuthorizations } from '../../apps/web/src/api/sessions';
 import {
   deleteScheduledMessages,
   editMessage,
@@ -339,6 +340,15 @@ describe('thread bridge client', () => {
       method: 'sendPoll',
       params: { chatId: -10_031, question: 'Pick One?', answers: ['Yes', 'No'], commentTo: 42 },
     });
+  });
+});
+
+describe('authorization bridge client', () => {
+  it('reads the sessions and unwraps the list', async () => {
+    const authorizations = [{ hash: '42', current: true, deviceModel: 'Pixel' }];
+    const fetchMock = installFetch({ authorizations });
+    await expect(getAuthorizations()).resolves.toEqual(authorizations);
+    expect(sent(fetchMock)).toEqual({ method: 'getAuthorizations', params: {} });
   });
 });
 

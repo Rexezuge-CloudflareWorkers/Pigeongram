@@ -30,6 +30,7 @@ export const SETTINGS_SECTION_ROWS: ReadonlyArray<{
   { id: 'notifications', icon: 'notifications', label: (t) => t('settings.notifications', 'Notifications') },
   { id: 'data', icon: 'image', label: (t) => t('settings.dataSaver', 'Data Saver') },
   { id: 'storage', icon: 'storage', label: (t) => t('settings.storage', 'Storage') },
+  { id: 'sessions', icon: 'devices', label: (t) => t('settings.sessions', 'Active Sessions') },
 ];
 
 const DATA_SAVER_ROWS: ReadonlyArray<{

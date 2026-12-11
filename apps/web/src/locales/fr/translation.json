@@ -533,7 +533,8 @@
     "accountUsernameHint": "5 à 32 caractères : lettres, chiffres et traits de soulignement. Laissez vide pour supprimer votre nom d'utilisateur",
     "accountSave": "Enregistrer le profil",
     "accountSaving": "Enregistrement…",
-    "accountSaved": "Profil enregistré"
+    "accountSaved": "Profil enregistré",
+    "sessions": "Sessions Actives"
   },
   "account": {
     "archivedChats": "Discussions archivées",
@@ -1021,5 +1022,18 @@
     "deleteConfirmTitle": "Supprimer Ce Sujet Et Son Historique ?",
     "hideGeneral": "Masquer Le Sujet Général",
     "showGeneral": "Afficher Le Sujet Général"
+  },
+  "sessions": {
+    "currentDevice": "Appareil Actuel",
+    "otherSessions": "Autres Sessions",
+    "noOtherSessions": "Aucune Autre Session.",
+    "noSessions": "Aucune Session Trouvée.",
+    "passwordPending": "Mot De Passe En Attente",
+    "unconfirmed": "Non Confirmée",
+    "unknownDevice": "Appareil Inconnu",
+    "lastActive": "Dernière Activité {{date}}",
+    "created": "Créée {{date}}",
+    "loading": "Chargement Des Sessions…",
+    "loadError": "Impossible De Charger Les Sessions."
   }
 }

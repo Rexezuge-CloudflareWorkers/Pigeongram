@@ -533,7 +533,8 @@
     "accountUsernameHint": "5 To 32 Characters: Letters, Digits And Underscores. Leave Blank To Remove Your Username",
     "accountSave": "Save Profile",
     "accountSaving": "Saving…",
-    "accountSaved": "Profile Saved"
+    "accountSaved": "Profile Saved",
+    "sessions": "Active Sessions"
   },
   "account": {
     "archivedChats": "Archived Chats",
@@ -1021,5 +1022,18 @@
     "deleteConfirmTitle": "Delete This Topic And Its History?",
     "hideGeneral": "Hide General Topic",
     "showGeneral": "Show General Topic"
+  },
+  "sessions": {
+    "currentDevice": "Current Device",
+    "otherSessions": "Other Sessions",
+    "noOtherSessions": "No Other Sessions.",
+    "noSessions": "No Sessions Found.",
+    "passwordPending": "Password Pending",
+    "unconfirmed": "Unconfirmed",
+    "unknownDevice": "Unknown Device",
+    "lastActive": "Last Active {{date}}",
+    "created": "Created {{date}}",
+    "loading": "Loading Sessions…",
+    "loadError": "Sessions Could Not Be Loaded."
   }
 }

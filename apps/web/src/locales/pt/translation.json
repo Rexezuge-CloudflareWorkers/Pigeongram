@@ -533,7 +533,8 @@
     "accountUsernameHint": "De 5 a 32 caracteres: letras, dígitos e sublinhados. Deixa em branco para remover o teu nome de utilizador",
     "accountSave": "Guardar perfil",
     "accountSaving": "A guardar…",
-    "accountSaved": "Perfil guardado"
+    "accountSaved": "Perfil guardado",
+    "sessions": "Sessões Ativas"
   },
   "account": {
     "archivedChats": "Conversas arquivadas",
@@ -1021,5 +1022,18 @@
     "deleteConfirmTitle": "Excluir Este Tópico E Seu Histórico?",
     "hideGeneral": "Ocultar Tópico Geral",
     "showGeneral": "Mostrar Tópico Geral"
+  },
+  "sessions": {
+    "currentDevice": "Dispositivo Atual",
+    "otherSessions": "Outras Sessões",
+    "noOtherSessions": "Sem Outras Sessões.",
+    "noSessions": "Nenhuma Sessão Encontrada.",
+    "passwordPending": "Palavra-Passe Pendente",
+    "unconfirmed": "Não Confirmada",
+    "unknownDevice": "Dispositivo Desconhecido",
+    "lastActive": "Última Atividade {{date}}",
+    "created": "Criada {{date}}",
+    "loading": "A Carregar Sessões…",
+    "loadError": "Não Foi Possível Carregar As Sessões."
   }
 }

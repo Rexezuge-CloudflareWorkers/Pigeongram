@@ -291,6 +291,9 @@ an oversized total is rejected before the DO is touched; `UPLOAD_MAX_BYTES` caps
 | `createChatInviteLink`     | `{chatId, expiresAt?, usageLimit?, approvalNeeded?}`                                                                 | `{chatId, link}` (an additional link with the named term, cap and approval)                                                                              |
 | `revokeChatInviteLink`     | `{chatId, link}`                                                                                                     | `{chatId, link, primaryReplaced}` (revoking the primary answers its minted replacement)                                                                  |
 | `regenerateChatInviteLink` | `{chatId}`                                                                                                           | `{chatId, link}` (a newly minted primary link)                                                                                                           |
+| `getAuthorizations`        | —                                                                                                                    | `{authorizations: AuthorizationDto[]}` (every logged-in session, in Telegram's order; a batch-whitelisted read)                                          |
+| `terminateAuthorization`   | `{hash: string}` (the session's decimal hash)                                                                        | `{hash, terminated: true}` (refuses the current session with a 403 before Telegram is touched; no echo — the section re-reads)                           |
+| `resetOtherAuthorizations` | —                                                                                                                    | `{reset: true}` (ends every session but the current one; no echo — the section re-reads)                                                                 |
 | `searchContacts`           | `{query?, limit?: 1..50}`                                                                                            | `{people: ChatDto[], chats: ChatDto[]}` (a blank query reads the account's contacts)                                                                     |
 | `getStickerLibrary`        | —                                                                                                                    | `StickerLibraryDto` (`recent`, `faved`, `sets`)                                                                                                          |
 | `getStickerSet`            | `{shortName}` or `{id, accessHash}`                                                                                  | `{set: StickerSetDto}` (a brief set carries no `stickers`)                                                                                               |
@@ -551,7 +554,8 @@ cursor opaque and sends it back verbatim for "load more".
 
 `batch` runs several **read-only** methods in one request (see [Latency](#latency) below). The whitelist is
 `getMe`, `getDialogs`, `getHistory`, `getPinnedMessages`, `getScheduledMessages`, `searchMessages`, `searchGlobal`, `getPollResults`,
-`getComments`, `getBotCommands`, `getProfile`, `getDrafts`, `getTopics`, `getStickerLibrary`, `getStickerSet`, `resolveChat` and `resolveInvite`; a
+`getComments`, `getBotCommands`, `getProfile`, `getDrafts`, `getTopics`, `getAuthorizations`, `getStickerLibrary`,
+`getStickerSet`, `resolveChat` and `resolveInvite`; a
 write is a 400, because a batch runs its calls concurrently and a write would have no defined completion order.
 `readHistory` is excluded for the same reason it stays a single call: it moves the account's read watermark,
 `setArchived` because it moves a chat between the chat list and the archive, `setPinned` because it changes the dialog's

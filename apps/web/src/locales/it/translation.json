@@ -533,7 +533,8 @@
     "accountUsernameHint": "Da 5 a 32 caratteri: lettere, cifre e trattini bassi. Lascia vuoto per rimuovere il tuo nome utente",
     "accountSave": "Salva profilo",
     "accountSaving": "Salvataggio…",
-    "accountSaved": "Profilo salvato"
+    "accountSaved": "Profilo salvato",
+    "sessions": "Sessioni Attive"
   },
   "account": {
     "archivedChats": "Chat archiviate",
@@ -1021,5 +1022,27 @@
     "deleteConfirmTitle": "Eliminare Questo Argomento E La Sua Cronologia?",
     "hideGeneral": "Nascondi Argomento Generale",
     "showGeneral": "Mostra Argomento Generale"
+  },
+  "sessions": {
+    "currentDevice": "Dispositivo Corrente",
+    "otherSessions": "Altre Sessioni",
+    "noOtherSessions": "Nessun'altra Sessione.",
+    "noSessions": "Nessuna Sessione Trovata.",
+    "passwordPending": "Password In Attesa",
+    "unconfirmed": "Non Confermata",
+    "unknownDevice": "Dispositivo Sconosciuto",
+    "lastActive": "Ultima Attività {{date}}",
+    "created": "Creata {{date}}",
+    "loading": "Caricamento Delle Sessioni…",
+    "loadError": "Impossibile Caricare Le Sessioni.",
+    "terminate": "Termina",
+    "terminateTitle": "Terminare {{title}}?",
+    "terminateBody": "{{title}} Verrà Disconnesso E Non Avrà Più Accesso A Questo Account.",
+    "terminated": "Sessione Terminata",
+    "terminating": "Terminazione…",
+    "terminateAll": "Termina Tutte Le Altre Sessioni",
+    "terminateAllTitle": "Terminare Tutte Le Altre Sessioni?",
+    "terminateAllBody": "Tutte Le Altre Sessioni Verranno Disconnesse. Questo Dispositivo Resta Connesso.",
+    "resetOthersDone": "Altre Sessioni Terminate"
   }
 }

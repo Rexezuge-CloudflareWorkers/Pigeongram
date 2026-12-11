@@ -533,7 +533,8 @@
     "accountUsernameHint": "Od 5 do 32 znaków: litery, cyfry i podkreślenia. Pozostaw puste, aby usunąć nazwę użytkownika",
     "accountSave": "Zapisz profil",
     "accountSaving": "Zapisywanie…",
-    "accountSaved": "Profil zapisany"
+    "accountSaved": "Profil zapisany",
+    "sessions": "Aktywne Sesje"
   },
   "account": {
     "archivedChats": "Zarchiwizowane czaty",
@@ -1021,5 +1022,27 @@
     "deleteConfirmTitle": "Usunąć Ten Temat Wraz Z Jego Historią?",
     "hideGeneral": "Ukryj Temat Ogólny",
     "showGeneral": "Pokaż Temat Ogólny"
+  },
+  "sessions": {
+    "currentDevice": "Bieżące Urządzenie",
+    "otherSessions": "Inne Sesje",
+    "noOtherSessions": "Brak Innych Sesji.",
+    "noSessions": "Nie Znaleziono Sesji.",
+    "passwordPending": "Oczekiwanie Na Hasło",
+    "unconfirmed": "Niepotwierdzona",
+    "unknownDevice": "Nieznane Urządzenie",
+    "lastActive": "Ostatnia Aktywność {{date}}",
+    "created": "Utworzono {{date}}",
+    "loading": "Ładowanie Sesji…",
+    "loadError": "Nie Można Załadować Sesji.",
+    "terminate": "Zakończ",
+    "terminateTitle": "Zakończyć Sesję {{title}}?",
+    "terminateBody": "{{title}} Zostanie Wylogowany I Nie Będzie Miał Dalszego Dostępu Do Tego Konta.",
+    "terminated": "Sesja Zakończona",
+    "terminating": "Kończenie…",
+    "terminateAll": "Zakończ Wszystkie Inne Sesje",
+    "terminateAllTitle": "Zakończyć Wszystkie Inne Sesje?",
+    "terminateAllBody": "Wszystkie Inne Sesje Zostaną Wylogowane. To Urządzenie Pozostanie Zalogowane.",
+    "resetOthersDone": "Inne Sesje Zakończone"
   }
 }

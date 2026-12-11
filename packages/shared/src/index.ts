@@ -12,6 +12,7 @@ export * from './chat-link-types';
 export * from './contact-types';
 export * from './member-types';
 export * from './invite-link-types';
+export * from './authorization-types';
 export * from './draft-types';
 export * from './topic-types';
 export * from './search-types';

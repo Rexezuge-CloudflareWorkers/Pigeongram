@@ -533,7 +533,8 @@
     "accountUsernameHint": "5 bis 32 Zeichen: Buchstaben, Ziffern und Unterstriche. Leer lassen, um deinen Benutzernamen zu entfernen",
     "accountSave": "Profil speichern",
     "accountSaving": "Wird gespeichert…",
-    "accountSaved": "Profil gespeichert"
+    "accountSaved": "Profil gespeichert",
+    "sessions": "Aktive Sitzungen"
   },
   "account": {
     "archivedChats": "Archivierte Chats",
@@ -1021,5 +1022,27 @@
     "deleteConfirmTitle": "Dieses Thema Und Seinen Verlauf Löschen?",
     "hideGeneral": "Allgemein Ausblenden",
     "showGeneral": "Allgemein Einblenden"
+  },
+  "sessions": {
+    "currentDevice": "Aktuelles Gerät",
+    "otherSessions": "Andere Sitzungen",
+    "noOtherSessions": "Keine Anderen Sitzungen.",
+    "noSessions": "Keine Sitzungen Gefunden.",
+    "passwordPending": "Passwort Ausstehend",
+    "unconfirmed": "Unbestätigt",
+    "unknownDevice": "Unbekanntes Gerät",
+    "lastActive": "Zuletzt Aktiv {{date}}",
+    "created": "Erstellt {{date}}",
+    "loading": "Sitzungen Werden Geladen…",
+    "loadError": "Sitzungen Konnten Nicht Geladen Werden.",
+    "terminate": "Beenden",
+    "terminateTitle": "Sitzung {{title}} Beenden?",
+    "terminateBody": "{{title}} Wird Abgemeldet Und Hat Keinen Zugriff Mehr Auf Dieses Konto.",
+    "terminated": "Sitzung Beendet",
+    "terminating": "Wird Beendet…",
+    "terminateAll": "Alle Anderen Sitzungen Beenden",
+    "terminateAllTitle": "Alle Anderen Sitzungen Beenden?",
+    "terminateAllBody": "Jede Andere Sitzung Wird Abgemeldet. Dieses Gerät Bleibt Angemeldet.",
+    "resetOthersDone": "Andere Sitzungen Beendet"
   }
 }

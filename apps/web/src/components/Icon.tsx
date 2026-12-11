@@ -78,6 +78,7 @@ export type IconName =
   | 'location'
   | 'poll'
   | 'topics'
+  | 'devices'
   | 'star';
 
 const PATHS: Record<IconName, string> = {
@@ -168,6 +169,7 @@ const PATHS: Record<IconName, string> = {
   poll: 'M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zM16.2 13H19v6h-2.8z',
   topics:
     'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10h2.5v2.1c0 .5.57.77.97.4C18.68 19.4 22 16.05 22 12c0-5.52-4.48-10-10-10zm-1 13H8v-2h3v2zm0-4H8V9h3v2zm7 4h-3v-2h3v2zm0-4h-3V9h3v2z',
+  devices: 'M21 3H3c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-9 14H5V5h14v12h-7z',
   star: 'M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z',
 };
 

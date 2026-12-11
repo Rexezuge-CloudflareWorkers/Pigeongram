@@ -56,6 +56,14 @@ export type {
   RevokeChatInviteLinkParams,
   RevokeChatInviteLinkResult,
 } from './invite-link-types';
+export type {
+  AuthorizationDto,
+  GetAuthorizationsParams,
+  GetAuthorizationsResult,
+  ResetOtherAuthorizationsResult,
+  TerminateAuthorizationParams,
+  TerminateAuthorizationResult,
+} from './authorization-types';
 export type { DraftDto, GetDraftsResult, SaveDraftParams, SaveDraftResult } from './draft-types';
 export type {
   CreateTopicParams,
@@ -192,6 +200,9 @@ export type RpcMethod =
   | 'createChatInviteLink'
   | 'revokeChatInviteLink'
   | 'regenerateChatInviteLink'
+  | 'getAuthorizations'
+  | 'terminateAuthorization'
+  | 'resetOtherAuthorizations'
   | 'searchContacts'
   | 'getStickerLibrary'
   | 'getStickerSet'

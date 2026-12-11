@@ -5,6 +5,7 @@ import type { SettingsSection } from '../routes';
 import { Icon } from './Icon';
 import { AppearanceSection, DataSaverSection, NotificationsSection, SETTINGS_SECTION_ROWS, SettingsIndex } from './SettingsSections';
 import { AccountSection } from './AccountSection';
+import { SessionsSection } from './SessionsSection';
 import { StorageSection } from './StorageSection';
 import type { MeDto } from '../types';
 import { useMediaQuery } from './useMediaQuery';
@@ -349,6 +350,9 @@ function SettingsSectionBody({
     case 'storage': {
       return <StorageSection onNotice={onNotice} />;
     }
+    case 'sessions': {
+      return <SessionsSection onError={onError} onNotice={onNotice} />;
+    }
   }
 }
 
@@ -368,6 +372,9 @@ function settingsLabel(t: TFunction, section: SettingsSection | null): string {
     }
     case 'storage': {
       return t('settings.storage', 'Storage');
+    }
+    case 'sessions': {
+      return t('settings.sessions', 'Active Sessions');
     }
     case null: {
       return t('settings.title', 'Settings');

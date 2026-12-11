@@ -533,7 +533,8 @@
     "accountUsernameHint": "5 到 32 个字符：字母、数字和下划线。留空可删除用户名",
     "accountSave": "保存资料",
     "accountSaving": "正在保存…",
-    "accountSaved": "资料已保存"
+    "accountSaved": "资料已保存",
+    "sessions": "活动会话"
   },
   "account": {
     "archivedChats": "归档聊天",
@@ -1021,5 +1022,27 @@
     "deleteConfirmTitle": "删除此话题及其历史记录？",
     "hideGeneral": "隐藏通用话题",
     "showGeneral": "显示通用话题"
+  },
+  "sessions": {
+    "currentDevice": "当前设备",
+    "otherSessions": "其他会话",
+    "noOtherSessions": "没有其他会话。",
+    "noSessions": "未找到会话。",
+    "passwordPending": "等待密码",
+    "unconfirmed": "未确认",
+    "unknownDevice": "未知设备",
+    "lastActive": "最后活跃 {{date}}",
+    "created": "创建时间 {{date}}",
+    "loading": "正在加载会话…",
+    "loadError": "会话加载失败。",
+    "terminate": "终止",
+    "terminateTitle": "终止 {{title}}？",
+    "terminateBody": "{{title}} 将退出登录，不再能访问此帐户。",
+    "terminated": "会话已终止",
+    "terminating": "正在终止…",
+    "terminateAll": "终止所有其他会话",
+    "terminateAllTitle": "终止所有其他会话？",
+    "terminateAllBody": "所有其他会话都将退出登录。此设备保持登录状态。",
+    "resetOthersDone": "其他会话已终止"
   }
 }

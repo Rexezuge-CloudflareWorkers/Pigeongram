@@ -533,7 +533,8 @@
     "accountUsernameHint": "5 To 32 Characters: Letters, Digits And Underscores. Leave Blank To Remove Your Username",
     "accountSave": "Save Profile",
     "accountSaving": "Saving…",
-    "accountSaved": "Profile Saved"
+    "accountSaved": "Profile Saved",
+    "sessions": "Active Sessions"
   },
   "account": {
     "archivedChats": "Archived Chats",
@@ -1021,5 +1022,27 @@
     "deleteConfirmTitle": "Delete This Topic And Its History?",
     "hideGeneral": "Hide General Topic",
     "showGeneral": "Show General Topic"
+  },
+  "sessions": {
+    "currentDevice": "Current Device",
+    "otherSessions": "Other Sessions",
+    "noOtherSessions": "No Other Sessions.",
+    "noSessions": "No Sessions Found.",
+    "passwordPending": "Password Pending",
+    "unconfirmed": "Unconfirmed",
+    "unknownDevice": "Unknown Device",
+    "lastActive": "Last Active {{date}}",
+    "created": "Created {{date}}",
+    "loading": "Loading Sessions…",
+    "loadError": "Sessions Could Not Be Loaded.",
+    "terminate": "Terminate",
+    "terminateTitle": "Terminate {{title}}?",
+    "terminateBody": "{{title}} Will Be Signed Out And Will No Longer Have Access To This Account.",
+    "terminated": "Session Terminated",
+    "terminating": "Terminating…",
+    "terminateAll": "Terminate All Other Sessions",
+    "terminateAllTitle": "Terminate All Other Sessions?",
+    "terminateAllBody": "Every Other Session Will Be Signed Out. This Device Stays Signed In.",
+    "resetOthersDone": "Other Sessions Terminated"
   }
 }

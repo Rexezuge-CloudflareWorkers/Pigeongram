@@ -533,7 +533,8 @@
     "accountUsernameHint": "5〜32文字（英字、数字、アンダースコア）。空欄にするとユーザー名が削除されます",
     "accountSave": "プロフィールを保存",
     "accountSaving": "保存中…",
-    "accountSaved": "プロフィールを保存しました"
+    "accountSaved": "プロフィールを保存しました",
+    "sessions": "アクティブなセッション"
   },
   "account": {
     "archivedChats": "アーカイブ済みチャット",
@@ -1021,5 +1022,27 @@
     "deleteConfirmTitle": "このトピックとその履歴を削除しますか？",
     "hideGeneral": "一般トピックを隠す",
     "showGeneral": "一般トピックを表示"
+  },
+  "sessions": {
+    "currentDevice": "現在のデバイス",
+    "otherSessions": "その他のセッション",
+    "noOtherSessions": "その他のセッションはありません。",
+    "noSessions": "セッションが見つかりませんでした。",
+    "passwordPending": "パスワード保留中",
+    "unconfirmed": "未確認",
+    "unknownDevice": "不明なデバイス",
+    "lastActive": "最終アクティブ {{date}}",
+    "created": "作成日時 {{date}}",
+    "loading": "セッションを読み込み中…",
+    "loadError": "セッションを読み込めませんでした。",
+    "terminate": "終了",
+    "terminateTitle": "{{title}}を終了しますか？",
+    "terminateBody": "{{title}}はサインアウトされ、このアカウントにアクセスできなくなります。",
+    "terminated": "セッションを終了しました",
+    "terminating": "終了中…",
+    "terminateAll": "他のすべてのセッションを終了",
+    "terminateAllTitle": "他のすべてのセッションを終了しますか？",
+    "terminateAllBody": "他のすべてのセッションがサインアウトされます。このデバイスはサインインしたままになります。",
+    "resetOthersDone": "他のセッションを終了しました"
   }
 }

@@ -3,6 +3,7 @@ import type { BatchableRpcMethod, RpcMethod } from '../rpc-types';
 import type { CallRegistry } from './call-registry';
 import { callRpcMethods } from './call-rpc';
 import { parseBatchCalls } from './params';
+import { authorizationRpcMethods } from './authorizations';
 import { inviteLinkRpcMethods } from './invite-links';
 import { dialogsRpcMethods } from './rpc-dialogs';
 import { draftsRpcMethods } from './rpc-drafts';
@@ -70,6 +71,7 @@ parallel switch with a `null` "not a call" answer — every `call.*` method is
 an ordinary entry with `readOnly: false`.
 */
 export const RPC_METHODS = {
+  ...authorizationRpcMethods,
   ...callRpcMethods,
   ...dialogsRpcMethods,
   ...draftsRpcMethods,

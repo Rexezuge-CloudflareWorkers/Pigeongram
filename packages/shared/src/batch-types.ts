@@ -30,7 +30,11 @@ chat from the account altogether, as does `deleteChat` (a private chat's
 history) and its optional follow-up `blockUser`. `saveDraft` writes the
 account's draft — a debounced typing save has no defined place in a
 concurrent batch. `getTopics` is a plain topic-list read, so it stays
-whitelisted beside the member read.
+whitelisted beside the member read. `getAuthorizations` is likewise a
+plain read — it touches no account state — while
+`terminateAuthorization` ends a session and
+`resetOtherAuthorizations` ends every session but this one, so both
+writes stay out.
 */
 export type BatchableRpcMethod =
   | 'getMe'
@@ -48,6 +52,7 @@ export type BatchableRpcMethod =
   | 'getChatMembers'
   | 'getTopics'
   | 'getChatInviteLinks'
+  | 'getAuthorizations'
   | 'searchContacts'
   | 'getStickerLibrary'
   | 'getStickerSet'

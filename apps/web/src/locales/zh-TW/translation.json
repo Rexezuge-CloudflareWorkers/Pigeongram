@@ -1034,6 +1034,15 @@
     "lastActive": "最後活動 {{date}}",
     "created": "建立時間 {{date}}",
     "loading": "正在載入工作階段…",
-    "loadError": "工作階段載入失敗。"
+    "loadError": "工作階段載入失敗。",
+    "terminate": "終止",
+    "terminateTitle": "終止 {{title}}？",
+    "terminateBody": "{{title}} 將登出，不再能存取此帳戶。",
+    "terminated": "工作階段已終止",
+    "terminating": "正在終止…",
+    "terminateAll": "終止所有其他工作階段",
+    "terminateAllTitle": "終止所有其他工作階段？",
+    "terminateAllBody": "所有其他工作階段都將登出。此裝置保持登入狀態。",
+    "resetOthersDone": "其他工作階段已終止"
   }
 }

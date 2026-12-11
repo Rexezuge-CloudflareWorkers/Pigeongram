@@ -1034,6 +1034,15 @@
     "lastActive": "Laatst Actief {{date}}",
     "created": "Aangemaakt {{date}}",
     "loading": "Sessies Laden…",
-    "loadError": "Sessies Konden Niet Worden Geladen."
+    "loadError": "Sessies Konden Niet Worden Geladen.",
+    "terminate": "Beëindigen",
+    "terminateTitle": "Sessie {{title}} Beëindigen?",
+    "terminateBody": "{{title}} Wordt Afgemeld En Heeft Geen Toegang Meer Tot Dit Account.",
+    "terminated": "Sessie Beëindigd",
+    "terminating": "Beëindigen…",
+    "terminateAll": "Alle Andere Sessies Beëindigen",
+    "terminateAllTitle": "Alle Andere Sessies Beëindigen?",
+    "terminateAllBody": "Alle Andere Sessies Worden Afgemeld. Dit Apparaat Blijft Ingelogd.",
+    "resetOthersDone": "Andere Sessies Beëindigd"
   }
 }

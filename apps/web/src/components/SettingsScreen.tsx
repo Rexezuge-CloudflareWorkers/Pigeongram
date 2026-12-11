@@ -351,7 +351,7 @@ function SettingsSectionBody({
       return <StorageSection onNotice={onNotice} />;
     }
     case 'sessions': {
-      return <SessionsSection />;
+      return <SessionsSection onError={onError} onNotice={onNotice} />;
     }
   }
 }

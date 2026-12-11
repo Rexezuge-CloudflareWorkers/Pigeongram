@@ -1034,6 +1034,15 @@
     "lastActive": "Last Active {{date}}",
     "created": "Created {{date}}",
     "loading": "Loading Sessions…",
-    "loadError": "Sessions Could Not Be Loaded."
+    "loadError": "Sessions Could Not Be Loaded.",
+    "terminate": "Terminate",
+    "terminateTitle": "Terminate {{title}}?",
+    "terminateBody": "{{title}} Will Be Signed Out And Will No Longer Have Access To This Account.",
+    "terminated": "Session Terminated",
+    "terminating": "Terminating…",
+    "terminateAll": "Terminate All Other Sessions",
+    "terminateAllTitle": "Terminate All Other Sessions?",
+    "terminateAllBody": "Every Other Session Will Be Signed Out. This Device Stays Signed In.",
+    "resetOthersDone": "Other Sessions Terminated"
   }
 }

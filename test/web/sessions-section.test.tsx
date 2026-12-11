@@ -1,8 +1,10 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const bridge = vi.hoisted(() => ({
   getAuthorizations: vi.fn(),
+  terminateAuthorization: vi.fn(),
+  resetOtherAuthorizations: vi.fn(),
 }));
 vi.mock('../../apps/web/src/api', () => bridge);
 
@@ -48,10 +50,21 @@ function rows(): HTMLElement[] {
   return screen.getAllByRole('listitem');
 }
 
+function renderSection() {
+  const onError = vi.fn();
+  const onNotice = vi.fn();
+  render(<SessionsSection onError={onError} onNotice={onNotice} />);
+  return { onError, onNotice };
+}
+
+function confirmButton(name = 'Terminate'): HTMLElement {
+  return within(screen.getByRole('dialog')).getByRole('button', { name });
+}
+
 describe('SessionsSection', () => {
   it('shows the loading spinner while the read is in flight', () => {
     bridge.getAuthorizations.mockImplementation(() => new Promise(() => {}));
-    render(<SessionsSection />);
+    renderSection();
 
     expect(screen.getByText('Loading Sessions…')).toBeDefined();
   });
@@ -62,7 +75,7 @@ describe('SessionsSection', () => {
       session({ hash: 'b', current: true, deviceModel: 'This Device' }),
       session({ hash: 'c', deviceModel: 'Tablet B' }),
     ]);
-    render(<SessionsSection />);
+    renderSection();
 
     await waitFor(() => expect(rows()).toHaveLength(3));
     expect(rows()[0].textContent).toContain('This Device');
@@ -75,7 +88,7 @@ describe('SessionsSection', () => {
 
   it('notes when there are no other sessions', async () => {
     bridge.getAuthorizations.mockResolvedValue([session({ hash: 'b', current: true, deviceModel: 'This Device' })]);
-    render(<SessionsSection />);
+    renderSection();
 
     await waitFor(() => expect(screen.getByText('No Other Sessions.')).toBeDefined());
     expect(screen.queryByText('No Sessions Found.')).toBeNull();
@@ -83,7 +96,7 @@ describe('SessionsSection', () => {
 
   it('notes an empty session list', async () => {
     bridge.getAuthorizations.mockResolvedValue([]);
-    render(<SessionsSection />);
+    renderSection();
 
     await waitFor(() => expect(screen.getByText('No Sessions Found.')).toBeDefined());
   });
@@ -94,7 +107,7 @@ describe('SessionsSection', () => {
       session({ hash: 'c', deviceModel: 'Tablet B', passwordPending: true, unconfirmed: true }),
       session({ hash: 'd', deviceModel: 'Phone D' }),
     ]);
-    render(<SessionsSection />);
+    renderSection();
 
     await waitFor(() => expect(rows()).toHaveLength(3));
     // The current session leads (hook-side partition) and carries its badge.
@@ -113,7 +126,7 @@ describe('SessionsSection', () => {
     bridge.getAuthorizations.mockResolvedValue([
       session({ hash: 'b', current: true, deviceModel: '', appName: 'Telegram Desktop', appVersion: '5.0' }),
     ]);
-    render(<SessionsSection />);
+    renderSection();
 
     await waitFor(() => expect(rows()).toHaveLength(1));
     expect(screen.getByText('Telegram Desktop')).toBeDefined();
@@ -121,7 +134,7 @@ describe('SessionsSection', () => {
 
   it('names the app, platform, place and dates under the device', async () => {
     bridge.getAuthorizations.mockResolvedValue([session({ hash: 'b', current: true })]);
-    render(<SessionsSection />);
+    renderSection();
 
     await waitFor(() => expect(rows()).toHaveLength(1));
     expect(rows()[0].textContent).toContain('Telegram 10.0');
@@ -136,12 +149,138 @@ describe('SessionsSection', () => {
   it('offers a retry that reads again after a failed read', async () => {
     bridge.getAuthorizations.mockRejectedValueOnce(new Error('The bridge is gone.'));
     bridge.getAuthorizations.mockResolvedValue([session({ hash: 'b', current: true, deviceModel: 'This Device' })]);
-    render(<SessionsSection />);
+    renderSection();
 
     await waitFor(() => expect(screen.getByText('Sessions Could Not Be Loaded.')).toBeDefined());
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
 
     await waitFor(() => expect(rows()[0].textContent).toContain('This Device'));
     expect(bridge.getAuthorizations).toHaveBeenCalledTimes(2);
+  });
+
+  it('offers Terminate on other sessions but never on the current one', async () => {
+    bridge.getAuthorizations.mockResolvedValue([
+      session({ hash: 'b', current: true, deviceModel: 'This Device' }),
+      session({ hash: 'c', deviceModel: 'Tablet B' }),
+      session({ hash: 'd', deviceModel: 'Phone D' }),
+    ]);
+    renderSection();
+
+    await waitFor(() => expect(rows()).toHaveLength(3));
+    expect(screen.getAllByRole('button', { name: 'Terminate' })).toHaveLength(2);
+    expect(within(rows()[0]).queryByRole('button', { name: 'Terminate' })).toBeNull();
+    expect(within(rows()[1]).getByRole('button', { name: 'Terminate' })).toBeDefined();
+    expect(within(rows()[2]).getByRole('button', { name: 'Terminate' })).toBeDefined();
+  });
+
+  it('terminates a session on confirmation, then re-reads the list', async () => {
+    bridge.getAuthorizations
+      .mockResolvedValueOnce([
+        session({ hash: 'b', current: true, deviceModel: 'This Device' }),
+        session({ hash: 'c', deviceModel: 'Tablet B' }),
+      ])
+      .mockResolvedValueOnce([session({ hash: 'b', current: true, deviceModel: 'This Device' })]);
+    bridge.terminateAuthorization.mockResolvedValue({ hash: 'c', terminated: true });
+    const { onError, onNotice } = renderSection();
+
+    await waitFor(() => expect(rows()).toHaveLength(2));
+    fireEvent.click(screen.getByRole('button', { name: 'Terminate' }));
+    expect(within(screen.getByRole('dialog')).getByText('Terminate Tablet B?')).toBeDefined();
+    fireEvent.click(confirmButton());
+
+    await waitFor(() => expect(bridge.terminateAuthorization).toHaveBeenCalledWith('c'));
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    expect(bridge.getAuthorizations).toHaveBeenCalledTimes(2);
+    expect(onNotice).toHaveBeenCalledWith('Session Terminated');
+    expect(onError).not.toHaveBeenCalled();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('keeps the row and toasts when Telegram refuses a termination', async () => {
+    bridge.getAuthorizations.mockResolvedValue([
+      session({ hash: 'b', current: true, deviceModel: 'This Device' }),
+      session({ hash: 'c', deviceModel: 'Tablet B' }),
+    ]);
+    bridge.terminateAuthorization.mockRejectedValue(new Error('That Session Could Not Be Terminated.'));
+    const { onError, onNotice } = renderSection();
+
+    await waitFor(() => expect(rows()).toHaveLength(2));
+    fireEvent.click(screen.getByRole('button', { name: 'Terminate' }));
+    fireEvent.click(confirmButton());
+
+    await waitFor(() => expect(onError).toHaveBeenCalledWith('That Session Could Not Be Terminated.'));
+    expect(rows()).toHaveLength(2);
+    expect(bridge.getAuthorizations).toHaveBeenCalledTimes(1);
+    expect(onNotice).not.toHaveBeenCalled();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('closes on cancel without calling the bridge', async () => {
+    bridge.getAuthorizations.mockResolvedValue([
+      session({ hash: 'b', current: true, deviceModel: 'This Device' }),
+      session({ hash: 'c', deviceModel: 'Tablet B' }),
+    ]);
+    renderSection();
+
+    await waitFor(() => expect(rows()).toHaveLength(2));
+    fireEvent.click(screen.getByRole('button', { name: 'Terminate' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }));
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(bridge.terminateAuthorization).not.toHaveBeenCalled();
+  });
+
+  it('does not call twice when the confirmation is pressed again while pending', async () => {
+    bridge.getAuthorizations.mockResolvedValue([
+      session({ hash: 'b', current: true, deviceModel: 'This Device' }),
+      session({ hash: 'c', deviceModel: 'Tablet B' }),
+    ]);
+    let resolveWrite = (_value: { hash: string; terminated: true }): void => {};
+    bridge.terminateAuthorization.mockImplementation(
+      () =>
+        new Promise<{ hash: string; terminated: true }>((resolve) => {
+          resolveWrite = resolve;
+        }),
+    );
+    renderSection();
+
+    await waitFor(() => expect(rows()).toHaveLength(2));
+    fireEvent.click(screen.getByRole('button', { name: 'Terminate' }));
+    const confirm = confirmButton();
+    fireEvent.click(confirm);
+    expect((confirm as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(confirm);
+    expect(bridge.terminateAuthorization).toHaveBeenCalledTimes(1);
+
+    resolveWrite({ hash: 'c', terminated: true });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(bridge.terminateAuthorization).toHaveBeenCalledTimes(1);
+  });
+
+  it('hides Terminate All Other Sessions when there are none', async () => {
+    bridge.getAuthorizations.mockResolvedValue([session({ hash: 'b', current: true, deviceModel: 'This Device' })]);
+    renderSection();
+
+    await waitFor(() => expect(screen.getByText('No Other Sessions.')).toBeDefined());
+    expect(screen.queryByRole('button', { name: 'Terminate All Other Sessions' })).toBeNull();
+  });
+
+  it('terminates every other session on the all-confirmation', async () => {
+    bridge.getAuthorizations
+      .mockResolvedValueOnce([
+        session({ hash: 'b', current: true, deviceModel: 'This Device' }),
+        session({ hash: 'c', deviceModel: 'Tablet B' }),
+      ])
+      .mockResolvedValueOnce([session({ hash: 'b', current: true, deviceModel: 'This Device' })]);
+    bridge.resetOtherAuthorizations.mockResolvedValue({ reset: true });
+    const { onNotice } = renderSection();
+
+    await waitFor(() => expect(rows()).toHaveLength(2));
+    fireEvent.click(screen.getByRole('button', { name: 'Terminate All Other Sessions' }));
+    fireEvent.click(confirmButton('Terminate All Other Sessions'));
+
+    await waitFor(() => expect(bridge.resetOtherAuthorizations).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    expect(onNotice).toHaveBeenCalledWith('Other Sessions Terminated');
   });
 });

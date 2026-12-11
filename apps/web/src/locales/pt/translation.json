@@ -1034,6 +1034,15 @@
     "lastActive": "Última Atividade {{date}}",
     "created": "Criada {{date}}",
     "loading": "A Carregar Sessões…",
-    "loadError": "Não Foi Possível Carregar As Sessões."
+    "loadError": "Não Foi Possível Carregar As Sessões.",
+    "terminate": "Terminar",
+    "terminateTitle": "Terminar {{title}}?",
+    "terminateBody": "{{title}} Terminará A Sessão E Não Terá Mais Acesso A Esta Conta.",
+    "terminated": "Sessão Terminada",
+    "terminating": "A Terminar…",
+    "terminateAll": "Terminar Todas As Outras Sessões",
+    "terminateAllTitle": "Terminar Todas As Outras Sessões?",
+    "terminateAllBody": "Todas As Outras Sessões Serão Terminadas. Este Dispositivo Mantém Sessão Iniciada.",
+    "resetOthersDone": "Outras Sessões Terminadas"
   }
 }

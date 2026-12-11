@@ -1034,6 +1034,15 @@
     "lastActive": "Ostatnia Aktywność {{date}}",
     "created": "Utworzono {{date}}",
     "loading": "Ładowanie Sesji…",
-    "loadError": "Nie Można Załadować Sesji."
+    "loadError": "Nie Można Załadować Sesji.",
+    "terminate": "Zakończ",
+    "terminateTitle": "Zakończyć Sesję {{title}}?",
+    "terminateBody": "{{title}} Zostanie Wylogowany I Nie Będzie Miał Dalszego Dostępu Do Tego Konta.",
+    "terminated": "Sesja Zakończona",
+    "terminating": "Kończenie…",
+    "terminateAll": "Zakończ Wszystkie Inne Sesje",
+    "terminateAllTitle": "Zakończyć Wszystkie Inne Sesje?",
+    "terminateAllBody": "Wszystkie Inne Sesje Zostaną Wylogowane. To Urządzenie Pozostanie Zalogowane.",
+    "resetOthersDone": "Inne Sesje Zakończone"
   }
 }

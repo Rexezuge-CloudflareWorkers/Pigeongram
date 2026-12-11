@@ -25,7 +25,7 @@ import {
   updateMyProfile,
 } from '../../apps/web/src/api/chats';
 import { fetchStickerLibrary, fetchStickerSet, installStickerSet, sendSticker, stickerUrl } from '../../apps/web/src/api/stickers';
-import { getAuthorizations } from '../../apps/web/src/api/sessions';
+import { getAuthorizations, resetOtherAuthorizations, terminateAuthorization } from '../../apps/web/src/api/sessions';
 import {
   deleteScheduledMessages,
   editMessage,
@@ -349,6 +349,16 @@ describe('authorization bridge client', () => {
     const fetchMock = installFetch({ authorizations });
     await expect(getAuthorizations()).resolves.toEqual(authorizations);
     expect(sent(fetchMock)).toEqual({ method: 'getAuthorizations', params: {} });
+  });
+
+  it('sends the terminate writes with only their params', async () => {
+    const terminateFetch = installFetch({ hash: '42', terminated: true });
+    await expect(terminateAuthorization('42')).resolves.toEqual({ hash: '42', terminated: true });
+    expect(sent(terminateFetch)).toEqual({ method: 'terminateAuthorization', params: { hash: '42' } });
+
+    const resetFetch = installFetch({ reset: true });
+    await expect(resetOtherAuthorizations()).resolves.toEqual({ reset: true });
+    expect(sent(resetFetch)).toEqual({ method: 'resetOtherAuthorizations', params: {} });
   });
 });
 

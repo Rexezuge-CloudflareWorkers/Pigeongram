@@ -1034,6 +1034,15 @@
     "lastActive": "Dernière Activité {{date}}",
     "created": "Créée {{date}}",
     "loading": "Chargement Des Sessions…",
-    "loadError": "Impossible De Charger Les Sessions."
+    "loadError": "Impossible De Charger Les Sessions.",
+    "terminate": "Terminer",
+    "terminateTitle": "Terminer {{title}} ?",
+    "terminateBody": "{{title}} Sera Déconnecté Et N'aura Plus Accès À Ce Compte.",
+    "terminated": "Session Terminée",
+    "terminating": "Terminaison…",
+    "terminateAll": "Terminer Toutes Les Autres Sessions",
+    "terminateAllTitle": "Terminer Toutes Les Autres Sessions ?",
+    "terminateAllBody": "Toutes Les Autres Sessions Seront Déconnectées. Cet Appareil Reste Connecté.",
+    "resetOthersDone": "Autres Sessions Terminées"
   }
 }

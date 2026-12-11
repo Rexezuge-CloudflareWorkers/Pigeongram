@@ -1034,6 +1034,15 @@
     "lastActive": "Zuletzt Aktiv {{date}}",
     "created": "Erstellt {{date}}",
     "loading": "Sitzungen Werden Geladen…",
-    "loadError": "Sitzungen Konnten Nicht Geladen Werden."
+    "loadError": "Sitzungen Konnten Nicht Geladen Werden.",
+    "terminate": "Beenden",
+    "terminateTitle": "Sitzung {{title}} Beenden?",
+    "terminateBody": "{{title}} Wird Abgemeldet Und Hat Keinen Zugriff Mehr Auf Dieses Konto.",
+    "terminated": "Sitzung Beendet",
+    "terminating": "Wird Beendet…",
+    "terminateAll": "Alle Anderen Sitzungen Beenden",
+    "terminateAllTitle": "Alle Anderen Sitzungen Beenden?",
+    "terminateAllBody": "Jede Andere Sitzung Wird Abgemeldet. Dieses Gerät Bleibt Angemeldet.",
+    "resetOthersDone": "Andere Sitzungen Beendet"
   }
 }

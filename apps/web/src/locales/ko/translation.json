@@ -1034,6 +1034,15 @@
     "lastActive": "마지막 활동 {{date}}",
     "created": "생성일 {{date}}",
     "loading": "세션을 불러오는 중…",
-    "loadError": "세션을 불러올 수 없습니다."
+    "loadError": "세션을 불러올 수 없습니다.",
+    "terminate": "종료",
+    "terminateTitle": "{{title}} 세션을 종료할까요?",
+    "terminateBody": "{{title}}는 로그아웃되어 이 계정에 더 이상 액세스할 수 없습니다.",
+    "terminated": "세션이 종료되었습니다",
+    "terminating": "종료 중…",
+    "terminateAll": "다른 모든 세션 종료",
+    "terminateAllTitle": "다른 모든 세션을 종료할까요?",
+    "terminateAllBody": "다른 모든 세션이 로그아웃됩니다. 이 기기는 로그인 상태를 유지합니다.",
+    "resetOthersDone": "다른 세션이 종료되었습니다"
   }
 }

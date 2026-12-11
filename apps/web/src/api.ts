@@ -76,7 +76,7 @@ export {
   setMessagePinned,
 } from './api/threads';
 export { searchGlobal, searchMessages } from './api/search';
-export { getAuthorizations } from './api/sessions';
+export { getAuthorizations, resetOtherAuthorizations, terminateAuthorization } from './api/sessions';
 export { fetchStickerLibrary, fetchStickerSet, installStickerSet, sendSticker, stickerUrl } from './api/stickers';
 export { rpc } from './api/request';
 export { subscribePush, unsubscribePush } from './api/push';

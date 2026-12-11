@@ -590,6 +590,17 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
   Revoking the primary mints a replacement (`primaryReplaced`). No write echoes an update — Telegram sends none —
   so the dialog re-reads on open and after its writes; editing links, naming them, paid links and acting on join
   requests (the pending count rides `ChatInviteLinkDto`) stay out of scope.
+- **Active sessions are the account's own logged-in devices, and managing them is answer-first.** `getAuthorizations`
+  (batch-whitelisted, `session/authorizations.ts`) reads every session Telegram holds for the account behind Settings →
+  Active Sessions (`/settings/sessions`); `terminateAuthorization` and `resetOtherAuthorizations` are writes and stay off
+  the batch whitelist. A session's hash crosses the bridge as a decimal string — a 64-bit `long` never survives a JS
+  number (`AuthorizationDto.hash`) — and is the only name a terminate accepts. Terminating the **current** session is
+  refused engine-side (403) before Telegram is touched, and the SPA never offers it on the current row;
+  `auth.resetAuthorizations` keeps the current session by TL definition. The writes are never optimistic (the
+  member-writes rule: a refused termination must not repaint as done) and echo nothing — Telegram sends no authorization
+  update — so the section re-reads the list after its own write. The SPA surface is memory-only (`useAuthorizations`, no
+  IndexedDB kind: a stale session list served from disk would misstate where the account is signed in). Telegram Web
+  authorizations (`account.getWebAuthorizations`), an authorization TTL and 2FA password management stay out of scope.
 - **Forum topics are a contract, an engine read, and a writable SPA surface.** `ChatDto.isForum`
   (optional, so a cached paint reads false) names a full forum supergroup, and `MessageDto.topicId` /
   `DialogMessageDto.topicId` (optional likewise; null outside a forum, `1` for General, else the topic's opening
@@ -705,10 +716,10 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
   by opening it, and a thread open would otherwise pay for a read nobody looks at. The popup lives in the thread header
   (`apps/web/src/components/ThreadHeader.tsx`), so the signed-in shell does not grow.
 - **Settings is a routed screen, not a popup.** `apps/web/src/components/SettingsScreen.tsx` paints
-  `/settings` and `/settings/<section>` (`appearance`, `notifications`, `data`) over the shell without unmounting it:
-  the chat list and the thread behind it keep their scroll position and loaded window, and `useChatNavigation.ts`
-  returns early for a settings route. Two navigations live in one screen — at 900px and up a rail lists the sections
-  and choosing one **replaces** the history entry (a tab switch, so leaving settings stays one back press); narrower
+  `/settings` and `/settings/<section>` (`account`, `appearance`, `notifications`, `data`, `storage`, `sessions`) over
+  the shell without unmounting it: the chat list and the thread behind it keep their scroll position and loaded window, and
+  `useChatNavigation.ts` returns early for a settings route. Two navigations live in one screen — at 900px and up a rail lists
+  the sections and choosing one **replaces** the history entry (a tab switch, so leaving settings stays one back press); narrower
   than that the index is the screen and a section is **pushed**, so back returns to the index
   (`useMediaQuery.ts` supplies the width, defaulting to the narrow layout where `matchMedia` is absent). The account
   menu stops owning any settings state (`UserMenu.tsx` calls `onOpenSettings`), and the device choices stay where they

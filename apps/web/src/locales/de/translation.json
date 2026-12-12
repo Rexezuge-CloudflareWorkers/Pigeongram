@@ -137,7 +137,8 @@
     "attachMenu": "Anhangsoptionen",
     "newTopic": "Neues Thema",
     "topicActions": "Themenaktionen",
-    "topicIconColor": "Themenfarbe {{color}}"
+    "topicIconColor": "Themenfarbe {{color}}",
+    "inviteLinkName": "Name des Einladungslinks"
   },
   "landing": {
     "title": "Dein Telegram auf Cloudflare Workers",
@@ -994,7 +995,17 @@
     "revokeTitle": "Diesen Link widerrufen?",
     "revokeBody": "Niemand kann mit diesem Link {{title}} beitreten.",
     "regenerateTitle": "Primären Link neu generieren?",
-    "regenerateBody": "Der aktuelle primäre Link funktioniert nicht mehr und ein neuer wird erstellt."
+    "regenerateBody": "Der aktuelle primäre Link funktioniert nicht mehr und ein neuer wird erstellt.",
+    "namePlaceholder": "Linkname (Optional)",
+    "edit": "Bearbeiten",
+    "editTitle": "Link Bearbeiten",
+    "saveChanges": "Änderungen Speichern",
+    "keepExpiry": "Aktuelle Ablaufzeit Beibehalten",
+    "joinRequestsTitle": "Ausstehende Beitrittsanfragen",
+    "approve": "Genehmigen",
+    "decline": "Ablehnen",
+    "requested": "Angefragt am {{date}}",
+    "joinRequestsLoadError": "Beitrittsanfragen Konnten Nicht Geladen Werden."
   },
   "topics": {
     "title": "Themen",

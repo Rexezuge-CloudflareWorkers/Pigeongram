@@ -581,15 +581,19 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
 - **Invite links are the account's own, and managing them is answer-first.** `getChatInviteLinks` (batch-whitelisted)
   reads the links Telegram holds for the account — primary first, revoked ones excluded — behind the profile popup's
   Invite Link row, an overlay like the Members dialog and memory-only (no IndexedDB kind: a revoked link served
-  from disk would still look joinable). `createChatInviteLink`, `revokeChatInviteLink` and
+  from disk would still look joinable). `createChatInviteLink`, `editChatInviteLink`, `revokeChatInviteLink` and
   `regenerateChatInviteLink` resolve the chat server-side and refuse a 403 before Telegram unless
   `ChatDto.canManageInviteLinks` holds (creator, `inviteUsers` administrator, basic group's administrator; never a
   person, `min` peer, monoforum or non-member). Telegram scopes a links list to one administrator, so this surface
   manages the account's own links only; another administrator's link arrives censored (`link` ending `...`,
-  `isMine: false`), is offered no copy or revoke, and the revoke write refuses a censored address at the bridge.
-  Revoking the primary mints a replacement (`primaryReplaced`). No write echoes an update — Telegram sends none —
-  so the dialog re-reads on open and after its writes; editing links, naming them, paid links and acting on join
-  requests (the pending count rides `ChatInviteLinkDto`) stay out of scope.
+  `isMine: false`), is offered no copy, edit or revoke, and the writes refuse a censored address at the bridge.
+  Revoking the primary mints a replacement (`primaryReplaced`); the primary cannot be edited and the bridge refuses
+  it. Create and edit are raw TL calls carrying the link's admin-only name (`ChatInviteLinkDto.name`, trimmed to 32
+  characters) mtcute's wrappers omit, and a cleared edit field sends Telegram's zero (expiry/cap 0, empty title) —
+  unverified live until M1. `getChatJoinRequests` (batch-whitelisted) reads who waits on an approval-gated link and
+  `answerChatJoinRequest` approves or declines each requester; the pending count rides `ChatInviteLinkDto`. No
+  write echoes an update — Telegram sends none for invite links or user join-request answers — so the dialog
+  re-reads on open and after its writes; paid links stay out of scope.
 - **Active sessions are the account's own logged-in devices, and managing them is answer-first.** `getAuthorizations`
   (batch-whitelisted, `session/authorizations.ts`) reads every session Telegram holds for the account behind Settings →
   Active Sessions (`/settings/sessions`); `terminateAuthorization` and `resetOtherAuthorizations` are writes and stay off

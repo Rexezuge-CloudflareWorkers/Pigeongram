@@ -137,7 +137,8 @@
     "attachMenu": "Bijlageopties",
     "newTopic": "Nieuw onderwerp",
     "topicActions": "Onderwerpsacties",
-    "topicIconColor": "OnderwerpKleur {{color}}"
+    "topicIconColor": "OnderwerpKleur {{color}}",
+    "inviteLinkName": "Naam van uitnodigingslink"
   },
   "landing": {
     "title": "Jouw Telegram, op Cloudflare Workers",
@@ -994,7 +995,17 @@
     "revokeTitle": "Deze link intrekken?",
     "revokeBody": "Niemand kan met deze link nog lid worden van {{title}}.",
     "regenerateTitle": "Primaire link opnieuw genereren?",
-    "regenerateBody": "De huidige primaire link stopt met werken en er wordt een nieuwe gemaakt."
+    "regenerateBody": "De huidige primaire link stopt met werken en er wordt een nieuwe gemaakt.",
+    "namePlaceholder": "Linknaam (Optioneel)",
+    "edit": "Link Bewerken",
+    "editTitle": "Link Bewerken",
+    "saveChanges": "Wijzigingen Opslaan",
+    "keepExpiry": "Huidige Vervaldatum Behouden",
+    "joinRequestsTitle": "Openstaande Aanmeldverzoeken",
+    "approve": "Goedkeuren",
+    "decline": "Afwijzen",
+    "requested": "Aangevraagd Op {{date}}",
+    "joinRequestsLoadError": "Aanmeldverzoeken Laden Mislukt."
   },
   "topics": {
     "title": "Onderwerpen",

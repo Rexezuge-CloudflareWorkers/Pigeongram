@@ -137,7 +137,8 @@
     "attachMenu": "附件選項",
     "newTopic": "新建話題",
     "topicActions": "話題操作",
-    "topicIconColor": "話題顏色 {{color}}"
+    "topicIconColor": "話題顏色 {{color}}",
+    "inviteLinkName": "邀請連結名稱"
   },
   "landing": {
     "title": "你的 Telegram，運行於 Cloudflare Workers",
@@ -994,7 +995,17 @@
     "revokeTitle": "撤銷此連結？",
     "revokeBody": "此後無人能透過此連結加入 {{title}}。",
     "regenerateTitle": "重新產生主要連結？",
-    "regenerateBody": "目前的主要連結將失效，並會產生新的連結。"
+    "regenerateBody": "目前的主要連結將失效，並會產生新的連結。",
+    "namePlaceholder": "連結名稱（可選）",
+    "edit": "編輯連結",
+    "editTitle": "編輯連結",
+    "saveChanges": "儲存變更",
+    "keepExpiry": "保持目前到期時間",
+    "joinRequestsTitle": "待處理的加入請求",
+    "approve": "核准",
+    "decline": "拒絕",
+    "requested": "{{date}} 請求",
+    "joinRequestsLoadError": "無法載入加入請求。"
   },
   "topics": {
     "title": "話題",

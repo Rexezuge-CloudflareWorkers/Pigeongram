@@ -1,19 +1,19 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { createChatInviteLink, regenerateChatInviteLink, revokeChatInviteLink } from '../api';
+import { createChatInviteLink, editChatInviteLink, regenerateChatInviteLink, revokeChatInviteLink } from '../api';
 import { failureText } from '../failure';
 import { formatDateTime } from '../format';
-import { formatServicePeriod } from '../service-format';
 import type { ChatInviteLinkDto, PeerId } from '../types';
 import { useChatInviteLinks } from '../useChatInviteLinks';
 import { Button } from './Button';
-import { Checkbox } from './Checkbox';
 import { ConfirmDialog } from './ConfirmDialog';
 import { Dialog } from './Dialog';
 import { Icon } from './Icon';
+import { INVITE_LINK_USAGE_LIMIT_MAX, InviteLinkForm } from './InviteLinkForm';
+import type { InviteLinkExpiryChoice } from './InviteLinkForm';
+import { JoinRequestsSection } from './JoinRequestsSection';
 import { Spinner } from './Spinner';
-import { TextField } from './TextField';
 
 /**
 A chat's invite links, opened from the profile popup's Invite Link row.
@@ -21,10 +21,13 @@ A chat's invite links, opened from the profile popup's Invite Link row.
 The list is the account's own links as Telegram holds them: the primary
 link first, then the additional ones created here. Copy is offered only
 for a full link of the account's own — a censored link names no usable
-join path — and every write is answer-first, like the member writes: the
-dialog re-reads on the bridge's word, and a refusal toasts instead. It is
-an overlay beside the thread, not a history layer, like the profile popup
-and the member list it learned its shape from.
+join path — and the account's own additional links can be edited (name,
+term, cap, approval) where Telegram allows it; the primary cannot. Below
+the list, the people waiting on an approval-gated link can be answered.
+Every write is answer-first, like the member writes: the dialog re-reads
+on the bridge's word, and a refusal toasts instead. It is an overlay
+beside the thread, not a history layer, like the profile popup and the
+member list it learned its shape from.
 */
 
 interface InviteLinksDialogProps {
@@ -41,27 +44,23 @@ interface InviteLinksDialogProps {
 
 type ConfirmKind = 'revoke' | 'regenerate';
 
-/**
-The create form's term presets, in seconds: a day, a week, a month. The
-fourth choice is no term at all.
-*/
-const EXPIRY_PRESETS: readonly number[] = [86_400, 604_800, 2_592_000];
-
-/**
-The most joins the create form accepts, Telegram's own bound.
-*/
-const USAGE_LIMIT_MAX = 99_999;
-
 export function InviteLinksDialog({ chatId, chatTitle, onClose, onError, returnFocus, exiting = false }: InviteLinksDialogProps) {
   const { t } = useTranslation();
   const controller = useChatInviteLinks(chatId);
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState<{ kind: ConfirmKind; link: ChatInviteLinkDto } | null>(null);
   const [copiedLink, setCopiedLink] = useState<string | null>(null);
+  const [nameText, setNameText] = useState('');
   const [expirySeconds, setExpirySeconds] = useState<number | null>(null);
   const [usageLimitText, setUsageLimitText] = useState('');
   const [approvalNeeded, setApprovalNeeded] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [editing, setEditing] = useState<ChatInviteLinkDto | null>(null);
+  const [editNameText, setEditNameText] = useState('');
+  const [editExpiryChoice, setEditExpiryChoice] = useState<InviteLinkExpiryChoice>(null);
+  const [editUsageLimitText, setEditUsageLimitText] = useState('');
+  const [editApprovalNeeded, setEditApprovalNeeded] = useState(false);
+  const [editFormError, setEditFormError] = useState<string | null>(null);
 
   const copyLink = (link: ChatInviteLinkDto): void => {
     void (async (): Promise<void> => {
@@ -97,19 +96,54 @@ export function InviteLinksDialog({ chatId, chatTitle, onClose, onError, returnF
       return;
     }
     setFormError(null);
+    const name = nameText.trim();
     runWrite(
       () =>
         createChatInviteLink({
           chatId,
+          name: name.length === 0 ? undefined : name,
           expiresAt: expirySeconds === null ? null : Date.now() + expirySeconds * 1000,
           usageLimit,
           approvalNeeded,
         }),
       () => {
+        setNameText('');
         setExpirySeconds(null);
         setUsageLimitText('');
         setApprovalNeeded(false);
       },
+    );
+  };
+
+  const startEdit = (link: ChatInviteLinkDto): void => {
+    setEditing(link);
+    setEditNameText(link.name ?? '');
+    setEditExpiryChoice(link.expiresAt === null ? null : 'keep');
+    setEditUsageLimitText(link.usageLimit === null ? '' : String(link.usageLimit));
+    setEditApprovalNeeded(link.approvalNeeded);
+    setEditFormError(null);
+  };
+
+  const saveEdit = (): void => {
+    if (editing === null) return;
+    const parsed = parseUsageLimit(editUsageLimitText);
+    if (parsed === null) {
+      setEditFormError(t('inviteLinks.invalidUsageLimit', 'Enter A Whole Number Between 1 And 99,999, Or Leave It Blank.'));
+      return;
+    }
+    setEditFormError(null);
+    const name = editNameText.trim();
+    runWrite(
+      () =>
+        editChatInviteLink({
+          chatId,
+          link: editing.link,
+          name: name.length === 0 ? null : name,
+          expiresAt: editExpiryChoice === 'keep' ? undefined : editExpiryChoice === null ? null : Date.now() + editExpiryChoice * 1000,
+          usageLimit: parsed ?? null,
+          approvalNeeded: editApprovalNeeded,
+        }),
+      () => setEditing(null),
     );
   };
 
@@ -150,10 +184,15 @@ export function InviteLinksDialog({ chatId, chatTitle, onClose, onError, returnF
                 <li key={link.link} className="rounded-lg border border-outline-variant px-3 py-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-medium text-on-surface">
-                      {link.isPrimary ? t('inviteLinks.primary', 'Primary Link') : t('inviteLinks.yourLink', 'Your Link')}
+                      {link.name ?? (link.isPrimary ? t('inviteLinks.primary', 'Primary Link') : t('inviteLinks.yourLink', 'Your Link'))}
                     </span>
                     {link.isMine && !link.revoked ? (
                       <span className="flex flex-wrap items-center gap-1">
+                        {link.isPrimary ? null : (
+                          <Button variant="text" onClick={() => startEdit(link)} disabled={busy}>
+                            {t('inviteLinks.edit', 'Edit Link')}
+                          </Button>
+                        )}
                         <Button variant="text" onClick={() => copyLink(link)} disabled={busy}>
                           <Icon name="copy" size={16} />
                           {copiedLink === link.link ? t('inviteLinks.copied', 'Copied') : t('inviteLinks.copy', 'Copy Link')}
@@ -176,65 +215,62 @@ export function InviteLinksDialog({ chatId, chatTitle, onClose, onError, returnF
               ))}
             </ul>
           )}
-          <div className="flex flex-col gap-3 border-t border-outline-variant pt-4">
-            <p className="font-medium text-on-surface">{t('inviteLinks.createTitle', 'Create Invite Link')}</p>
-            <div role="radiogroup" aria-label={t('a11y.inviteLinkExpiry', 'Invite link expiry')} className="flex flex-col gap-1">
-              {EXPIRY_PRESETS.map((seconds) => (
-                <label
-                  key={seconds}
-                  className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-left font-medium text-on-surface transition-colors hover:bg-panel"
-                >
-                  <input
-                    type="radio"
-                    name="invite-link-expiry"
-                    className="size-4 shrink-0"
-                    value={seconds}
-                    checked={expirySeconds === seconds}
-                    disabled={busy}
-                    onChange={() => setExpirySeconds(seconds)}
-                  />
-                  <span>{formatServicePeriod(t, seconds)}</span>
-                </label>
-              ))}
-              <label className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-left font-medium text-on-surface transition-colors hover:bg-panel">
-                <input
-                  type="radio"
-                  name="invite-link-expiry"
-                  className="size-4 shrink-0"
-                  value="never"
-                  checked={expirySeconds === null}
-                  disabled={busy}
-                  onChange={() => setExpirySeconds(null)}
-                />
-                <span>{t('inviteLinks.neverExpires', 'Never Expires')}</span>
-              </label>
+          <JoinRequestsSection
+            chatId={chatId}
+            enabled={controller.links.some((link) => link.approvalNeeded || link.pendingApprovals > 0)}
+            onError={onError}
+            onAnswered={controller.read}
+          />
+          {editing === null ? (
+            <div className="flex flex-col gap-3 border-t border-outline-variant pt-4">
+              <p className="font-medium text-on-surface">{t('inviteLinks.createTitle', 'Create Invite Link')}</p>
+              <InviteLinkForm
+                nameText={nameText}
+                onNameText={setNameText}
+                expiryChoice={expirySeconds}
+                onExpiryChoice={(choice) => setExpirySeconds(choice === 'keep' ? null : choice)}
+                showKeepExpiry={false}
+                usageLimitText={usageLimitText}
+                onUsageLimitText={setUsageLimitText}
+                approvalNeeded={approvalNeeded}
+                onApprovalNeeded={setApprovalNeeded}
+                formError={formError}
+                busy={busy}
+                radioName="invite-link-expiry"
+              />
+              <div className="flex justify-end">
+                <Button onClick={createLink} disabled={busy}>
+                  {t('inviteLinks.create', 'Create Link')}
+                </Button>
+              </div>
             </div>
-            <TextField
-              type="number"
-              inputMode="numeric"
-              min={1}
-              max={USAGE_LIMIT_MAX}
-              value={usageLimitText}
-              placeholder={t('inviteLinks.usageLimitPlaceholder', 'Maximum Uses (Optional)')}
-              aria-label={t('a11y.inviteLinkUsageLimit', 'Maximum number of uses')}
-              disabled={busy}
-              onChange={(event) => setUsageLimitText(event.target.value)}
-            />
-            {formError === null ? null : (
-              <p role="alert" className="text-sm text-danger">
-                {formError}
-              </p>
-            )}
-            <label className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-left font-medium text-on-surface transition-colors hover:bg-panel">
-              <Checkbox checked={approvalNeeded} disabled={busy} onChange={(event) => setApprovalNeeded(event.target.checked)} />
-              <span>{t('inviteLinks.approvalToggle', 'Require Approval To Join')}</span>
-            </label>
-            <div className="flex justify-end">
-              <Button onClick={createLink} disabled={busy}>
-                {t('inviteLinks.create', 'Create Link')}
-              </Button>
+          ) : (
+            <div className="flex flex-col gap-3 border-t border-outline-variant pt-4">
+              <p className="font-medium text-on-surface">{t('inviteLinks.editTitle', 'Edit Invite Link')}</p>
+              <InviteLinkForm
+                nameText={editNameText}
+                onNameText={setEditNameText}
+                expiryChoice={editExpiryChoice}
+                onExpiryChoice={setEditExpiryChoice}
+                showKeepExpiry={editing.expiresAt !== null}
+                usageLimitText={editUsageLimitText}
+                onUsageLimitText={setEditUsageLimitText}
+                approvalNeeded={editApprovalNeeded}
+                onApprovalNeeded={setEditApprovalNeeded}
+                formError={editFormError}
+                busy={busy}
+                radioName="invite-link-edit-expiry"
+              />
+              <div className="flex justify-end gap-2">
+                <Button variant="text" onClick={() => setEditing(null)} disabled={busy}>
+                  {t('common.cancel', 'Cancel')}
+                </Button>
+                <Button onClick={saveEdit} disabled={busy}>
+                  {t('inviteLinks.saveChanges', 'Save Changes')}
+                </Button>
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </Dialog>
       {confirm === null ? null : (
@@ -288,13 +324,13 @@ function linkDetails(t: TFunction, link: ChatInviteLinkDto): string {
 }
 
 /**
-The create form's use cap: blank is no cap, anything else must be a whole
+Either form's use cap: blank is no cap, anything else must be a whole
 number inside Telegram's bound. Null is neither a cap nor blank — invalid.
 */
 function parseUsageLimit(text: string): number | null | undefined {
   const trimmed = text.trim();
   if (trimmed.length === 0) return undefined;
   const parsed = Number(trimmed);
-  if (!Number.isSafeInteger(parsed) || parsed < 1 || parsed > USAGE_LIMIT_MAX) return null;
+  if (!Number.isSafeInteger(parsed) || parsed < 1 || parsed > INVITE_LINK_USAGE_LIMIT_MAX) return null;
   return parsed;
 }

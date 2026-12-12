@@ -137,7 +137,8 @@
     "attachMenu": "Opciones de adjuntos",
     "newTopic": "Tema nuevo",
     "topicActions": "Acciones del tema",
-    "topicIconColor": "Color del icono {{color}}"
+    "topicIconColor": "Color del icono {{color}}",
+    "inviteLinkName": "Nombre del enlace de invitación"
   },
   "landing": {
     "title": "Tu Telegram, en Cloudflare Workers",
@@ -994,7 +995,17 @@
     "revokeTitle": "¿Revocar este enlace?",
     "revokeBody": "Ya nadie podrá unirse a {{title}} con este enlace.",
     "regenerateTitle": "¿Regenerar el enlace principal?",
-    "regenerateBody": "El enlace principal actual dejará de funcionar y se creará uno nuevo."
+    "regenerateBody": "El enlace principal actual dejará de funcionar y se creará uno nuevo.",
+    "namePlaceholder": "Nombre Del Enlace (Opcional)",
+    "edit": "Editar Enlace",
+    "editTitle": "Editar Enlace",
+    "saveChanges": "Guardar Cambios",
+    "keepExpiry": "Mantener La Caducidad Actual",
+    "joinRequestsTitle": "Solicitudes De Unión Pendientes",
+    "approve": "Aprobar",
+    "decline": "Rechazar",
+    "requested": "Solicitado El {{date}}",
+    "joinRequestsLoadError": "No Se Pudieron Cargar Las Solicitudes De Unión."
   },
   "topics": {
     "title": "Temas",

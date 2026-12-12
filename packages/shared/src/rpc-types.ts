@@ -46,11 +46,18 @@ export type {
   SetChatMemberRoleResult,
 } from './member-types';
 export type {
+  AnswerChatJoinRequestParams,
+  AnswerChatJoinRequestResult,
   ChatInviteLinkDto,
+  ChatJoinRequestDto,
   CreateChatInviteLinkParams,
   CreateChatInviteLinkResult,
+  EditChatInviteLinkParams,
+  EditChatInviteLinkResult,
   GetChatInviteLinksParams,
   GetChatInviteLinksResult,
+  GetChatJoinRequestsParams,
+  GetChatJoinRequestsResult,
   RegenerateChatInviteLinkParams,
   RegenerateChatInviteLinkResult,
   RevokeChatInviteLinkParams,
@@ -200,6 +207,9 @@ export type RpcMethod =
   | 'createChatInviteLink'
   | 'revokeChatInviteLink'
   | 'regenerateChatInviteLink'
+  | 'editChatInviteLink'
+  | 'getChatJoinRequests'
+  | 'answerChatJoinRequest'
   | 'getAuthorizations'
   | 'terminateAuthorization'
   | 'resetOtherAuthorizations'
@@ -225,10 +235,8 @@ export type RpcMethod =
 export interface GetDialogsParams {
   limit?: number;
   /**
-  Reads the archive instead of the chat list: `true` returns the chats in
-  Telegram's archive (the peer folder 1), `false` (the default) the main
-  list. The two are separate reads — one limit would otherwise cost the
-  main list the chats the archive holds.
+  Reads the archive instead of the chat list: `true` returns Telegram's
+  archive (peer folder 1), `false` (the default) the main list.
   */
   archived?: boolean;
 }
@@ -252,17 +260,13 @@ export interface GetHistoryParams {
   addOffset?: number;
   /**
   The message the window has to hold: a linked post the reader jumped to.
-  The engine reads around it and, when the first read missed it (a deleted
-  post, or one past the end of the history), reads the page that ends at it
-  instead — the fallback the SPA used to spend a second round trip on.
+  The engine reads around it, falling back to the page that ends at it.
   */
   anchorId?: number;
   /**
-  Reads one forum topic's window instead of the chat's: `1` is the General
-  topic, anything above is a topic's opening-message id. The engine reads
-  it through a thread-filtered search (the only high-level read that can),
-  so `offsetDate` carries no meaning there and is ignored; `offsetId`,
-  `addOffset` and `anchorId` keep their meanings inside the topic.
+  One forum topic's window instead of the chat's: `1` is General, above is
+  a topic's opening id. `offsetDate` is ignored there; the other cursors
+  keep their meanings inside the topic.
   */
   topicId?: number;
 }

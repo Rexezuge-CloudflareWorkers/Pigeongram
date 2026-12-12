@@ -137,7 +137,8 @@
     "attachMenu": "첨부 옵션",
     "newTopic": "새 주제",
     "topicActions": "주제 작업",
-    "topicIconColor": "주제 색상 {{color}}"
+    "topicIconColor": "주제 색상 {{color}}",
+    "inviteLinkName": "초대 링크 이름"
   },
   "landing": {
     "title": "Cloudflare Workers에서 만나는 Telegram",
@@ -994,7 +995,17 @@
     "revokeTitle": "이 링크를 취소할까요?",
     "revokeBody": "이제 누구도 이 링크로 {{title}}에 참여할 수 없습니다.",
     "regenerateTitle": "기본 링크를 재생성할까요?",
-    "regenerateBody": "현재 기본 링크는 작동하지 않으며 새 링크가 만들어집니다."
+    "regenerateBody": "현재 기본 링크는 작동하지 않으며 새 링크가 만들어집니다.",
+    "namePlaceholder": "링크 이름(선택 사항)",
+    "edit": "링크 편집",
+    "editTitle": "링크 편집",
+    "saveChanges": "변경 사항 저장",
+    "keepExpiry": "현재 만료를 유지",
+    "joinRequestsTitle": "보류 중인 가입 요청",
+    "approve": "승인",
+    "decline": "거절",
+    "requested": "{{date}}에 요청됨",
+    "joinRequestsLoadError": "가입 요청을 불러올 수 없습니다."
   },
   "topics": {
     "title": "토픽",

@@ -29,7 +29,7 @@
     "@rexezuge/testing": "catalog:",
     "@rexezuge/tooling": "catalog:",
     "@types/node": "26.6.11",
-    "@vitejs/plugin-react": "^6.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
     "@vitest/coverage-v8": "5.1.2",
     "eslint": "10.16.0",
     "eslint-config-prettier": "10.2.0",

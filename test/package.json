@@ -13,7 +13,7 @@
     "@rexezuge/shared": "catalog:",
     "@rexezuge/testing": "catalog:",
     "@rexezuge/web": "catalog:",
-    "i18next": "^27.1.1",
+    "i18next": "^27.2.11",
     "react": "^19.2.8",
     "react-dom": "^19.2.8"
   },

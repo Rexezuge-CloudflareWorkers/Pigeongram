@@ -143,6 +143,10 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('message', (event) => {
+  // Only this origin's own pages may configure or purge the media cache. The
+  // worker is addressable only by same-origin clients, but the check keeps a
+  // compromised page script from wiping the cache or re-owning it.
+  if (event.origin !== self.location.origin) return;
   const messageEvent = event;
   const data = messageEvent.data;
   if (typeof data !== 'object' || data === null) return;

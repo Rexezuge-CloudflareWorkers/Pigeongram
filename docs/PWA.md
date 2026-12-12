@@ -49,7 +49,8 @@ video streams instead of being pulled whole. `/user/login`, `/user/state`, `/use
   boundary, so `/usersettings` is the app's own path.
 - `isCacheableMediaUrl(url)` is true for exactly the three media GET paths and false for `download=1`, the account API,
   the login entry point and `/api/*`. The media handler lives in `apps/web/sw/media.ts`; the page hands it the
-  preferences and the account id over `postMessage`, and a changed identity clears the stored bytes.
+  preferences and the account id over `postMessage`, and a changed identity clears the stored bytes. The worker drops
+  any such message whose `origin` is not its own, so only this origin's pages can configure or purge the cache.
 - A navigation to `/user/login` therefore reaches the network and never the shell. This is the rule that matters most:
   `/user/login` is where Cloudflare Access runs its login flow, and answering it with the cached document would
   swallow the redirect — the reader would sit on a landing page with no sign-in.

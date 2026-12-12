@@ -63,14 +63,7 @@ export type {
   RevokeChatInviteLinkParams,
   RevokeChatInviteLinkResult,
 } from './invite-link-types';
-export type {
-  AuthorizationDto,
-  GetAuthorizationsParams,
-  GetAuthorizationsResult,
-  ResetOtherAuthorizationsResult,
-  TerminateAuthorizationParams,
-  TerminateAuthorizationResult,
-} from './authorization-types';
+export type * from './authorization-types';
 export type { DraftDto, GetDraftsResult, SaveDraftParams, SaveDraftResult } from './draft-types';
 export type * from './story-types';
 export type {
@@ -195,6 +188,7 @@ export type RpcMethod =
   | 'getTopics'
   | 'getStories'
   | 'getPeerStories'
+  | 'markStoriesRead'
   | 'createTopic'
   | 'editTopic'
   | 'setTopicClosed'

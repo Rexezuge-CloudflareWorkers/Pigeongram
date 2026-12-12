@@ -26,6 +26,7 @@ import {
 } from '../../apps/web/src/api/chats';
 import { fetchStickerLibrary, fetchStickerSet, installStickerSet, sendSticker, stickerUrl } from '../../apps/web/src/api/stickers';
 import { getAuthorizations, resetOtherAuthorizations, terminateAuthorization } from '../../apps/web/src/api/sessions';
+import { fetchPeerStories, fetchStories, markStoriesRead } from '../../apps/web/src/api/stories';
 import {
   deleteScheduledMessages,
   editMessage,
@@ -359,6 +360,38 @@ describe('authorization bridge client', () => {
     const resetFetch = installFetch({ reset: true });
     await expect(resetOtherAuthorizations()).resolves.toEqual({ reset: true });
     expect(sent(resetFetch)).toEqual({ method: 'resetOtherAuthorizations', params: {} });
+  });
+});
+
+describe('stories bridge client', () => {
+  it('sends the stories page read with only the supplied params', async () => {
+    const blankFetch = installFetch({ peerStories: [], nextOffset: null, total: 0 });
+    await expect(fetchStories()).resolves.toEqual({ peerStories: [], nextOffset: null, total: 0 });
+    expect(sent(blankFetch)).toEqual({ method: 'getStories', params: {} });
+
+    const pageFetch = installFetch({ peerStories: [], nextOffset: 'page-2', total: 3 });
+    await expect(fetchStories({ offset: 'page-1', archived: true })).resolves.toEqual({
+      peerStories: [],
+      nextOffset: 'page-2',
+      total: 3,
+    });
+    expect(sent(pageFetch)).toEqual({ method: 'getStories', params: { offset: 'page-1', archived: true } });
+  });
+
+  it('sends the peer stories read with and without a hydration id', async () => {
+    const peerFetch = installFetch({ peerStories: { peer: { id: 42 }, maxReadId: 0, stories: [] } });
+    await expect(fetchPeerStories(42)).resolves.toEqual({ peerStories: { peer: { id: 42 }, maxReadId: 0, stories: [] } });
+    expect(sent(peerFetch)).toEqual({ method: 'getPeerStories', params: { chatId: 42 } });
+
+    const hydrateFetch = installFetch({ peerStories: { peer: { id: 42 }, maxReadId: 0, stories: [] } });
+    await fetchPeerStories(42, 7);
+    expect(sent(hydrateFetch)).toEqual({ method: 'getPeerStories', params: { chatId: 42, storyId: 7 } });
+  });
+
+  it('sends the mark-read write with the chat and the watermark id', async () => {
+    const fetchMock = installFetch({ chatId: 42, maxId: 7, ids: [6, 7] });
+    await expect(markStoriesRead(42, 7)).resolves.toEqual({ chatId: 42, maxId: 7, ids: [6, 7] });
+    expect(sent(fetchMock)).toEqual({ method: 'markStoriesRead', params: { chatId: 42, maxId: 7 } });
   });
 });
 

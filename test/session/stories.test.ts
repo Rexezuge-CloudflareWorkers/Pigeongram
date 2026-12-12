@@ -11,6 +11,7 @@ import { rpcErrorToEngineError } from '../../packages/backend-services/src/sessi
 import {
   getPeerStories,
   getStories,
+  markStoriesRead,
   storiesRpcMethods,
   toPeerStoriesDto,
   toStoryDto,
@@ -81,6 +82,7 @@ interface FakeClientOptions {
   page?: { peerStories: PeerStories[]; hasMore: boolean; next: string; total: number };
   peerStories?: PeerStories;
   byId?: Story[];
+  readIds?: number[];
 }
 
 function fakeClient(options: FakeClientOptions = {}): {
@@ -100,6 +102,10 @@ function fakeClient(options: FakeClientOptions = {}): {
     getStoriesById: async (chatId: unknown, storyId: unknown) => {
       calls.push({ method: 'getStoriesById', args: { chatId, storyId } });
       return options.byId ?? [];
+    },
+    readStories: async (chatId: unknown, maxId: unknown) => {
+      calls.push({ method: 'readStories', args: { chatId, maxId } });
+      return options.readIds ?? [];
     },
     downloadAsIterable: (_location: unknown, params: DownloadParams) => {
       const start = params.offset ?? 0;
@@ -307,6 +313,37 @@ describe('getPeerStories', () => {
   });
 });
 
+describe('markStoriesRead', () => {
+  it('marks the peer’s stories read up to maxId and answers the ids Telegram reports', async () => {
+    const { client, calls } = fakeClient({ readIds: [6, 7] });
+
+    const result = await markStoriesRead(client, { chatId: CHAT_ID, maxId: 7 });
+
+    expect(calls).toEqual([{ method: 'readStories', args: { chatId: CHAT_ID, maxId: 7 } }]);
+    expect(result).toEqual({ chatId: CHAT_ID, maxId: 7, ids: [6, 7] });
+  });
+
+  it('rejects a malformed chatId and maxId before Telegram is touched', async () => {
+    const { client, calls } = fakeClient();
+
+    for (const params of [
+      {},
+      { chatId: '42', maxId: 7 },
+      { chatId: 0, maxId: 7 },
+      { chatId: 1.5, maxId: 7 },
+      { chatId: CHAT_ID },
+      { chatId: CHAT_ID, maxId: '7' },
+      { chatId: CHAT_ID, maxId: 0 },
+      { chatId: CHAT_ID, maxId: -1 },
+      { chatId: CHAT_ID, maxId: 2.5 },
+      { chatId: CHAT_ID, maxId: NaN },
+    ]) {
+      await expect(markStoriesRead(client, params)).rejects.toMatchObject({ status: 400 });
+    }
+    expect(calls).toEqual([]);
+  });
+});
+
 describe('story media through streamMessageMedia', () => {
   it('serves a registered story file’s bytes without reading a message or filling the cache', async () => {
     const registry = new StoryMediaRegistry();
@@ -388,11 +425,13 @@ describe('RPC registration', () => {
   it('classifies both reads as batchable and dispatches them through the registry', async () => {
     expect(storiesRpcMethods.getStories.readOnly).toBe(true);
     expect(storiesRpcMethods.getPeerStories.readOnly).toBe(true);
+    expect(storiesRpcMethods.markStoriesRead.readOnly).toBe(false);
 
     const registry = new StoryMediaRegistry();
     const { client } = fakeClient({
       peerStories: fakePeerStories([fakeStory()]),
       page: { peerStories: [fakePeerStories([fakeStory()])], hasMore: false, next: '', total: 1 },
+      readIds: [7],
     });
     const context = { client, storyMedia: registry } as never;
 
@@ -400,8 +439,14 @@ describe('RPC registration', () => {
     const peer = (await storiesRpcMethods.getPeerStories.run(context, { chatId: CHAT_ID })) as {
       peerStories: { stories: { media: { mediaId: string } }[] };
     };
+    const marked = (await storiesRpcMethods.markStoriesRead.run(context, { chatId: CHAT_ID, maxId: 7 })) as {
+      chatId: number;
+      maxId: number;
+      ids: number[];
+    };
 
     expect(page.peerStories).toHaveLength(1);
     expect(peer.peerStories.stories.map((story) => story.media.mediaId).every((id) => registry.get(id) !== null)).toBe(true);
+    expect(marked).toEqual({ chatId: CHAT_ID, maxId: 7, ids: [7] });
   });
 });

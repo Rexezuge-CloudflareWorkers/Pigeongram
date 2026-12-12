@@ -63,6 +63,7 @@ const CONTRACT_METHODS: readonly RpcMethod[] = [
   'getTopics',
   'getStories',
   'getPeerStories',
+  'markStoriesRead',
   'createTopic',
   'editTopic',
   'setTopicClosed',
@@ -169,6 +170,7 @@ describe('RPC method registry', () => {
 
   it('keeps the watermark read, the archive move, both pin moves and the membership writes out of a batch', () => {
     expect(BATCHABLE_METHODS).not.toContain('readHistory');
+    expect(BATCHABLE_METHODS).not.toContain('markStoriesRead');
     expect(BATCHABLE_METHODS).not.toContain('setArchived');
     expect(BATCHABLE_METHODS).not.toContain('setPinned');
     expect(BATCHABLE_METHODS).not.toContain('setMuted');
@@ -192,6 +194,7 @@ describe('RPC method registry', () => {
     for (const method of [
       'sendMessage',
       'readHistory',
+      'markStoriesRead',
       'setArchived',
       'setPinned',
       'setMuted',

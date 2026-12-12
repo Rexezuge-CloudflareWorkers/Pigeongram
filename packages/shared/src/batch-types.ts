@@ -36,6 +36,8 @@ plain read — it touches no account state — while
 `resetOtherAuthorizations` ends every session but this one, so both
 writes stay out. `getStories` and `getPeerStories` are likewise plain
 story reads: they touch no account state, so both stay whitelisted.
+`markStoriesRead` is the exception in that family: it mutates the peer's
+read watermark, so it stays out like `readHistory`.
 */
 export type BatchableRpcMethod =
   | 'getMe'

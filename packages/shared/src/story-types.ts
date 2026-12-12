@@ -83,3 +83,21 @@ export interface GetPeerStoriesParams {
 export interface GetPeerStoriesResult {
   peerStories: PeerStoriesDto;
 }
+
+/**
+Marks a peer's stories read up to and including `maxId`. A write, so it
+stays off the batch whitelist like `readHistory`; the engine answers the
+ids Telegram reports as now read, and there is no echo event in v1 —
+Telegram's own `updateReadStories` is not mapped, so the SPA folds its own
+answer.
+*/
+export interface MarkStoriesReadParams {
+  chatId: PeerId;
+  maxId: number;
+}
+
+export interface MarkStoriesReadResult {
+  chatId: PeerId;
+  maxId: number;
+  ids: number[];
+}

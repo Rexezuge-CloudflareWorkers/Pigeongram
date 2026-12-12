@@ -18,7 +18,7 @@
     "@rexezuge/shared": "catalog:",
     "@rexezuge/web": "catalog:",
     "@telegram/widget-sandbox": "github:TelegramMessenger/widget-sandbox#v0.6.5&path:packages/core",
-    "i18next": "^27.1.1",
+    "i18next": "^27.2.11",
     "lottie-web": "^5.13.0",
     "opus-recorder": "8.0.5",
     "qrcode": "^1.5.4",

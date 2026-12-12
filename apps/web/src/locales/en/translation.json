@@ -137,7 +137,8 @@
     "attachMenu": "Attachment options",
     "newTopic": "New topic",
     "topicActions": "Topic actions",
-    "topicIconColor": "Topic colour {{color}}"
+    "topicIconColor": "Topic colour {{color}}",
+    "inviteLinkName": "Invite link name"
   },
   "landing": {
     "title": "Your Telegram, On Cloudflare Workers",
@@ -994,7 +995,17 @@
     "revokeTitle": "Revoke This Link?",
     "revokeBody": "Anyone Using This Link Will No Longer Be Able To Join {{title}}.",
     "regenerateTitle": "Regenerate The Primary Link?",
-    "regenerateBody": "The Current Primary Link Stops Working And A New One Is Created."
+    "regenerateBody": "The Current Primary Link Stops Working And A New One Is Created.",
+    "namePlaceholder": "Link Name (Optional)",
+    "edit": "Edit Link",
+    "editTitle": "Edit Invite Link",
+    "saveChanges": "Save Changes",
+    "keepExpiry": "Keep Current Expiry",
+    "joinRequestsTitle": "Pending Join Requests",
+    "approve": "Approve",
+    "decline": "Decline",
+    "requested": "Requested {{date}}",
+    "joinRequestsLoadError": "Join Requests Could Not Be Loaded."
   },
   "topics": {
     "title": "Topics",

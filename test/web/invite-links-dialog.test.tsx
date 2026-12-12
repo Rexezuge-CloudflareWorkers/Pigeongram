@@ -1,20 +1,25 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ChatInviteLinkDto } from '../../apps/web/src/types';
+import type { ChatInviteLinkDto, ChatJoinRequestDto } from '../../apps/web/src/types';
 
 /**
 The invite links dialog.
 
 The list reads fresh on open, copy is offered only for the account's own
-full links, and every write is answer-first: the dialog re-reads on the
-bridge's word, and a refusal toasts instead of repainting.
+full links, the account's own additional links can be edited, and pending
+join requests can be answered from the same dialog. Every write is
+answer-first: the dialog re-reads on the bridge's word, and a refusal
+toasts instead of repainting.
 */
 
 const api = vi.hoisted(() => ({
   fetchChatInviteLinks: vi.fn(),
   createChatInviteLink: vi.fn(),
+  editChatInviteLink: vi.fn(),
   revokeChatInviteLink: vi.fn(),
   regenerateChatInviteLink: vi.fn(),
+  fetchChatJoinRequests: vi.fn(),
+  answerChatJoinRequest: vi.fn(),
 }));
 vi.mock('../../apps/web/src/api', () => api);
 
@@ -29,6 +34,7 @@ function inviteLink(link: string, overrides: Partial<ChatInviteLinkDto> = {}): C
   return {
     link,
     isPrimary: false,
+    name: null,
     isMine: true,
     creatorId: 99,
     createdAt: 1_700_000_000_000,
@@ -39,6 +45,28 @@ function inviteLink(link: string, overrides: Partial<ChatInviteLinkDto> = {}): C
     pendingApprovals: 0,
     revoked: false,
     ...overrides,
+  };
+}
+
+function joinRequest(): ChatJoinRequestDto {
+  return {
+    peer: {
+      id: 42,
+      kind: 'user',
+      title: 'Ada Lovelace',
+      username: 'user42',
+      photo: null,
+      canSendMessages: true,
+      canDeleteMessages: false,
+      canPinMessages: true,
+      canLeave: false,
+      canBlock: true,
+      canSetAutoDelete: true,
+      canEditProfile: false,
+      presence: { status: 'online', lastSeenAt: null },
+    },
+    requestedAt: 1_700_000_000_000,
+    bio: 'please let me in',
   };
 }
 
@@ -73,6 +101,9 @@ function stubClipboard(writeText: ReturnType<typeof vi.fn>): void {
 beforeEach(() => {
   vi.clearAllMocks();
   api.fetchChatInviteLinks.mockResolvedValue({ links: [inviteLink(PRIMARY, { isPrimary: true }), inviteLink(EXTRA)] });
+  api.fetchChatJoinRequests.mockResolvedValue({ requests: [] });
+  api.answerChatJoinRequest.mockResolvedValue({ chatId: CHAT_ID, userId: 42, approved: true });
+  api.editChatInviteLink.mockResolvedValue({ chatId: CHAT_ID, link: inviteLink(EXTRA) });
   api.createChatInviteLink.mockResolvedValue({ chatId: CHAT_ID, link: inviteLink('https://t.me/+MadeLink33') });
   api.revokeChatInviteLink.mockResolvedValue({ chatId: CHAT_ID, link: inviteLink(EXTRA, { revoked: true }), primaryReplaced: false });
   api.regenerateChatInviteLink.mockResolvedValue({
@@ -149,6 +180,7 @@ describe('InviteLinksDialog', () => {
     await waitFor(() =>
       expect(api.createChatInviteLink).toHaveBeenCalledWith({
         chatId: CHAT_ID,
+        name: undefined,
         expiresAt: null,
         usageLimit: undefined,
         approvalNeeded: false,
@@ -245,5 +277,145 @@ describe('InviteLinksDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
 
     expect(await screen.findByText(EXTRA)).toBeDefined();
+  });
+
+  it('shows a named link by its name and creates a link with one', async () => {
+    api.fetchChatInviteLinks.mockResolvedValue({
+      links: [inviteLink(PRIMARY, { isPrimary: true }), inviteLink(EXTRA, { name: 'Spring Invite' })],
+    });
+    renderDialog();
+    expect(await screen.findByText('Spring Invite')).toBeDefined();
+    expect(screen.queryByText('Your Link')).toBeNull();
+
+    fireEvent.change(screen.getByPlaceholderText('Link Name (Optional)'), { target: { value: '  Autumn  ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create Link' }));
+
+    await waitFor(() => expect(api.createChatInviteLink).toHaveBeenCalled());
+    expect(api.createChatInviteLink.mock.calls.at(0)?.[0]).toMatchObject({ name: 'Autumn' });
+  });
+
+  it('edits an additional link from a form prefilled with its values, then re-reads', async () => {
+    api.fetchChatInviteLinks.mockResolvedValue({
+      links: [inviteLink(PRIMARY, { isPrimary: true }), inviteLink(EXTRA, { name: 'Old Name', usageLimit: 10, approvalNeeded: true })],
+    });
+    renderDialog();
+    expect(await screen.findByText('Old Name')).toBeDefined();
+    // The primary link is never offered an edit.
+    expect(screen.getAllByRole('button', { name: 'Edit Link' })).toHaveLength(1);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Link' }));
+    expect(await screen.findByText('Edit Invite Link')).toBeDefined();
+    expect(screen.getByDisplayValue('Old Name')).toBeDefined();
+    expect(screen.getByDisplayValue('10')).toBeDefined();
+    expect(screen.getByRole('checkbox')).toBeDefined();
+
+    fireEvent.change(screen.getByPlaceholderText('Link Name (Optional)'), { target: { value: 'New Name' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+
+    await waitFor(() =>
+      expect(api.editChatInviteLink).toHaveBeenCalledWith({
+        chatId: CHAT_ID,
+        link: EXTRA,
+        name: 'New Name',
+        expiresAt: null,
+        usageLimit: 10,
+        approvalNeeded: true,
+      }),
+    );
+    await waitFor(() => expect(api.fetchChatInviteLinks.mock.calls.length).toBeGreaterThan(1));
+  });
+
+  it('clears cleared edit fields and keeps an untouched term', async () => {
+    api.fetchChatInviteLinks.mockResolvedValue({
+      links: [inviteLink(PRIMARY, { isPrimary: true }), inviteLink(EXTRA, { name: 'Named', usageLimit: 5, expiresAt: 1_800_000_000_000 })],
+    });
+    renderDialog();
+    expect(await screen.findByText('Named')).toBeDefined();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Link' }));
+    expect(await screen.findByText('Keep Current Expiry')).toBeDefined();
+
+    fireEvent.change(screen.getByPlaceholderText('Link Name (Optional)'), { target: { value: '' } });
+    fireEvent.change(screen.getByPlaceholderText('Maximum Uses (Optional)'), { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+
+    await waitFor(() =>
+      expect(api.editChatInviteLink).toHaveBeenCalledWith({
+        chatId: CHAT_ID,
+        link: EXTRA,
+        name: null,
+        expiresAt: undefined,
+        usageLimit: null,
+        approvalNeeded: false,
+      }),
+    );
+  });
+
+  it('answers a pending join request on the bridge’s word, then re-reads both lists', async () => {
+    api.fetchChatInviteLinks.mockResolvedValue({
+      links: [inviteLink(PRIMARY, { isPrimary: true }), inviteLink(EXTRA, { approvalNeeded: true, pendingApprovals: 1 })],
+    });
+    api.fetchChatJoinRequests.mockResolvedValue({ requests: [joinRequest()] });
+    renderDialog();
+
+    expect(await screen.findByText('Pending Join Requests')).toBeDefined();
+    expect(await screen.findByText('Ada Lovelace')).toBeDefined();
+    expect(screen.getByText(/please let me in/)).toBeDefined();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
+
+    await waitFor(() => expect(api.answerChatJoinRequest).toHaveBeenCalledWith({ chatId: CHAT_ID, userId: 42, approve: true }));
+    await waitFor(() => expect(api.fetchChatJoinRequests.mock.calls.length).toBeGreaterThan(1));
+    await waitFor(() => expect(api.fetchChatInviteLinks.mock.calls.length).toBeGreaterThan(1));
+  });
+
+  it('declines a join request when asked to', async () => {
+    api.fetchChatInviteLinks.mockResolvedValue({
+      links: [inviteLink(EXTRA, { approvalNeeded: true, pendingApprovals: 1 })],
+    });
+    api.fetchChatJoinRequests.mockResolvedValue({ requests: [joinRequest()] });
+    renderDialog();
+    expect(await screen.findByText('Ada Lovelace')).toBeDefined();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Decline' }));
+
+    await waitFor(() => expect(api.answerChatJoinRequest).toHaveBeenCalledWith({ chatId: CHAT_ID, userId: 42, approve: false }));
+  });
+
+  it('keeps the request row and toasts when an answer is refused', async () => {
+    api.fetchChatInviteLinks.mockResolvedValue({
+      links: [inviteLink(EXTRA, { approvalNeeded: true, pendingApprovals: 1 })],
+    });
+    api.fetchChatJoinRequests.mockResolvedValue({ requests: [joinRequest()] });
+    api.answerChatJoinRequest.mockRejectedValue(new Error('Telegram said no'));
+    const onError = vi.fn();
+    renderDialog({ onError });
+    expect(await screen.findByText('Ada Lovelace')).toBeDefined();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
+
+    await waitFor(() => expect(onError).toHaveBeenCalled());
+    expect(screen.getByText('Ada Lovelace')).toBeDefined();
+  });
+
+  it('shows a failed join-request read and retries it', async () => {
+    api.fetchChatInviteLinks.mockResolvedValue({
+      links: [inviteLink(EXTRA, { approvalNeeded: true, pendingApprovals: 1 })],
+    });
+    api.fetchChatJoinRequests.mockRejectedValueOnce(new Error('boom')).mockResolvedValue({ requests: [joinRequest()] });
+    renderDialog();
+
+    expect(await screen.findByText('Join Requests Could Not Be Loaded.')).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+
+    expect(await screen.findByText('Ada Lovelace')).toBeDefined();
+  });
+
+  it('does not read join requests when no link needs approval', async () => {
+    renderDialog();
+    expect(await screen.findByText(EXTRA)).toBeDefined();
+
+    expect(api.fetchChatJoinRequests).not.toHaveBeenCalled();
+    expect(screen.queryByText('Pending Join Requests')).toBeNull();
   });
 });

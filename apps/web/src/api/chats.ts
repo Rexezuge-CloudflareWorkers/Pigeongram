@@ -1,4 +1,6 @@
 import type {
+  AnswerChatJoinRequestParams,
+  AnswerChatJoinRequestResult,
   BlockUserParams,
   BlockUserResult,
   DeleteChatParams,
@@ -10,6 +12,8 @@ import type {
   CreateTopicResult,
   DeleteTopicHistoryParams,
   DeleteTopicHistoryResult,
+  EditChatInviteLinkParams,
+  EditChatInviteLinkResult,
   EditTopicParams,
   EditTopicResult,
   CreateChatInviteLinkResult,
@@ -17,6 +21,7 @@ import type {
   DialogDto,
   DraftDto,
   GetChatInviteLinksResult,
+  GetChatJoinRequestsResult,
   GetDialogsResult,
   GetDraftsResult,
   GetChatMembersResult,
@@ -294,6 +299,31 @@ Regenerates the primary invite link, answering with the new one.
 */
 export const regenerateChatInviteLink = (chatId: PeerId): Promise<RegenerateChatInviteLinkResult> =>
   rpc('regenerateChatInviteLink', { chatId });
+
+/**
+Edits one of the account's own additional links — its name, term, cap or
+approval — answering with the link as Telegram now holds it. Only the
+fields present change; an explicit null clears. Answer-first like the
+other writes here: the dialog re-reads on the bridge's word.
+*/
+export const editChatInviteLink = (params: EditChatInviteLinkParams): Promise<EditChatInviteLinkResult> =>
+  rpc('editChatInviteLink', { ...params });
+
+/**
+Reads a chat's pending join requests — who asked to join through an
+approval-gated link and awaits an answer. Read on the dialog's open and
+fresh after every answer, never cached: an answered request served from
+disk would still look pending.
+*/
+export const fetchChatJoinRequests = (chatId: PeerId): Promise<GetChatJoinRequestsResult> => rpc('getChatJoinRequests', { chatId });
+
+/**
+Answers one join request: approve admits the requester, decline turns
+them away. Answer-first like the member writes: the row goes only once
+the bridge has answered.
+*/
+export const answerChatJoinRequest = (params: AnswerChatJoinRequestParams): Promise<AnswerChatJoinRequestResult> =>
+  rpc('answerChatJoinRequest', { ...params });
 
 /**
 Edits the account's own name and bio: only the fields present are sent,

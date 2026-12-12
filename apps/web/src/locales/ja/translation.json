@@ -137,7 +137,8 @@
     "attachMenu": "添付オプション",
     "newTopic": "新しいトピック",
     "topicActions": "トピックの操作",
-    "topicIconColor": "トピックの色 {{color}}"
+    "topicIconColor": "トピックの色 {{color}}",
+    "inviteLinkName": "招待リンク名"
   },
   "landing": {
     "title": "Cloudflare Workers 上の Telegram",
@@ -994,7 +995,17 @@
     "revokeTitle": "このリンクを取り消しますか？",
     "revokeBody": "このリンクでは、だれも {{title}} に参加できなくなります。",
     "regenerateTitle": "メインリンクを再生成しますか？",
-    "regenerateBody": "現在のメインリンクは使えなくなり、新しいリンクが作成されます。"
+    "regenerateBody": "現在のメインリンクは使えなくなり、新しいリンクが作成されます。",
+    "namePlaceholder": "リンク名（任意）",
+    "edit": "リンクを編集",
+    "editTitle": "リンクを編集",
+    "saveChanges": "変更を保存",
+    "keepExpiry": "現在の有効期限を維持",
+    "joinRequestsTitle": "保留中の参加リクエスト",
+    "approve": "承認",
+    "decline": "拒否",
+    "requested": "{{date}} にリクエスト",
+    "joinRequestsLoadError": "参加リクエストを読み込めませんでした。"
   },
   "topics": {
     "title": "トピック",

@@ -193,6 +193,7 @@ describe('ThreadHeader', () => {
         const inviteLink = (link: string, isPrimary: boolean) => ({
           link,
           isPrimary,
+          name: null,
           isMine: true,
           creatorId: 99,
           createdAt: 1_700_000_000_000,

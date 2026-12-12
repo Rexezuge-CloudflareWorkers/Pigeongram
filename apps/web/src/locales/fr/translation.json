@@ -137,7 +137,8 @@
     "attachMenu": "Options de pièce jointe",
     "newTopic": "Nouveau sujet",
     "topicActions": "Actions du sujet",
-    "topicIconColor": "Couleur du sujet {{color}}"
+    "topicIconColor": "Couleur du sujet {{color}}",
+    "inviteLinkName": "Nom du lien d'invitation"
   },
   "landing": {
     "title": "Votre Telegram, sur Cloudflare Workers",
@@ -994,7 +995,17 @@
     "revokeTitle": "Révoquer ce lien ?",
     "revokeBody": "Plus personne ne pourra rejoindre {{title}} avec ce lien.",
     "regenerateTitle": "Régénérer le lien principal ?",
-    "regenerateBody": "Le lien principal actuel cessera de fonctionner et un nouveau sera créé."
+    "regenerateBody": "Le lien principal actuel cessera de fonctionner et un nouveau sera créé.",
+    "namePlaceholder": "Nom Du Lien (Facultatif)",
+    "edit": "Modifier Le Lien",
+    "editTitle": "Modifier Le Lien",
+    "saveChanges": "Enregistrer Les Modifications",
+    "keepExpiry": "Conserver L'Expiration Actuelle",
+    "joinRequestsTitle": "Demandes D'Adhésion En Attente",
+    "approve": "Approuver",
+    "decline": "Refuser",
+    "requested": "Demandé Le {{date}}",
+    "joinRequestsLoadError": "Impossible De Charger Les Demandes D'Adhésion."
   },
   "topics": {
     "title": "Sujets",

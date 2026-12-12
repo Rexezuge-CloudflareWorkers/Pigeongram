@@ -11,8 +11,10 @@ about a second calling convention.
 */
 
 export {
+  answerChatJoinRequest,
   blockUser,
   createChatInviteLink,
+  editChatInviteLink,
   createTopic,
   deleteTopicHistory,
   editTopic,
@@ -26,6 +28,7 @@ export {
   fetchArchivedDialogs,
   fetchBootstrap,
   fetchChatInviteLinks,
+  fetchChatJoinRequests,
   fetchChatMembers,
   fetchDialogs,
   fetchProfile,

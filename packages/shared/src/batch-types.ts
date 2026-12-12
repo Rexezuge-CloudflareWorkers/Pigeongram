@@ -52,6 +52,7 @@ export type BatchableRpcMethod =
   | 'getChatMembers'
   | 'getTopics'
   | 'getChatInviteLinks'
+  | 'getChatJoinRequests'
   | 'getAuthorizations'
   | 'searchContacts'
   | 'getStickerLibrary'

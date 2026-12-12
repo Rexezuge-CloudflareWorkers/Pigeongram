@@ -137,7 +137,8 @@
     "attachMenu": "Opções de anexo",
     "newTopic": "Novo tópico",
     "topicActions": "Ações do tópico",
-    "topicIconColor": "Cor do tópico {{color}}"
+    "topicIconColor": "Cor do tópico {{color}}",
+    "inviteLinkName": "Nome do link de convite"
   },
   "landing": {
     "title": "O seu Telegram, no Cloudflare Workers",
@@ -994,7 +995,17 @@
     "revokeTitle": "Revogar este link?",
     "revokeBody": "Ninguém poderá entrar em {{title}} com este link.",
     "regenerateTitle": "Regenerar o link principal?",
-    "regenerateBody": "O link principal atual deixa de funcionar e um novo é criado."
+    "regenerateBody": "O link principal atual deixa de funcionar e um novo é criado.",
+    "namePlaceholder": "Nome Do Link (Opcional)",
+    "edit": "Editar Link",
+    "editTitle": "Editar Link",
+    "saveChanges": "Guardar Alterações",
+    "keepExpiry": "Manter A Expiração Atual",
+    "joinRequestsTitle": "Pedidos De Entrada Pendentes",
+    "approve": "Aprovar",
+    "decline": "Recusar",
+    "requested": "Pedido Em {{date}}",
+    "joinRequestsLoadError": "Não Foi Possível Carregar Os Pedidos De Entrada."
   },
   "topics": {
     "title": "Tópicos",

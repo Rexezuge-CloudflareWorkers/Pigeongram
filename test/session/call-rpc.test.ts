@@ -7,6 +7,7 @@ import { callRpcMethods, sendCallSignaling } from '../../packages/backend-servic
 import { CallRegistry } from '../../packages/backend-services/src/session/call-registry';
 import { EngineError } from '../../packages/backend-services/src/session/errors';
 import type { DispatchContext } from '../../packages/backend-services/src/session/rpc-methods';
+import { StoryMediaRegistry } from '../../packages/backend-services/src/session/story-media-registry';
 
 /**
 The calls surface of the bridge, one entry per method.
@@ -89,6 +90,7 @@ function harness(): Harness {
     calls,
     albums: {} as never,
     stickers: {} as never,
+    storyMedia: new StoryMediaRegistry(),
     dispatch: vi.fn(),
     blocked: { isBlocked: () => false, needsBlockedSeed: () => false, seedBlocked: () => {} },
   } as DispatchContext;

@@ -6,6 +6,7 @@ import { RPC_METHODS } from './rpc-methods';
 import { MutedChats } from './muted-chats';
 import type { BlockedTracker, DispatchContext, MethodSpec } from './rpc-methods';
 import type { StickerRegistry } from './sticker-registry';
+import { StoryMediaRegistry } from './story-media-registry';
 import type { UnreadAlbumLedger } from './unread-albums';
 
 /**
@@ -30,6 +31,7 @@ export async function dispatchRpc(
   registry: CallRegistry,
   stickers: StickerRegistry,
   blocked: BlockedTracker = new MutedChats(),
+  storyMedia: StoryMediaRegistry = new StoryMediaRegistry(),
 ): Promise<unknown> {
   const params = requireRecord(rawParams);
   const spec = methodSpec(method);
@@ -38,10 +40,11 @@ export async function dispatchRpc(
     albums,
     calls: registry,
     stickers,
+    storyMedia,
     blocked,
     // A batch's inner call goes through the same dispatcher, so its envelope
     // is validated the same way and its own methods resolve the same way.
-    dispatch: (inner, innerParams) => dispatchRpc(client, inner, innerParams, albums, registry, stickers, blocked),
+    dispatch: (inner, innerParams) => dispatchRpc(client, inner, innerParams, albums, registry, stickers, blocked, storyMedia),
   };
   return spec.run(context, params);
 }

@@ -5,6 +5,7 @@ import { CallRegistry } from '../../packages/backend-services/src/session/call-r
 import { dispatchRpc } from '../../packages/backend-services/src/session/rpc';
 import { BATCHABLE_METHODS, RPC_METHODS } from '../../packages/backend-services/src/session/rpc-methods';
 import { StickerRegistry } from '../../packages/backend-services/src/session/sticker-registry';
+import { StoryMediaRegistry } from '../../packages/backend-services/src/session/story-media-registry';
 import { albumLedger } from './rpc-dispatch';
 
 /**
@@ -60,6 +61,8 @@ const CONTRACT_METHODS: readonly RpcMethod[] = [
   'getProfile',
   'getChatMembers',
   'getTopics',
+  'getStories',
+  'getPeerStories',
   'createTopic',
   'editTopic',
   'setTopicClosed',
@@ -115,6 +118,8 @@ const CONTRACT_BATCHABLE: readonly RpcMethod[] = [
   'getProfile',
   'getChatMembers',
   'getTopics',
+  'getStories',
+  'getPeerStories',
   'getChatInviteLinks',
   'getChatJoinRequests',
   'getAuthorizations',
@@ -130,7 +135,16 @@ function fakeClient(): TelegramClient {
 }
 
 function dispatch(method: string, params: unknown): Promise<unknown> {
-  return dispatchRpc(fakeClient(), method, params, albumLedger(), new CallRegistry(), new StickerRegistry());
+  return dispatchRpc(
+    fakeClient(),
+    method,
+    params,
+    albumLedger(),
+    new CallRegistry(),
+    new StickerRegistry(),
+    undefined,
+    new StoryMediaRegistry(),
+  );
 }
 
 describe('RPC method registry', () => {

@@ -34,7 +34,8 @@ whitelisted beside the member read. `getAuthorizations` is likewise a
 plain read — it touches no account state — while
 `terminateAuthorization` ends a session and
 `resetOtherAuthorizations` ends every session but this one, so both
-writes stay out.
+writes stay out. `getStories` and `getPeerStories` are likewise plain
+story reads: they touch no account state, so both stay whitelisted.
 */
 export type BatchableRpcMethod =
   | 'getMe'
@@ -51,6 +52,8 @@ export type BatchableRpcMethod =
   | 'getProfile'
   | 'getChatMembers'
   | 'getTopics'
+  | 'getStories'
+  | 'getPeerStories'
   | 'getChatInviteLinks'
   | 'getChatJoinRequests'
   | 'getAuthorizations'

@@ -72,6 +72,7 @@ export type {
   TerminateAuthorizationResult,
 } from './authorization-types';
 export type { DraftDto, GetDraftsResult, SaveDraftParams, SaveDraftResult } from './draft-types';
+export type * from './story-types';
 export type {
   CreateTopicParams,
   CreateTopicResult,
@@ -192,6 +193,8 @@ export type RpcMethod =
   | 'getProfile'
   | 'getChatMembers'
   | 'getTopics'
+  | 'getStories'
+  | 'getPeerStories'
   | 'createTopic'
   | 'editTopic'
   | 'setTopicClosed'

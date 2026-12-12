@@ -19,6 +19,7 @@
     "./contact-types": "./src/contact-types.ts",
     "./draft-types": "./src/draft-types.ts",
     "./topic-types": "./src/topic-types.ts",
+    "./story-types": "./src/story-types.ts",
     "./search-types": "./src/search-types.ts",
     "./sticker-types": "./src/sticker-types.ts",
     "./call-types": "./src/call-types.ts",

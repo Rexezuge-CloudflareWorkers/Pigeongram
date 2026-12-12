@@ -93,6 +93,9 @@ export function rpcErrorToEngineError(error: unknown): EngineError | null {
     case 'USERNAME_INVALID': {
       return fail('That Username Is Not Valid.', 400, 'validation');
     }
+    case 'STORIES_NEVER_CREATED': {
+      return fail('That Peer Has Never Posted A Story.', 404, 'not_found');
+    }
     case 'FLOOD_WAIT_%d': {
       const seconds = floodWaitSeconds(error);
       const wait = seconds === null ? 'a few seconds' : `${String(seconds)} seconds`;

@@ -15,6 +15,7 @@ export * from './invite-link-types';
 export * from './authorization-types';
 export * from './draft-types';
 export * from './topic-types';
+export * from './story-types';
 export * from './search-types';
 export * from './sticker-types';
 export * from './call-types';

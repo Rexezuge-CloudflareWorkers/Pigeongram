@@ -554,7 +554,15 @@ describe('TelegramDriver', () => {
     await expect(harness.driver.sendUpload(spec, body)).resolves.toBe(message);
     await expect(harness.driver.sendUploadGroup(group, body)).resolves.toBe(messages);
 
-    expect(media.streamMessageMedia).toHaveBeenCalledWith(harness.client, 2, 3, { thumb: true }, MEDIA_WINDOW_BYTES, expect.anything());
+    expect(media.streamMessageMedia).toHaveBeenCalledWith(
+      harness.client,
+      2,
+      3,
+      { thumb: true },
+      MEDIA_WINDOW_BYTES,
+      expect.anything(),
+      expect.anything(),
+    );
     expect(media.streamSticker).toHaveBeenCalledWith(harness.client, expect.anything(), '42', true);
     expect(media.readAvatar).toHaveBeenCalledWith(harness.client, 2, 'small');
     expect(media.readAvatarVersion).toHaveBeenCalledWith(harness.client, 2, 'big');

@@ -130,9 +130,10 @@ export interface PaidMediaDto {
 /**
 A story carried inside a message (a forward or a mention). The peer is
 resolved server-side like every peer on the bridge; the story's own media
-is not carried, because stories get their viewer with the stories feature.
+is not carried here — a story's file rides `StoryMediaDto` in the stories
+contract (`story-types.ts`).
 */
-export interface StoryMediaDto {
+export interface CarriedStoryMediaDto {
   peer: ChatDto;
   storyId: number;
   mention: boolean;

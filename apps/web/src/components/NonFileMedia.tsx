@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { formatTime, mediaPreview } from '../format';
 import { i18n } from '../i18n';
 import { formatServiceMoney, formatServiceStars } from '../service-format';
+import { useStoryOpenHandler } from '../story-open';
 import { useTelegramLinkHandler } from '../telegram-links';
 import type { MessageMediaDto } from '../types';
 import { Icon } from './Icon';
@@ -90,6 +91,7 @@ function OpenInTelegramLink({ link }: { link: string | null }) {
 
 export function NonFileMedia({ media, link = null }: { media: MessageMediaDto; link?: string | null }) {
   const { t } = useTranslation();
+  const openStory = useStoryOpenHandler();
   switch (media.kind) {
     case 'location': {
       const { location } = media;
@@ -234,13 +236,37 @@ export function NonFileMedia({ media, link = null }: { media: MessageMediaDto; l
     case 'story': {
       const { story } = media;
       if (!story) return null;
+      const body = (
+        <>
+          <p className="text-on-surface-variant">{story.peer.title}</p>
+          {story.mention ? <p className="text-on-surface-variant">{t('media.storyMention', 'You Were Mentioned In This Story')}</p> : null}
+        </>
+      );
+      // With a shell to open the story in, the card is the ask: a button
+      // naming the peer, handing the carried story to the shell, which
+      // hydrates and opens it. Nested interactive content would be
+      // invalid inside it, so the Telegram link stays with the labelled
+      // card alone.
+      if (openStory !== null) {
+        return (
+          <div data-nonfile-media={media.kind}>
+            <button
+              type="button"
+              className="block w-full rounded-xl text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              aria-label={t('a11y.viewStories', 'View stories from {{name}}', { name: story.peer.title })}
+              onClick={() => openStory(story.peer.id, story.storyId)}
+            >
+              <Card icon="image" title={mediaPreview(media.kind)} footer={null}>
+                {body}
+              </Card>
+            </button>
+          </div>
+        );
+      }
       return (
         <div data-nonfile-media={media.kind}>
           <Card icon="image" title={mediaPreview(media.kind)} footer={<OpenInTelegramLink link={link} />}>
-            <p className="text-on-surface-variant">{story.peer.title}</p>
-            {story.mention ? (
-              <p className="text-on-surface-variant">{t('media.storyMention', 'You Were Mentioned In This Story')}</p>
-            ) : null}
+            {body}
           </Card>
         </div>
       );

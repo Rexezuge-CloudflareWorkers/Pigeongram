@@ -139,7 +139,11 @@
     "topicActions": "話題操作",
     "topicIconColor": "話題顏色 {{color}}",
     "inviteLinkName": "邀請連結名稱",
-    "viewStories": "查看 {{name}} 的限時動態"
+    "viewStories": "查看 {{name}} 的限時動態",
+    "previousStory": "上一個限時動態",
+    "nextStory": "下一個限時動態",
+    "storySegment": "前往限時動態 {{index}}",
+    "closeStories": "關閉限時動態"
   },
   "landing": {
     "title": "你的 Telegram，運行於 Cloudflare Workers",
@@ -1058,6 +1062,7 @@
     "resetOthersDone": "其他工作階段已終止"
   },
   "stories": {
-    "tray": "限時動態"
+    "tray": "限時動態",
+    "unavailable": "限時動態無法使用"
   }
 }

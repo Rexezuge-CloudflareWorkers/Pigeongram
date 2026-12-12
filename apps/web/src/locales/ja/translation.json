@@ -139,7 +139,11 @@
     "topicActions": "トピックの操作",
     "topicIconColor": "トピックの色 {{color}}",
     "inviteLinkName": "招待リンク名",
-    "viewStories": "{{name}} のストーリーを表示"
+    "viewStories": "{{name}} のストーリーを表示",
+    "previousStory": "前のストーリー",
+    "nextStory": "次のストーリー",
+    "storySegment": "ストーリー {{index}} へ移動",
+    "closeStories": "ストーリーズを閉じる"
   },
   "landing": {
     "title": "Cloudflare Workers 上の Telegram",
@@ -1058,6 +1062,7 @@
     "resetOthersDone": "他のセッションを終了しました"
   },
   "stories": {
-    "tray": "ストーリーズ"
+    "tray": "ストーリーズ",
+    "unavailable": "ストーリーは利用できません"
   }
 }

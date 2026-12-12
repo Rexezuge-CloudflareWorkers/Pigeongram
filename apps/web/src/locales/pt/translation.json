@@ -139,7 +139,11 @@
     "topicActions": "Ações do tópico",
     "topicIconColor": "Cor do tópico {{color}}",
     "inviteLinkName": "Nome do link de convite",
-    "viewStories": "Ver histórias de {{name}}"
+    "viewStories": "Ver histórias de {{name}}",
+    "previousStory": "História anterior",
+    "nextStory": "História seguinte",
+    "storySegment": "Ir para a história {{index}}",
+    "closeStories": "Fechar histórias"
   },
   "landing": {
     "title": "O seu Telegram, no Cloudflare Workers",
@@ -1058,6 +1062,7 @@
     "resetOthersDone": "Outras Sessões Terminadas"
   },
   "stories": {
-    "tray": "Histórias"
+    "tray": "Histórias",
+    "unavailable": "História Indisponível"
   }
 }

@@ -210,7 +210,6 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
 
   const typing = useTypingIndicators();
   const stories = useShellStories();
-
   const handleUpdate = useShellUpdateHandler({
     applyCommentUpdate,
     applyThreadUpdate,
@@ -261,7 +260,7 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
           onSearch={overlays.openGlobalSearch}
         />
         {showArchive ? <ArchiveBar count={archivedDialogs.length} onBack={leaveArchive} /> : null}
-        <StoriesTray peers={stories.peers} onOpen={stories.setOpenPeer} />
+        <StoriesTray peers={stories.peers} onOpen={(peer) => stories.setOpeningStory({ peer })} />
         <div className="relative flex min-h-0 flex-1 flex-col">
           <ChatList
             dialogs={showArchive ? archivedDialogs : mainDialogs}
@@ -288,6 +287,7 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
         onHashtag={overlays.searchHashtag}
         onOpenForward={openForwardOrigin}
         onExternalLink={externalLink.prompt}
+        onOpenStory={stories.openStory}
       >
         <ThreadPane
           threads={threads}
@@ -372,6 +372,7 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
         invite={invite}
         onJoinInvite={joinInvite}
         onCloseInvite={dismissInvite}
+        stories={stories}
       />
       <ShellSettings
         open={settings !== null}

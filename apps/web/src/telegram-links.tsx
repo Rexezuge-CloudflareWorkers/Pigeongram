@@ -1,6 +1,8 @@
 import { createContext, useContext } from 'react';
 import type { ReactNode } from 'react';
 import type { HashtagClickHandler, LinkClickHandler } from './richtext';
+import { StoryOpenProvider } from './story-open';
+import type { StoryOpenRequest } from './story-open';
 import type { MessageForwardDto } from './types';
 import type { ExternalLinkPrompter } from './useExternalLinkPrompt';
 
@@ -37,6 +39,7 @@ export function TelegramLinkProvider({
   onHashtag,
   onOpenForward,
   onExternalLink,
+  onOpenStory,
   children,
 }: {
   handler: LinkClickHandler;
@@ -54,6 +57,12 @@ export function TelegramLinkProvider({
   pendingHrefs?: ReadonlySet<string>;
   onHashtag?: HashtagClickHandler;
   onOpenForward?: ForwardOriginHandler;
+  /**
+  Opens a carried story's peer at that story. Nested here so the shell's
+  one provider composition also carries the story opener to the message
+  bodies below it (see `story-open.tsx`); absent, no card asks.
+  */
+  onOpenStory?: StoryOpenRequest;
   children: ReactNode;
 }) {
   return (
@@ -61,7 +70,9 @@ export function TelegramLinkProvider({
       <PendingLinksContext.Provider value={pendingHrefs ?? NO_PENDING_LINKS}>
         <HashtagContext.Provider value={onHashtag ?? null}>
           <ForwardOriginContext.Provider value={onOpenForward ?? null}>
-            <ExternalLinkContext.Provider value={onExternalLink ?? null}>{children}</ExternalLinkContext.Provider>
+            <ExternalLinkContext.Provider value={onExternalLink ?? null}>
+              <StoryOpenProvider onOpenStory={onOpenStory ?? null}>{children}</StoryOpenProvider>
+            </ExternalLinkContext.Provider>
           </ForwardOriginContext.Provider>
         </HashtagContext.Provider>
       </PendingLinksContext.Provider>

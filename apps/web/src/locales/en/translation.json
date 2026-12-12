@@ -139,7 +139,11 @@
     "topicActions": "Topic actions",
     "topicIconColor": "Topic colour {{color}}",
     "inviteLinkName": "Invite link name",
-    "viewStories": "View stories from {{name}}"
+    "viewStories": "View stories from {{name}}",
+    "previousStory": "Previous story",
+    "nextStory": "Next story",
+    "storySegment": "Go to story {{index}}",
+    "closeStories": "Close stories"
   },
   "landing": {
     "title": "Your Telegram, On Cloudflare Workers",
@@ -1058,6 +1062,7 @@
     "resetOthersDone": "Other Sessions Terminated"
   },
   "stories": {
-    "tray": "Stories"
+    "tray": "Stories",
+    "unavailable": "Story Unavailable"
   }
 }

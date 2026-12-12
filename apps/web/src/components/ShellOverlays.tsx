@@ -1,11 +1,13 @@
 import type { SearchScope } from '../search';
 import type { PendingInvite } from '../navigation-types';
+import type { useShellStories } from '../useShellStories';
 import type { ChatDto, DialogDto, MessageDto } from '../types';
 import { ForwardPicker } from './ForwardPicker';
 import { InviteDialog } from './InviteDialog';
 import { NewChatDialog } from './NewChatDialog';
 import { Presence } from './Presence';
 import { SearchOverlay } from './SearchOverlay';
+import { StoriesViewer } from './StoriesViewer';
 
 interface ShellOverlaysProps {
   /**
@@ -45,6 +47,12 @@ interface ShellOverlaysProps {
   invite: PendingInvite | null;
   onJoinInvite: () => void;
   onCloseInvite: () => void;
+  /**
+  The shell's stories controller: its open slot mounts the viewer, and
+  its `foldRead` takes each mark-read answer. Passed whole so the shell
+  stays under the god-file cap (see `SignedInShell`).
+  */
+  stories: ReturnType<typeof useShellStories>;
 }
 
 /**
@@ -68,6 +76,7 @@ export function ShellOverlays({
   invite,
   onJoinInvite,
   onCloseInvite,
+  stories,
 }: ShellOverlaysProps) {
   return (
     <>
@@ -97,6 +106,16 @@ export function ShellOverlays({
             requested={invite.requested}
             onJoin={onJoinInvite}
             onClose={onCloseInvite}
+          />
+        )}
+      </Presence>
+      <Presence visible={stories.openingStory !== null}>
+        {stories.openingStory === null ? null : (
+          <StoriesViewer
+            peerStories={stories.openingStory.peer}
+            startStoryId={stories.openingStory.storyId}
+            onClose={() => stories.setOpeningStory(null)}
+            onRead={stories.foldRead}
           />
         )}
       </Presence>

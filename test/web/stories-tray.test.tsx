@@ -12,6 +12,7 @@ renders nothing.
 
 const api = vi.hoisted(() => ({
   fetchStories: vi.fn(),
+  fetchPeerStories: vi.fn(),
   avatarUrl: vi.fn(() => '/user/avatar'),
 }));
 vi.mock('../../apps/web/src/api', () => api);
@@ -295,17 +296,17 @@ describe('useStories', () => {
 });
 
 describe('useShellStories', () => {
-  it('holds the opened peer on the slot the viewer will mount on', async () => {
+  it('holds the opened peer on the slot the viewer mounts on', async () => {
     const ada = peerStories(1, 'Ada', 5, [6]);
     api.fetchStories.mockResolvedValue(pageOf([ada]));
     const { result } = renderHook(() => useShellStories());
     await waitFor(() => expect(result.current.peers).toEqual([ada]));
-    expect(result.current.openPeer).toBeNull();
+    expect(result.current.openingStory).toBeNull();
 
-    act(() => result.current.setOpenPeer(ada));
-    expect(result.current.openPeer).toBe(ada);
+    act(() => result.current.setOpeningStory({ peer: ada }));
+    expect(result.current.openingStory).toEqual({ peer: ada });
 
-    act(() => result.current.setOpenPeer(null));
-    expect(result.current.openPeer).toBeNull();
+    act(() => result.current.setOpeningStory(null));
+    expect(result.current.openingStory).toBeNull();
   });
 });

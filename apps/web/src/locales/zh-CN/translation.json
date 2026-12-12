@@ -138,7 +138,12 @@
     "newTopic": "新建话题",
     "topicActions": "话题操作",
     "topicIconColor": "话题颜色 {{color}}",
-    "inviteLinkName": "邀请链接名称"
+    "inviteLinkName": "邀请链接名称",
+    "viewStories": "查看 {{name}} 的快拍",
+    "previousStory": "上一个快拍",
+    "nextStory": "下一个快拍",
+    "storySegment": "转到快拍 {{index}}",
+    "closeStories": "关闭快拍"
   },
   "landing": {
     "title": "你的 Telegram，运行于 Cloudflare Workers",
@@ -1055,5 +1060,9 @@
     "terminateAllTitle": "终止所有其他会话？",
     "terminateAllBody": "所有其他会话都将退出登录。此设备保持登录状态。",
     "resetOthersDone": "其他会话已终止"
+  },
+  "stories": {
+    "tray": "快拍",
+    "unavailable": "快拍不可用"
   }
 }

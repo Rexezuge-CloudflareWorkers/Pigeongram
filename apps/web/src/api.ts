@@ -80,6 +80,7 @@ export {
 } from './api/threads';
 export { searchGlobal, searchMessages } from './api/search';
 export { getAuthorizations, resetOtherAuthorizations, terminateAuthorization } from './api/sessions';
+export { fetchPeerStories, fetchStories, markStoriesRead, storyMediaUrl } from './api/stories';
 export { fetchStickerLibrary, fetchStickerSet, installStickerSet, sendSticker, stickerUrl } from './api/stickers';
 export { rpc } from './api/request';
 export { subscribePush, unsubscribePush } from './api/push';

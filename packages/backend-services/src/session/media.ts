@@ -7,6 +7,7 @@ import { planWindow } from './media-window';
 import type { MediaTargetCache } from './media-targets';
 import { DOWNLOAD_BUFFER_BYTES, RANGE_BUFFER_BYTES, windowedStream } from './media-stream';
 import type { StickerRegistry } from './sticker-registry';
+import type { StoryMediaRegistry } from './story-media-registry';
 import { resolveQuality } from './media-quality';
 import { pickThumbnail } from './media-thumbnail';
 import { webPagePhoto } from './web-page';
@@ -19,8 +20,6 @@ time from the message or peer itself, so the SPA never carries locations
 around. Uploads live in `upload.ts`; both stream through mtcute without
 buffering the payload in the isolate.
 */
-
-export type AvatarSize = 'small' | 'big';
 
 export interface MediaDownload {
   stream: ReadableStream<Uint8Array>;
@@ -73,6 +72,13 @@ export interface MessageMediaOptions {
   when both ids are given, `photoId` wins.
   */
   documentId?: string;
+  /**
+  The minted registry id of a story's photo or video (`StoryMediaDto.mediaId`).
+  A story is not a message, so there is no `(chatId, messageId)` to resolve:
+  the file comes from the story-media registry instead, and this id wins over
+  `photoId`/`documentId` when several are given.
+  */
+  storyMediaId?: string;
 }
 
 /**
@@ -100,7 +106,16 @@ export async function streamMessageMedia(
   options: MessageMediaOptions = {},
   mediaWindowBytes = MEDIA_WINDOW_BYTES,
   cache?: MediaTargetCache,
+  storyMedia?: StoryMediaRegistry,
 ): Promise<MediaDownload> {
+  // A story's file is registered, not a message's media: it resolves from
+  // the story-media registry alone, and the (chat, message) cache — keyed by
+  // a message the story never was — must not be consulted or filled.
+  if (options.storyMediaId !== undefined) {
+    const storyFile = storyMedia?.get(options.storyMediaId) ?? null;
+    if (storyFile === null) throw new EngineError('Story media not found', 404);
+    return streamResolvedMedia(client, storyFile, options, mediaWindowBytes);
+  }
   // A rich photo or document is not the message's single media: several
   // blocks may name different files, so the (chat, message) cache key cannot
   // hold them.
@@ -218,64 +233,11 @@ export async function streamSticker(
 }
 
 /**
-A profile photo, whole.
+Profile-photo reads live in `media-avatar.ts`; re-exported here so the media
+surface stays one import.
 */
-export interface AvatarImage {
-  mime: string;
-  bytes: Uint8Array;
-  /**
-  The version token that identifies this photo. Telegram changes it when
-  the photo changes, so it is the cache key — and it comes from the engine,
-  never from the caller.
-  */
-  version: string;
-}
-
-/**
-Reads a peer's profile photo whole, with the version token that identifies
-it.
-
-Avatars are small, so they are buffered rather than streamed: the engine
-keeps the bytes, and a repeat request never reaches Telegram again.
-*/
-export async function readAvatar(client: TelegramClient, chatId: number, size: AvatarSize): Promise<AvatarImage> {
-  const peer = await client.getPeer(chatId).catch(() => null);
-  if (!peer) throw new EngineError('Peer not found', 404);
-  const photo = peer.photo;
-  if (!photo) throw new EngineError('Peer has no profile photo', 404);
-  const chosen = photo[size];
-  return { mime: 'image/jpeg', bytes: await collect(client.downloadAsIterable(chosen, {})), version: chosen.uniqueFileId };
-}
-
-/**
-The version token of a peer's profile photo, or null when the peer has no
-photo. It identifies the bytes without reading them, so the engine can
-answer from its cache without asking Telegram.
-*/
-export async function readAvatarVersion(client: TelegramClient, chatId: number, size: AvatarSize): Promise<string | null> {
-  const peer = await client.getPeer(chatId).catch(() => null);
-  if (!peer?.photo) return null;
-  return peer.photo[size].uniqueFileId;
-}
-
-/**
-Collects a chunk stream into one buffer.
-*/
-async function collect(chunks: AsyncIterable<Uint8Array>): Promise<Uint8Array> {
-  const parts: Uint8Array[] = [];
-  let total = 0;
-  for await (const chunk of chunks) {
-    parts.push(chunk);
-    total += chunk.length;
-  }
-  const bytes = new Uint8Array(total);
-  let offset = 0;
-  for (const part of parts) {
-    bytes.set(part, offset);
-    offset += part.length;
-  }
-  return bytes;
-}
+export type { AvatarImage, AvatarSize } from './media-avatar';
+export { readAvatar, readAvatarVersion } from './media-avatar';
 
 /**
 A full (status 200) download. `exactSize` says whether `location.fileSize`

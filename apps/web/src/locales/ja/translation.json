@@ -138,7 +138,12 @@
     "newTopic": "新しいトピック",
     "topicActions": "トピックの操作",
     "topicIconColor": "トピックの色 {{color}}",
-    "inviteLinkName": "招待リンク名"
+    "inviteLinkName": "招待リンク名",
+    "viewStories": "{{name}} のストーリーを表示",
+    "previousStory": "前のストーリー",
+    "nextStory": "次のストーリー",
+    "storySegment": "ストーリー {{index}} へ移動",
+    "closeStories": "ストーリーズを閉じる"
   },
   "landing": {
     "title": "Cloudflare Workers 上の Telegram",
@@ -1055,5 +1060,9 @@
     "terminateAllTitle": "他のすべてのセッションを終了しますか？",
     "terminateAllBody": "他のすべてのセッションがサインアウトされます。このデバイスはサインインしたままになります。",
     "resetOthersDone": "他のセッションを終了しました"
+  },
+  "stories": {
+    "tray": "ストーリーズ",
+    "unavailable": "ストーリーは利用できません"
   }
 }

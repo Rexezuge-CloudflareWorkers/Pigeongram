@@ -16,7 +16,7 @@ import type {
   LiveLocationMediaDto,
   LocationMediaDto,
   PaidMediaDto,
-  StoryMediaDto,
+  CarriedStoryMediaDto,
   TodoMediaDto,
   VenueMediaDto,
 } from './nonfile-media-types';
@@ -37,7 +37,7 @@ export type {
   LiveLocationMediaDto,
   LocationMediaDto,
   PaidMediaDto,
-  StoryMediaDto,
+  CarriedStoryMediaDto,
   TodoItemDto,
   TodoMediaDto,
   VenueMediaDto,
@@ -896,7 +896,7 @@ export interface MessageMediaDto {
   /**
   The story carried inside a message. Present only when `kind === 'story'`.
   */
-  story?: StoryMediaDto;
+  story?: CarriedStoryMediaDto;
 }
 
 /**

@@ -138,7 +138,12 @@
     "newTopic": "Nieuw onderwerp",
     "topicActions": "Onderwerpsacties",
     "topicIconColor": "OnderwerpKleur {{color}}",
-    "inviteLinkName": "Naam van uitnodigingslink"
+    "inviteLinkName": "Naam van uitnodigingslink",
+    "viewStories": "Bekijk verhalen van {{name}}",
+    "previousStory": "Vorig verhaal",
+    "nextStory": "Volgend verhaal",
+    "storySegment": "Ga naar verhaal {{index}}",
+    "closeStories": "Verhalen sluiten"
   },
   "landing": {
     "title": "Jouw Telegram, op Cloudflare Workers",
@@ -1055,5 +1060,9 @@
     "terminateAllTitle": "Alle Andere Sessies Beëindigen?",
     "terminateAllBody": "Alle Andere Sessies Worden Afgemeld. Dit Apparaat Blijft Ingelogd.",
     "resetOthersDone": "Andere Sessies Beëindigd"
+  },
+  "stories": {
+    "tray": "Verhalen",
+    "unavailable": "Verhaal Niet Beschikbaar"
   }
 }

@@ -23,6 +23,7 @@ import { signInByPhone } from './phone-login';
 import { CATCH_UP_TIMEOUT_MS } from './policy';
 import { dispatchRpc } from './rpc';
 import { StickerRegistry } from './sticker-registry';
+import { StoryMediaRegistry } from './story-media-registry';
 import { UnreadAlbumLedger } from './unread-albums';
 import { chatProfileEvent, meEvent } from './echo-events';
 import { echoEvent, mapRawUpdate } from './updates';
@@ -50,9 +51,7 @@ export class TelegramDriver {
   */
   readonly #albums: UnreadAlbumLedger;
   /**
-  The calls the engine knows about. It holds the access hash of each one,
-  so the browser can answer a call by its id and never carries the hash
-  itself.
+  The calls the engine knows about, holding each call's access hash.
   */
   readonly #calls = new CallRegistry();
   /**
@@ -61,6 +60,7 @@ export class TelegramDriver {
   cold-start fallback after a restart.
   */
   readonly #stickers = new StickerRegistry();
+  readonly #storyMedia = new StoryMediaRegistry(); // Story files by minted id: the one registry the RPC surface and file route share.
   /**
   The media locations recently streamed, so the many range requests of one
   video do not each pay a `getMessages` round trip.
@@ -71,8 +71,7 @@ export class TelegramDriver {
   */
   #activeCalls = new Set<string>();
   /**
-  The muted chats of this session — the push notifier's memory. Split into
-  `muted-chats.ts` with the seeding it needs.
+  The muted/blocked chats of this session — the push notifier's memory.
   */
   readonly #muted = new MutedChats();
 
@@ -297,7 +296,7 @@ export class TelegramDriver {
   async rpc(method: string, params: unknown): Promise<unknown> {
     const { client } = this.#ensure();
     const result = await withPeerRetry(client, peerIdsIn(params), () =>
-      dispatchRpc(client, method, params, this.#albums, this.#calls, this.#stickers, this.#muted),
+      dispatchRpc(client, method, params, this.#albums, this.#calls, this.#stickers, this.#muted, this.#storyMedia),
     );
     this.#muted.seed(method, result);
     // mtcute can turn a write's own update into a quiet pts step, so the raw
@@ -316,7 +315,7 @@ export class TelegramDriver {
   async streamMessageMedia(chatId: number, messageId: number, options: MessageMediaOptions = {}): Promise<MediaDownload> {
     const { client } = this.#ensure();
     return withPeerRetry(client, [chatId], () =>
-      streamMessageMedia(client, chatId, messageId, options, this.config.mediaWindowBytes, this.#mediaTargets),
+      streamMessageMedia(client, chatId, messageId, options, this.config.mediaWindowBytes, this.#mediaTargets, this.#storyMedia),
     );
   }
 
@@ -386,6 +385,7 @@ export class TelegramDriver {
       this.#albums.clear();
       this.#calls.clear();
       this.#stickers.clear();
+      this.#storyMedia.clear();
       this.#mediaTargets.clear();
       this.#activeCalls.clear();
       this.#muted.clear();

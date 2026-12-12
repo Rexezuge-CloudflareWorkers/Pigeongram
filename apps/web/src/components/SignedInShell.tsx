@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
-import { useCallback, useLayoutEffect, useRef, useState } from 'react';
-import { useCallHost } from '../calls/host';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { useShellCalls } from '../useShellCalls';
 import { TelegramLinkProvider } from '../telegram-links';
 import type { MeDto, PeerId } from '../types';
 import { useComments } from '../useComments';
@@ -13,6 +13,7 @@ import { useShellBoot } from '../useShellBoot';
 import { useShellUpdateHandler } from '../useShellUpdateHandler';
 import { useTypingIndicators } from '../useTypingIndicators';
 import { useShellLogout } from '../useShellLogout';
+import { useShellStories } from '../useShellStories';
 import { useShellCommentSent, useShellSentHandlers } from '../useShellSentHandlers';
 import { useSignedInNavigation } from '../useSignedInNavigation';
 import { useThread } from '../useThread';
@@ -20,6 +21,7 @@ import { selectedDialogState } from '../selected-dialog';
 import { useExternalLinkPrompt } from '../useExternalLinkPrompt';
 import { ArchiveBar } from './ArchiveBar';
 import { ChatList } from './ChatList';
+import { StoriesTray } from './StoriesTray';
 import { ReceivingBanner } from './ReceivingBanner';
 import { ShellDialogs } from './ShellDialogs';
 import { ShellOverlays } from './ShellOverlays';
@@ -207,7 +209,7 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
   });
 
   const typing = useTypingIndicators();
-
+  const stories = useShellStories();
   const handleUpdate = useShellUpdateHandler({
     applyCommentUpdate,
     applyThreadUpdate,
@@ -224,12 +226,7 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
     selectedRef,
   });
 
-  /**
-  The calls own the updates socket: a call's signalling rides it, and a
-  call arrives as an ordinary bridge event.
-  */
-  const findChat = useCallback((chatId: PeerId) => findDialog(chatId)?.chat ?? null, [findDialog]);
-  const calls = useCallHost({ enabled: true, onUpdate: handleUpdate, onResync: loadDialogs, findChat, onError });
+  const calls = useShellCalls({ handleUpdate, loadDialogs, refreshStories: stories.refresh, findDialog, onError });
   const connected = calls.connected;
 
   const handleLogout = useShellLogout({
@@ -263,6 +260,7 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
           onSearch={overlays.openGlobalSearch}
         />
         {showArchive ? <ArchiveBar count={archivedDialogs.length} onBack={leaveArchive} /> : null}
+        <StoriesTray peers={stories.peers} onOpen={(peer) => stories.setOpeningStory({ peer })} />
         <div className="relative flex min-h-0 flex-1 flex-col">
           <ChatList
             dialogs={showArchive ? archivedDialogs : mainDialogs}
@@ -289,6 +287,7 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
         onHashtag={overlays.searchHashtag}
         onOpenForward={openForwardOrigin}
         onExternalLink={externalLink.prompt}
+        onOpenStory={stories.openStory}
       >
         <ThreadPane
           threads={threads}
@@ -373,6 +372,7 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
         invite={invite}
         onJoinInvite={joinInvite}
         onCloseInvite={dismissInvite}
+        stories={stories}
       />
       <ShellSettings
         open={settings !== null}

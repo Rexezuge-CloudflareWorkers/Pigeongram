@@ -16,8 +16,11 @@ stays about the session, not about query strings and headers.
 */
 
 export async function fileResponse(driver: TelegramDriver, request: Request, url: URL): Promise<Response> {
-  const chatId = requirePeerId(parseNumber(url.searchParams.get('chatId')));
-  const messageId = requireMessageId(url.searchParams.get('messageId'));
+  const storyMediaId = parseStoryMediaId(url.searchParams.get('storyMediaId'));
+  // A story is not a message: with `storyMediaId` the (chatId, messageId) below are
+  // zero placeholders the story branch ignores — the registry resolves the file.
+  const chatId = storyMediaId === null ? requirePeerId(parseNumber(url.searchParams.get('chatId'))) : 0;
+  const messageId = storyMediaId === null ? requireMessageId(url.searchParams.get('messageId')) : 0;
   const range = parseRange(request.headers.get('range'));
   const quality = parseQuality(url.searchParams.get('quality'));
   const isDownload = url.searchParams.get('download') === '1';
@@ -29,6 +32,7 @@ export async function fileResponse(driver: TelegramDriver, request: Request, url
     ...(quality !== null && { quality }),
     ...(photoId !== null && { photoId }),
     ...(documentId !== null && { documentId }),
+    ...(storyMediaId !== null && { storyMediaId }),
   };
   let media: MediaDownload;
   try {
@@ -38,10 +42,8 @@ export async function fileResponse(driver: TelegramDriver, request: Request, url
     throw error;
   }
 
-  // An `If-Range` that no longer matches the file must not be answered with a
-  // partial response: the browser would splice old bytes onto new ones. The
-  // window was only planned, not pulled, so the range is dropped and the file
-  // served whole.
+  // An `If-Range` that no longer matches must not be answered partially (the
+  // browser would splice mismatched bytes): drop the range, serve it whole.
   const ifRange = request.headers.get('if-range');
   if (range && media.status === 206 && ifRange !== null && !validatorMatches(ifRange, media.etag)) {
     await discardStream(media.stream);
@@ -182,8 +184,7 @@ function countedUploadBody(request: Request, declared: number, cap: number): Rea
 }
 
 /**
-Cancels the request body, ignoring the many ways a stream can already be
-gone (client abort, driver failure, a locked reader).
+Cancels the request body, ignoring a stream that is already gone.
 */
 async function discardBody(request: Request): Promise<void> {
   try {
@@ -351,6 +352,17 @@ crosses the bridge, so nothing else is a valid spelling.
 function parseRichMediaId(value: string | null, param: 'photoId' | 'documentId'): string | null {
   if (value === null) return null;
   if (!/^\d+$/.test(value)) throw new EngineError(`${param} query parameter is invalid`, 400);
+  return value;
+}
+
+/**
+A minted story-media id, bounded in length like every query id here.
+*/
+function parseStoryMediaId(value: string | null): string | null {
+  if (value === null) return null;
+  if (value.length > 128 || !/^[0-9a-f-]+:\d+$/.test(value)) {
+    throw new EngineError('storyMediaId query parameter is invalid', 400);
+  }
   return value;
 }
 

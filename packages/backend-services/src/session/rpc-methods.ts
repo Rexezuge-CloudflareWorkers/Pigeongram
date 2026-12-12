@@ -14,6 +14,8 @@ import { scheduledRpcMethods } from './rpc-scheduled';
 import { searchRpcMethods } from './rpc-search';
 import type { StickerRegistry } from './sticker-registry';
 import { stickerRpcMethods } from './stickers';
+import { storiesRpcMethods } from './stories';
+import type { StoryMediaRegistry } from './story-media-registry';
 import { topicsRpcMethods } from './rpc-topics';
 import { topicWriteRpcMethods } from './rpc-topic-writes';
 import type { UnreadAlbumLedger } from './unread-albums';
@@ -41,6 +43,7 @@ export interface DispatchContext {
   albums: UnreadAlbumLedger;
   calls: CallRegistry;
   stickers: StickerRegistry;
+  storyMedia: StoryMediaRegistry;
   dispatch: (method: string, params: unknown) => Promise<unknown>;
   /**
   The session's blocked-chat memory: the dialog read overlays it (a basic
@@ -81,6 +84,7 @@ export const RPC_METHODS = {
   ...scheduledRpcMethods,
   ...searchRpcMethods,
   ...stickerRpcMethods,
+  ...storiesRpcMethods,
   ...topicsRpcMethods,
   ...topicWriteRpcMethods,
 

@@ -167,7 +167,10 @@ photo, with the right content type, resolved fresh from the message on each requ
 `file_reference` ever reaches the browser. The non-file media (geo points, contacts, dice, games, invoices, to-do
 lists, paid media, carried stories) is never served here: `session/dto-media.ts` maps mtcute's parsed payload onto
 the `nonfile-media-types` DTOs and the SPA renders read-only cards (coordinates with an external map link, the rest
-labelled, with an _Open In Telegram_ link where the message has one). `thumb=1` answers with the best thumbnail instead (video posters). Videos
+labelled, with an _Open In Telegram_ link where the message has one). A carried story is the one card that goes further: with a
+shell to open it, the card asks the shell to hydrate that peer at that story and open the viewer (see [Stories](#stories)); a
+story's own media streams through this route by the registry-minted `storyMediaId`, never by a file reference. `thumb=1`
+answers with the best thumbnail instead (video posters). Videos
 and documents are served with `accept-ranges`/`content-range` so `<video>` seeking works; the engine owns each byte
 window (`session/media-stream.ts`): it requests from an offset aligned to the part size mtcute will use for that file
 (128/256/512/1024 KB, all divisors of 1 MB, so no part straddles a 1 MB block and nothing is rejected with
@@ -279,6 +282,9 @@ an oversized total is rejected before the DO is touched; `UPLOAD_MAX_BYTES` caps
 | `setChatMemberRestricted`  | `{chatId, userId, restricted, permissions?}`                                                                         | `{chatId, userId, member, chatMember: true}` (restricts to the named permissions, or lifts all; echoes `chat_member`)                                    |
 | `setChatMemberBanned`      | `{chatId, userId, banned}`                                                                                           | `{chatId, userId, member, chatMember: true}` (bans, or lifts a ban without re-adding; echoes `chat_member`)                                              |
 | `kickChatMember`           | `{chatId, userId}`                                                                                                   | `{chatId, userId, member, chatMember: true}` (Telegram's kick: ban lifted at once; echoes `chat_member`)                                                 |
+| `getStories`               | `{offset?: string, archived?: boolean}`                                                                              | `{peerStories: PeerStoriesDto[], nextOffset: string \| null, total}` (one page of every peer's active stories; a batch-whitelisted read)                 |
+| `getPeerStories`           | `{chatId, storyId?}`                                                                                                 | `{peerStories: PeerStoriesDto}` (one peer's stories; `storyId` hydrates a story the list does not carry; a batch-whitelisted read)                       |
+| `markStoriesRead`          | `{chatId, maxId}`                                                                                                    | `{chatId, maxId, ids}` (marks a peer's stories read up to `maxId`; answer-first, no echo event in v1)                                                    |
 | `getChatInviteLinks`       | `{chatId}`                                                                                                           | `{links: ChatInviteLinkDto[]}` (the account's own links, primary first; a batch-whitelisted read)                                                        |
 | `getTopics`                | `{chatId, query?, offsetDate?: seconds, offsetId?, offsetTopic?, limit?: 1..100}`                                    | `{topics: TopicDto[], count, nextOffset}` (one forum topic page; a batch-whitelisted read)                                                               |
 | `createTopic`              | `{chatId, title, iconColor?}`                                                                                        | `{topic}` (the fresh topic read back by id; `canManageTopics`-gated)                                                                                     |
@@ -562,11 +568,12 @@ cursor opaque and sends it back verbatim for "load more".
 
 `batch` runs several **read-only** methods in one request (see [Latency](#latency) below). The whitelist is
 `getMe`, `getDialogs`, `getHistory`, `getPinnedMessages`, `getScheduledMessages`, `searchMessages`, `searchGlobal`, `getPollResults`,
-`getComments`, `getBotCommands`, `getProfile`, `getDrafts`, `getTopics`, `getAuthorizations`, `getStickerLibrary`,
-`getStickerSet`, `resolveChat` and `resolveInvite`; a
+`getComments`, `getBotCommands`, `getProfile`, `getDrafts`, `getTopics`, `getStories`, `getPeerStories`,
+`getAuthorizations`, `getStickerLibrary`, `getStickerSet`, `resolveChat` and `resolveInvite`; a
 write is a 400, because a batch runs its calls concurrently and a write would have no defined completion order.
 `readHistory` is excluded for the same reason it stays a single call: it moves the account's read watermark,
-`setArchived` because it moves a chat between the chat list and the archive, `setPinned` because it changes the dialog's
+`markStoriesRead` likewise because it moves a peer's stories read watermark, `setArchived` because it moves a chat
+between the chat list and the archive, `setPinned` because it changes the dialog's
 pinned block, `setMuted` because it changes the dialog's notification state, `setAutoDelete` because it changes the
 chat's history TTL, `setMessagePinned` because it changes which message a chat holds pinned, `saveDraft` because a
 debounced typing save has no defined place in a concurrent batch, the profile writes
@@ -712,7 +719,8 @@ streams through `GET /user/file` with `photoId` (photos) or `documentId` (docume
 message's own lists. A widget (since layer 233) is carried as `kind: 'widget'` with its zlib payload (base64) and the server's flags in `widget`;
 the SPA inflates it and renders it read-only in the official sandbox. There is no file route for it — the document is
 inside the message — and it is never downloadable. See [TELEGRAM_WIDGETS.md](TELEGRAM_WIDGETS.md). Geo points, contacts,
-games, stories, paid media and todo lists stay text-only (`media` null) until they get a UI of their own.
+games, paid media and todo lists stay text-only (`media` null) until they get a UI of their own; a carried story crosses as its
+own `story` payload instead, and its card opens the stories viewer (see [Stories](#stories)).
 
 A link preview carries `webPage` beside `media` — Telegram's `messageMediaWebPage` has no message file either, so
 `media` stays null. `MessageWebPageDto` holds the page's `url` and `displayUrl`, `siteName`/`title`/`description`
@@ -1032,6 +1040,32 @@ Two sources feed it, and the engine uses both (`session/presence.ts`):
 Telegram only reveals what a peer shares, so the presence is best-effort: the official clients show the same
 incompleteness.
 
+### Stories
+
+`getStories` reads one page of every peer's active stories: `offset` is Telegram's own pagination string and round-trips
+verbatim (`nextOffset` is null at the end), and `archived: true` reads the hidden peers' stories instead. The SPA's tray above
+the chat list reads the first page from it (the controller's further pages are not wired to a control in v1) and is
+memory-only — no IndexedDB kind, like the topic and member lists, so an expired
+story or a moved watermark is never served stale from disk. Both story reads are on the batch whitelist. `getPeerStories`
+reads one peer, and with `storyId` naming a story the peer's list does not carry — a short, carried story above all — the
+engine hydrates it by id through `getStoriesById` and prepends it; a story Telegram still does not know simply stays absent.
+That hydration is how a carried-story card in a message body opens the viewer at the right story.
+
+A story's media is addressed like a sticker's: `session/story-media-registry.ts` registers every photo and video the engine
+has read and the DTO carries the minted, salted `mediaId`, never a file reference. The bytes stream through
+`GET /user/file?storyMediaId=…`, with `thumb=1` for the thumbnail and ranges through the same machinery as message media. The
+registry is a bounded in-memory LRU and writes nothing to SQLite, so a tray read costs no row budget; a Durable Object restart
+empties it, a stale page's story media answers 404, the viewer shows its unavailable state, and the next read re-registers.
+
+`markStoriesRead` is a write and stays off the batch whitelist, answer-first like the member writes: it resolves the peer
+server-side and answers the ids Telegram reports as now read. The viewer flushes it once on close with the furthest active,
+non-own story actually reached (a pinned-but-expired story never counts), and the SPA folds the answer into the tray's
+watermark so the ring greys without a re-read. There is no echo event in v1 — Telegram's `updateReadStories` is not mapped —
+so another tab reconciles on the tray's socket-ready re-read. Posting or editing own stories, reactions and replies, albums,
+the archive/pinned view and view-counts (`incrementStoriesViews`), viewers lists, interactive areas and attached music are all
+out of scope for v1. `getAllStories` ordering and pagination semantics, short-story hydration via `getStoriesById`, and
+pinned/expired handling are unverified against a live account until M1.
+
 ## Local development
 
 ```bash
@@ -1078,6 +1112,13 @@ to your own app. `phase` reports the path: `qr`/`scanned` for the QR, `code` whi
    a tab is open (live mode); sends and reads round-trip, a photo/video upload lands in the thread and as the chat
    preview, and avatars render in the chat list, thread header and sidebar.
 6. `wrangler tail` shows no unhandled exceptions during the cycles above.
+7. **Stories.** The tray above the chat list loads with rings on the peers that have unread stories. Opening a peer plays
+   its stories through; closing marks them read — on a second device (after a reload or a reconnect, since v1 maps no echo
+   event) the ring is greyed, and Telegram's own clients agree. A video story plays and seeks. A carried story in a message (a forward or a mention) opens the viewer at
+   that story, not at the first.
+8. **Story media after a restart.** Restart the Durable Object (a redeploy evicts it) while a tray or viewer still holds
+   minted media ids: the media answers 404 and the viewer shows "Story Unavailable". Re-reading the tray or the peer
+   re-registers the files and playback recovers.
 
 ## Milestone 2 — 72 h soak
 

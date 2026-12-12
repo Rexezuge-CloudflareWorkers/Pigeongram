@@ -138,7 +138,8 @@
     "newTopic": "새 주제",
     "topicActions": "주제 작업",
     "topicIconColor": "주제 색상 {{color}}",
-    "inviteLinkName": "초대 링크 이름"
+    "inviteLinkName": "초대 링크 이름",
+    "viewStories": "{{name}}의 스토리 보기"
   },
   "landing": {
     "title": "Cloudflare Workers에서 만나는 Telegram",
@@ -1055,5 +1056,8 @@
     "terminateAllTitle": "다른 모든 세션을 종료할까요?",
     "terminateAllBody": "다른 모든 세션이 로그아웃됩니다. 이 기기는 로그인 상태를 유지합니다.",
     "resetOthersDone": "다른 세션이 종료되었습니다"
+  },
+  "stories": {
+    "tray": "스토리"
   }
 }

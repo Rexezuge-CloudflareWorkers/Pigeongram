@@ -138,7 +138,8 @@
     "newTopic": "Nuovo argomento",
     "topicActions": "Azioni argomento",
     "topicIconColor": "Colore dell'argomento {{color}}",
-    "inviteLinkName": "Nome del link di invito"
+    "inviteLinkName": "Nome del link di invito",
+    "viewStories": "Vedi le storie di {{name}}"
   },
   "landing": {
     "title": "Il tuo Telegram, su Cloudflare Workers",
@@ -1055,5 +1056,8 @@
     "terminateAllTitle": "Terminare Tutte Le Altre Sessioni?",
     "terminateAllBody": "Tutte Le Altre Sessioni Verranno Disconnesse. Questo Dispositivo Resta Connesso.",
     "resetOthersDone": "Altre Sessioni Terminate"
+  },
+  "stories": {
+    "tray": "Storie"
   }
 }

@@ -243,6 +243,19 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
   _Open In Telegram_ link. Nothing is sent, paid for, played or completed in this client, and `/user/file` does not
   serve these kinds (`isDownloadable` admits only the file kinds). Media mtcute parses into neither list (a giveaway
   post, a video stream) keeps the labelled unsupported card.
+- **Stories have a tray and a viewer, but no posting and no persistence.** `getStories` (batch-whitelisted) reads a page of
+  every peer's active stories into a tray above the chat list, `getPeerStories` reads one peer's, and `StoriesViewer` is a self-contained
+  overlay — like the profile popup and the call overlay, not a `history.state` layer, so Back leaves the thread. A carried-story
+  card opens the viewer hydrated by id (`getPeerStories` with `storyId`, falling back to `getStoriesById`). Story media crosses
+  as registry-minted salted ids (`session/story-media-registry.ts`: memory-only, bounded, zero SQLite writes — the Free-tier
+  invariant), never a file reference, and streams via `/user/file?storyMediaId=…` with `thumb=1` and ranges through the existing
+  media machinery; a DO restart 404s until the story is re-read and re-registered. `markStoriesRead` is answer-first, flushed
+  once on viewer close with the furthest active non-own story reached; v1 maps no echo event (`updateReadStories` unmapped — the
+  tray re-reads on socket-ready resync and folds its own answer). SPA story state is memory-only, no IndexedDB kind (the
+  topics/members precedent). Out of scope for v1: posting or editing own stories, reactions and replies, albums, the
+  archive/pinned view and view-counts (`incrementStoriesViews`), viewers lists, interactive areas and attached music.
+  Unverified live until M1: `getAllStories` ordering and pagination semantics, short-story hydration via `getStoriesById`, and
+  pinned/expired handling.
 - **An HTTP(S) link that leaves the Telegram hosts asks first.** `isExternalWebLink` (`links.ts`) names exactly those
   links; the shell's one `useExternalLinkPrompt` state holds the pending URL and `ExternalLinkDialog` (a modal beside
   the thread, not a history layer) shows it in full before anything opens — from message text, previews, URL and

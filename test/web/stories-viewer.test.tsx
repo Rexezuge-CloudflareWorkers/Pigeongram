@@ -212,7 +212,8 @@ describe('StoriesViewer', () => {
   it('restores focus to the opener on close', () => {
     const opener = document.createElement('button');
     opener.textContent = 'Opener';
-    document.body.append(opener);
+    // eslint-disable-next-line unicorn/prefer-dom-node-append -- the Workers `Element.append` overload the test project's types merge in accepts no nodes, so `appendChild` is the form both projects type-check.
+    document.body.appendChild(opener);
     opener.focus();
     const { unmount } = renderViewer(peerStories([story(1)]));
 

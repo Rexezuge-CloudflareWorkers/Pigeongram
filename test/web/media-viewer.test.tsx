@@ -1,7 +1,8 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MediaViewer } from '../../apps/web/src/components/MediaViewer';
 import type { MessageDto, MessageMediaDto } from '../../apps/web/src/types';
+import { CAPTION_IDLE_MS } from '../../apps/web/src/useMediaViewerCaptionIdle';
 
 afterEach(cleanup);
 
@@ -45,6 +46,14 @@ function photo(id: number): MessageDto {
   });
 }
 
+function captionedPhoto(text: string): MessageDto {
+  return { ...photo(1), text };
+}
+
+function albumPhoto(id: number, text = ''): MessageDto {
+  return { ...photo(id), groupedId: 'album-1', text };
+}
+
 function imageDocument(id: number): MessageDto {
   return message(id, {
     kind: 'document',
@@ -86,6 +95,16 @@ function currentImageSrc(): string | null {
 
 function counterText(): string | null {
   return document.querySelector('.media-viewer-count')?.textContent ?? null;
+}
+
+function captionElement(): HTMLElement {
+  const caption = document.querySelector<HTMLElement>('.media-viewer-caption');
+  if (caption === null) throw new Error('the viewer rendered no caption');
+  return caption;
+}
+
+function captionText(): string | null {
+  return document.querySelector('.media-viewer-caption')?.textContent ?? null;
 }
 
 function renderViewer(
@@ -679,5 +698,148 @@ describe('media viewer portal guards', () => {
     unmount();
     expect(document.activeElement).toBe(opener);
     opener.remove();
+  });
+});
+
+describe('media viewer caption', () => {
+  it('shows the sole album caption on every item, whoever carries it', () => {
+    renderViewer([albumPhoto(1, 'Album Caption'), albumPhoto(2), albumPhoto(3)]);
+    expect(captionText()).toBe('Album Caption');
+
+    fireEvent.click(button('Next Media'));
+    expect(captionText()).toBe('Album Caption');
+    fireEvent.click(button('Next Media'));
+    expect(captionText()).toBe('Album Caption');
+  });
+
+  it('shows a caption carried by a later member on the first item too', () => {
+    renderViewer([albumPhoto(1), albumPhoto(2, 'Middle Caption'), albumPhoto(3)]);
+    expect(captionText()).toBe('Middle Caption');
+  });
+
+  it('follows per-file captions from item to item', () => {
+    renderViewer([albumPhoto(1, 'First'), albumPhoto(2, 'Second'), albumPhoto(3)]);
+    expect(captionText()).toBe('First');
+
+    fireEvent.click(button('Next Media'));
+    expect(captionText()).toBe('Second');
+    fireEvent.click(button('Next Media'));
+    expect(captionText()).toBeNull();
+  });
+
+  it('keeps a singleton caption and renders none without text', () => {
+    renderViewer([captionedPhoto('Solo Caption')]);
+    expect(captionText()).toBe('Solo Caption');
+    cleanup();
+
+    renderViewer([photo(1)]);
+    expect(document.querySelector('.media-viewer-caption')).toBeNull();
+  });
+
+  it('overlays the caption on the stage and lifts it over controlled video', () => {
+    renderViewer([captionedPhoto('Overlay Caption')]);
+    expect(document.querySelector('.media-viewer-stage')?.contains(captionElement())).toBe(true);
+    cleanup();
+
+    render(<MediaViewer messages={[{ ...video(1), text: 'Clip Caption' }]} initialMessageId={1} onClose={() => {}} />);
+    expect(document.querySelector('.media-viewer-stage')?.classList.contains('is-controlled-video')).toBe(true);
+    expect(captionText()).toBe('Clip Caption');
+  });
+});
+
+describe('media viewer caption idle hide', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  function renderCaptioned(): void {
+    render(<MediaViewer messages={[captionedPhoto('Caption Text')]} initialMessageId={1} onClose={() => {}} />);
+  }
+
+  function mouseMove(): void {
+    fireEvent.pointerMove(document.body, { pointerType: 'mouse' });
+  }
+
+  function advance(ms: number): void {
+    act(() => {
+      vi.advanceTimersByTime(ms);
+    });
+  }
+
+  function captionHidden(): boolean {
+    return captionElement().classList.contains('is-hidden');
+  }
+
+  it('hides after 1s without mouse movement and wakes on movement', () => {
+    vi.useFakeTimers();
+    expect(CAPTION_IDLE_MS).toBe(1000);
+    renderCaptioned();
+    expect(captionHidden()).toBe(false);
+
+    mouseMove();
+    advance(999);
+    expect(captionHidden()).toBe(false);
+    advance(1);
+    expect(captionHidden()).toBe(true);
+
+    mouseMove();
+    expect(captionHidden()).toBe(false);
+    advance(999);
+    expect(captionHidden()).toBe(false);
+    advance(1);
+    expect(captionHidden()).toBe(true);
+  });
+
+  it('stays visible while the pointer is over the caption', () => {
+    vi.useFakeTimers();
+    renderCaptioned();
+    mouseMove();
+
+    fireEvent.pointerOver(captionElement());
+    advance(5000);
+    expect(captionHidden()).toBe(false);
+
+    fireEvent.pointerOut(captionElement(), { relatedTarget: document.body });
+    advance(999);
+    expect(captionHidden()).toBe(false);
+    advance(1);
+    expect(captionHidden()).toBe(true);
+  });
+
+  it('stays visible while focus is inside the caption', () => {
+    vi.useFakeTimers();
+    renderCaptioned();
+    mouseMove();
+
+    fireEvent.focusIn(captionElement());
+    advance(5000);
+    expect(captionHidden()).toBe(false);
+
+    fireEvent.focusOut(captionElement(), { relatedTarget: document.body });
+    advance(1000);
+    expect(captionHidden()).toBe(true);
+  });
+
+  it('never hides on touch movement alone', () => {
+    vi.useFakeTimers();
+    renderCaptioned();
+
+    fireEvent.pointerMove(document.body, { pointerType: 'touch' });
+    advance(5000);
+    expect(captionHidden()).toBe(false);
+  });
+
+  it('restarts the countdown when the gallery moves', () => {
+    vi.useFakeTimers();
+    render(<MediaViewer messages={[albumPhoto(1, 'Album Caption'), albumPhoto(2)]} initialMessageId={1} onClose={() => {}} />);
+    mouseMove();
+    advance(500);
+
+    fireEvent.click(button('Next Media'));
+    expect(captionText()).toBe('Album Caption');
+    advance(999);
+    expect(captionHidden()).toBe(false);
+    advance(1);
+    expect(captionHidden()).toBe(true);
   });
 });

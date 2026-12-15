@@ -43,6 +43,19 @@ export function albumCaption(group: readonly MessageDto[]): MessageDto | null {
 }
 
 /**
+The caption the media viewer shows for the item on screen: the album's shared
+caption when exactly one member carries text (senders put it on the first item,
+so every other item would otherwise show none), else the current item's own
+per-file caption when two or more members are captioned.
+*/
+export function viewerCaption(group: readonly MessageDto[], currentId: number): MessageDto | null {
+  const shared = albumCaption(group);
+  if (shared !== null) return shared;
+  const current = group.find((message) => message.id === currentId);
+  return current !== undefined && current.text.length > 0 ? current : null;
+}
+
+/**
 Whether an album renders as a media grid rather than stacked file rows: every
 item is a photo, video or GIF-style animation.
 */

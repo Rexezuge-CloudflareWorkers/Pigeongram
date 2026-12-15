@@ -1,13 +1,13 @@
 /* The full-page media viewer: a portal over the whole app, not a bubble
-   dialog. The stage is the flexible row, so the media fills the space between
-   the title bar and the caption while `object-fit: contain` preserves its
-   ratio. */
+   dialog. The stage is the flexible row, so the media fills the space below
+   the title bar while `object-fit: contain` preserves its ratio; the caption
+   overlays the stage's bottom instead of taking a row of its own. */
 .media-viewer {
   position: fixed;
   inset: 0;
   z-index: 60;
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr);
   background: rgba(6, 10, 14, 0.96);
   color: var(--text);
 }
@@ -267,21 +267,47 @@
 }
 
 .media-viewer-caption {
-  /* Selectable like a message bubble: the caption is message text, and
-     base.css disables selection everywhere else. */
+  /* An overlay on the stage's bottom edge, not a grid row: a long caption
+     scrolls inside its cap instead of shrinking the media. Selectable like a
+     message bubble (base.css disables selection elsewhere); `pan-y` keeps
+     touch scrolling of the text itself while the stage keeps its gestures. */
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 1;
   -webkit-user-select: text;
   user-select: text;
+  touch-action: pan-y;
   max-height: 30vh;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 10px clamp(16px, 4vw, 32px) calc(12px + env(safe-area-inset-bottom));
-  background: rgba(0, 0, 0, 0.35);
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.78), rgba(0, 0, 0, 0.42));
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+  transition: opacity var(--dur-state) var(--ease-standard);
   /* The viewer is dark in every theme, so its caption's rich text keeps the
      light ink (rich-text.css). */
   --rich-ink: rgb(233 238 243);
   --rich-recess: rgb(0 0 0 / 25%);
   --rich-recess-strong: rgb(0 0 0 / 30%);
+}
+
+/* Idle auto-hide: the fade plays first, then visibility flips so hidden links
+   leave the tab order; showing flips visibility back at once. */
+.media-viewer-caption.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity var(--dur-state) var(--ease-standard),
+    visibility var(--dur-state) var(--ease-standard);
+}
+
+/* A controlled video's native bar sits at the bottom of the stage-filling
+   video box; the caption lifts above it instead of covering the controls. */
+.media-viewer-stage.is-controlled-video .media-viewer-caption {
+  bottom: 56px;
 }
 
 .media-viewer-fallback {

@@ -19,11 +19,12 @@ The archive is a screen of its own (`/archived`): the chats the account
 archived, in the place Telegram keeps them.
 
 Settings is a screen too (`/settings`), and each group has its own path
-(`/settings/account`, `/settings/appearance`, `/settings/notifications`, `/settings/data`, `/settings/storage`,
-`/settings/sessions`), so the browser's and the Android shell's back gesture step out one level at a time.
+(`/settings/account`, `/settings/privacy`, `/settings/appearance`, `/settings/notifications`, `/settings/data`,
+`/settings/storage`, `/settings/sessions`), so the browser's and the Android shell's back gesture step out one
+level at a time.
 */
 
-const SETTINGS_SECTIONS = ['account', 'appearance', 'notifications', 'data', 'storage', 'sessions'] as const;
+const SETTINGS_SECTIONS = ['account', 'privacy', 'appearance', 'notifications', 'data', 'storage', 'sessions'] as const;
 
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number];
 

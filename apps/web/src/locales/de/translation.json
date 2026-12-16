@@ -143,7 +143,11 @@
     "previousStory": "Vorherige Story",
     "nextStory": "Nächste Story",
     "storySegment": "Gehe zu Story {{index}}",
-    "closeStories": "Stories schließen"
+    "closeStories": "Stories schließen",
+    "removeExceptionPerson": "Person entfernen: {{name}}",
+    "searchPeople": "Personen suchen",
+    "alreadyAddedPerson": "{{name}} bereits hinzugefügt",
+    "closePeoplePicker": "Personenpicker schließen"
   },
   "landing": {
     "title": "Dein Telegram auf Cloudflare Workers",
@@ -528,6 +532,7 @@
     "cacheBrowserLimit": "Browser-Limit: {{quota}}",
     "cacheSizeMegabytes": "{{count}} MB",
     "account": "Konto",
+    "privacy": "Datenschutz",
     "accountFirstName": "Vorname",
     "accountLastName": "Nachname",
     "accountBio": "Bio",
@@ -1060,6 +1065,32 @@
     "terminateAllTitle": "Alle Anderen Sitzungen Beenden?",
     "terminateAllBody": "Jede Andere Sitzung Wird Abgemeldet. Dieses Gerät Bleibt Angemeldet.",
     "resetOthersDone": "Andere Sitzungen Beendet"
+  },
+  "privacy": {
+    "lastSeen": "Zuletzt Gesehen Und Online",
+    "profilePhoto": "Profilfotos",
+    "phoneNumber": "Telefonnummer",
+    "bio": "Bio",
+    "forwardedMessages": "Weitergeleitete Nachrichten",
+    "voiceCalls": "Sprachanrufe",
+    "p2pCalls": "Peer-To-Peer-Anrufe",
+    "groupInvites": "Gruppeneinladungen",
+    "everyone": "Alle",
+    "contacts": "Meine Kontakte",
+    "nobody": "Niemand",
+    "premium": "Premium-Benutzer",
+    "closeFriends": "Enge Freunde",
+    "alwaysAllow": "Immer Erlauben",
+    "neverAllow": "Nie Erlauben",
+    "addException": "Ausnahme Hinzufügen",
+    "searchPeople": "Personen Suchen",
+    "noPeopleFound": "Keine Personen Gefunden.",
+    "emptyAllowHint": "Noch Keine Ausnahmen. Füge Personen Hinzu, Die Dies Weiterhin Sehen Dürfen.",
+    "emptyDisallowHint": "Noch Keine Ausnahmen. Füge Personen Hinzu, Die Dies Nie Sehen Dürfen.",
+    "saved": "Datenschutzeinstellungen Gespeichert",
+    "loadFailed": "Datenschutzeinstellungen Konnten Nicht Geladen Werden.",
+    "loadingPeople": "Personen Werden Geladen…",
+    "searchFailed": "Personen Konnten Nicht Geladen Werden."
   },
   "stories": {
     "tray": "Stories",

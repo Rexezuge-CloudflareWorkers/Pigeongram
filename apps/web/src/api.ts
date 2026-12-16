@@ -78,6 +78,7 @@ export {
   sendVote,
   setMessagePinned,
 } from './api/threads';
+export { PRIVACY_KEYS, fetchPrivacySettings, getPrivacy, setPrivacy } from './api/privacy';
 export { searchGlobal, searchMessages } from './api/search';
 export { getAuthorizations, resetOtherAuthorizations, terminateAuthorization } from './api/sessions';
 export { fetchPeerStories, fetchStories, markStoriesRead, storyMediaUrl } from './api/stories';

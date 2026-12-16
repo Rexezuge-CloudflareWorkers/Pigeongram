@@ -143,7 +143,11 @@
     "previousStory": "Poprzednia relacja",
     "nextStory": "Następna relacja",
     "storySegment": "Przejdź do relacji {{index}}",
-    "closeStories": "Zamknij relacje"
+    "closeStories": "Zamknij relacje",
+    "removeExceptionPerson": "Usuń osobę {{name}}",
+    "searchPeople": "Szukaj osób",
+    "alreadyAddedPerson": "{{name}} dodano już",
+    "closePeoplePicker": "Zamknij wybór osób"
   },
   "landing": {
     "title": "Twój Telegram na Cloudflare Workers",
@@ -528,6 +532,7 @@
     "cacheBrowserLimit": "Limit przeglądarki: {{quota}}",
     "cacheSizeMegabytes": "{{count}} MB",
     "account": "Konto",
+    "privacy": "Prywatność",
     "accountFirstName": "Imię",
     "accountLastName": "Nazwisko",
     "accountBio": "Bio",
@@ -1060,6 +1065,32 @@
     "terminateAllTitle": "Zakończyć Wszystkie Inne Sesje?",
     "terminateAllBody": "Wszystkie Inne Sesje Zostaną Wylogowane. To Urządzenie Pozostanie Zalogowane.",
     "resetOthersDone": "Inne Sesje Zakończone"
+  },
+  "privacy": {
+    "lastSeen": "Ostatnio Widoczny I Online",
+    "profilePhoto": "Zdjęcia Profilowe",
+    "phoneNumber": "Numer Telefonu",
+    "bio": "Bio",
+    "forwardedMessages": "Przekazane Wiadomości",
+    "voiceCalls": "Połączenia Głosowe",
+    "p2pCalls": "Połączenia P2P",
+    "groupInvites": "Zaproszenia Do Grup",
+    "everyone": "Wszyscy",
+    "contacts": "Moje Kontakty",
+    "nobody": "Nikt",
+    "premium": "Użytkownicy Premium",
+    "closeFriends": "Bliscy Znajomi",
+    "alwaysAllow": "Zawsze Zezwalaj",
+    "neverAllow": "Nigdy Nie Zezwalaj",
+    "addException": "Dodaj Wyjątek",
+    "searchPeople": "Szukaj Osób",
+    "noPeopleFound": "Nie Znaleziono Osób.",
+    "emptyAllowHint": "Brak Wyjątków. Dodaj Osoby, Które Nadal Będą Mogły To Zobaczyć.",
+    "emptyDisallowHint": "Brak Wyjątków. Dodaj Osoby, Które Nigdy Nie Będą Mogły Tego Zobaczyć.",
+    "saved": "Ustawienia Prywatności Zapisane",
+    "loadFailed": "Nie Można Załadować Ustawień Prywatności.",
+    "loadingPeople": "Ładowanie Osób…",
+    "searchFailed": "Nie Można Załadować Osób."
   },
   "stories": {
     "tray": "Relacje",

@@ -143,7 +143,11 @@
     "previousStory": "Historia anterior",
     "nextStory": "Historia siguiente",
     "storySegment": "Ir a la historia {{index}}",
-    "closeStories": "Cerrar historias"
+    "closeStories": "Cerrar historias",
+    "removeExceptionPerson": "Quitar a {{name}}",
+    "searchPeople": "Buscar personas",
+    "alreadyAddedPerson": "{{name}} ya añadido",
+    "closePeoplePicker": "Cerrar el selector de personas"
   },
   "landing": {
     "title": "Tu Telegram, en Cloudflare Workers",
@@ -528,6 +532,7 @@
     "cacheBrowserLimit": "Límite del navegador: {{quota}}",
     "cacheSizeMegabytes": "{{count}} MB",
     "account": "Cuenta",
+    "privacy": "Privacidad",
     "accountFirstName": "Nombre",
     "accountLastName": "Apellidos",
     "accountBio": "Bio",
@@ -1060,6 +1065,32 @@
     "terminateAllTitle": "¿Terminar Todas Las Demás Sesiones?",
     "terminateAllBody": "Se Cerrarán Todas Las Demás Sesiones. Este Dispositivo Seguirá Conectado.",
     "resetOthersDone": "Demás Sesiones Terminadas"
+  },
+  "privacy": {
+    "lastSeen": "Última Vez Y En Línea",
+    "profilePhoto": "Fotos De Perfil",
+    "phoneNumber": "Número De Teléfono",
+    "bio": "Bio",
+    "forwardedMessages": "Mensajes Reenviados",
+    "voiceCalls": "Llamadas De Voz",
+    "p2pCalls": "Llamadas Entre Pares",
+    "groupInvites": "Invitaciones A Grupos",
+    "everyone": "Todos",
+    "contacts": "Mis Contactos",
+    "nobody": "Nadie",
+    "premium": "Usuarios Premium",
+    "closeFriends": "Amigos Cercanos",
+    "alwaysAllow": "Permitir Siempre",
+    "neverAllow": "No Permitir Nunca",
+    "addException": "Añadir Excepción",
+    "searchPeople": "Buscar Personas",
+    "noPeopleFound": "No Se Encontraron Personas.",
+    "emptyAllowHint": "Aún No Hay Excepciones. Añade Personas Que Seguirán Viendo Esto.",
+    "emptyDisallowHint": "Aún No Hay Excepciones. Añade Personas Que Nunca Deberán Ver Esto.",
+    "saved": "Ajustes De Privacidad Guardados",
+    "loadFailed": "No Se Pudieron Cargar Los Ajustes De Privacidad.",
+    "loadingPeople": "Cargando Personas…",
+    "searchFailed": "No Se Pudieron Cargar Las Personas."
   },
   "stories": {
     "tray": "Historias",

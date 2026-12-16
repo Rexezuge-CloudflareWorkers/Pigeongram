@@ -143,7 +143,11 @@
     "previousStory": "前のストーリー",
     "nextStory": "次のストーリー",
     "storySegment": "ストーリー {{index}} へ移動",
-    "closeStories": "ストーリーズを閉じる"
+    "closeStories": "ストーリーズを閉じる",
+    "removeExceptionPerson": "{{name}} を削除",
+    "searchPeople": "人を検索",
+    "alreadyAddedPerson": "{{name}} は追加済みです",
+    "closePeoplePicker": "人の選択を閉じる"
   },
   "landing": {
     "title": "Cloudflare Workers 上の Telegram",
@@ -528,6 +532,7 @@
     "cacheBrowserLimit": "ブラウザの上限: {{quota}}",
     "cacheSizeMegabytes": "{{count}} MB",
     "account": "アカウント",
+    "privacy": "プライバシー",
     "accountFirstName": "名",
     "accountLastName": "姓",
     "accountBio": "プロフィール",
@@ -1060,6 +1065,32 @@
     "terminateAllTitle": "他のすべてのセッションを終了しますか？",
     "terminateAllBody": "他のすべてのセッションがサインアウトされます。このデバイスはサインインしたままになります。",
     "resetOthersDone": "他のセッションを終了しました"
+  },
+  "privacy": {
+    "lastSeen": "最後のオンライン時刻",
+    "profilePhoto": "プロフィール写真",
+    "phoneNumber": "電話番号",
+    "bio": "プロフィール",
+    "forwardedMessages": "転送メッセージ",
+    "voiceCalls": "音声通話",
+    "p2pCalls": "P2P通話",
+    "groupInvites": "グループへの招待",
+    "everyone": "全員",
+    "contacts": "連絡先",
+    "nobody": "だれにも見せない",
+    "premium": "プレミアムユーザー",
+    "closeFriends": "親しい友だち",
+    "alwaysAllow": "常に許可",
+    "neverAllow": "常に禁止",
+    "addException": "例外を追加",
+    "searchPeople": "人を検索",
+    "noPeopleFound": "人が見つかりませんでした。",
+    "emptyAllowHint": "例外はまだありません。これを見られる人を追加してください。",
+    "emptyDisallowHint": "例外はまだありません。これを決して見せない人を追加してください。",
+    "saved": "プライバシー設定を保存しました",
+    "loadFailed": "プライバシー設定を読み込めませんでした。",
+    "loadingPeople": "人を読み込んでいます…",
+    "searchFailed": "人を読み込めませんでした。"
   },
   "stories": {
     "tray": "ストーリーズ",

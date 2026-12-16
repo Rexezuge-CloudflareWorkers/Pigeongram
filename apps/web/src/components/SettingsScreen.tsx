@@ -5,6 +5,7 @@ import type { SettingsSection } from '../routes';
 import { Icon } from './Icon';
 import { AppearanceSection, DataSaverSection, NotificationsSection, SETTINGS_SECTION_ROWS, SettingsIndex } from './SettingsSections';
 import { AccountSection } from './AccountSection';
+import { PrivacySection } from './PrivacySection';
 import { SessionsSection } from './SessionsSection';
 import { StorageSection } from './StorageSection';
 import type { MeDto } from '../types';
@@ -329,6 +330,9 @@ function SettingsSectionBody({
       // a null here is the boot paint before the identity read lands.
       return me === null ? null : <AccountSection me={me} onMeChange={onMeChange} onError={onError} onNotice={onNotice} />;
     }
+    case 'privacy': {
+      return <PrivacySection onError={onError} onNotice={onNotice} />;
+    }
     case 'appearance': {
       return (
         <AppearanceSection
@@ -360,6 +364,9 @@ function settingsLabel(t: TFunction, section: SettingsSection | null): string {
   switch (section) {
     case 'account': {
       return t('settings.account', 'Account');
+    }
+    case 'privacy': {
+      return t('settings.privacy', 'Privacy');
     }
     case 'appearance': {
       return t('settings.appearance', 'Appearance');

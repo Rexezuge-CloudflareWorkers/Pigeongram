@@ -4,9 +4,11 @@ import { useTranslation } from 'react-i18next';
 import { fileUrl } from '../api';
 import { useDataSaver } from '../data-saver';
 import { formatBytes, mediaPreview } from '../format';
+import { viewerCaption } from '../groups';
 import { downloadFileName } from '../media-download';
 import type { MessageDto } from '../types';
 import { useGallerySwipe } from '../useGallerySwipe';
+import { useMediaViewerCaptionIdle } from '../useMediaViewerCaptionIdle';
 import { usePhotoZoom } from '../usePhotoZoom';
 import { useVideoPlayback } from '../useVideoPlayback';
 import { autoQualityIndex, qualityDimensionLabel, targetVideoHeight } from '../video-quality';
@@ -17,26 +19,21 @@ import { Select } from './Select';
 
 /**
 The full-page media viewer: one photo or video over the whole viewport, with
-its album's other visual items a click, arrow key or horizontal swipe away. The
-overlay is a portal so the thread's scroll container cannot clip it, and it
-stops pointer events at its root because React still bubbles portal events
-through the message bubble that opened it (a right-click here must not open the
-bubble's menu).
+its album's other visual items a click, arrow key or swipe away. The overlay
+is a portal so the thread's scroll container cannot clip it, and stops pointer
+events at its root because React bubbles portal events through the bubble that
+opened it (a right-click here must not open its menu).
 
-The viewer closes on Escape, the close button or a click on the stage around
-the media; focus moves to the close button for the keyboard and returns to the
-media that opened the viewer when it unmounts.
+The viewer closes on Escape, the close button or a stage click around the
+media; focus moves to the close button and returns to the opener on unmount.
+The caption overlays the stage's bottom — scrolling inside its cap and
+auto-hiding when the mouse rests — instead of shrinking the media.
 
-Photos zoom: the wheel and a double click (or double tap) zoom around the
-pointer, a pinch zooms around its midpoint, and a drag pans once zoomed. Videos
-keep their native controls, so zoom is attached to the photo only; the header's
-zoom buttons give the same control a keyboard and a discoverable surface.
-
-A swipe at the photo's 1x view (or on an animation) follows the finger and
-commits to the neighbour on release; a video keeps its native timeline
-gestures, and a zoomed photo keeps the drag for panning. A video with
-alternative qualities exposes a stream-quality selector; playback uses the
-chosen variant, while a download always fetches the maximum-quality variant.
+Photos zoom (wheel, double click/tap, pinch; drag pans once zoomed) with the
+header's zoom buttons as the keyboard surface; videos keep native controls.
+A swipe at 1x (or on an animation) commits to the neighbour on release. A
+video with alternative qualities exposes a selector; playback uses the chosen
+variant, downloads always fetch the maximum-quality variant.
 */
 
 interface MediaViewerProps {
@@ -67,6 +64,8 @@ export function MediaViewer({ messages, initialMessageId, exiting = false, onClo
   const settings = useDataSaver();
   const current = items[index];
   const media = current?.media ?? null;
+  const caption = current ? viewerCaption(messages, current.id) : null;
+  const captionIdle = useMediaViewerCaptionIdle(caption !== null, `${index}:${caption?.id ?? 0}`);
   const animated = media?.kind === 'animation';
   const qualities = !animated && media?.kind === 'video' ? (media.qualities ?? []) : [];
   const showQuality = qualities.length >= 2;
@@ -295,7 +294,7 @@ export function MediaViewer({ messages, initialMessageId, exiting = false, onClo
       </header>
       <div
         ref={stageRef}
-        className={`media-viewer-stage${photo ? ' is-photo' : ''}${swipeable ? ' is-swipeable' : ''}`}
+        className={`media-viewer-stage${photo ? ' is-photo' : ''}${swipeable ? ' is-swipeable' : ''}${media?.kind === 'video' ? ' is-controlled-video' : ''}`}
         onPointerDown={(event) => {
           onPointerDown(event);
           swipe.onPointerDown(event);
@@ -359,6 +358,15 @@ export function MediaViewer({ messages, initialMessageId, exiting = false, onClo
             />
           )}
         </div>
+        {caption === null ? null : (
+          <div
+            key={caption.id}
+            className={`media-viewer-caption anim-fade${captionIdle.hidden ? ' is-hidden' : ''}`}
+            {...captionIdle.handlers}
+          >
+            <MessageText text={caption.text} entities={caption.entities} />
+          </div>
+        )}
         {itemCount > 1 ? (
           <>
             <button
@@ -382,11 +390,6 @@ export function MediaViewer({ messages, initialMessageId, exiting = false, onClo
           </>
         ) : null}
       </div>
-      {current.text.length > 0 ? (
-        <div key={current.id} className="media-viewer-caption anim-fade">
-          <MessageText text={current.text} entities={current.entities} />
-        </div>
-      ) : null}
     </div>,
     document.body,
   );

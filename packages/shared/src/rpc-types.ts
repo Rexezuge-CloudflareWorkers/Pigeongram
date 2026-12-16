@@ -64,6 +64,7 @@ export type {
   RevokeChatInviteLinkResult,
 } from './invite-link-types';
 export type * from './authorization-types';
+export type * from './privacy-types';
 export type { DraftDto, GetDraftsResult, SaveDraftParams, SaveDraftResult } from './draft-types';
 export type * from './story-types';
 export type {
@@ -210,6 +211,8 @@ export type RpcMethod =
   | 'getAuthorizations'
   | 'terminateAuthorization'
   | 'resetOtherAuthorizations'
+  | 'getPrivacy'
+  | 'setPrivacy'
   | 'searchContacts'
   | 'getStickerLibrary'
   | 'getStickerSet'

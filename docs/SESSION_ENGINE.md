@@ -303,6 +303,8 @@ an oversized total is rejected before the DO is touched; `UPLOAD_MAX_BYTES` caps
 | `getAuthorizations`        | —                                                                                                                    | `{authorizations: AuthorizationDto[]}` (every logged-in session, in Telegram's order; a batch-whitelisted read)                                          |
 | `terminateAuthorization`   | `{hash: string}` (the session's decimal hash)                                                                        | `{hash, terminated: true}` (refuses the current session with a 403 before Telegram is touched; no echo — the section re-reads)                           |
 | `resetOtherAuthorizations` | —                                                                                                                    | `{reset: true}` (ends every session but the current one; no echo — the section re-reads)                                                                 |
+| `getPrivacy`               | `{key}`                                                                                                              | `{settings: PrivacySettingsDto}` (one key's preset and exception users; a batch-whitelisted read)                                                        |
+| `setPrivacy`               | `{key, choice, allowUserIds, disallowUserIds}`                                                                       | `{settings: PrivacySettingsDto}` (answer-first from Telegram's returned rules; refuses `premium` for every key but `groupInvites`; no echo)              |
 | `searchContacts`           | `{query?, limit?: 1..50}`                                                                                            | `{people: ChatDto[], chats: ChatDto[]}` (a blank query reads the account's contacts)                                                                     |
 | `getStickerLibrary`        | —                                                                                                                    | `StickerLibraryDto` (`recent`, `faved`, `sets`)                                                                                                          |
 | `getStickerSet`            | `{shortName}` or `{id, accessHash}`                                                                                  | `{set: StickerSetDto}` (a brief set carries no `stickers`)                                                                                               |
@@ -569,7 +571,7 @@ cursor opaque and sends it back verbatim for "load more".
 `batch` runs several **read-only** methods in one request (see [Latency](#latency) below). The whitelist is
 `getMe`, `getDialogs`, `getHistory`, `getPinnedMessages`, `getScheduledMessages`, `searchMessages`, `searchGlobal`, `getPollResults`,
 `getComments`, `getBotCommands`, `getProfile`, `getDrafts`, `getTopics`, `getStories`, `getPeerStories`,
-`getAuthorizations`, `getStickerLibrary`, `getStickerSet`, `resolveChat` and `resolveInvite`; a
+`getAuthorizations`, `getPrivacy`, `getStickerLibrary`, `getStickerSet`, `resolveChat` and `resolveInvite`; a
 write is a 400, because a batch runs its calls concurrently and a write would have no defined completion order.
 `readHistory` is excluded for the same reason it stays a single call: it moves the account's read watermark,
 `markStoriesRead` likewise because it moves a peer's stories read watermark, `setArchived` because it moves a chat
@@ -1065,6 +1067,36 @@ so another tab reconciles on the tray's socket-ready re-read. Posting or editing
 the archive/pinned view and view-counts (`incrementStoriesViews`), viewers lists, interactive areas and attached music are all
 out of scope for v1. `getAllStories` ordering and pagination semantics, short-story hydration via `getStoriesById`, and
 pinned/expired handling are unverified against a live account until M1.
+
+### Privacy Settings
+
+A privacy key names one fact other people may or may not learn about the account — who sees the last-seen time, who may call,
+who may add the account to a group. The bridge exposes eight (`lastSeen`, `profilePhoto`, `phoneNumber`, `bio`,
+`forwardedMessages`, `voiceCalls`, `p2pCalls`, `groupInvites`), each answered as a preset `choice` (`everyone`, `contacts`,
+`nobody`, `premium` or `closeFriends`) plus the users excepted from it in either direction (`allowUsers`/`disallowUsers`, as
+`ChatDto`s so the SPA can render a row without a second read). `premium` is valid only for `groupInvites` — Telegram offers the
+premium-only invite setting for no other key — and the engine refuses it for every other key before Telegram is touched. mtcute
+has no high-level privacy read, so `getPrivacy`/`setPrivacy` (`session/privacy.ts`) are raw `account.getPrivacy` /
+`account.setPrivacy` calls, like the authorization calls. Exception users are resolved server-side like every peer on the bridge
+(no access hash crosses it); the account itself and any non-user are refused a 400 there, the lists are de-duplicated, bounded at
+100 and refused on overlap, and a from-message peer is refreshed to a full user before it is sent.
+
+`account.setPrivacy` replaces a key's whole rule list, so the write is a read-modify-write: the engine reads the current list
+first and carries its chat-participant (allow/disallow), bot (allow/disallow) and contacts-exclusion (`DisallowContacts`) rules
+into the new list verbatim, after the preset and the non-empty exception lists. Those rules are not surfaced in
+`PrivacySettingsDto` — only the preset and the user exceptions are — and they ride along untouched instead of being silently
+dropped by a preset or exception change. The write is answer-first: it answers the fresh setting mapped from Telegram's returned
+rules, with no re-read and no echo event (Telegram sends no privacy update), so another tab picks the change up on its next read
+of the key. `getPrivacy` is a plain read that touches no account state, so it is batch-whitelisted and `setPrivacy` is not; the
+SPA reads all eight keys in one batch (one Durable Object event, eight concurrent reads) on opening Settings → Privacy
+(`/settings/privacy`), with each key's failure isolated to its own row and retry. That state is memory-only — no IndexedDB kind,
+for the authorizations reasoning: a stale exception list served from disk would misstate who can reach the account.
+
+Unverified live until M1: the rule-shape assumptions this mapping makes — exactly one recognisable preset rule per list (a list
+carrying none falls back to `everyone`), exception users carried in `users[]` beside the ids the rules name (a named user absent
+there, or present only as a placeholder, is omitted from the DTO rather than rendered undescribed), and a chat-participant rule's
+`chats` ids copied verbatim as Telegram sent them. A list whose only preset-shaped rule is `DisallowContacts` likewise reads as
+`everyone` in the DTO, while the rule itself is preserved behind the write.
 
 ## Local development
 

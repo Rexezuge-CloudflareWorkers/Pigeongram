@@ -27,6 +27,8 @@ import {
 import { fetchStickerLibrary, fetchStickerSet, installStickerSet, sendSticker, stickerUrl } from '../../apps/web/src/api/stickers';
 import { getAuthorizations, resetOtherAuthorizations, terminateAuthorization } from '../../apps/web/src/api/sessions';
 import { fetchPeerStories, fetchStories, markStoriesRead } from '../../apps/web/src/api/stories';
+import { PRIVACY_KEYS, fetchPrivacySettings, getPrivacy, setPrivacy } from '../../apps/web/src/api/privacy';
+import type { PrivacyKey, PrivacySettingsDto } from '../../apps/web/src/types';
 import {
   deleteScheduledMessages,
   editMessage,
@@ -392,6 +394,64 @@ describe('stories bridge client', () => {
     const fetchMock = installFetch({ chatId: 42, maxId: 7, ids: [6, 7] });
     await expect(markStoriesRead(42, 7)).resolves.toEqual({ chatId: 42, maxId: 7, ids: [6, 7] });
     expect(sent(fetchMock)).toEqual({ method: 'markStoriesRead', params: { chatId: 42, maxId: 7 } });
+  });
+});
+
+describe('privacy bridge client', () => {
+  const settingsFor = (key: PrivacyKey): PrivacySettingsDto => ({ key, choice: 'everyone', allowUsers: [], disallowUsers: [] });
+
+  it('reads one key and unwraps its setting', async () => {
+    const fetchMock = installFetch({ settings: settingsFor('lastSeen') });
+    await expect(getPrivacy('lastSeen')).resolves.toEqual(settingsFor('lastSeen'));
+    expect(sent(fetchMock)).toEqual({ method: 'getPrivacy', params: { key: 'lastSeen' } });
+  });
+
+  it('sends the rewrite with the preset and both exception lists', async () => {
+    const fetchMock = installFetch({ settings: settingsFor('bio') });
+    await expect(setPrivacy({ key: 'bio', choice: 'contacts', allowUserIds: [7], disallowUserIds: [8] })).resolves.toEqual(
+      settingsFor('bio'),
+    );
+    expect(sent(fetchMock)).toEqual({
+      method: 'setPrivacy',
+      params: { key: 'bio', choice: 'contacts', allowUserIds: [7], disallowUserIds: [8] },
+    });
+  });
+
+  it('reads every key in one batch, in display order', async () => {
+    const fetchMock = installFetch({ results: PRIVACY_KEYS.map((key) => ({ ok: true, result: { settings: settingsFor(key) } })) });
+    const entries = await fetchPrivacySettings();
+
+    expect(entries).toEqual(PRIVACY_KEYS.map((key) => ({ key, settings: settingsFor(key), error: null })));
+    expect(sent(fetchMock)).toEqual({
+      method: 'batch',
+      params: { calls: PRIVACY_KEYS.map((key) => ({ method: 'getPrivacy', params: { key } })) },
+    });
+  });
+
+  it('isolates a failed key to its own entry', async () => {
+    installFetch({
+      results: PRIVACY_KEYS.map((key) =>
+        key === 'bio'
+          ? { ok: false, error: 'PRIVACY_KEY_INVALID', code: 'validation' }
+          : { ok: true, result: { settings: settingsFor(key) } },
+      ),
+    });
+
+    const entries = await fetchPrivacySettings();
+
+    expect(entries.find((entry) => entry.key === 'bio')).toEqual({ key: 'bio', settings: null, error: 'PRIVACY_KEY_INVALID' });
+    expect(entries.filter((entry) => entry.settings !== null)).toHaveLength(PRIVACY_KEYS.length - 1);
+  });
+
+  it('marks every key when the batch itself never ran', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.reject(new TypeError('network down'))),
+    );
+
+    const entries = await fetchPrivacySettings();
+
+    expect(entries).toEqual(PRIVACY_KEYS.map((key) => ({ key, settings: null, error: 'network down' })));
   });
 });
 

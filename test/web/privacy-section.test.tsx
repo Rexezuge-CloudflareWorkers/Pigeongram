@@ -328,4 +328,77 @@ describe('PrivacySection', () => {
       disallowUserIds: [],
     });
   });
+
+  it('marks every row when the batch read itself refuses', async () => {
+    bridge.fetchPrivacySettings.mockRejectedValue(new Error('bridge down'));
+    renderSection();
+
+    await waitFor(() => expect(rowFor('Bio').textContent).toContain('Privacy Settings Could Not Be Loaded.'));
+    expect(rowFor('Last Seen And Online').textContent).toContain('Privacy Settings Could Not Be Loaded.');
+    expect(within(rowFor('Bio')).getByRole('button', { name: 'Retry' })).toBeDefined();
+  });
+
+  it('keeps a failed row failed when its retry also refuses', async () => {
+    bridge.fetchPrivacySettings.mockResolvedValue([
+      ...allEntries({ lastSeen: settingsFor('lastSeen', 'contacts') }).filter((entry) => entry.key !== 'bio'),
+      { key: 'bio', settings: null, error: 'The bridge refused.' },
+    ]);
+    bridge.getPrivacy.mockRejectedValue(new Error('still down'));
+    renderSection();
+
+    await waitFor(() => expect(rowFor('Bio').textContent).toContain('Privacy Settings Could Not Be Loaded.'));
+    fireEvent.click(within(rowFor('Bio')).getByRole('button', { name: 'Retry' }));
+
+    await waitFor(() => expect(bridge.getPrivacy).toHaveBeenCalledWith('bio'));
+    expect(rowFor('Bio').textContent).toContain('Privacy Settings Could Not Be Loaded.');
+    expect(rowFor('Last Seen And Online').textContent).toContain('My Contacts');
+  });
+
+  it('adds a picked person to the never-allow list and sends their id on save', async () => {
+    bridge.fetchPrivacySettings.mockResolvedValue(allEntries({ lastSeen: settingsFor('lastSeen', 'contacts', [], []) }));
+    bridge.searchContacts.mockResolvedValue({ people: [dave], chats: [] });
+    bridge.setPrivacy.mockResolvedValue(settingsFor('lastSeen', 'contacts', [], [dave]));
+    renderSection();
+
+    await waitFor(() => expect(rowFor('Last Seen And Online').textContent).toContain('My Contacts'));
+    openRow('Last Seen And Online');
+
+    const addButtons = within(dialog()).getAllByRole('button', { name: 'Add Exception' });
+    const addDisallow = addButtons[1];
+    if (addDisallow === undefined) throw new Error('no second Add Exception button');
+    fireEvent.click(addDisallow);
+
+    await waitFor(() => expect(within(dialog()).getByText('Dave Newcomer')).toBeDefined());
+    fireEvent.click(within(dialog()).getByRole('button', { name: /Dave Newcomer/ }));
+    expect(within(dialog()).getByRole('button', { name: 'Remove Dave Newcomer' })).toBeDefined();
+
+    fireEvent.click(saveButton());
+
+    await waitFor(() => expect(bridge.setPrivacy).toHaveBeenCalledTimes(1));
+    expect(bridge.setPrivacy).toHaveBeenCalledWith({
+      key: 'lastSeen',
+      choice: 'contacts',
+      allowUserIds: [],
+      disallowUserIds: [dave.id],
+    });
+  });
+
+  it('shows an inline error with a retry when the people search refuses', async () => {
+    bridge.fetchPrivacySettings.mockResolvedValue(allEntries({ lastSeen: settingsFor('lastSeen', 'contacts', [], []) }));
+    bridge.searchContacts.mockRejectedValueOnce(new Error('search down')).mockResolvedValue({ people: [dave], chats: [] });
+    renderSection();
+
+    await waitFor(() => expect(rowFor('Last Seen And Online').textContent).toContain('My Contacts'));
+    openRow('Last Seen And Online');
+
+    const [addAllow] = within(dialog()).getAllByRole('button', { name: 'Add Exception' });
+    if (addAllow === undefined) throw new Error('no Add Exception button');
+    fireEvent.click(addAllow);
+
+    await waitFor(() => expect(within(dialog()).getByText('People Could Not Be Loaded.')).toBeDefined());
+    fireEvent.click(within(dialog()).getByRole('button', { name: 'Retry' }));
+
+    await waitFor(() => expect(within(dialog()).getByText('Dave Newcomer')).toBeDefined());
+    expect(bridge.searchContacts).toHaveBeenCalledTimes(2);
+  });
 });

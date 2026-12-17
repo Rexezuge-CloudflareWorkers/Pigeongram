@@ -274,6 +274,26 @@ describe('setPrivacy validation', () => {
     expect(calls).toEqual([]);
   });
 
+  it('refuses the account itself when a refresh resolves to it', async () => {
+    const { client, calls } = fakeClient({
+      resolvePeer: async (id, force) =>
+        force === true
+          ? ({ _: 'inputPeerSelf' } as tl.TypeInputPeer)
+          : ({
+              _: 'inputPeerUserFromMessage',
+              peer: { _: 'inputPeerChannel', channelId: 55, accessHash: Long.fromNumber(5500) },
+              msgId: 3,
+              userId: id,
+            } as tl.TypeInputPeer),
+    });
+
+    const failure = await failureOf(() => setPrivacy(client, { ...base, allowUserIds: [7] }));
+
+    expect(failure.status).toBe(400);
+    expect(failure.message).toContain('itself');
+    expect(calls).toEqual([]);
+  });
+
   it('refuses a non-user exception', async () => {
     const { client, calls } = fakeClient({
       resolvePeer: async () => ({ _: 'inputPeerChannel', channelId: 55, accessHash: Long.fromNumber(5500) }) as tl.TypeInputPeer,
@@ -411,6 +431,26 @@ describe('RPC registration', () => {
   it('classifies the read as batchable and the write as neither', () => {
     expect(privacyRpcMethods.getPrivacy.readOnly).toBe(true);
     expect(privacyRpcMethods.setPrivacy.readOnly).toBe(false);
+  });
+
+  it('runs the read through the method table', async () => {
+    const { client, calls } = fakeClient();
+
+    await expect(privacyRpcMethods.getPrivacy.run({ client } as never, { key: 'bio' })).resolves.toEqual({
+      settings: { key: 'bio', choice: 'everyone', allowUsers: [], disallowUsers: [] },
+    });
+    expect(calls.map((call) => call._)).toEqual(['account.getPrivacy']);
+  });
+
+  it('runs the write through the method table', async () => {
+    const { client, calls } = fakeClient({
+      setAnswer: privacyRules({ rules: [{ _: 'privacyValueAllowContacts' }] }),
+    });
+
+    await expect(
+      privacyRpcMethods.setPrivacy.run({ client } as never, { key: 'bio', choice: 'contacts', allowUserIds: [], disallowUserIds: [] }),
+    ).resolves.toEqual({ settings: { key: 'bio', choice: 'contacts', allowUsers: [], disallowUsers: [] } });
+    expect(calls.map((call) => call._)).toEqual(['account.getPrivacy', 'account.setPrivacy']);
   });
 });
 

@@ -143,7 +143,11 @@
     "previousStory": "Story précédente",
     "nextStory": "Story suivante",
     "storySegment": "Aller à la story {{index}}",
-    "closeStories": "Fermer les stories"
+    "closeStories": "Fermer les stories",
+    "removeExceptionPerson": "Retirer {{name}}",
+    "searchPeople": "Rechercher des personnes",
+    "alreadyAddedPerson": "{{name}} déjà ajouté",
+    "closePeoplePicker": "Fermer le sélecteur de personnes"
   },
   "landing": {
     "title": "Votre Telegram, sur Cloudflare Workers",
@@ -528,6 +532,7 @@
     "cacheBrowserLimit": "Limite du navigateur : {{quota}}",
     "cacheSizeMegabytes": "{{count}} MB",
     "account": "Compte",
+    "privacy": "Confidentialité",
     "accountFirstName": "Prénom",
     "accountLastName": "Nom",
     "accountBio": "Bio",
@@ -1060,6 +1065,32 @@
     "terminateAllTitle": "Terminer Toutes Les Autres Sessions ?",
     "terminateAllBody": "Toutes Les Autres Sessions Seront Déconnectées. Cet Appareil Reste Connecté.",
     "resetOthersDone": "Autres Sessions Terminées"
+  },
+  "privacy": {
+    "lastSeen": "Dernière Vue Et En Ligne",
+    "profilePhoto": "Photos De Profil",
+    "phoneNumber": "Numéro De Téléphone",
+    "bio": "Bio",
+    "forwardedMessages": "Messages Transférés",
+    "voiceCalls": "Appels Vocaux",
+    "p2pCalls": "Appels Entre Pairs",
+    "groupInvites": "Invitations Aux Groupes",
+    "everyone": "Tout Le Monde",
+    "contacts": "Mes Contacts",
+    "nobody": "Personne",
+    "premium": "Utilisateurs Premium",
+    "closeFriends": "Amis Proches",
+    "alwaysAllow": "Toujours Autoriser",
+    "neverAllow": "Ne Jamais Autoriser",
+    "addException": "Ajouter Une Exception",
+    "searchPeople": "Rechercher Des Personnes",
+    "noPeopleFound": "Aucune Personne Trouvée.",
+    "emptyAllowHint": "Aucune Exception Pour L'Instant. Ajoutez Des Personnes Qui Pourront Encore Voir Ceci.",
+    "emptyDisallowHint": "Aucune Exception Pour L'Instant. Ajoutez Des Personnes Qui Ne Devront Jamais Voir Ceci.",
+    "saved": "Paramètres De Confidentialité Enregistrés",
+    "loadFailed": "Impossible De Charger Les Paramètres De Confidentialité.",
+    "loadingPeople": "Chargement Des Personnes…",
+    "searchFailed": "Impossible De Charger Les Personnes."
   },
   "stories": {
     "tray": "Stories",

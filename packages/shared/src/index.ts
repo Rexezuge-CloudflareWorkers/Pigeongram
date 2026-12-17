@@ -13,6 +13,7 @@ export * from './contact-types';
 export * from './member-types';
 export * from './invite-link-types';
 export * from './authorization-types';
+export * from './privacy-types';
 export * from './draft-types';
 export * from './topic-types';
 export * from './story-types';

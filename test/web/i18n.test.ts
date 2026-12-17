@@ -128,6 +128,10 @@ describe('the English catalogue', () => {
       'pt:settings.accountBio',
       'it:settings.account',
       'nl:settings.account',
+      // `Privacy` is the loanword Italian and Dutch use for the section,
+      // as `Account` above.
+      'it:settings.privacy',
+      'nl:settings.privacy',
     ]);
     for (const tag of SUPPORTED_LANGUAGES) {
       if (tag === 'en') continue;

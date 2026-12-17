@@ -65,6 +65,7 @@ describe('routeForPath', () => {
   it('reads settings and its sections', () => {
     expect(routeForPath('/settings')).toEqual(settings());
     expect(routeForPath('/settings/')).toEqual(settings());
+    expect(routeForPath('/settings/privacy')).toEqual(settings('privacy'));
     expect(routeForPath('/settings/appearance')).toEqual(settings('appearance'));
     expect(routeForPath('/settings/notifications')).toEqual(settings('notifications'));
     expect(routeForPath('/settings/data')).toEqual(settings('data'));
@@ -87,6 +88,7 @@ describe('pathForRoute', () => {
       { view: 'list' } as const,
       archived,
       settings(),
+      settings('privacy'),
       settings('appearance'),
       settings('notifications'),
       settings('data'),
@@ -109,6 +111,7 @@ describe('pathForRoute', () => {
     expect(pathForRoute(archived)).toBe('/archived');
     expect(pathForRoute(settings())).toBe('/settings');
     expect(pathForRoute(settings('data'))).toBe('/settings/data');
+    expect(pathForRoute(settings('privacy'))).toBe('/settings/privacy');
     expect(pathForRoute(chat(2))).toBe('/chat/2');
     expect(pathForRoute(chat(2, null, 7))).toBe('/chat/2/topic/7');
     expect(pathForRoute(chat(2, 42, 7))).toBe('/chat/2/topic/7/post/42');
@@ -152,6 +155,7 @@ describe('parentRoute', () => {
     expect(parentRoute(archived)).toEqual({ view: 'list' });
     expect(parentRoute(settings())).toEqual({ view: 'list' });
     expect(parentRoute(settings('data'))).toEqual(settings());
+    expect(parentRoute(settings('privacy'))).toEqual(settings());
     expect(parentRoute(settings('appearance'))).toEqual(settings());
   });
 

@@ -143,7 +143,11 @@
     "previousStory": "Storia precedente",
     "nextStory": "Storia successiva",
     "storySegment": "Vai alla storia {{index}}",
-    "closeStories": "Chiudi storie"
+    "closeStories": "Chiudi storie",
+    "removeExceptionPerson": "Rimuovi {{name}}",
+    "searchPeople": "Cerca persone",
+    "alreadyAddedPerson": "{{name}} già aggiunto",
+    "closePeoplePicker": "Chiudi il selettore di persone"
   },
   "landing": {
     "title": "Il tuo Telegram, su Cloudflare Workers",
@@ -528,6 +532,7 @@
     "cacheBrowserLimit": "Limite del browser: {{quota}}",
     "cacheSizeMegabytes": "{{count}} MB",
     "account": "Account",
+    "privacy": "Privacy",
     "accountFirstName": "Nome",
     "accountLastName": "Cognome",
     "accountBio": "Bio",
@@ -1060,6 +1065,32 @@
     "terminateAllTitle": "Terminare Tutte Le Altre Sessioni?",
     "terminateAllBody": "Tutte Le Altre Sessioni Verranno Disconnesse. Questo Dispositivo Resta Connesso.",
     "resetOthersDone": "Altre Sessioni Terminate"
+  },
+  "privacy": {
+    "lastSeen": "Ultima Visita E Online",
+    "profilePhoto": "Foto Del Profilo",
+    "phoneNumber": "Numero Di Telefono",
+    "bio": "Bio",
+    "forwardedMessages": "Messaggi Inoltrati",
+    "voiceCalls": "Chiamate Vocali",
+    "p2pCalls": "Chiamate Peer-To-Peer",
+    "groupInvites": "Inviti Di Gruppo",
+    "everyone": "Tutti",
+    "contacts": "I Miei Contatti",
+    "nobody": "Nessuno",
+    "premium": "Utenti Premium",
+    "closeFriends": "Amici Più Stretti",
+    "alwaysAllow": "Consenti Sempre",
+    "neverAllow": "Non Consentire Mai",
+    "addException": "Aggiungi Eccezione",
+    "searchPeople": "Cerca Persone",
+    "noPeopleFound": "Nessuna Persona Trovata.",
+    "emptyAllowHint": "Ancora Nessuna Eccezione. Aggiungi Persone Che Potranno Ancora Vedere Questo.",
+    "emptyDisallowHint": "Ancora Nessuna Eccezione. Aggiungi Persone Che Non Dovranno Mai Vedere Questo.",
+    "saved": "Impostazioni Sulla Privacy Salvate",
+    "loadFailed": "Impossibile Caricare Le Impostazioni Sulla Privacy.",
+    "loadingPeople": "Caricamento Delle Persone…",
+    "searchFailed": "Impossibile Caricare Le Persone."
   },
   "stories": {
     "tray": "Storie",

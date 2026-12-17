@@ -143,7 +143,11 @@
     "previousStory": "História anterior",
     "nextStory": "História seguinte",
     "storySegment": "Ir para a história {{index}}",
-    "closeStories": "Fechar histórias"
+    "closeStories": "Fechar histórias",
+    "removeExceptionPerson": "Remover {{name}}",
+    "searchPeople": "Procurar pessoas",
+    "alreadyAddedPerson": "{{name}} já adicionado",
+    "closePeoplePicker": "Fechar o seletor de pessoas"
   },
   "landing": {
     "title": "O seu Telegram, no Cloudflare Workers",
@@ -528,6 +532,7 @@
     "cacheBrowserLimit": "Limite do navegador: {{quota}}",
     "cacheSizeMegabytes": "{{count}} MB",
     "account": "Conta",
+    "privacy": "Privacidade",
     "accountFirstName": "Nome",
     "accountLastName": "Sobrenome",
     "accountBio": "Bio",
@@ -1060,6 +1065,32 @@
     "terminateAllTitle": "Terminar Todas As Outras Sessões?",
     "terminateAllBody": "Todas As Outras Sessões Serão Terminadas. Este Dispositivo Mantém Sessão Iniciada.",
     "resetOthersDone": "Outras Sessões Terminadas"
+  },
+  "privacy": {
+    "lastSeen": "Última Vez E Online",
+    "profilePhoto": "Fotografias De Perfil",
+    "phoneNumber": "Número De Telefone",
+    "bio": "Bio",
+    "forwardedMessages": "Mensagens Encaminhadas",
+    "voiceCalls": "Chamadas De Voz",
+    "p2pCalls": "Chamadas Peer-To-Peer",
+    "groupInvites": "Convites Para Grupos",
+    "everyone": "Todos",
+    "contacts": "Os Meus Contactos",
+    "nobody": "Ninguém",
+    "premium": "Utilizadores Premium",
+    "closeFriends": "Amigos Próximos",
+    "alwaysAllow": "Permitir Sempre",
+    "neverAllow": "Nunca Permitir",
+    "addException": "Adicionar Exceção",
+    "searchPeople": "Procurar Pessoas",
+    "noPeopleFound": "Nenhuma Pessoa Encontrada.",
+    "emptyAllowHint": "Ainda Sem Exceções. Adiciona Pessoas Que Ainda Podem Ver Isto.",
+    "emptyDisallowHint": "Ainda Sem Exceções. Adiciona Pessoas Que Nunca Devem Ver Isto.",
+    "saved": "Definições De Privacidade Guardadas",
+    "loadFailed": "Não Foi Possível Carregar As Definições De Privacidade.",
+    "loadingPeople": "A Carregar Pessoas…",
+    "searchFailed": "Não Foi Possível Carregar As Pessoas."
   },
   "stories": {
     "tray": "Histórias",

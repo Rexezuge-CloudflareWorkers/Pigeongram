@@ -618,6 +618,20 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
   update — so the section re-reads the list after its own write. The SPA surface is memory-only (`useAuthorizations`, no
   IndexedDB kind: a stale session list served from disk would misstate where the account is signed in). Telegram Web
   authorizations (`account.getWebAuthorizations`), an authorization TTL and 2FA password management stay out of scope.
+- **Privacy settings are the account's own reachability, and managing them is answer-first.** `getPrivacy`
+  (batch-whitelisted, `session/privacy.ts`) reads one key's preset and exception users behind Settings → Privacy
+  (`/settings/privacy`); `setPrivacy` is a write and stays off the batch whitelist. The eight keys (`lastSeen`,
+  `profilePhoto`, `phoneNumber`, `bio`, `forwardedMessages`, `voiceCalls`, `p2pCalls`, `groupInvites`) each carry a preset
+  (`everyone`, `contacts`, `nobody`, `premium`, `closeFriends`) plus Always/Never Allow exception users resolved
+  server-side — the account itself and any non-user are refused a 400 before Telegram, the lists are de-duplicated, bounded
+  at 100 and refused on overlap — and `premium` is refused engine-side for every key but `groupInvites`. The write is a
+  read-modify-write: `account.setPrivacy` replaces the whole rule list, so the engine re-reads the current list and carries
+  its chat-participant, bot and `DisallowContacts` rules into the new list verbatim; those rules are not surfaced in
+  `PrivacySettingsDto` and ride along untouched. The write answers the fresh setting from Telegram's returned rules (no
+  re-read, never optimistic — the dialog holds its draft until the answer folds over the row) and echoes nothing: Telegram
+  sends no privacy update, so another tab reconciles on its next read. The SPA surface is memory-only (`usePrivacySettings.ts`,
+  `PrivacySection`/`PrivacyKeyDialog`, no IndexedDB kind: a stale exception list served from disk would misstate who can reach
+  the account, the authorizations reasoning), reading all eight keys in one batch with per-key failure isolation and retry.
 - **Forum topics are a contract, an engine read, and a writable SPA surface.** `ChatDto.isForum`
   (optional, so a cached paint reads false) names a full forum supergroup, and `MessageDto.topicId` /
   `DialogMessageDto.topicId` (optional likewise; null outside a forum, `1` for General, else the topic's opening
@@ -733,7 +747,7 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
   by opening it, and a thread open would otherwise pay for a read nobody looks at. The popup lives in the thread header
   (`apps/web/src/components/ThreadHeader.tsx`), so the signed-in shell does not grow.
 - **Settings is a routed screen, not a popup.** `apps/web/src/components/SettingsScreen.tsx` paints
-  `/settings` and `/settings/<section>` (`account`, `appearance`, `notifications`, `data`, `storage`, `sessions`) over
+  `/settings` and `/settings/<section>` (`account`, `privacy`, `appearance`, `notifications`, `data`, `storage`, `sessions`) over
   the shell without unmounting it: the chat list and the thread behind it keep their scroll position and loaded window, and
   `useChatNavigation.ts` returns early for a settings route. Two navigations live in one screen — at 900px and up a rail lists
   the sections and choosing one **replaces** the history entry (a tab switch, so leaving settings stays one back press); narrower

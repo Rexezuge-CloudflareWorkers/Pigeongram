@@ -143,7 +143,11 @@
     "previousStory": "上一個限時動態",
     "nextStory": "下一個限時動態",
     "storySegment": "前往限時動態 {{index}}",
-    "closeStories": "關閉限時動態"
+    "closeStories": "關閉限時動態",
+    "removeExceptionPerson": "移除 {{name}}",
+    "searchPeople": "搜尋人員",
+    "alreadyAddedPerson": "{{name}} 已新增",
+    "closePeoplePicker": "關閉人員選取器"
   },
   "landing": {
     "title": "你的 Telegram，運行於 Cloudflare Workers",
@@ -528,6 +532,7 @@
     "cacheBrowserLimit": "瀏覽器上限：{{quota}}",
     "cacheSizeMegabytes": "{{count}} MB",
     "account": "帳戶",
+    "privacy": "隱私",
     "accountFirstName": "名",
     "accountLastName": "姓",
     "accountBio": "簡介",
@@ -1060,6 +1065,32 @@
     "terminateAllTitle": "終止所有其他工作階段？",
     "terminateAllBody": "所有其他工作階段都將登出。此裝置保持登入狀態。",
     "resetOthersDone": "其他工作階段已終止"
+  },
+  "privacy": {
+    "lastSeen": "上次上線時間",
+    "profilePhoto": "個人照片",
+    "phoneNumber": "電話號碼",
+    "bio": "簡介",
+    "forwardedMessages": "轉發訊息",
+    "voiceCalls": "語音通話",
+    "p2pCalls": "點對點通話",
+    "groupInvites": "群組邀請",
+    "everyone": "所有人",
+    "contacts": "我的聯絡人",
+    "nobody": "沒有人",
+    "premium": "高級會員",
+    "closeFriends": "親密朋友",
+    "alwaysAllow": "一律允許",
+    "neverAllow": "一律不允許",
+    "addException": "新增例外",
+    "searchPeople": "搜尋人員",
+    "noPeopleFound": "找不到人員。",
+    "emptyAllowHint": "尚無例外。新增仍可看見的人員。",
+    "emptyDisallowHint": "尚無例外。新增永遠不可見的人員。",
+    "saved": "已儲存隱私設定",
+    "loadFailed": "載入隱私設定失敗。",
+    "loadingPeople": "正在載入人員…",
+    "searchFailed": "載入人員失敗。"
   },
   "stories": {
     "tray": "限時動態",

@@ -143,7 +143,11 @@
     "previousStory": "Previous story",
     "nextStory": "Next story",
     "storySegment": "Go to story {{index}}",
-    "closeStories": "Close stories"
+    "closeStories": "Close stories",
+    "removeExceptionPerson": "Remove {{name}}",
+    "searchPeople": "Search people",
+    "alreadyAddedPerson": "{{name}} already added",
+    "closePeoplePicker": "Close people picker"
   },
   "landing": {
     "title": "Your Telegram, On Cloudflare Workers",
@@ -528,6 +532,7 @@
     "cacheBrowserLimit": "Browser Limit: {{quota}}",
     "cacheSizeMegabytes": "{{count}} MB",
     "account": "Account",
+    "privacy": "Privacy",
     "accountFirstName": "First Name",
     "accountLastName": "Last Name",
     "accountBio": "Bio",
@@ -1060,6 +1065,32 @@
     "terminateAllTitle": "Terminate All Other Sessions?",
     "terminateAllBody": "Every Other Session Will Be Signed Out. This Device Stays Signed In.",
     "resetOthersDone": "Other Sessions Terminated"
+  },
+  "privacy": {
+    "lastSeen": "Last Seen And Online",
+    "profilePhoto": "Profile Photos",
+    "phoneNumber": "Phone Number",
+    "bio": "Bio",
+    "forwardedMessages": "Forwarded Messages",
+    "voiceCalls": "Voice Calls",
+    "p2pCalls": "Peer-To-Peer Calls",
+    "groupInvites": "Group Invites",
+    "everyone": "Everyone",
+    "contacts": "My Contacts",
+    "nobody": "Nobody",
+    "premium": "Premium Users",
+    "closeFriends": "Close Friends",
+    "alwaysAllow": "Always Allow",
+    "neverAllow": "Never Allow",
+    "addException": "Add Exception",
+    "searchPeople": "Search People",
+    "noPeopleFound": "No People Found.",
+    "emptyAllowHint": "No Exceptions Yet. Add People Who May Still See This.",
+    "emptyDisallowHint": "No Exceptions Yet. Add People Who Must Never See This.",
+    "saved": "Privacy Settings Saved",
+    "loadFailed": "Privacy Settings Could Not Be Loaded.",
+    "loadingPeople": "Loading People…",
+    "searchFailed": "People Could Not Be Loaded."
   },
   "stories": {
     "tray": "Stories",

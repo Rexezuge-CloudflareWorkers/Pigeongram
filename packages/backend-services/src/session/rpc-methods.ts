@@ -10,6 +10,7 @@ import { draftsRpcMethods } from './rpc-drafts';
 import { dispatchBatch } from './rpc-batch';
 import { messagesRpcMethods } from './rpc-messages';
 import { pollsRpcMethods } from './rpc-polls';
+import { privacyRpcMethods } from './privacy';
 import { scheduledRpcMethods } from './rpc-scheduled';
 import { searchRpcMethods } from './rpc-search';
 import type { StickerRegistry } from './sticker-registry';
@@ -81,6 +82,7 @@ export const RPC_METHODS = {
   ...inviteLinkRpcMethods,
   ...messagesRpcMethods,
   ...pollsRpcMethods,
+  ...privacyRpcMethods,
   ...scheduledRpcMethods,
   ...searchRpcMethods,
   ...stickerRpcMethods,

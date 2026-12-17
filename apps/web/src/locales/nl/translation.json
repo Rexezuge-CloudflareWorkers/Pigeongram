@@ -143,7 +143,11 @@
     "previousStory": "Vorig verhaal",
     "nextStory": "Volgend verhaal",
     "storySegment": "Ga naar verhaal {{index}}",
-    "closeStories": "Verhalen sluiten"
+    "closeStories": "Verhalen sluiten",
+    "removeExceptionPerson": "{{name}} verwijderen",
+    "searchPeople": "Mensen zoeken",
+    "alreadyAddedPerson": "{{name}} al toegevoegd",
+    "closePeoplePicker": "Mensenkiezer sluiten"
   },
   "landing": {
     "title": "Jouw Telegram, op Cloudflare Workers",
@@ -528,6 +532,7 @@
     "cacheBrowserLimit": "Browserlimiet: {{quota}}",
     "cacheSizeMegabytes": "{{count}} MB",
     "account": "Account",
+    "privacy": "Privacy",
     "accountFirstName": "Voornaam",
     "accountLastName": "Achternaam",
     "accountBio": "Bio",
@@ -1060,6 +1065,32 @@
     "terminateAllTitle": "Alle Andere Sessies Beëindigen?",
     "terminateAllBody": "Alle Andere Sessies Worden Afgemeld. Dit Apparaat Blijft Ingelogd.",
     "resetOthersDone": "Andere Sessies Beëindigd"
+  },
+  "privacy": {
+    "lastSeen": "Laatst Gezien En Online",
+    "profilePhoto": "Profielfoto's",
+    "phoneNumber": "Telefoonnummer",
+    "bio": "Bio",
+    "forwardedMessages": "Doorgestuurde Berichten",
+    "voiceCalls": "Spraakoproepen",
+    "p2pCalls": "Peer-To-Peer-Gesprekken",
+    "groupInvites": "Uitnodigingen Voor Groepen",
+    "everyone": "Iedereen",
+    "contacts": "Mijn Contacten",
+    "nobody": "Niemand",
+    "premium": "Premiumgebruikers",
+    "closeFriends": "Nauwste Vrienden",
+    "alwaysAllow": "Altijd Toestaan",
+    "neverAllow": "Nooit Toestaan",
+    "addException": "Uitzondering Toevoegen",
+    "searchPeople": "Mensen Zoeken",
+    "noPeopleFound": "Geen Mensen Gevonden.",
+    "emptyAllowHint": "Nog Geen Uitzonderingen. Voeg Mensen Toe Die Dit Nog Mogen Zien.",
+    "emptyDisallowHint": "Nog Geen Uitzonderingen. Voeg Mensen Toe Die Dit Nooit Mogen Zien.",
+    "saved": "Privacyinstellingen Opgeslagen",
+    "loadFailed": "Privacyinstellingen Konden Niet Worden Geladen.",
+    "loadingPeople": "Mensen Laden…",
+    "searchFailed": "Mensen Konden Niet Worden Geladen."
   },
   "stories": {
     "tray": "Verhalen",

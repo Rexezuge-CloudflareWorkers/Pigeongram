@@ -26,6 +26,7 @@ export const SETTINGS_SECTION_ROWS: ReadonlyArray<{
   label: (t: TFunction) => string;
 }> = [
   { id: 'account', icon: 'person', label: (t) => t('settings.account', 'Account') },
+  { id: 'privacy', icon: 'lock', label: (t) => t('settings.privacy', 'Privacy') },
   { id: 'appearance', icon: 'palette', label: (t) => t('settings.appearance', 'Appearance') },
   { id: 'notifications', icon: 'notifications', label: (t) => t('settings.notifications', 'Notifications') },
   { id: 'data', icon: 'image', label: (t) => t('settings.dataSaver', 'Data Saver') },

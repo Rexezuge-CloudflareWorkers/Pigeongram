@@ -143,7 +143,11 @@
     "previousStory": "上一个快拍",
     "nextStory": "下一个快拍",
     "storySegment": "转到快拍 {{index}}",
-    "closeStories": "关闭快拍"
+    "closeStories": "关闭快拍",
+    "removeExceptionPerson": "移除 {{name}}",
+    "searchPeople": "搜索人员",
+    "alreadyAddedPerson": "{{name}} 已添加",
+    "closePeoplePicker": "关闭人员选择器"
   },
   "landing": {
     "title": "你的 Telegram，运行于 Cloudflare Workers",
@@ -528,6 +532,7 @@
     "cacheBrowserLimit": "浏览器上限：{{quota}}",
     "cacheSizeMegabytes": "{{count}} MB",
     "account": "账户",
+    "privacy": "隐私",
     "accountFirstName": "名",
     "accountLastName": "姓",
     "accountBio": "简介",
@@ -1060,6 +1065,32 @@
     "terminateAllTitle": "终止所有其他会话？",
     "terminateAllBody": "所有其他会话都将退出登录。此设备保持登录状态。",
     "resetOthersDone": "其他会话已终止"
+  },
+  "privacy": {
+    "lastSeen": "上次在线时间",
+    "profilePhoto": "个人照片",
+    "phoneNumber": "电话号码",
+    "bio": "简介",
+    "forwardedMessages": "转发消息",
+    "voiceCalls": "语音通话",
+    "p2pCalls": "点对点通话",
+    "groupInvites": "群组邀请",
+    "everyone": "所有人",
+    "contacts": "我的联系人",
+    "nobody": "没有人",
+    "premium": "高级会员",
+    "closeFriends": "亲密朋友",
+    "alwaysAllow": "始终允许",
+    "neverAllow": "始终不允许",
+    "addException": "添加例外",
+    "searchPeople": "搜索人员",
+    "noPeopleFound": "未找到人员。",
+    "emptyAllowHint": "暂无例外。添加仍可见的人。",
+    "emptyDisallowHint": "暂无例外。添加永远不可见的人。",
+    "saved": "隐私设置已保存",
+    "loadFailed": "隐私设置加载失败。",
+    "loadingPeople": "正在加载人员…",
+    "searchFailed": "人员加载失败。"
   },
   "stories": {
     "tray": "快拍",

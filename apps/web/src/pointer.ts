@@ -13,7 +13,12 @@ export function isControl(target: EventTarget | null): boolean {
 }
 
 export function capturePointer(element: Element, pointerId: number): void {
-  if (typeof element.setPointerCapture === 'function') element.setPointerCapture(pointerId);
+  if (typeof element.setPointerCapture !== 'function') return;
+  try {
+    element.setPointerCapture(pointerId);
+  } catch {
+    // The pointer may already be gone or the host may not model capture for it; capture is best-effort.
+  }
 }
 
 export function releasePointer(element: Element, pointerId: number): void {

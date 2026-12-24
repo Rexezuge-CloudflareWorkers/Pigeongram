@@ -128,13 +128,13 @@ importers:
         version: link:../../packages/contracts
       '@rexezuge/http':
         specifier: 'catalog:'
-        version: 2.0.0(chanfana@3.7.0)(hono@5.0.0)(zod@4.6.7)
+        version: 2.0.0(chanfana@3.7.0)(hono@5.0.4)(zod@4.6.7)
       chanfana:
         specifier: 3.7.0
         version: 3.7.0
       hono:
-        specifier: ^5.0.0
-        version: 5.0.0
+        specifier: ^5.0.4
+        version: 5.0.4
       zod:
         specifier: 4.6.7
         version: 4.6.7
@@ -257,7 +257,7 @@ importers:
         version: 2.0.0
       '@rexezuge/http':
         specifier: 'catalog:'
-        version: 2.0.0(chanfana@3.7.0)(hono@5.0.0)(zod@4.6.7)
+        version: 2.0.0(chanfana@3.7.0)(hono@5.0.4)(zod@4.6.7)
       '@rexezuge/runtime':
         specifier: 'catalog:'
         version: 2.0.0
@@ -330,7 +330,7 @@ importers:
         version: 2.0.0
       '@rexezuge/http':
         specifier: 'catalog:'
-        version: 2.0.0(chanfana@3.7.0)(hono@5.0.0)(zod@4.6.7)
+        version: 2.0.0(chanfana@3.7.0)(hono@5.0.4)(zod@4.6.7)
       '@rexezuge/shared':
         specifier: 'catalog:'
         version: 2.0.0
@@ -3238,8 +3238,8 @@ packages:
   hermes-parser@0.25.1:
     resolution: {integrity: sha512-6pEjquH3rqaI6cYAXYPcz9MS4rY6R4ngRgrgfDshRptUZIc3lw0MCIJIGDj9++mfySOuPTHB4nrSW99BCvOPIA==}
 
-  hono@5.0.0:
-    resolution: {integrity: sha512-+EP4+PFiq78pifh+iQKBQFkavoP37i+ZAPaV1cVdU+fpBRe25Sp1M2pwZb01Ixt5d3GL5Hndtv9V9pGHgw7hxw==}
+  hono@5.0.4:
+    resolution: {integrity: sha512-W/f29eDpgufXaNC7fciTRv5kWzK8clsJ5a6iK2qqqFA/z+t+Px7XkzV57TTwwOPLZEi2eCzYBEePyJ/vHQQ4nQ==}
     engines: {node: '>=22.12.0'}
 
   hookified@1.15.1:
@@ -6071,7 +6071,7 @@ snapshots:
 
   '@rexezuge/errors@2.0.0': {}
 
-  '@rexezuge/http@2.0.0(chanfana@3.7.0)(hono@5.0.0)(zod@4.6.7)':
+  '@rexezuge/http@2.0.0(chanfana@3.7.0)(hono@5.0.4)(zod@4.6.7)':
     dependencies:
       '@rexezuge/contracts': 2.0.0(zod@4.6.7)
       '@rexezuge/errors': 2.0.0
@@ -6079,7 +6079,7 @@ snapshots:
       jose: 6.2.18
     optionalDependencies:
       chanfana: 3.7.0
-      hono: 5.0.0
+      hono: 5.0.4
       zod: 4.6.7
 
   '@rexezuge/identity@2.0.0':
@@ -6096,7 +6096,7 @@ snapshots:
 
   '@rexezuge/testing@2.0.0(chanfana@3.7.0)(zod@4.6.7)':
     dependencies:
-      '@rexezuge/http': 2.0.0(chanfana@3.7.0)(hono@5.0.0)(zod@4.6.7)
+      '@rexezuge/http': 2.0.0(chanfana@3.7.0)(hono@5.0.4)(zod@4.6.7)
       '@rexezuge/runtime': 2.0.0
       '@rexezuge/shared': 2.0.0
     transitivePeerDependencies:
@@ -7539,7 +7539,7 @@ snapshots:
     dependencies:
       hermes-estree: 0.25.1
 
-  hono@5.0.0: {}
+  hono@5.0.4: {}
 
   hookified@1.15.1: {}
 

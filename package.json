@@ -28,7 +28,7 @@
     "@rexezuge/cli": "catalog:",
     "@rexezuge/testing": "catalog:",
     "@rexezuge/tooling": "catalog:",
-    "@types/node": "26.6.11",
+    "@types/node": "26.6.12",
     "@vitejs/plugin-react": "^6.3.1",
     "@vitest/coverage-v8": "5.1.2",
     "eslint": "10.17.0",

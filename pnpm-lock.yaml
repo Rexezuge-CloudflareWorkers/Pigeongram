@@ -162,7 +162,7 @@ importers:
         version: 2.0.0
       '@rexezuge/web':
         specifier: 'catalog:'
-        version: 2.0.0(i18next@27.2.16(typescript@6.0.3))(react-dom@19.3.1(react@19.3.1))(react-i18next@18.0.3(@types/react@19.3.3)(i18next@27.2.16(typescript@6.0.3))(react@19.3.1)(typescript@6.0.3))(react@19.3.1)(zod@4.6.7)
+        version: 2.0.0(i18next@27.2.16(typescript@6.0.3))(react-dom@19.3.1(react@19.3.1))(react-i18next@18.0.4(@types/react@19.3.3)(i18next@27.2.16(typescript@6.0.3))(react@19.3.1)(typescript@6.0.3))(react@19.3.1)(zod@4.6.7)
       '@telegram/widget-sandbox':
         specifier: github:TelegramMessenger/widget-sandbox#v0.6.5&path:packages/core
         version: https://codeload.github.com/TelegramMessenger/widget-sandbox/tar.gz/1cde0068daba8437f53eac0b61c395d29b8f89e3#path:packages/core(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))
@@ -185,8 +185,8 @@ importers:
         specifier: ^19.2.8
         version: 19.3.1(react@19.3.1)
       react-i18next:
-        specifier: ^18.0.3
-        version: 18.0.3(@types/react@19.3.3)(i18next@27.2.16(typescript@6.0.3))(react@19.3.1)(typescript@6.0.3)
+        specifier: ^18.0.4
+        version: 18.0.4(@types/react@19.3.3)(i18next@27.2.16(typescript@6.0.3))(react@19.3.1)(typescript@6.0.3)
       tailwindcss:
         specifier: ^4.3.5
         version: 4.3.5
@@ -339,7 +339,7 @@ importers:
         version: 2.0.0(chanfana@3.7.0)(zod@4.6.7)
       '@rexezuge/web':
         specifier: 'catalog:'
-        version: 2.0.0(i18next@27.2.16(typescript@6.0.3))(react-dom@19.3.1(react@19.3.1))(react-i18next@18.0.3(@types/react@19.3.3)(i18next@27.2.16(typescript@6.0.3))(react@19.3.1)(typescript@6.0.3))(react@19.3.1)(zod@4.6.7)
+        version: 2.0.0(i18next@27.2.16(typescript@6.0.3))(react-dom@19.3.1(react@19.3.1))(react-i18next@18.0.4(@types/react@19.3.3)(i18next@27.2.16(typescript@6.0.3))(react@19.3.1)(typescript@6.0.3))(react@19.3.1)(zod@4.6.7)
       i18next:
         specifier: ^27.2.16
         version: 27.2.16(typescript@6.0.3)
@@ -3930,8 +3930,8 @@ packages:
     peerDependencies:
       react: ^19.3.1
 
-  react-i18next@18.0.3:
-    resolution: {integrity: sha512-S84rtVuaKuiRtoCOspbGEaDlFjka+KvK/A5YCOr4LQ41XF3iJOrJ5rqQTD/jJHFVUf6X1i4ZMN5PGGgpz8NN6g==}
+  react-i18next@18.0.4:
+    resolution: {integrity: sha512-RxdUjIJJXFtPy1V431Nq3C8kyZ00X19QUDMrKio8BvsvzNS+D6AyIe2RdY3QVABf9r56yacqz5rTZq9uxW+dXw==}
     engines: {node: '>=22'}
     peerDependencies:
       '@types/react': '*'
@@ -6054,7 +6054,7 @@ snapshots:
       - hono
       - zod
 
-  '@rexezuge/web@2.0.0(i18next@27.2.16(typescript@6.0.3))(react-dom@19.3.1(react@19.3.1))(react-i18next@18.0.3(@types/react@19.3.3)(i18next@27.2.16(typescript@6.0.3))(react@19.3.1)(typescript@6.0.3))(react@19.3.1)(zod@4.6.7)':
+  '@rexezuge/web@2.0.0(i18next@27.2.16(typescript@6.0.3))(react-dom@19.3.1(react@19.3.1))(react-i18next@18.0.4(@types/react@19.3.3)(i18next@27.2.16(typescript@6.0.3))(react@19.3.1)(typescript@6.0.3))(react@19.3.1)(zod@4.6.7)':
     dependencies:
       '@rexezuge/contracts': 2.0.0(zod@4.6.7)
       '@rexezuge/errors': 2.0.0
@@ -6063,7 +6063,7 @@ snapshots:
       i18next: 27.2.16(typescript@6.0.3)
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
-      react-i18next: 18.0.3(@types/react@19.3.3)(i18next@27.2.16(typescript@6.0.3))(react@19.3.1)(typescript@6.0.3)
+      react-i18next: 18.0.4(@types/react@19.3.3)(i18next@27.2.16(typescript@6.0.3))(react@19.3.1)(typescript@6.0.3)
       zod: 4.6.7
 
   '@rolldown/binding-android-arm-eabi@1.5.1':
@@ -8189,7 +8189,7 @@ snapshots:
       react: 19.3.1
       scheduler: 0.28.0
 
-  react-i18next@18.0.3(@types/react@19.3.3)(i18next@27.2.16(typescript@6.0.3))(react@19.3.1)(typescript@6.0.3):
+  react-i18next@18.0.4(@types/react@19.3.3)(i18next@27.2.16(typescript@6.0.3))(react@19.3.1)(typescript@6.0.3):
     dependencies:
       html-parse-stringify: 4.0.1
       i18next: 27.2.16(typescript@6.0.3)

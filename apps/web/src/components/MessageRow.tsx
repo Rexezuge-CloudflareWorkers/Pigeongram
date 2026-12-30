@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { albumCaption, isVisualAlbum } from '../groups';
 import { messageBubbleLayout } from '../message-layout';
 import { isDownloadable } from '../media-download';
+import { isEditableMessage } from '../message-editable';
 import type { MessageRun } from '../message-runs';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
@@ -196,18 +197,12 @@ export function MessageRow({
   // A service message has nothing to revoke; someone else's message needs the chat's moderation right.
   const canDelete = onDelete !== undefined && !message.service && (own || (canDeleteOthers ?? chat.canDeleteMessages));
   const album = group.length > 1;
-  // Only the account's own text can be edited: Telegram has no edit for a service message or an album's members,
-  // and a media caption, a poll and a link preview are separate slices. The menu also needs a single message,
-  // which is why the album gate is here rather than only in the menu.
-  const canEdit =
-    onEdit !== undefined &&
-    !message.service &&
-    own &&
-    !album &&
-    message.media === null &&
-    message.poll === null &&
-    (message.rich ?? null) === null &&
-    message.text.length > 0;
+  // Only the account's own message can be edited — its text, or a single
+  // file media message's caption (`message-editable.ts` names the kinds).
+  // Telegram has no edit here for a service message, an album's members
+  // or a poll. The menu also needs a single message, which is why the
+  // album gate is here rather than only in the menu.
+  const canEdit = onEdit !== undefined && !message.service && own && !album && isEditableMessage(message);
   const canPin = onPin !== undefined && !message.service && !album && chat.canPinMessages;
   const caption = album && isVisualAlbum(group) ? albumCaption(group) : null;
   // The caller enables avatars for group threads and comments; service messages and anonymous senders have none.

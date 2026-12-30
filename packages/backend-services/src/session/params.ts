@@ -312,6 +312,21 @@ export function requireText(value: unknown, max = 4096): string {
   return value;
 }
 
+/**
+A media caption as the bridge accepts it: Telegram caps captions at 1024
+characters and allows an empty one (a cleared caption), so unlike
+`requireText` only the type and the bound are checked.
+*/
+export function requireCaption(value: unknown): string {
+  if (typeof value !== 'string') {
+    throw new EngineError('text must be a string', 400);
+  }
+  if (value.length > 1024) {
+    throw new EngineError('text must be at most 1024 characters', 400);
+  }
+  return value;
+}
+
 export function requirePhone(value: unknown): string {
   const phone = requireText(value, 32);
   if (!/^\+?[\d\s()-]{5,}$/.test(phone)) {

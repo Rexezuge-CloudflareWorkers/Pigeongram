@@ -1,6 +1,7 @@
 import type { Dispatch, SetStateAction } from 'react';
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { editMessage } from './api';
+import { hasEditableCaption } from './message-editable';
 import { applyThreadEdit } from './thread-state';
 import type { ChatThread } from './thread-state';
 import type { MessageDto, PeerId } from './types';
@@ -116,8 +117,9 @@ export function useMessageEdit({ setThread, onEdited, onScheduledEdited, onError
       const next = text.trim();
       // Telegram refuses an edit that changes nothing (`MESSAGE_NOT_MODIFIED`),
       // and a blank text is no message at all: both close the editor as if the
-      // reader had cancelled, without spending a round trip.
-      if (next.length === 0 || next === target.text.trim()) {
+      // reader had cancelled, without spending a round trip. Clearing a
+      // media caption is a real edit, so a blank draft still saves there.
+      if (next === target.text.trim() || (next.length === 0 && !hasEditableCaption(target))) {
         setEditing(null);
         return Promise.resolve();
       }

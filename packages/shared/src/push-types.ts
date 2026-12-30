@@ -14,8 +14,9 @@ nothing here is enough to reconstruct a chat.
 import type { PeerId } from './types';
 
 /**
-The shape `PushSubscription.toJSON()` produces. Both halves need it: the
-SPA sends it, the engine validates and stores it.
+The shape `PushSubscription.toJSON()` produces, reused by the Android shell
+with an `fcm:<token>` endpoint and the app's P-256 encryption key. Both
+halves need it: the SPA sends it, the engine validates and stores it.
 */
 export interface PushSubscriptionDto {
   readonly endpoint: string;

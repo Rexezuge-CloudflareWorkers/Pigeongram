@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react';
 import { defineWebViteConfig } from '@rexezuge/tooling/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { readBranding } from './branding';
+import { assetLinksPlugin, readAndroidLinkConfig } from './build/assetlinks-plugin';
 import { pwaBrandingPlugin } from './build/pwa/branding-plugin';
 import { createManifest } from './build/pwa/manifest';
 import { pwaIconsPlugin } from './build/pwa/plugin';
@@ -17,6 +18,7 @@ The dev proxy points at the worker's local port (`wrangler dev` default
 and serves no embedded shell — the Pages project is the whole front end.
 */
 const branding = readBranding(process.env);
+const androidLinks = readAndroidLinkConfig(process.env);
 
 export default defineWebViteConfig({
   plugins: [
@@ -28,6 +30,8 @@ export default defineWebViteConfig({
     widgetSandboxBundles(),
     // The product name in the document title (`VITE_APP_NAME`).
     pwaBrandingPlugin(branding),
+    // Android App Links verification when the Android package is configured.
+    assetLinksPlugin(androidLinks),
     // The icons the manifest points at, drawn from the favicon's own geometry.
     pwaIconsPlugin(branding),
     // The Ogg/Opus encoder worker the voice recorder loads on demand.

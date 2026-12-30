@@ -1,5 +1,6 @@
 /**
-The engine's outbound Web Push fan-out.
+The engine's outbound push fan-out: Web Push to browsers and FCM to the
+Android shell.
 
 Every `UpdateEvent` reaches `handleEvent`, but only wake mode has no browser
 attached — that is when a notification is worth sending. The notifier is
@@ -17,10 +18,11 @@ import type { MessageDto, MessageMediaKind, PushNotificationPayload, UpdateEvent
 import { richTextOfBlocks } from './dto-rich-preview';
 import { encryptPushPayload, loadVapidKeys, vapidAuthorization } from './push-crypto';
 import type { VapidKeys } from './push-crypto';
+import { FcmSender, fcmTokenOf, isFcmEndpoint, type FcmEnv } from './push-fcm';
 import { log } from './log';
 import { MAX_PUSH_FAILURES, type PushSubscriptions, type StoredPushSubscription } from './push-subscriptions';
 
-interface PushEnv {
+interface PushEnv extends FcmEnv {
   /**
   base64url PKCS#8 P-256 private key, provisioned as a worker secret.
   */
@@ -30,6 +32,8 @@ interface PushEnv {
   */
   readonly VAPID_SUBJECT?: string;
 }
+
+const FCM_HOST = 'fcm.googleapis.com';
 
 interface PushNotifierHost {
   readonly env: PushEnv;
@@ -79,9 +83,19 @@ export class PushNotifier {
   private scheduled = false;
   private keys: VapidKeys | null = null;
   private keysPromise: Promise<VapidKeys> | null = null;
+  private readonly fcm: FcmSender;
 
   constructor(private readonly host: PushNotifierHost) {
     this.fetchImpl = host.fetch ?? fetch.bind(globalThis);
+    this.fcm = new FcmSender(host.env, host.now, this.fetchImpl);
+  }
+
+  /**
+  Whether at least one transport is configured. A deployment that only
+  serves the Android shell needs FCM secrets and no VAPID pair.
+  */
+  private get configured(): boolean {
+    return Boolean(this.host.env.VAPID_PRIVATE_KEY) || this.fcm.configured;
   }
 
   /**
@@ -91,7 +105,7 @@ export class PushNotifier {
   a signing key or a network call.
   */
   offer(event: UpdateEvent | null): void {
-    if (!this.host.env.VAPID_PRIVATE_KEY || event?.type !== 'new_message') return;
+    if (!this.configured || event?.type !== 'new_message') return;
     const message = event.message;
     if (message.outgoing || this.host.isMuted?.(message.chatId) || this.host.isBlocked?.(message.chatId)) return;
     const id = `${message.chatId}:${message.id}`;
@@ -123,16 +137,40 @@ export class PushNotifier {
   async flush(): Promise<void> {
     const candidates = this.pending;
     this.pending = [];
-    if (candidates.length === 0 || !this.host.env.VAPID_PRIVATE_KEY) return;
+    if (candidates.length === 0 || !this.configured) return;
     const subscriptions = this.host.subscriptions.all();
     if (subscriptions.length === 0) return;
 
-    const keys = await this.vapidKeys();
-    if (!keys) return;
     const payload: PushNotificationPayload = compose(candidates);
     const body = JSON.stringify(payload);
+    const webSubscriptions = subscriptions.filter((subscription) => !isFcmEndpoint(subscription.endpoint));
+    const nativeSubscriptions = subscriptions.filter((subscription) => isFcmEndpoint(subscription.endpoint));
     // One stale device must not stop the batch: prepare each request on its
     // own and drop only the one that cannot be encrypted or signed.
+    const prepared = await this.prepareWeb(webSubscriptions, body);
+    const preparedNative = nativeSubscriptions.flatMap((subscription) => {
+      const token = fcmTokenOf(subscription.endpoint);
+      return token === null || !this.fcm.configured ? [] : { subscription, token };
+    });
+    log.info('push.batched', {
+      messages: candidates.length,
+      webDevices: prepared.length,
+      nativeDevices: preparedNative.length,
+      chatId: payload.chatId,
+    });
+    await Promise.all([
+      ...prepared.map((entry) => this.deliver(entry.subscription, entry.bytes, entry.authorization)),
+      ...preparedNative.map((entry) => this.deliverNative(entry.subscription, entry.token, payload)),
+    ]);
+  }
+
+  private async prepareWeb(
+    subscriptions: readonly StoredPushSubscription[],
+    body: string,
+  ): Promise<Array<{ subscription: StoredPushSubscription; bytes: Uint8Array; authorization: string }>> {
+    if (subscriptions.length === 0 || !this.host.env.VAPID_PRIVATE_KEY) return [];
+    const keys = await this.vapidKeys();
+    if (!keys) return [];
     const prepared: Array<{ subscription: StoredPushSubscription; bytes: Uint8Array; authorization: string }> = [];
     for (const subscription of subscriptions) {
       try {
@@ -150,8 +188,7 @@ export class PushNotifier {
         log.warn('push.prepare_failed', { host: new URL(subscription.endpoint).host, error });
       }
     }
-    log.info('push.batched', { messages: candidates.length, devices: prepared.length, chatId: payload.chatId });
-    await Promise.all(prepared.map((entry) => this.deliver(entry.subscription, entry.bytes, entry.authorization)));
+    return prepared;
   }
 
   private async deliver(subscription: StoredPushSubscription, bytes: Uint8Array, authorization: string): Promise<void> {
@@ -177,6 +214,22 @@ export class PushNotifier {
     } catch (error) {
       const failures = this.host.subscriptions.noteFailure(subscription.endpoint);
       log.warn('push.failed', { host, error, failures, remaining: failures < MAX_PUSH_FAILURES });
+    }
+  }
+
+  private async deliverNative(subscription: StoredPushSubscription, token: string, payload: PushNotificationPayload): Promise<void> {
+    try {
+      const response = await this.fcm.deliver(token, subscription, payload);
+      if (response.status === 404 || response.status === 410 || (response.status === 400 && response.body.includes('UNREGISTERED'))) {
+        this.host.subscriptions.remove(subscription.endpoint);
+        log.info('push.expired', { host: FCM_HOST, status: response.status });
+      } else if (!response.ok) {
+        const failures = this.host.subscriptions.noteFailure(subscription.endpoint);
+        log.warn('push.refused', { host: FCM_HOST, status: response.status, failures });
+      }
+    } catch (error) {
+      const failures = this.host.subscriptions.noteFailure(subscription.endpoint);
+      log.warn('push.failed', { host: FCM_HOST, error, failures, remaining: failures < MAX_PUSH_FAILURES });
     }
   }
 

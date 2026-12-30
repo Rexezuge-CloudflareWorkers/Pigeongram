@@ -1,8 +1,9 @@
 # Continuous Deployment: a caller of Rexezuge-CloudflareWorkers/SDK/.github/workflows/worker-cd.yml (tag v1) plus the one
 # job the reusable pipeline cannot express (see docs/workflows.md in the SDK):
 #   * `worker-secrets` runs first and `wrangler secret put`s the runtime secrets that are not Secrets Store entries:
-#     TELEGRAM_API_ID / TELEGRAM_API_HASH (repository secrets; Telegram's public test credentials when unset) and the
-#     optional VAPID_PRIVATE_KEY. A reusable workflow cannot enumerate arbitrary secrets safely.
+#     TELEGRAM_API_ID / TELEGRAM_API_HASH (repository secrets; Telegram's public test credentials when unset), the
+#     optional VAPID_PRIVATE_KEY and the optional FCM_CLIENT_EMAIL / FCM_PRIVATE_KEY / FCM_PROJECT_ID trio. A
+#     reusable workflow cannot enumerate arbitrary secrets safely.
 # worker-cd builds the SPA and deploys Cloudflare Pages itself (manifest `features.web.pages`). The SPA build reads
 # repository variables, passed through its `web-build-env` input: only non-secret `VITE_` keys are accepted there (the
 # values are baked into a public bundle and printed in the log).
@@ -72,6 +73,26 @@ jobs:
             printf '%s' "$VAPID_PRIVATE_KEY" | pnpm exec wrangler secret put VAPID_PRIVATE_KEY
           fi
 
+      # Native FCM push is optional: all three service-account secrets configure the Android transport, none leaves
+      # it off while Web Push keeps working. The client config is baked into the Android build separately.
+      - name: Configure FCM Secrets
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          FCM_CLIENT_EMAIL: ${{ secrets.FCM_CLIENT_EMAIL }}
+          FCM_PRIVATE_KEY: ${{ secrets.FCM_PRIVATE_KEY }}
+          FCM_PROJECT_ID: ${{ secrets.FCM_PROJECT_ID }}
+        run: |
+          if [ -n "$FCM_CLIENT_EMAIL$FCM_PRIVATE_KEY$FCM_PROJECT_ID" ]; then
+            if [ -z "$FCM_CLIENT_EMAIL" ] || [ -z "$FCM_PRIVATE_KEY" ] || [ -z "$FCM_PROJECT_ID" ]; then
+              echo "::error::Set FCM_CLIENT_EMAIL, FCM_PRIVATE_KEY and FCM_PROJECT_ID together."
+              exit 1
+            fi
+            printf '%s' "$FCM_CLIENT_EMAIL" | pnpm exec wrangler secret put FCM_CLIENT_EMAIL
+            printf '%s' "$FCM_PRIVATE_KEY" | pnpm exec wrangler secret put FCM_PRIVATE_KEY
+            printf '%s' "$FCM_PROJECT_ID" | pnpm exec wrangler secret put FCM_PROJECT_ID
+          fi
+
   worker-cd:
     needs: worker-secrets
     permissions:
@@ -89,3 +110,7 @@ jobs:
         VITE_APP_SHORT_NAME=${{ vars.VITE_APP_SHORT_NAME || vars.VITE_APP_NAME || 'Pigeongram' }}
         # The public VAPID point, paired with the worker's private-key secret. Absent hides the notification toggle.
         VITE_VAPID_PUBLIC_KEY=${{ vars.VITE_VAPID_PUBLIC_KEY }}
+        # The Pages-served Android App Links statement. Both values come from the Android repository variables; absent
+        # emits no assetlinks.json and leaves only the Android App Links verification off.
+        VITE_ANDROID_PACKAGE_ID=${{ vars.ANDROID_PACKAGE_ID }}
+        VITE_ANDROID_CERT_SHA256=${{ vars.ANDROID_CERT_SHA256 }}

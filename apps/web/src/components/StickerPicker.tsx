@@ -97,7 +97,9 @@ export function StickerPicker({ stickersEnabled, onClose, onPickEmoji, onSendSti
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') onClose();
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      onClose();
     };
     const onPointer = (event: PointerEvent): void => {
       const panel = panelRef.current;

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <bool name="native_push_configured">__NATIVE_PUSH_CONFIGURED__</bool>
+    <string name="native_push_application_id">__FIREBASE_APPLICATION_ID__</string>
+    <string name="native_push_api_key">__FIREBASE_API_KEY__</string>
+    <string name="native_push_project_id">__FIREBASE_PROJECT_ID__</string>
+    <string name="native_push_sender_id">__FIREBASE_SENDER_ID__</string>
+</resources>

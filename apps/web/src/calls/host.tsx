@@ -1,8 +1,10 @@
-import { useCallback, useLayoutEffect, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { CallOverlay } from '../components/CallOverlay';
 import { Presence } from '../components/Presence';
 import { useUpdatesSocket } from '../hooks';
+import { onNativeCallEnd, setNativeCallState, useNativeShell } from '../native-shell';
+import { useDocumentVisible } from '../useDocumentVisible';
 import { useLatest } from '../useLatest';
 import type { ChatDto, ClientSocketMessage, UpdateEvent } from '../types';
 import { useCalls } from './controller';
@@ -82,6 +84,31 @@ export function useCallHost({ enabled, onUpdate, onResync, findChat, onError }: 
 
   const calls = useCalls(send, onError);
   const handleCallUpdate = calls.handleUpdate;
+  const native = useNativeShell();
+  const browserVisible = useDocumentVisible();
+  const foreground = native.connected ? native.visible : browserVisible;
+  // Backgrounded native tabs close the updates socket so the engine stops
+  // treating the browser as live and can notify; a live call keeps it open
+  // for its signalling.
+  const socketEnabled = enabled && (foreground || calls.view !== null);
+  const callChatTitle = calls.view === null ? null : (findChat(calls.view.chatId)?.title ?? null);
+
+  useEffect(() => {
+    const view = calls.view;
+    if (view === null || view.phase === 'ended') {
+      setNativeCallState({ active: false });
+      return;
+    }
+    setNativeCallState({
+      active: true,
+      chatId: view.chatId,
+      title: callChatTitle ?? '',
+      muted: view.muted,
+    });
+  }, [calls.view, callChatTitle, native.connected, native.capabilities.calls]);
+
+  useEffect(() => () => setNativeCallState({ active: false }), []);
+  useEffect(() => onNativeCallEnd(calls.hangUp), [calls.hangUp]);
 
   /**
   The app's handler, behind a ref: the socket's handler is created once,
@@ -99,7 +126,7 @@ export function useCallHost({ enabled, onUpdate, onResync, findChat, onError }: 
   );
 
   const { connected, send: socketSend } = useUpdatesSocket(
-    enabled,
+    socketEnabled,
     handleUpdate,
     (resync) => {
       // The first socket after a sign-in is the boot's own connection: the app

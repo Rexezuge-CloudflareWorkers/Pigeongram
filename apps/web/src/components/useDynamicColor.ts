@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import type { AppTheme } from './useTheme';
 
 /**
 The app's dynamic color: a seed selection that re-themes the whole
@@ -35,7 +36,24 @@ function isContrast(value: string | null): value is Contrast {
   return value === 'standard' || value === 'medium' || value === 'high';
 }
 
-export function useDynamicColor(): {
+const DARK_SURFACES: Record<Seed, string> = {
+  telegram: '#0e1621',
+  indigo: '#101023',
+  amber: '#1a1206',
+  mint: '#0a1a12',
+  rose: '#1a0b11',
+};
+
+/**
+The surface colour the shell and the native system bars share for a theme
+and accent seed. Light mode has one neutral surface; dark mode tints the
+surface with the active seed.
+*/
+export function themeSurface(theme: AppTheme, seed: Seed): string {
+  return theme === 'light' ? '#ffffff' : DARK_SURFACES[seed];
+}
+
+export function useDynamicColor(theme: AppTheme = 'dark'): {
   seed: Seed;
   setSeed: React.Dispatch<React.SetStateAction<Seed>>;
   contrast: Contrast;
@@ -77,15 +95,8 @@ export function useDynamicColor(): {
     }
     const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
     if (!meta) return;
-    const surfaces: Record<Seed, string> = {
-      telegram: '#0e1621',
-      indigo: '#101023',
-      amber: '#1a1206',
-      mint: '#0a1a12',
-      rose: '#1a0b11',
-    };
-    meta.content = surfaces[seed];
-  }, [seed, contrast]);
+    meta.content = themeSurface(theme, seed);
+  }, [seed, contrast, theme]);
 
   return { seed, setSeed, contrast, setContrast };
 }

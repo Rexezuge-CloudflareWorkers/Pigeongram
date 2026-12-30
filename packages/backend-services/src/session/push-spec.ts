@@ -1,5 +1,5 @@
 /**
-Validation of the one body a browser sends to subscribe to push.
+Validation of the one body a device sends to subscribe to push.
 
 The bridge's other parsers are shared between the edge and the engine
 because they read streams. This body is a small JSON object, so the engine
@@ -9,6 +9,10 @@ error, and a browser-supplied URL is used by the engine's outbound `fetch`.
 The URL is therefore required to be a public HTTPS origin with no
 credentials or IP literal — a push service is always such a URL, so the
 check costs nothing in compatibility and closes the obvious SSRF shapes.
+
+The Android shell subscribes with an `fcm:<registration-token>` endpoint and
+the same key fields. That transport never fetches the endpoint: it encrypts
+for the key and posts to Google's fixed FCM URL with the token in the body.
 */
 
 import type { PushSubscriptionDto } from '../types';
@@ -18,6 +22,8 @@ import { base64UrlToBytes } from './push-encoding';
 const MAX_ENDPOINT_LENGTH = 1024;
 const UA_PUBLIC_KEY_BYTES = 65;
 const AUTH_SECRET_BYTES = 16;
+const FCM_PREFIX = 'fcm:';
+const FCM_TOKEN = /^[\w:-]+$/i;
 
 function invalid(detail: string): EngineError {
   return new EngineError(`Invalid push subscription: ${detail}`, 400, 'validation');
@@ -86,6 +92,21 @@ export function parsePushSubscription(input: Record<string, unknown>): PushSubsc
   if (typeof endpoint !== 'string' || endpoint.length === 0 || endpoint.length > MAX_ENDPOINT_LENGTH) {
     throw invalid('endpoint');
   }
+  if (endpoint.startsWith(FCM_PREFIX)) {
+    const token = endpoint.slice(FCM_PREFIX.length);
+    if (token.length === 0 || token.length > MAX_ENDPOINT_LENGTH - FCM_PREFIX.length || !FCM_TOKEN.test(token)) {
+      throw invalid('endpoint');
+    }
+  } else {
+    validateWebEndpoint(endpoint);
+  }
+  const keyPair = parseKeys(keys);
+  const expires = expirationTime === undefined || expirationTime === null ? null : expirationTime;
+  if (expires !== null && (typeof expires !== 'number' || !Number.isFinite(expires))) throw invalid('expirationTime');
+  return { endpoint, keys: keyPair, expirationTime: expires };
+}
+
+function validateWebEndpoint(endpoint: string): void {
   let url: URL;
   try {
     url = new URL(endpoint);
@@ -102,12 +123,13 @@ export function parsePushSubscription(input: Record<string, unknown>): PushSubsc
   ) {
     throw invalid('endpoint');
   }
+}
+
+function parseKeys(keys: unknown): { p256dh: string; auth: string } {
   if (typeof keys !== 'object' || keys === null || Array.isArray(keys)) throw invalid('keys');
   const { p256dh, auth } = keys as Record<string, unknown>;
   if (typeof p256dh !== 'string' || typeof auth !== 'string') throw invalid('keys');
   if (base64UrlToBytes(p256dh)?.length !== UA_PUBLIC_KEY_BYTES) throw invalid('p256dh');
   if (base64UrlToBytes(auth)?.length !== AUTH_SECRET_BYTES) throw invalid('auth');
-  const expires = expirationTime === undefined || expirationTime === null ? null : expirationTime;
-  if (expires !== null && (typeof expires !== 'number' || !Number.isFinite(expires))) throw invalid('expirationTime');
-  return { endpoint, keys: { p256dh, auth }, expirationTime: expires };
+  return { p256dh, auth };
 }

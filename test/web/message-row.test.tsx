@@ -411,9 +411,19 @@ describe('MessageRow edit affordance', () => {
     expect(screen.queryByRole('menuitem', { name: 'Edit' })).toBeNull();
   });
 
-  it('withholds Edit from a media message, an album and a service message', () => {
-    const mediaRow = renderRow([message({ outgoing: true, media: media() })], { onEdit: vi.fn() });
+  it('offers Edit on a media caption and withholds it from an album, a sticker and a service message', () => {
+    const onEdit = vi.fn();
+    const mediaRow = renderRow([message({ outgoing: true, media: media(), text: 'First caption' })], { onEdit });
     openMenu(mediaRow.container.querySelector('[data-message-id="10"]') as HTMLElement);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Edit' }));
+    expect(onEdit).toHaveBeenCalledOnce();
+    cleanup();
+
+    const stickerRow = renderRow(
+      [message({ outgoing: true, media: media({ kind: 'sticker', fileName: 'sticker.webp', mime: 'image/webp' }) })],
+      { onEdit: vi.fn() },
+    );
+    openMenu(stickerRow.container.querySelector('[data-message-id="10"]') as HTMLElement);
     expect(screen.queryByRole('menuitem', { name: 'Edit' })).toBeNull();
     cleanup();
 

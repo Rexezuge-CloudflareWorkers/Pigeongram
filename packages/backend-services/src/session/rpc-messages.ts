@@ -13,12 +13,14 @@ import {
   optionalTopicId,
   requireBoolean,
   requireCallbackData,
+  requireCaption,
   requireMessageId,
   requireMessageIds,
   requirePeerId,
   requireText,
   topicThreadFragment,
 } from './params';
+import { captionInputMedia } from './edit-media';
 import { completeOldestAlbum, readTopicWindow, readWindow } from './history-window';
 import { resolveReplyPreviews } from './reply-previews';
 import type { PartialMethodTable } from './rpc-methods';
@@ -84,12 +86,17 @@ export const messagesRpcMethods = {
     run: async (context, params) => {
       const chatId = requirePeerId(params.chatId);
       const messageId = requireMessageId(params.messageId);
-      const text = requireText(params.text);
       const scheduleDate = optionalScheduleDate(params.scheduleDate);
+      // The target decides the branch (see `edit-media.ts`): a text message
+      // keeps the `requireText` bound, a media message takes caption rules
+      // (1024 at most, empty clears) with its existing media passed back.
+      const media = await captionInputMedia(context.client, chatId, messageId);
+      const text = media === undefined ? requireText(params.text) : requireCaption(params.text);
       const message = await context.client.editMessage({
         chatId,
         message: messageId,
         text,
+        ...(media !== undefined && { media }),
         ...(scheduleDate !== undefined && { scheduleDate: new Date(scheduleDate) }),
       });
       return { message: toMessageDto(message), ...(scheduleDate !== undefined && { scheduled: true }) };

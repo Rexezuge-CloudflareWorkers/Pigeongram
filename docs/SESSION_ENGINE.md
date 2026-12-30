@@ -243,7 +243,7 @@ an oversized total is rejected before the DO is touched; `UPLOAD_MAX_BYTES` caps
 | `sendMessage`              | `{chatId, text, replyTo?, topicId?, randomId?, scheduleDate?}`                                                       | `{message, scheduled?}` (a queued send carries `scheduled: true` and echoes `scheduled_new`; `topicId` above General lands the send in that forum topic) |
 | `forwardMessages`          | `{chatId, toChatId, toTopicId?, messageIds: number[]}`                                                               | `{messages: MessageDto[]}` (the copies in `toChatId`; `toTopicId` above General forwards into that forum topic)                                          |
 | `deleteMessages`           | `{chatId, messageIds: number[]}`                                                                                     | `{chatId, messageIds}` (the ids the delete took; the engine also echoes a `deleted` update)                                                              |
-| `editMessage`              | `{chatId, messageId, text, scheduleDate?}`                                                                           | `{message, scheduled?}` (the server's copy, `editDate` included; echoes `edit_message`, or `scheduled_edit` for a queued message)                        |
+| `editMessage`              | `{chatId, messageId, text, scheduleDate?}`                                                                           | `{message, scheduled?}` (server copy; `text` is the caption for media targets; echoes `edit_message`/`scheduled_edit`)                                   |
 | `deleteScheduledMessages`  | `{chatId, messageIds: number[]}`                                                                                     | `{chatId, messageIds}` (echoes `scheduled_deleted`)                                                                                                      |
 | `sendScheduled`            | `{chatId, messageIds: number[]}`                                                                                     | `{chatId, messageIds, messages}` (sends queued messages now; echoes `scheduled_deleted` with the live copies)                                            |
 | `readHistory`              | `{chatId, maxId?, topicId?}`                                                                                         | `{}` (`topicId` above General requires `maxId`; the mark-everything form is refused from a topic view)                                                   |
@@ -766,13 +766,18 @@ ledger, since a deleted unread album member is never read and `pruneRead` would 
 with a quiet pts step instead of Telegram's `updateDeleteMessages`/`updateDeleteChannelMessages`, so the engine
 broadcasts the `deleted` event the call implies itself; a second tab would otherwise keep the message on screen.
 
-`editMessage` replaces the text of one of the account's own messages and answers with the message as Telegram now
-holds it, `editDate` included, so the requesting tab folds server truth rather than a guess. The bridge offers the
-text half only: a media caption, a poll and a link preview are separate slices, Telegram refuses an edit that changes
-nothing (`MESSAGE_NOT_MODIFIED`, a `409 conflict`) and one of a service message, and the SPA withholds the affordance
-from an album (the menu acts on a display group, and an album has no single body). mtcute can answer the call with a
-quiet pts step instead of the edit's own update, so the engine broadcasts the `edit_message` event the call implies
-itself; both folds are keyed by message id, which makes the repetition free.
+`editMessage` replaces the text of one of the account's own messages — or, when the message carries single file
+media, its caption — and answers with the message as Telegram now holds it, `editDate` included, so the requesting
+tab folds server truth rather than a guess. The engine reads the target first (`session/edit-media.ts`) to pick the
+branch: a text message keeps the 4096-character, non-empty bound, while a photo, video, animation, document, audio
+or voice message passes its existing media back as an `inputMedia` reference with the new caption (at most 1024
+characters, empty clears) and uploads nothing. Telegram refuses an edit that changes nothing
+(`MESSAGE_NOT_MODIFIED`, a `409 conflict`) and one of a service message; a poll, an album member, a sticker, a link
+preview and the read-only payload media are refused at the bridge before Telegram is touched, and the SPA withholds
+the affordance likewise. Whether the target read sees a queued (scheduled) message, and whether a spoiler or
+self-destructing media keeps its flags through the passed-back reference, are unverified live until M1. mtcute can
+answer the call with a quiet pts step instead of the edit's own update, so the engine broadcasts the `edit_message`
+event the call implies itself; both folds are keyed by message id, which makes the repetition free.
 
 `getHistory`'s `addOffset` skips that many messages from `offsetId` (negative is towards newer), which is how a
 `t.me` post link opens a window _around_ the linked post instead of the newest messages: half the page, capped at
@@ -1151,6 +1156,11 @@ to your own app. `phase` reports the path: `qr`/`scanned` for the QR, `code` whi
 8. **Story media after a restart.** Restart the Durable Object (a redeploy evicts it) while a tray or viewer still holds
    minted media ids: the media answers 404 and the viewer shows "Story Unavailable". Re-reading the tray or the peer
    re-registers the files and playback recovers.
+9. **Media caption edits.** Edit the caption of one of the account's own photo and video messages; clear a caption to
+   empty; add one to a captionless photo; edit a scheduled photo's caption from the queue. Each lands on the server
+   (the official clients agree, and no media is re-uploaded), a spoiler or self-destructing photo keeps its flags,
+   and an album member, a poll and a sticker stay uneditable. This step also settles whether the engine's target
+   read sees a queued message at all — the scheduled caption is the proof.
 
 ## Milestone 2 — 72 h soak
 

@@ -120,7 +120,8 @@ describe('scheduled RPC methods', () => {
   it('passes a future time to an edit of a queued message', async () => {
     const at = Date.now() + 3_600_000;
     const editMessage = vi.fn(async () => message(21, at));
-    const result = (await rpc(clientWith({ editMessage }), 'editMessage', {
+    const getMessages = vi.fn(async () => [message(21, at)]);
+    const result = (await rpc(clientWith({ editMessage, getMessages }), 'editMessage', {
       chatId: 1,
       messageId: 21,
       text: 'new',

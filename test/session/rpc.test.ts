@@ -893,6 +893,9 @@ describe('editMessage dispatch', () => {
   } {
     const calls: Array<{ chatId: number; message: number; text: string }> = [];
     const client = {
+      // The edit reads its target first to pick the text branch; this copy
+      // is a plain text message, so no media travels with the edit.
+      getMessages: async () => [message(40)],
       editMessage: async (params: { chatId: number; message: number; text: string }) => {
         calls.push(params);
         return message(40);

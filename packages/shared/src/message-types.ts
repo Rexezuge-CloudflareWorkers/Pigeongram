@@ -39,12 +39,10 @@ export interface SendMessageParams {
 }
 
 /**
-Replaces the text of one of the account's own messages.
-
-Telegram allows an edit of a text message at any age, but not of a service
-message, and it refuses an edit that changes nothing (`MESSAGE_NOT_MODIFIED`,
-mapped to `409 conflict`). The bridge offers the text half only for now: a
-media caption, a poll and a link preview's edit are separate slices.
+Replaces the text of one of the account's own messages — or, when the
+message carries single file media, its caption: Telegram caps a caption
+at 1024 characters and allows an empty one, both refused for a text
+edit. Poll edits and link-preview toggles are separate slices.
 */
 export interface EditMessageParams {
   chatId: PeerId;
@@ -53,8 +51,8 @@ export interface EditMessageParams {
   */
   messageId: number;
   /**
-  The message's new text. Telegram rejects a blank edit, so it must be
-  non-empty.
+  The message's new text — its caption when it carries media, where an
+  empty value clears the caption instead of being rejected.
   */
   text: string;
   /**

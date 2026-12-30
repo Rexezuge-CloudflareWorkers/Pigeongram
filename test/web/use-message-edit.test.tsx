@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { MessageDto } from '../../apps/web/src/types';
+import type { MessageDto, MessageMediaDto } from '../../apps/web/src/types';
 
 const editMessage = vi.fn<() => Promise<{ message: MessageDto }>>();
 
@@ -8,7 +8,17 @@ vi.mock('../../apps/web/src/api', () => ({ editMessage }));
 
 const { useMessageEdit } = await import('../../apps/web/src/useMessageEdit');
 
-function message(text = 'before', id = 1): MessageDto {
+const photoMedia: MessageMediaDto = {
+  kind: 'photo',
+  fileName: null,
+  mime: 'image/jpeg',
+  size: 1024,
+  width: 320,
+  height: 240,
+  duration: null,
+};
+
+function message(text = 'before', id = 1, overrides: Partial<MessageDto> = {}): MessageDto {
   return {
     id,
     chatId: 2,
@@ -33,6 +43,7 @@ function message(text = 'before', id = 1): MessageDto {
     forward: null,
     views: null,
     comments: null,
+    ...overrides,
   };
 }
 
@@ -77,6 +88,42 @@ describe('useMessageEdit', () => {
     });
     expect(editMessage).not.toHaveBeenCalled();
     expect(result.current.editing).toBeNull();
+  });
+
+  it('spends the round trip to clear a media caption, and to caption a captionless one', async () => {
+    const saved = message('', 1);
+    editMessage.mockResolvedValue({ message: saved });
+    const { result } = mount();
+    act(() => result.current.startEdit(message('before', 1, { media: photoMedia })));
+
+    await act(async () => {
+      await result.current.saveEdit('');
+    });
+    expect(editMessage).toHaveBeenCalledWith(2, 1, '');
+    expect(result.current.editing).toBeNull();
+
+    // An already-empty caption is unchanged, so it closes without a call.
+    act(() => result.current.startEdit(message('', 1, { media: photoMedia })));
+    await act(async () => {
+      await result.current.saveEdit('  ');
+    });
+    expect(editMessage).toHaveBeenCalledOnce();
+    expect(result.current.editing).toBeNull();
+  });
+
+  it('carries the queued time on a scheduled caption clear', async () => {
+    const saved = message('', 1);
+    editMessage.mockResolvedValue({ message: saved });
+    const { result, onScheduledEdited } = mount();
+    const queued = message('before', 1, { media: photoMedia });
+    act(() => result.current.startScheduledEdit(queued));
+
+    await act(async () => {
+      await result.current.saveEdit('');
+    });
+
+    expect(editMessage).toHaveBeenCalledWith(2, 1, '', queued.date);
+    expect(onScheduledEdited).toHaveBeenCalledWith(saved);
   });
 
   it('folds the server copy into the thread and the chat list', async () => {

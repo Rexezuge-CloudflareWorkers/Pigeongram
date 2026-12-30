@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { HttpStatusError } from '@rexezuge/web/api';
 import { subscribePush, unsubscribePush } from '../api';
+import { registerNativePush } from '../native-push';
+import { disableNativePush, requestNativePushCredentials, useNativeShell } from '../native-shell';
 import { vapidPublicKey } from './vapid';
 
 /**
@@ -112,17 +114,23 @@ async function subscribe(registration: ServiceWorkerRegistration, key: Uint8Arra
 }
 
 export function useNotifications(onProblem: (problem: NotificationProblem) => void): NotificationsState {
-  const [current] = useState(availability);
-  const [enabled, setEnabled] = useState(false);
+  const native = useNativeShell();
+  const current: NotificationAvailability = native.connected
+    ? native.pushAvailable && native.capabilities.push
+      ? 'ready'
+      : 'unconfigured'
+    : availability();
+  const [browserEnabled, setBrowserEnabled] = useState(false);
   const [busy, setBusy] = useState(false);
+  const enabled = native.connected ? native.pushEnabled : browserEnabled;
 
   useEffect(() => {
-    if (current !== 'ready') return;
+    if (native.connected || current !== 'ready') return;
     let active = true;
     void navigator.serviceWorker.ready
       .then((registration) => registration.pushManager.getSubscription())
       .then((subscription) => {
-        if (active) setEnabled(subscription !== null);
+        if (active) setBrowserEnabled(subscription !== null);
       })
       .catch(() => {
         // A browser that refuses the push manager leaves the switch off.
@@ -130,12 +138,33 @@ export function useNotifications(onProblem: (problem: NotificationProblem) => vo
     return () => {
       active = false;
     };
-  }, [current]);
+  }, [current, native.connected]);
 
   const toggle = useCallback(async (): Promise<void> => {
     if (current !== 'ready' || busy) return;
     setBusy(true);
     try {
+      if (native.connected) {
+        if (enabled) {
+          const endpoint = native.pushEndpoint;
+          if (endpoint !== null) await unsubscribePush(endpoint).catch(() => onProblem('failed'));
+          disableNativePush();
+          return;
+        }
+        const result = await requestNativePushCredentials();
+        if (!result.ok) {
+          onProblem(result.problem);
+          return;
+        }
+        try {
+          await registerNativePush(result.credentials);
+        } catch (error) {
+          if (error instanceof HttpStatusError && error.status === 409) onProblem('limit');
+          else onProblem('failed');
+        }
+        return;
+      }
+
       if (enabled) {
         // Stop receiving locally even when the engine cannot be reached: the
         // browser is the authority for this device's subscription.
@@ -145,7 +174,7 @@ export function useNotifications(onProblem: (problem: NotificationProblem) => vo
           await unsubscribePush(existing.endpoint).catch(() => onProblem('failed'));
           await existing.unsubscribe();
         }
-        setEnabled(false);
+        setBrowserEnabled(false);
         return;
       }
 
@@ -179,7 +208,7 @@ export function useNotifications(onProblem: (problem: NotificationProblem) => vo
         else onProblem('failed');
         return;
       }
-      setEnabled(true);
+      setBrowserEnabled(true);
     } catch (error) {
       // The reader cannot open a console, so the toast is the actionable part
       // and this line is what a bug report can quote.
@@ -188,7 +217,7 @@ export function useNotifications(onProblem: (problem: NotificationProblem) => vo
     } finally {
       setBusy(false);
     }
-  }, [busy, current, enabled, onProblem]);
+  }, [busy, current, enabled, native.connected, native.pushEndpoint, onProblem]);
 
   return { availability: current, enabled, busy, toggle };
 }

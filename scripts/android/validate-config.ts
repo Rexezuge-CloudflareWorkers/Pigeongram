@@ -143,6 +143,7 @@ export function readBuildConfig({ env, repositoryRoot = REPOSITORY_ROOT }: Build
     throw new Error(`version_code must be an integer between 1 and ${MAX_VERSION_CODE}`);
   }
 
+  readFirebaseConfig(env);
   return {
     origin: origin.origin,
     host: origin.host,
@@ -152,6 +153,48 @@ export function readBuildConfig({ env, repositoryRoot = REPOSITORY_ROOT }: Build
     versionName,
     versionCode: numericVersionCode,
   };
+}
+
+export interface AndroidFirebaseConfig {
+  readonly applicationId: string;
+  readonly apiKey: string;
+  readonly projectId: string;
+  readonly senderId: string;
+}
+
+/**
+Reads optional Firebase client configuration. All four values come from
+repository variables; setting none leaves native FCM off while the shell
+still builds.
+*/
+export function readFirebaseConfig(env: NodeJS.ProcessEnv): AndroidFirebaseConfig | undefined {
+  const names = [
+    'ANDROID_FIREBASE_APPLICATION_ID',
+    'ANDROID_FIREBASE_API_KEY',
+    'ANDROID_FIREBASE_PROJECT_ID',
+    'ANDROID_FIREBASE_SENDER_ID',
+  ] as const;
+  const values = names.map((name) => env[name]?.trim() ?? '');
+  const present = values.filter((value) => value.length > 0).length;
+  if (present === 0) return undefined;
+  const missing = names.filter((_, index) => (values[index] ?? '').length === 0);
+  if (missing.length > 0) {
+    throw new Error(`missing Firebase configuration ${missing.join(', ')}`);
+  }
+  const [applicationId, apiKey, projectId, senderId] = values as [string, string, string, string];
+  if (!/^[^\s]+$/.test(applicationId)) {
+    throw new Error('ANDROID_FIREBASE_APPLICATION_ID must not contain whitespace');
+  }
+  if (!/^[A-Za-z0-9_-]+$/.test(apiKey)) {
+    throw new Error('ANDROID_FIREBASE_API_KEY contains invalid characters');
+  }
+  if (!/^[a-z0-9-]+$/.test(projectId)) {
+    throw new Error('ANDROID_FIREBASE_PROJECT_ID must be lowercase letters, digits or hyphens');
+  }
+  if (!/^[0-9]+$/.test(senderId)) {
+    throw new Error('ANDROID_FIREBASE_SENDER_ID must be numeric');
+  }
+  return { applicationId, apiKey, projectId, senderId };
 }
 
 if (isEntrypoint(import.meta.url)) {

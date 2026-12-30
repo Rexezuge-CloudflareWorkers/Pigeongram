@@ -330,17 +330,23 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
   purges any invalid entries and claims uncontrolled clients; `src/pwa/register.ts` runs `registration.update()` (an
   HTTP-cache-bypassing check) on load and on becoming visible and reloads a once-controlled page once on
   `controllerchange`.
-- **Browser push fills the gap when no tab is attached.** Web Push is optional and per deployment: the VAPID private key
-  is a worker secret (`VAPID_PRIVATE_KEY`) and its public point is the build-time `VITE_VAPID_PUBLIC_KEY`; neither is in
-  the wrangler template, and changing one invalidates every subscription. The Settings toggle subscribes through the
-  Access-gated `POST /user/push/subscribe`, and the engine keeps one row per device in `engine_push_subscriptions`
-  (`session/push-subscriptions.ts`, bounded at 12, cleared on logout). `SessionEngine.handleEvent` offers new messages
-  to `session/push-notifier.ts` **only while not live** — a wake's `getDifference` is precisely when a notification is
-  useful — and the notifier deduplicates, coalesces and flushes through `lifecycle.background`, so signing and delivery
-  never hold the input gate and a delivery never writes a row. The payload is RFC 8291-encrypted with WebCrypto and the
-  VAPID JWT is ES256; `apps/web/sw/push.ts` only reads the browser-decrypted JSON and opens `/chat/:id` on a click. The
-  SW's notification copy is Title Case too, asserted by `test/pwa/push.test.ts`; `docs/PWA.md` and
-  `docs/SESSION_ENGINE.md` hold the runbooks.
+- **Push fills the gap when no tab or shell is attached.** Browser Web Push and Android native FCM are optional and per
+  deployment. Web Push keeps the VAPID private key in a worker secret (`VAPID_PRIVATE_KEY`) and its public point in the
+  build-time `VITE_VAPID_PUBLIC_KEY`; changing either invalidates every browser subscription. Native FCM needs the three
+  worker secrets `FCM_CLIENT_EMAIL`/`FCM_PRIVATE_KEY`/`FCM_PROJECT_ID` and, at APK build time, the four optional
+  `ANDROID_FIREBASE_*` variables (rendered as resources; no `google-services.json`). The Settings toggle subscribes
+  through the Access-gated `POST /user/push/subscribe`, and the engine keeps one row per device in
+  `engine_push_subscriptions` (`session/push-subscriptions.ts`, bounded at 12 across both transports, cleared on logout).
+  Native rows use the same DTO with an `fcm:<token>` endpoint and the app's P-256 public point plus a 16-byte HKDF salt;
+  `session/push-fcm.ts` sends a service-account OAuth-authenticated, data-only high-priority FCM v1 message whose payload
+  is app-key encrypted (ephemeral P-256 ECDH + HKDF-SHA256 + AES-256-GCM), and the APK's
+  `PigeongramMessagingService` decrypts it with its own stored private key. `SessionEngine.handleEvent` offers new
+  messages to `session/push-notifier.ts` **only while not live** — a wake's `getDifference` is precisely when a
+  notification is useful — and the notifier deduplicates, coalesces and flushes through `lifecycle.background`, so
+  signing and delivery never hold the input gate and a delivery never writes a row. Browser payloads are
+  RFC 8291-encrypted with WebCrypto and the VAPID JWT is ES256; `apps/web/sw/push.ts` only reads the browser-decrypted
+  JSON and opens `/chat/:id` on a click. The SW's notification copy is Title Case too, asserted by
+  `test/pwa/push.test.ts`; `docs/PWA.md`, `docs/ANDROID.md` and `docs/SESSION_ENGINE.md` hold the runbooks.
 - **The worker does not call `skipWaiting`.** A new build's worker waits until the last client of the old one is gone,
   so the update lands on the next fresh load. Skipping the wait would purge the old hashed assets while an open tab
   still runs the old JavaScript. Activation claims uncontrolled clients (a first install takes control at once) and
@@ -353,21 +359,28 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
   is up (the reader is outside the front door) and fails when it is not (the app shows `OfflineScreen` and waits for the
   browser's `online` event).
 - **The Android wrapper is a per-deployment WebView shell, not a browser shortcut.** A TWA would hand navigation to the
-  device's browser and fall back to the default browser when Digital Asset Links fail or Chrome is absent; the shell
-  instead hosts the deployed origin in its own `WebView`, so the PWA opens in-app whatever the default browser is. The
-  app renders no local bridge and no privileged API: the worker remains the only API surface. `android/template/` is the
-  only committed Android config; `.github/workflows/android-build.yml` renders it into `android/build/`, builds with
-  Gradle, and uploads APK/AAB artifacts. It is dispatch-only and never publishes an upstream-signed release: each
-  deployment uses its own origin, package id and keystore, and must not install another deployment's build. The workflow
-  checks the live origin and manifest before building, so Pages has to be deployed first.
+  device's browser and fall back to the default browser when verification fails or Chrome is absent; the shell instead
+  hosts the deployed origin in its own `WebView`, so the PWA opens in-app whatever the default browser is. It adds App
+  Links (Pages emits `/.well-known/assetlinks.json` from the Android package id and certificate variables), a narrow
+  origin-targeted `WebMessagePort` channel (`ShellBridge.java` / `apps/web/src/native-shell.ts`) for theme, visibility,
+  push enrollment, call state/end and share, native share (outbound `/user/file` downloads through a validated
+  `FileProvider`; inbound text lands in a chat draft), native FCM notifications (`PigeongramMessagingService`), and an
+  ongoing foreground call notification (`CallForegroundService`). There is still no `addJavascriptInterface` object and
+  no privileged local API: the worker remains the only API surface, and each frame over the channel is validated JSON
+  from the deployed origin. `android/template/` is the only committed Android config;
+  `.github/workflows/android-build.yml` renders it into `android/build/`, builds with Gradle, and uploads APK/AAB
+  artifacts. It is dispatch-only and never publishes an upstream-signed release: each deployment uses its own origin,
+  package id and keystore, and must not install another deployment's build. The workflow checks the live origin,
+  manifest and App Links statement before building, so Pages has to be deployed first.
   The back gesture is delegated to the page: the shell targets SDK 36, where Android 16 no longer calls `onBackPressed`,
   so `MainActivity` registers an `OnBackInvokedCallback` (with `onBackPressed` kept for API 24–32) and asks
-  `window.__pigeongramBack`, which the signed-in navigation installs from `apps/web/src/native-back.ts`. That function is the
-  in-app back button — the media viewer's history layer, a chat/comments/archive step — and answers "nothing to go back
-  to" only on the chat list, where the shell exits. When it is absent (the login screen, or a web build older than the
-  seam) the shell falls back to `copyBackForwardList()` and `history.back()`, never `canGoBack()`/`goBack()`, which go
-  stale for the entries `useRouter` seeds with back-to-back `replaceState`/`pushState`. The page exposes a boolean and
-  gains nothing native, so this is not the privileged bridge the shell deliberately lacks.
+  `window.__pigeongramBack`, which the signed-in navigation installs from `apps/web/src/native-back.ts`. That function
+  first dispatches a cancelable Escape keydown (so an open dialog, menu, picker or profile popup can close itself), then
+  runs the in-app back button — the media viewer's history layer, a chat/comments/archive step — and answers "nothing to
+  go back to" only on the chat list, where the shell exits. When it is absent (the login screen, or a web build older
+  than the seam) the shell falls back to `copyBackForwardList()` and `history.back()`, never `canGoBack()`/`goBack()`,
+  which go stale for the entries `useRouter` seeds with back-to-back `replaceState`/`pushState`. The page exposes a
+  boolean and no native capability through this hook.
   JavaScript is deliberately enabled: the deployed origin is a React SPA and a WebView with JS disabled would be blank.
   CodeQL's `java/android/websettings-javascript-enabled` alert is suppressed at the call with that justification; the
   shell exposes no `addJavascriptInterface` bridge, refuses cleartext, file and `content://` access, and keeps the account
@@ -377,7 +390,7 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
   other http(s) link (same-tab, `target="_blank"` or `window.open()`, the latter routed through `onCreateWindow`'s
   throwaway child window) opens in a Chrome Custom Tab over the app (AndroidX Browser), and a server redirect that
   bypasses `shouldOverrideUrlLoading` is caught in `onPageStarted` and handed out the same way. Subframe loads are not
-  scoped.
+  scoped. Picture-in-picture is out of scope; a hidden native shell closes its updates socket unless a call is active.
 - **The signed-in shell fits above the keyboard and the browser chrome.** `.app` is `height: 100dvh` capped by
   `--app-height` through a **`max-height`**. `dvh` is the dynamic viewport: it follows Chrome Android's auto-hiding URL
   bar, which the layout viewport (`100%`) deliberately does not (it stays at the URL-bar-shown height), and under
@@ -915,14 +928,14 @@ the forwarded request's own URL origin is the worker's port, not the browser's.
 
 ## Workflows
 
-| Workflow                       | Trigger                                      | What it does                                                                                                                                                                                                          |
-| ------------------------------ | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `continuous-integration.yml`   | PR, push to `main`, `upstream-sync` dispatch | Caller of the SDK `worker-ci.yml`: one job per gate, plus `extra-gates` for dead code and the worker bundle dry run, Dependabot auto-merge and the upstream-sync deployment dispatch as tails                         |
-| `continuous-deployment.yml`    | CI success on `main`, manual dispatch        | `worker-secrets` (the Telegram and VAPID `wrangler secret put`s), then a caller of the SDK `worker-cd.yml` for the worker and Pages (the SPA's `VITE_*` repository variables go in through its `web-build-env` input) |
-| `android-build.yml`            | manual dispatch                              | Per-deployment WebView shell: verifies the live origin, renders the Gradle project, builds the signed APK/AAB, uploads artifacts only                                                                                 |
-| `backup-main.yml`              | push to `main`, monthly                      | Caller of the SDK `backup-main.yml`: mirrors the repo to Azure DevOps / GitLab, opt-in by secrets                                                                                                                     |
-| `scheduled-version-update.yml` | 1st and 15th                                 | Caller of the SDK `version-update.yml`: stamps `.github/.version`                                                                                                                                                     |
-| `upstream-sync.yml`            | weekly, manual                               | Caller of the SDK `upstream-sync.yml`; a fork of this repo points it at this repo                                                                                                                                     |
+| Workflow                       | Trigger                                      | What it does                                                                                                                                                                                                                                                                        |
+| ------------------------------ | -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `continuous-integration.yml`   | PR, push to `main`, `upstream-sync` dispatch | Caller of the SDK `worker-ci.yml`: one job per gate, plus `extra-gates` for dead code and the worker bundle dry run, Dependabot auto-merge and the upstream-sync deployment dispatch as tails                                                                                       |
+| `continuous-deployment.yml`    | CI success on `main`, manual dispatch        | `worker-secrets` (Telegram, VAPID and optional all-or-nothing FCM `wrangler secret put`s), then a caller of the SDK `worker-cd.yml` for the worker and Pages (the SPA's `VITE_*` repository variables, including Android App Links values, go in through its `web-build-env` input) |
+| `android-build.yml`            | manual dispatch                              | Per-deployment WebView shell: verifies the live origin, manifest and App Links statement, renders the Gradle project with optional Firebase config, builds the signed APK/AAB, uploads artifacts only                                                                               |
+| `backup-main.yml`              | push to `main`, monthly                      | Caller of the SDK `backup-main.yml`: mirrors the repo to Azure DevOps / GitLab, opt-in by secrets                                                                                                                                                                                   |
+| `scheduled-version-update.yml` | 1st and 15th                                 | Caller of the SDK `version-update.yml`: stamps `.github/.version`                                                                                                                                                                                                                   |
+| `upstream-sync.yml`            | weekly, manual                               | Caller of the SDK `upstream-sync.yml`; a fork of this repo points it at this repo                                                                                                                                                                                                   |
 
 Secrets/variables and the branch-protection checklist live in `docs/DEPLOYMENT.md` (required settings) and are mirrored
 in the workflow files themselves.
@@ -950,7 +963,7 @@ Telegram's documentation. Both need a real account to settle.
 
 ## SDK conventions
 
-This repo follows the family SDK: [design charter](https://github.com/Rexezuge-CloudflareWorkers/SDK/blob/main/docs/design-charter.md) and [conventions](https://github.com/Rexezuge-CloudflareWorkers/SDK/blob/main/docs/conventions.md). `.rexezuge.jsonc` is the manifest (features, layers, coverage floor); `pnpm exec rexezuge doctor` checks the repo against it. CI and the worker half of CD are thin callers of the SDK's reusable workflows; the Telegram/VAPID secret step (a reusable workflow cannot enumerate arbitrary secrets) and the Android build are repo-owned. The Pages deploy is the SDK's (manifest `pages: true`), fed the SPA's `VITE_*` variables through `web-build-env` (non-secret keys only), and `android-build.yml` is declared under `workflows.repoOwned` in the manifest. `// TODO(sdk): …` marks a workaround for an SDK gap.
+This repo follows the family SDK: [design charter](https://github.com/Rexezuge-CloudflareWorkers/SDK/blob/main/docs/design-charter.md) and [conventions](https://github.com/Rexezuge-CloudflareWorkers/SDK/blob/main/docs/conventions.md). `.rexezuge.jsonc` is the manifest (features, layers, coverage floor); `pnpm exec rexezuge doctor` checks the repo against it. CI and the worker half of CD are thin callers of the SDK's reusable workflows; the Telegram/VAPID/FCM secret step (a reusable workflow cannot enumerate arbitrary secrets) and the Android build are repo-owned. The Pages deploy is the SDK's (manifest `pages: true`), fed the SPA's `VITE_*` variables through `web-build-env` (non-secret keys only, including the App Links package id and certificate), and `android-build.yml` is declared under `workflows.repoOwned` in the manifest. `// TODO(sdk): …` marks a workaround for an SDK gap.
 
 The worker is the kit's `createApiApp` (`apps/api/src/workers/ApiWorker.ts`), and its choices are security decisions worth knowing before changing them:
 

@@ -1,6 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
 import { downloadMedia, isDownloadable } from '../media-download';
+import { nativeSharePayload } from '../native-share';
+import { shareFromNative, useNativeShell } from '../native-shell';
 import { reactionFor } from '../reactions';
 import type { MessageDto, MessageReactionDto } from '../types';
 import { Icon, type IconName } from './Icon';
@@ -107,6 +109,7 @@ export function MessageMenu({
   exiting = false,
 }: MessageMenuProps) {
   const { t } = useTranslation();
+  const native = useNativeShell();
   const [expanded, setExpanded] = useState(false);
   const { menuRef, position, onKeyDown } = useAnchoredMenu({
     open: true,
@@ -127,8 +130,10 @@ export function MessageMenu({
   const canReact = onReact !== undefined && !message.service;
   const canDelete = onDelete !== undefined && !message.service;
   const canDownload = messages.length === 1 && isDownloadable(message);
+  const sharePayload = messages.length === 1 ? nativeSharePayload(message, link) : null;
+  const canShare = native.connected && native.capabilities.share && sharePayload !== null;
 
-  if (!canReply && !canEdit && !canPin && !canForward && !canCopy && !canCopyLink && !canReact && !canDelete && !canDownload) {
+  if (!canReply && !canEdit && !canPin && !canForward && !canCopy && !canCopyLink && !canReact && !canDelete && !canDownload && !canShare) {
     return null;
   }
 
@@ -148,6 +153,8 @@ export function MessageMenu({
       run: () => onPin?.(message, !message.pinned),
     });
   if (canForward) items.push({ label: t('messages.forward', 'Forward'), icon: 'forward', run: () => onForward?.(messages) });
+  if (canShare && sharePayload !== null)
+    items.push({ label: t('messages.share', 'Share'), icon: 'share', run: () => void shareFromNative(sharePayload) });
   if (canCopy) items.push({ label: t('messages.copyText', 'Copy Text'), icon: 'copy', run: () => void copyToClipboard(message.text) });
   if (link !== null) items.push({ label: t('messages.copyLink', 'Copy Link'), icon: 'link', run: () => void copyToClipboard(link) });
   if (canDownload) items.push({ label: t('messages.download', 'Download'), icon: 'download', run: () => downloadMedia(message) });

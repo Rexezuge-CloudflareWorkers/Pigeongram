@@ -3,8 +3,10 @@ import { z } from 'zod';
 import { okSchema } from './session';
 
 /**
-What `PushSubscription.toJSON()` produces. The engine re-validates it (a public
-HTTPS endpoint, key lengths) before storing; the edge only bounds the sizes.
+What `PushSubscription.toJSON()` produces, or the Android shell's encrypted
+FCM subscription (`fcm:<token>`). The engine re-validates it (a public HTTPS
+endpoint or an FCM token, key lengths) before storing; the edge only bounds
+the sizes.
 */
 const pushSubscriptionSchema = z.object({
   endpoint: z.string().min(1).max(1024),

@@ -19,6 +19,7 @@ import { useSignedInNavigation } from '../useSignedInNavigation';
 import { useThread } from '../useThread';
 import { selectedDialogState } from '../selected-dialog';
 import { useExternalLinkPrompt } from '../useExternalLinkPrompt';
+import { useNativeShellHost } from '../native-host';
 import { ArchiveBar } from './ArchiveBar';
 import { ChatList } from './ChatList';
 import { StoriesTray } from './StoriesTray';
@@ -52,7 +53,7 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
   const [topicChange, setTopicChange] = useState<{ chatId: PeerId; seq: number } | null>(null);
   const { notice, notify, clearNotice } = useDropNotice();
   const { theme, setTheme } = useTheme();
-  const { seed, setSeed, contrast, setContrast } = useDynamicColor();
+  const { seed, setSeed, contrast, setContrast } = useDynamicColor(theme);
   const { pruneDeleted, pruneChatDeleted, purge } = useShellCache();
   // Whether the sidebar is browsing the archive; a chat opened from it keeps the context.
   const [archiveContext, setArchiveContext] = useState(false);
@@ -180,8 +181,6 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
     setMuted,
   });
 
-  const selectedPreview = selected !== null && preview?.chatId === selected.id ? preview : null;
-
   // The search sheet and the new-message picker, and the actions that settle them.
   const overlays = useShellOverlays({ openSearchResult, openFoundChat });
 
@@ -208,6 +207,8 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
     onArchiveContext: setArchiveContext,
   });
 
+  const native = useNativeShellHost({ theme, seed, drafts, openFoundChat });
+  const selectedPreview = selected !== null && preview?.chatId === selected.id ? preview : null;
   const typing = useTypingIndicators();
   const stories = useShellStories();
   const handleUpdate = useShellUpdateHandler({
@@ -227,7 +228,6 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
   });
 
   const calls = useShellCalls({ handleUpdate, loadDialogs, refreshStories: stories.refresh, findDialog, onError });
-  const connected = calls.connected;
 
   const handleLogout = useShellLogout({
     closeThread,
@@ -251,7 +251,7 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
       <aside className="sidebar">
         <SidebarHeader
           me={me}
-          connected={connected}
+          connected={calls.connected}
           pwa={pwa}
           onSignOut={handleLogout}
           onOpenArchive={openArchive}
@@ -373,6 +373,7 @@ export function SignedInShell({ initialMe, error, pwa, onError, onDismissError, 
         onJoinInvite={joinInvite}
         onCloseInvite={dismissInvite}
         stories={stories}
+        share={native.share}
       />
       <ShellSettings
         open={settings !== null}

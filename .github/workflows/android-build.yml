@@ -7,11 +7,11 @@
 # authority.
 #
 # The shell is a native activity hosting a WebView; it is not a Trusted Web
-# Activity and needs no Digital Asset Links file. It still uses the deployment's
-# package id and key, so each deployment forks the repository, sets its own
-# variables and secrets, and runs this workflow. The signed APK/AAB are workflow
-# artifacts only; there is intentionally no release upload and no
-# `contents: write`.
+# Activity, but it verifies App Links through the Pages-served
+# `/.well-known/assetlinks.json`. It uses the deployment's package id and key,
+# so each deployment forks the repository, sets its own variables and secrets,
+# and runs this workflow. The signed APK/AAB are workflow artifacts only; there
+# is intentionally no release upload and no `contents: write`.
 #
 # The decisions behind each step live in `scripts/android/`, one script per step,
 # so this file stays a readable sequence of commands. The scripts are documented
@@ -53,6 +53,12 @@ jobs:
       # shows under the icon and is best kept to 12 characters or fewer.
       ANDROID_APP_NAME: ${{ vars.ANDROID_APP_NAME || vars.VITE_APP_NAME || 'Pigeongram' }}
       ANDROID_LAUNCHER_NAME: ${{ vars.ANDROID_LAUNCHER_NAME || vars.VITE_APP_SHORT_NAME || vars.VITE_APP_NAME || 'Pigeongram' }}
+      # Optional native FCM client config; leave all four unset to build the
+      # shell without native notifications.
+      ANDROID_FIREBASE_APPLICATION_ID: ${{ vars.ANDROID_FIREBASE_APPLICATION_ID }}
+      ANDROID_FIREBASE_API_KEY: ${{ vars.ANDROID_FIREBASE_API_KEY }}
+      ANDROID_FIREBASE_PROJECT_ID: ${{ vars.ANDROID_FIREBASE_PROJECT_ID }}
+      ANDROID_FIREBASE_SENDER_ID: ${{ vars.ANDROID_FIREBASE_SENDER_ID }}
       GRADLE_VERSION: '8.14.3'
 
     steps:

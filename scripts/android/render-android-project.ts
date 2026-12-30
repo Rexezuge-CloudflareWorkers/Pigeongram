@@ -14,6 +14,7 @@ import { encodePng } from '../../apps/web/build/pwa/png.ts';
 import { renderIcon, TILE_RADIUS_RATIO } from '../../apps/web/build/pwa/mark.ts';
 import { isEntrypoint } from '../lib/entrypoint.ts';
 import { REPOSITORY_ROOT, requiredEnv, runStep } from './actions.ts';
+import { readFirebaseConfig, type AndroidFirebaseConfig } from './validate-config.ts';
 
 /** Android's launcher-icon densities and their edge lengths in density-independent pixels. */
 export const LAUNCHER_ICONS: readonly { readonly density: string; readonly size: number }[] = [
@@ -38,6 +39,8 @@ export interface AndroidProjectInput {
   readonly keyAlias: string;
   readonly keyPassword: string;
   readonly sdkRoot: string;
+  /** Optional native FCM client configuration; none leaves native push off. */
+  readonly firebase?: AndroidFirebaseConfig;
 }
 
 /** An Android package id becomes the Java source directory. */
@@ -106,14 +109,21 @@ export function renderAndroidProject(templateDirectory: string, outputDirectory:
   rmSync(outputDirectory, { recursive: true, force: true });
   mkdirSync(outputDirectory, { recursive: true });
 
+  const firebase = input.firebase;
   copyTree(templateDirectory, outputDirectory, {
     PACKAGE_ID: input.packageId,
     PACKAGE_PATH: packagePath(input.packageId),
     APP_NAME: escapeXml(input.appName),
     LAUNCHER_NAME: escapeXml(input.launcherName),
     START_URL: escapeXml(`${input.origin}/`),
+    ANDROID_HOST: escapeXml(new URL(input.origin).host),
     VERSION_NAME: input.versionName,
     VERSION_CODE: String(input.versionCode),
+    NATIVE_PUSH_CONFIGURED: firebase ? 'true' : 'false',
+    FIREBASE_APPLICATION_ID: escapeXml(firebase?.applicationId ?? ''),
+    FIREBASE_API_KEY: escapeXml(firebase?.apiKey ?? ''),
+    FIREBASE_PROJECT_ID: escapeXml(firebase?.projectId ?? ''),
+    FIREBASE_SENDER_ID: escapeXml(firebase?.senderId ?? ''),
   });
   writeLauncherIcons(outputDirectory);
 
@@ -150,6 +160,7 @@ if (isEntrypoint(import.meta.url)) {
       keyAlias: requiredEnv('ANDROID_KEY_ALIAS'),
       keyPassword: requiredEnv('ANDROID_KEY_PASSWORD'),
       sdkRoot: requiredEnv('ANDROID_SDK_ROOT'),
+      firebase: readFirebaseConfig(process.env),
     });
     console.log('Rendered android/build from android/template.');
   });

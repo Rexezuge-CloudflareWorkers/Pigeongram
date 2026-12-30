@@ -42,6 +42,34 @@ describe('installNativeBack', () => {
     expect(comments.back).toHaveBeenCalledTimes(1);
   });
 
+  it('closes an open overlay before stepping history or leaving the app', () => {
+    const { back } = harness({ view: 'list' });
+    const dismiss = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') event.preventDefault();
+    };
+    globalThis.addEventListener('keydown', dismiss);
+    try {
+      expect(globalThis.__pigeongramBack?.()).toBe(true);
+      expect(back).not.toHaveBeenCalled();
+    } finally {
+      globalThis.removeEventListener('keydown', dismiss);
+    }
+  });
+
+  it('lets document-level overlay handlers see the Escape key', () => {
+    const { back } = harness({ view: 'list' });
+    const dismiss = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') event.preventDefault();
+    };
+    document.addEventListener('keydown', dismiss, { capture: true });
+    try {
+      expect(globalThis.__pigeongramBack?.()).toBe(true);
+      expect(back).not.toHaveBeenCalled();
+    } finally {
+      document.removeEventListener('keydown', dismiss, true);
+    }
+  });
+
   it('removes only its own handler', () => {
     const first = harness({ view: 'list' });
     const second = harness({ view: 'list' });

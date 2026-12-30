@@ -4,4 +4,12 @@
     <string name="launcher_name">__LAUNCHER_NAME__</string>
     <string name="start_url">__START_URL__</string>
     <string name="choose_files">Choose Files</string>
+    <string name="share_via">Share Via</string>
+    <string name="notification_channel_messages">Messages</string>
+    <string name="call_channel">Calls</string>
+    <string name="call_ongoing">Ongoing Call</string>
+    <string name="call_with">Call With %1$s</string>
+    <string name="call_active">Call In Progress</string>
+    <string name="call_muted">Muted</string>
+    <string name="call_end">End Call</string>
 </resources>

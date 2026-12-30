@@ -39,6 +39,17 @@ describe('useDynamicColor', () => {
     expect(meta.content).toBe('#1a1206');
   });
 
+  it('uses the neutral light surface for the light theme', () => {
+    document.querySelector('meta[name="theme-color"]')?.remove();
+    const meta = document.createElement('meta');
+    meta.setAttribute('name', 'theme-color');
+    // eslint-disable-next-line unicorn/prefer-dom-node-append -- same overload note as confirm-dialog test
+    document.head.appendChild(meta);
+
+    renderHook(() => useDynamicColor('light'));
+    expect(meta.content).toBe('#ffffff');
+  });
+
   it('supports the three contrast levels', () => {
     const { result, rerender } = renderHook(() => useDynamicColor());
     result.current.setContrast('high');

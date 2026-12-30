@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -11,8 +11,8 @@ import {
   parseApksignerFingerprint,
   parseKeytoolFingerprint,
 } from '../../scripts/android/fingerprint';
-import { readBuildConfig, resolveVersionName } from '../../scripts/android/validate-config';
-import { fetchOk, readManifestName, verifyDeployment } from '../../scripts/android/verify-deployment';
+import { readBuildConfig, readFirebaseConfig, resolveVersionName } from '../../scripts/android/validate-config';
+import { fetchOk, readAssetLinks, readManifestName, verifyDeployment } from '../../scripts/android/verify-deployment';
 import {
   escapeXml,
   LAUNCHER_ICONS,
@@ -28,6 +28,14 @@ const RELEASE_FINGERPRINT = '16:9F:F8:BE:66:C3:DF:9E:7F:48:B0:4B:5C:10:E0:51:98:
 const CANONICAL_RELEASE_FINGERPRINT = RELEASE_FINGERPRINT.replaceAll(':', '');
 
 const TEMPLATE_DIRECTORY = fileURLToPath(new URL('../../android/template', import.meta.url));
+const JAVA_DIRECTORY = path.join(TEMPLATE_DIRECTORY, 'app', 'src', 'main', 'java', '__PACKAGE_PATH__');
+
+function readJavaSources(): string {
+  return readdirSync(JAVA_DIRECTORY)
+    .filter((file) => file.endsWith('.java'))
+    .map((file) => readFileSync(path.join(JAVA_DIRECTORY, file), 'utf8'))
+    .join('\n');
+}
 
 function buildEnv(overrides: Record<string, string | undefined> = {}): NodeJS.ProcessEnv {
   return {
@@ -95,6 +103,26 @@ describe('the Android build configuration', () => {
     );
   });
 
+  it('validates optional Firebase configuration only when present', () => {
+    expect(readFirebaseConfig({})).toBeUndefined();
+    expect(
+      readFirebaseConfig({
+        ANDROID_FIREBASE_APPLICATION_ID: '1:123:android:abc',
+        ANDROID_FIREBASE_API_KEY: 'AIza-safe_key-1',
+        ANDROID_FIREBASE_PROJECT_ID: 'pigeon-app',
+        ANDROID_FIREBASE_SENDER_ID: '123456',
+      }),
+    ).toEqual({
+      applicationId: '1:123:android:abc',
+      apiKey: 'AIza-safe_key-1',
+      projectId: 'pigeon-app',
+      senderId: '123456',
+    });
+    expect(() => readFirebaseConfig({ ANDROID_FIREBASE_PROJECT_ID: 'pigeon-app' })).toThrow(
+      'missing Firebase configuration ANDROID_FIREBASE_APPLICATION_ID, ANDROID_FIREBASE_API_KEY, ANDROID_FIREBASE_SENDER_ID',
+    );
+  });
+
   it('keeps an explicit version name and falls back to the run number without tags', () => {
     expect(resolveVersionName(buildEnv())).toBe('1.2.3');
 
@@ -148,6 +176,19 @@ describe('certificate fingerprints', () => {
 });
 
 describe('the live deployment preflight', () => {
+  const assetLinks = new TextEncoder().encode(
+    JSON.stringify([
+      {
+        relation: ['delegate_permission/common.handle_all_urls'],
+        target: {
+          namespace: 'android_app',
+          package_name: 'com.example.telegramweb',
+          sha256_cert_fingerprints: [CANONICAL_RELEASE_FINGERPRINT],
+        },
+      },
+    ]),
+  );
+
   it('reads the PWA manifest name', () => {
     expect(readManifestName(new TextEncoder().encode('{"name":"Pigeongram"}'))).toBe('Pigeongram');
     expect(() => readManifestName(new TextEncoder().encode('not json'))).toThrow('The live web manifest is not valid JSON');
@@ -159,7 +200,22 @@ describe('the live deployment preflight', () => {
     await expect(fetchOk('https://tg.example.com/', redirecting)).rejects.toThrow('https://tg.example.com/ returned HTTP 302');
   });
 
-  it('fetches the document and manifest in one pass', async () => {
+  it('verifies the live App Links statement for this package and certificate', () => {
+    expect(() => readAssetLinks(assetLinks, 'com.example.telegramweb', RELEASE_FINGERPRINT)).not.toThrow();
+    expect(() => readAssetLinks(assetLinks, 'com.example.other', RELEASE_FINGERPRINT)).toThrow('does not verify com.example.other');
+    expect(() =>
+      readAssetLinks(
+        assetLinks,
+        'com.example.telegramweb',
+        '00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00',
+      ),
+    ).toThrow('does not verify com.example.telegramweb');
+    expect(() => readAssetLinks(new TextEncoder().encode('{}'), 'com.example.telegramweb', RELEASE_FINGERPRINT)).toThrow(
+      'must be a JSON array',
+    );
+  });
+
+  it('fetches the document, manifest and App Links statement in one pass', async () => {
     const requests: string[] = [];
     const fetchImpl = (async (input: RequestInfo | URL) => {
       const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
@@ -167,11 +223,25 @@ describe('the live deployment preflight', () => {
       if (url.endsWith('/manifest.webmanifest')) {
         return new Response('{"name":"Pigeongram"}', { status: 200 });
       }
+      if (url.endsWith('/.well-known/assetlinks.json')) {
+        return new Response(assetLinks, { status: 200 });
+      }
       return new Response('<!doctype html>', { status: 200 });
     }) as typeof fetch;
 
-    await expect(verifyDeployment({ origin: 'https://tg.example.com', fetchImpl })).resolves.toBeUndefined();
-    expect(requests.toSorted()).toEqual(['https://tg.example.com/', 'https://tg.example.com/manifest.webmanifest']);
+    await expect(
+      verifyDeployment({
+        origin: 'https://tg.example.com',
+        packageId: 'com.example.telegramweb',
+        certSha256: RELEASE_FINGERPRINT,
+        fetchImpl,
+      }),
+    ).resolves.toBeUndefined();
+    expect(requests.toSorted()).toEqual([
+      'https://tg.example.com/',
+      'https://tg.example.com/.well-known/assetlinks.json',
+      'https://tg.example.com/manifest.webmanifest',
+    ]);
   });
 });
 
@@ -201,19 +271,13 @@ describe('the committed native template', () => {
   it('routes the back gesture through the page on Android 16', () => {
     const manifest = readFileSync(path.join(TEMPLATE_DIRECTORY, 'app', 'src', 'main', 'AndroidManifest.xml'), 'utf8');
     expect(manifest).toContain('android:enableOnBackInvokedCallback="true"');
-    const activity = readFileSync(
-      path.join(TEMPLATE_DIRECTORY, 'app', 'src', 'main', 'java', '__PACKAGE_PATH__', 'MainActivity.java'),
-      'utf8',
-    );
+    const activity = readJavaSources();
     expect(activity).toContain('registerOnBackInvokedCallback');
     expect(activity).toContain('__pigeongramBack');
   });
 
   it('scopes main-frame navigations to the hosting and Access hosts', () => {
-    const activity = readFileSync(
-      path.join(TEMPLATE_DIRECTORY, 'app', 'src', 'main', 'java', '__PACKAGE_PATH__', 'MainActivity.java'),
-      'utf8',
-    );
+    const activity = readJavaSources();
     // Subframe loads (media, widgets, the tg:// handoff) are never scoped.
     expect(activity).toContain('request.isForMainFrame()');
     expect(activity).toContain('endsWith(".cloudflareaccess.com")');
@@ -225,39 +289,71 @@ describe('the committed native template', () => {
   });
 
   it('opens out-of-scope links in a Custom Tab window, including new-window requests', () => {
-    const activity = readFileSync(
-      path.join(TEMPLATE_DIRECTORY, 'app', 'src', 'main', 'java', '__PACKAGE_PATH__', 'MainActivity.java'),
-      'utf8',
-    );
+    const activity = readJavaSources();
     expect(activity).toContain('CustomTabsIntent');
-    expect(activity).toContain('launchUrl(this, uri)');
+    expect(activity).toContain('launchUrl(activity, uri)');
     // target="_blank" anchors and window.open() calls arrive as new windows.
     expect(activity).toContain('settings.setSupportMultipleWindows(true)');
     expect(activity).toContain('onCreateWindow');
     expect(activity).toContain('Navigation.CUSTOM_TAB');
   });
 
-  it('keeps the launcher as the only entry point into the scoped activity', () => {
+  it('declares verified App Links and a text-only share target', () => {
     const manifest = readFileSync(path.join(TEMPLATE_DIRECTORY, 'app', 'src', 'main', 'AndroidManifest.xml'), 'utf8');
-    expect(manifest).not.toContain('android.intent.category.BROWSABLE');
-    expect(manifest).not.toContain('android.intent.action.VIEW');
+    expect(manifest).toContain('android.intent.action.VIEW');
+    expect(manifest).toContain('android.intent.category.BROWSABLE');
+    expect(manifest).toContain('android:autoVerify="true"');
+    expect(manifest).toContain('android:scheme="https"');
+    expect(manifest).toContain('android:host="__ANDROID_HOST__"');
+    expect(manifest).toContain('android:pathPrefix="/chat"');
+    expect(manifest).toContain('android.intent.action.SEND');
+    expect(manifest).toContain('android:mimeType="text/plain"');
+    expect(manifest).toContain('android:launchMode="singleTop"');
+  });
+
+  it('keeps the page channel origin-scoped with no JavaScript bridge interface', () => {
+    const activity = readJavaSources();
+    expect(activity).not.toContain('addJavascriptInterface(');
+    expect(activity).toContain('createWebMessageChannel()');
+    expect(activity).toContain('postWebMessage');
+    expect(activity).toContain('Uri.parse(origin)');
+    expect(activity).toContain('pigeongram-native-port');
+  });
+
+  it('declares native push, call foreground service and file sharing components safely', () => {
+    const manifest = readFileSync(path.join(TEMPLATE_DIRECTORY, 'app', 'src', 'main', 'AndroidManifest.xml'), 'utf8');
+    expect(manifest).toContain('android.permission.POST_NOTIFICATIONS');
+    expect(manifest).toContain('android.permission.FOREGROUND_SERVICE_MICROPHONE');
+    expect(manifest).toContain('android:name=".PigeongramMessagingService"');
+    expect(manifest).toContain('com.google.firebase.MESSAGING_EVENT');
+    expect(manifest).toContain('android:name=".CallForegroundService"');
+    expect(manifest).toContain('android:foregroundServiceType="microphone"');
+    expect(manifest).toContain('android:name=".CallActionReceiver"');
+    expect(manifest).toContain('android:name="androidx.core.content.FileProvider"');
+    expect(manifest).toContain('android:authorities="__PACKAGE_ID__.files"');
+    expect(manifest).toContain('android:exported="false"');
+    expect(manifest).toContain('android:name=".ShellApplication"');
+  });
+
+  it('stages the native push config from rendered placeholders', () => {
+    const push = readFileSync(path.join(TEMPLATE_DIRECTORY, 'app', 'src', 'main', 'res', 'values', 'native_push.xml'), 'utf8');
+    expect(push).toContain('__NATIVE_PUSH_CONFIGURED__');
+    expect(push).toContain('__FIREBASE_APPLICATION_ID__');
+    expect(push).toContain('__FIREBASE_API_KEY__');
+    expect(push).toContain('__FIREBASE_PROJECT_ID__');
+    expect(push).toContain('__FIREBASE_SENDER_ID__');
+    expect(existsSync(path.join(TEMPLATE_DIRECTORY, 'app', 'src', 'main', 'res', 'xml', 'file_paths.xml'))).toBe(true);
   });
 
   it('denies content URL access in the WebView', () => {
-    const activity = readFileSync(
-      path.join(TEMPLATE_DIRECTORY, 'app', 'src', 'main', 'java', '__PACKAGE_PATH__', 'MainActivity.java'),
-      'utf8',
-    );
+    const activity = readJavaSources();
     expect(activity).toContain('setAllowContentAccess(false)');
     expect(activity).not.toContain('setAllowContentAccess(true)');
     expect(activity).toContain('setAllowFileAccess(false)');
   });
 
   it('keeps JavaScript enabled only with a documented suppression', () => {
-    const activity = readFileSync(
-      path.join(TEMPLATE_DIRECTORY, 'app', 'src', 'main', 'java', '__PACKAGE_PATH__', 'MainActivity.java'),
-      'utf8',
-    );
+    const activity = readJavaSources();
     const manifest = readFileSync(path.join(TEMPLATE_DIRECTORY, 'app', 'src', 'main', 'AndroidManifest.xml'), 'utf8');
     expect(activity).toContain('settings.setJavaScriptEnabled(true)');
     expect(activity).toContain('// codeql[java/android/websettings-javascript-enabled]');
@@ -268,7 +364,10 @@ describe('the committed native template', () => {
 });
 
 describe('the rendered Android project', () => {
-  function render(outputDirectory: string): void {
+  function render(
+    outputDirectory: string,
+    extra: { firebase?: NonNullable<Parameters<typeof renderAndroidProject>[2]['firebase']> } = {},
+  ): void {
     renderAndroidProject(TEMPLATE_DIRECTORY, outputDirectory, {
       origin: 'https://tg.example.com',
       packageId: 'com.example.telegramweb',
@@ -281,6 +380,7 @@ describe('the rendered Android project', () => {
       keyAlias: 'telegram',
       keyPassword: 'key=pass',
       sdkRoot: '/sdk',
+      ...(extra.firebase && { firebase: extra.firebase }),
     });
   }
 
@@ -309,6 +409,29 @@ describe('the rendered Android project', () => {
     expect(signing).toContain('storeFile=/runner/temp/android-release.jks');
     expect(signing).toContain(String.raw`keyPassword=key\=pass`);
     expect(readFileSync(path.join(outputDirectory, 'local.properties'), 'utf8')).toBe('sdk.dir=/sdk\n');
+  });
+
+  it('renders the Android host and optional Firebase config', () => {
+    const bare = mkdtempSync(path.join(os.tmpdir(), 'android-project-'));
+    render(bare);
+    expect(readFileSync(path.join(bare, 'app', 'src', 'main', 'res', 'values', 'native_push.xml'), 'utf8')).toContain(
+      '<bool name="native_push_configured">false</bool>',
+    );
+    const manifest = readFileSync(path.join(bare, 'app', 'src', 'main', 'AndroidManifest.xml'), 'utf8');
+    expect(manifest).toContain('android:host="tg.example.com"');
+
+    const configured = mkdtempSync(path.join(os.tmpdir(), 'android-project-'));
+    render(configured, {
+      firebase: {
+        applicationId: '1:123:android:abc',
+        apiKey: 'AIza-safe_key-1',
+        projectId: 'pigeon-app',
+        senderId: '123456',
+      },
+    });
+    const push = readFileSync(path.join(configured, 'app', 'src', 'main', 'res', 'values', 'native_push.xml'), 'utf8');
+    expect(push).toContain('<bool name="native_push_configured">true</bool>');
+    expect(push).toContain('<string name="native_push_project_id">pigeon-app</string>');
   });
 
   it('draws a launcher icon at every density', () => {

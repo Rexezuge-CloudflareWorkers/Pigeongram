@@ -42,21 +42,29 @@ stays observable in `/user/stats`) and connects nothing.
 
 `WAKE_INTERVAL_SECONDS` (wrangler var, default `300`, minimum `30`) is the only cadence knob.
 
-### Browser push
+### Push notifications
 
 A wake sees missed messages through `getDifference` even with no tab attached, so `SessionEngine.handleEvent` offers
-every `new_message` to `PushNotifier` when the engine is **not** live. Outgoing messages and messages in muted chats
-are ignored — the driver remembers the muted chats in memory, seeded from every dialog read and folded from every
-`muted` event, so a first wake after a restart and before any list read can still notify a muted chat once — ids are deduplicated
-in memory, and a short coalescing window turns a replay of forty messages into one notification per device. The batch is
-flushed through `SessionLifecycle.background`, so signing a JWT and calling a push service never hold the input gate;
-an invalid VAPID key or an empty subscription table is a no-op.
+every `new_message` to `PushNotifier` when the engine is **not** live. Outgoing messages, messages in muted chats and
+messages from blocked chats are ignored — the driver remembers the muted and blocked sets in memory, seeded from every
+dialog read and folded from the matching events, so a first wake after a restart and before any list read can still
+notify a muted chat once — ids are deduplicated in memory, and a short coalescing window turns a replay of forty
+messages into one notification per device. The batch is flushed through `SessionLifecycle.background`, so signing a
+JWT and calling a push service never hold the input gate; an empty subscription table, an invalid VAPID key or absent
+FCM credentials leave the corresponding transport as a no-op.
 
-One row per browser lives in `engine_push_subscriptions` (bounded at 12 devices). The table is written only on
-subscribe/unsubscribe/cleanup, never on delivery: a 404/410 from a push service drops the dead row and three refused
-deliveries retire it. Signing out clears the table. The payload is RFC 8291-encrypted with the VAPID public key and the
-subscription's auth secret; the browser decrypts it before the service worker reads it. Latency is the wake cadence —
-up to five minutes with the default — by design: shortening it would spend the Free plan's row budget on alarms.
+One row per device lives in `engine_push_subscriptions` (bounded at 12 devices across both transports). The table is
+written only on subscribe/unsubscribe/cleanup, never on delivery: a 404/410 from a push service or FCM drops the dead
+row and three refused deliveries retire it. Signing out clears the table. Browser rows keep a public HTTPS endpoint and
+a VAPID key pair; the engine sends RFC 8291-encrypted Web Push, and the browser decrypts it before the service worker
+reads it. Android rows use `fcm:<registration-token>` as the endpoint and the app's P-256 public point plus a 16-byte
+HKDF salt as `p256dh`/`auth`; the engine encrypts the JSON payload with ephemeral P-256 ECDH + HKDF-SHA256 and
+AES-256-GCM, then posts a data-only high-priority FCM v1 message carrying `{ v: 1, ephemeral, iv, ciphertext }`. The
+Android app decrypts it with the private key generated in its own storage and shows the notification itself. FCM
+delivery uses the Worker's service-account secret through OAuth, with the access token cached in the DO's memory; the
+service account never reaches the APK. Latency is the wake cadence — up to five minutes with the default — by design:
+shortening it would spend the Free plan's row budget on alarms. A hidden mobile tab or backgrounded Android shell closes
+its updates socket unless a call is active, so the engine treats it as not live and wakes the push path.
 
 ## Latency
 

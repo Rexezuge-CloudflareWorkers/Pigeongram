@@ -23,66 +23,44 @@ import android.webkit.WebView.WebViewTransport;
 import android.window.OnBackInvokedCallback;
 import android.window.OnBackInvokedDispatcher;
 
-import androidx.browser.customtabs.CustomTabsIntent;
-
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Locale;
 
 /**
- * The whole native half of the app: a full-screen WebView on the deployed origin.
+ * The native half of the app: a full-screen WebView on the deployed origin.
  *
  * There is no bundled web code. The site's own service worker, Access cookies
  * and updates socket all live inside this WebView, so the PWA opens in the
- * app whatever the reader's default browser is.
- *
- * The WebView is scoped to the hosting domain and to Cloudflare Access:
- * main-frame navigations to the hosting host (and to an Access login, with
- * its identity-provider round trip) stay here, while every other http(s)
- * link — a same-tab anchor, a `target="_blank"` link or a `window.open()`
- * call — launches in a Chrome Custom Tab window over this activity instead
- * of hijacking the app's page. Non-http(s) schemes (`tg:`, `mailto:`, …)
- * keep going to the system handler for the scheme.
+ * app whatever the reader's default browser is. The activity delegates the
+ * navigation policy to ShellNavigation and the narrow page channel, push,
+ * sharing and call notification to ShellBridge.
  */
 public final class MainActivity extends Activity {
     private static final int AUDIO_REQUEST = 1;
     private static final int FILE_REQUEST = 2;
-    private static final String STATE_ACCESS_LOGIN = "accessLoginInProgress";
-
-    /** Where a main-frame navigation belongs. */
-    private enum Navigation {
-        /** Load in this WebView (hosting domain, Access, or the SSO round trip). */
-        STAY,
-        /** Open in a Chrome Custom Tab window over the app. */
-        CUSTOM_TAB,
-        /** Hand to the system handler for a non-http(s) scheme. */
-        SYSTEM,
-        /** Refused outright (cleartext in-scope host, malformed URL). */
-        BLOCK
-    }
+    private static final long MAX_SAFE_CHAT_ID = 9_007_199_254_740_991L;
+    public static final String EXTRA_OPEN_CHAT = "pigeongram.openChat";
 
     private WebView webView;
     private ValueCallback<Uri[]> fileCallback;
     private PermissionRequest pendingAudio;
     private OnBackInvokedCallback backCallback;
-    private String hostingHost;
-    // The transient SSO window: set when a navigation enters the Access login
-    // (`/user/login` or a `*.cloudflareaccess.com` host), which allows the
-    // identity provider's hosts to load here too, and cleared when the round
-    // trip lands back on the hosting host. Without it, an out-of-scope IdP
-    // host would be kicked to a Custom Tab mid-login and the Access cookie
-    // would never reach this WebView.
-    private boolean accessLoginInProgress;
+    private ShellNavigation shellNavigation;
+    private ShellBridge shellBridge;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         keepBelowSystemBars();
-        hostingHost = Uri.parse(getString(R.string.start_url)).getHost();
-        if (savedInstanceState != null) {
-            accessLoginInProgress = savedInstanceState.getBoolean(STATE_ACCESS_LOGIN, false);
-        }
+
+        String startUrl = getString(R.string.start_url);
+        Uri startUri = Uri.parse(startUrl);
+        boolean accessLogin = savedInstanceState != null
+                && savedInstanceState.getBoolean("accessLoginInProgress", false);
+        shellNavigation = new ShellNavigation(this, startUri.getHost(), accessLogin);
+        String origin = startUri.getScheme() + "://" + startUri.getHost();
+        shellBridge = new ShellBridge(this, shellNavigation, origin);
 
         webView = new WebView(this);
         setContentView(webView);
@@ -93,7 +71,8 @@ public final class MainActivity extends Activity {
         // API 24-32 path.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             backCallback = this::handleBack;
-            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, backCallback);
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    OnBackInvokedDispatcher.PRIORITY_DEFAULT, backCallback);
         }
 
         WebSettings settings = webView.getSettings();
@@ -132,26 +111,34 @@ public final class MainActivity extends Activity {
                 if (!request.isForMainFrame()) {
                     return false;
                 }
-                Navigation navigation = classify(request.getUrl());
-                if (navigation == Navigation.STAY) {
+                ShellNavigation.Navigation navigation = shellNavigation.classify(request.getUrl());
+                if (navigation == ShellNavigation.Navigation.STAY) {
                     return false;
                 }
-                performNavigation(navigation, request.getUrl());
+                shellNavigation.performNavigation(navigation, request.getUrl());
                 return true;
             }
 
             @Override
             public void onPageStarted(WebView view, String url, Bitmap favicon) {
+                shellBridge.detach();
                 // Safety net for server redirects, which can bypass
                 // shouldOverrideUrlLoading: a page that nevertheless starts
                 // out of scope is stopped and handed out before it can
                 // replace the app, and the previous page is restored.
                 Uri uri = url == null ? null : Uri.parse(url);
-                Navigation navigation = classify(uri);
-                if (navigation != Navigation.STAY) {
+                ShellNavigation.Navigation navigation = shellNavigation.classify(uri);
+                if (navigation != ShellNavigation.Navigation.STAY) {
                     view.stopLoading();
-                    performNavigation(navigation, uri);
+                    shellNavigation.performNavigation(navigation, uri);
                     leaveInterceptedPage();
+                }
+            }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                if (url != null && shellNavigation.isHostingOrigin(Uri.parse(url))) {
+                    shellBridge.attach(view);
                 }
             }
         });
@@ -168,6 +155,9 @@ public final class MainActivity extends Activity {
                     request.grant(audio);
                     return;
                 }
+                if (pendingAudio != null) {
+                    pendingAudio.deny();
+                }
                 pendingAudio = request;
                 requestPermissions(new String[] { Manifest.permission.RECORD_AUDIO }, AUDIO_REQUEST);
             }
@@ -179,6 +169,11 @@ public final class MainActivity extends Activity {
                 }
                 fileCallback = callback;
                 Intent picker = params.createIntent();
+                if (picker == null) {
+                    fileCallback.onReceiveValue(null);
+                    fileCallback = null;
+                    return false;
+                }
                 picker.addCategory(Intent.CATEGORY_OPENABLE);
                 picker.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
                 try {
@@ -210,14 +205,14 @@ public final class MainActivity extends Activity {
                             // real navigation it precedes.
                             return false;
                         }
-                        Navigation navigation = classify(url);
+                        ShellNavigation.Navigation navigation = shellNavigation.classify(url);
                         childView.post(() -> destroyWindow(childView));
-                        if (navigation == Navigation.STAY) {
+                        if (navigation == ShellNavigation.Navigation.STAY) {
                             if (webView != null) {
                                 webView.loadUrl(url.toString());
                             }
                         } else {
-                            performNavigation(navigation, url);
+                            shellNavigation.performNavigation(navigation, url);
                         }
                         return true;
                     }
@@ -249,131 +244,89 @@ public final class MainActivity extends Activity {
             }
         });
 
-        webView.loadUrl(getString(R.string.start_url));
+        String initialUrl = initialUrl(startUrl, getIntent());
+        handleIncomingShare(getIntent());
+        webView.loadUrl(initialUrl);
     }
 
-    /**
-     * Classifies a main-frame navigation and maintains the SSO window state.
-     *
-     * The hosting host and every `*.cloudflareaccess.com` host stay in the
-     * WebView over https. Entering the Access login (`/user/login` on the
-     * hosting host, or any Access host) opens the transient SSO window in
-     * which the identity provider's https hosts may load here as well; it
-     * closes when the round trip lands back on the hosting host. Anything
-     * else http(s) outside that window belongs in a Custom Tab, cleartext
-     * to an in-scope host is refused, and non-http(s) schemes go to the
-     * system handler for the scheme.
-     */
-    private Navigation classify(Uri uri) {
-        if (uri == null || uri.getScheme() == null) {
-            return Navigation.BLOCK;
-        }
-        String scheme = uri.getScheme();
-        if ("about".equalsIgnoreCase(scheme)) {
-            return Navigation.STAY;
-        }
-        if (!"http".equalsIgnoreCase(scheme) && !"https".equalsIgnoreCase(scheme)) {
-            return Navigation.SYSTEM;
-        }
-        boolean https = "https".equalsIgnoreCase(scheme);
-        if (https && isAccessHost(uri)) {
-            accessLoginInProgress = true;
-            return Navigation.STAY;
-        }
-        if (isHostingHost(uri)) {
-            if (!https) {
-                return Navigation.BLOCK;
+    private String initialUrl(String startUrl, Intent intent) {
+        String target = startUrl;
+        if (intent != null && Intent.ACTION_VIEW.equals(intent.getAction())) {
+            Uri data = intent.getData();
+            if (data != null && shellNavigation.isAllowedAppLink(data)) {
+                target = data.toString();
             }
-            if (isAccessLoginPath(uri)) {
-                accessLoginInProgress = true;
-            } else if (accessLoginInProgress) {
-                // Landing back on the hosting host outside the login entry
-                // point ends the round trip — completed, or backed out of.
-                accessLoginInProgress = false;
+        }
+        if (target.equals(startUrl)) {
+            String chatId = chatIdExtra(intent);
+            if (isChatId(chatId)) {
+                target = chatUrl(startUrl, chatId);
+                intent.removeExtra(EXTRA_OPEN_CHAT);
             }
-            return Navigation.STAY;
         }
-        if (isAccessHost(uri)) {
-            // Cleartext to an Access host.
-            return Navigation.BLOCK;
-        }
-        if (accessLoginInProgress && https) {
-            // Inside the SSO round trip: the identity provider's host.
-            return Navigation.STAY;
-        }
-        return Navigation.CUSTOM_TAB;
+        return target;
     }
 
-    private boolean isHostingHost(Uri uri) {
-        return hostingHost != null && hostingHost.equalsIgnoreCase(uri.getHost());
+    private void handleIncomingShare(Intent intent) {
+        if (intent == null || !Intent.ACTION_SEND.equals(intent.getAction())) {
+            return;
+        }
+        CharSequence extra = intent.getCharSequenceExtra(Intent.EXTRA_TEXT);
+        if (extra != null) {
+            shellBridge.deliverShare(extra.toString());
+        }
+        intent.removeExtra(Intent.EXTRA_TEXT);
     }
 
-    private boolean isAccessHost(Uri uri) {
-        String host = uri.getHost();
-        if (host == null) {
+    private static String chatIdExtra(Intent intent) {
+        if (intent == null || intent.getExtras() == null) {
+            return null;
+        }
+        Object value = intent.getExtras().get(EXTRA_OPEN_CHAT);
+        return value instanceof String ? (String) value : null;
+    }
+
+    private static boolean isChatId(String value) {
+        if (value == null || !value.matches("-?[1-9][0-9]{0,15}")) {
             return false;
         }
-        String lower = host.toLowerCase(Locale.ROOT);
-        return lower.equals("cloudflareaccess.com") || lower.endsWith(".cloudflareaccess.com");
+        try {
+            return Math.abs(Long.parseLong(value)) <= MAX_SAFE_CHAT_ID;
+        } catch (NumberFormatException ignored) {
+            return false;
+        }
     }
 
-    private boolean isAccessLoginPath(Uri uri) {
-        String path = uri.getPath();
-        return "/user/login".equals(path) || (path != null && path.startsWith("/user/login/"));
+    private static String chatUrl(String startUrl, String chatId) {
+        return startUrl + "chat/" + chatId;
     }
 
-    /** Acts on a non-STAY classification; STAY and BLOCK load nothing extra. */
-    private void performNavigation(Navigation navigation, Uri uri) {
-        if (uri == null) {
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (intent == null) {
             return;
         }
-        switch (navigation) {
-            case CUSTOM_TAB:
-                launchExternal(uri);
-                break;
-            case SYSTEM:
-                launchSystemIntent(uri);
-                break;
-            default:
-                break;
-        }
-    }
-
-    /**
-     * Opens an out-of-scope http(s) link in a Chrome Custom Tab: a separate
-     * browser window over this activity, whose Back returns here with the
-     * app's page untouched. Falls back to a plain browser intent when no
-     * Custom Tab provider can take it.
-     */
-    private void launchExternal(Uri uri) {
-        try {
-            new CustomTabsIntent.Builder().setShowTitle(true).build().launchUrl(this, uri);
-        } catch (ActivityNotFoundException ignored) {
-            launchSystemIntent(uri);
-        }
-    }
-
-    private void launchSystemIntent(Uri uri) {
-        Intent intent = new Intent(Intent.ACTION_VIEW, uri);
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        try {
-            startActivity(intent);
-        } catch (ActivityNotFoundException ignored) {
-            // No handler for a tg:/mailto: link is a dead end, not a crash.
-        }
-    }
-
-    /**
-     * Leaves a page the onPageStarted safety net intercepted: back to the
-     * page before it, or to the start URL when there is none.
-     */
-    private void leaveInterceptedPage() {
-        if (webView != null && webView.copyBackForwardList().getCurrentIndex() > 0) {
-            webView.evaluateJavascript("history.back()", null);
+        if (Intent.ACTION_SEND.equals(intent.getAction())) {
+            handleIncomingShare(intent);
             return;
         }
-        if (webView != null) {
-            webView.loadUrl(getString(R.string.start_url));
+        String startUrl = getString(R.string.start_url);
+        String target = null;
+        if (Intent.ACTION_VIEW.equals(intent.getAction())) {
+            Uri data = intent.getData();
+            if (data != null && shellNavigation.isAllowedAppLink(data)) {
+                target = data.toString();
+            }
+        }
+        String chatId = chatIdExtra(intent);
+        if (target == null && isChatId(chatId)) {
+            target = chatUrl(startUrl, chatId);
+            intent.removeExtra(EXTRA_OPEN_CHAT);
+        }
+        if (target != null && webView != null) {
+            webView.loadUrl(target);
         }
     }
 
@@ -386,10 +339,32 @@ public final class MainActivity extends Activity {
         }
     }
 
+    private void leaveInterceptedPage() {
+        if (webView != null && webView.copyBackForwardList().getCurrentIndex() > 0) {
+            webView.evaluateJavascript("history.back()", null);
+            return;
+        }
+        if (webView != null) {
+            webView.loadUrl(getString(R.string.start_url));
+        }
+    }
+
     @Override
     protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
-        outState.putBoolean(STATE_ACCESS_LOGIN, accessLoginInProgress);
+        shellNavigation.saveInstanceState(outState);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        shellBridge.setVisible(true);
+    }
+
+    @Override
+    protected void onPause() {
+        shellBridge.setVisible(false);
+        super.onPause();
     }
 
     @Override
@@ -427,6 +402,12 @@ public final class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == ShellBridge.REQUEST_NOTIFICATION_PERMISSION) {
+            boolean granted = grantResults.length > 0
+                    && grantResults[0] == PackageManager.PERMISSION_GRANTED;
+            shellBridge.onNotificationPermissionResult(granted);
+            return;
+        }
         if (requestCode != AUDIO_REQUEST || pendingAudio == null) {
             return;
         }
@@ -446,9 +427,9 @@ public final class MainActivity extends Activity {
 
     /**
      * The page owns in-app navigation, so back asks it first. The SPA's
-     * `window.__pigeongramBack` is the same traversal as its own back button:
-     * it answers 1 when it moved, 0 when the chat list is the root, and is
-     * absent on the login screen or a web build older than the seam.
+     * `window.__pigeongramBack` closes an overlay or moves back, answers 1
+     * when it handled the press, 0 when the chat list is the root, and is
+     * absent on the login screen or an older web build.
      */
     private void handleBack() {
         if (webView == null) {
@@ -493,6 +474,12 @@ public final class MainActivity extends Activity {
             fileCallback.onReceiveValue(null);
         }
         fileCallback = null;
+        if (shellBridge != null) {
+            shellBridge.destroy();
+        }
+        if (isFinishing()) {
+            CallForegroundService.stop(this);
+        }
         super.onDestroy();
     }
 

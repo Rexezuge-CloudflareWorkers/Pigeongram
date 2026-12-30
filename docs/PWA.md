@@ -81,7 +81,8 @@ changes — never on a first install, where claiming the page needs no reload.
 ## Notifications
 
 The account engine sends a Web Push message when it sees an incoming message with no browser socket attached — that is,
-on the next wake of the 300 s cadence. The browser decrypts the RFC 8291 payload before the `push` event reaches
+on the next wake of the 300 s cadence, or when the Android shell's native FCM transport is configured. A hidden browser
+tab closes its socket too, so a tab left in the background can receive a push notification instead of staying live. The browser decrypts the RFC 8291 payload before the `push` event reaches
 `apps/web/sw/push.ts`, so the worker only reads `{ chatId, title, body }`, shows one notification per chat (`tag`), and
 opens `/chat/:id` on a click. A payload it cannot parse becomes a generic "New Message" notification rather than
 nothing; a click is an ordinary navigation, so Access still applies.
@@ -97,9 +98,12 @@ A deployment without `VITE_VAPID_PUBLIC_KEY` says so rather than offering a swit
 "not configured", which is a build setting, not a browser limitation. A browser that has the API but cannot reach its
 push service (FCM on Chrome, WNS on Edge, or a network that blocks it) reports a service problem after one retry; that
 is also not a permission problem, and no front-end change can substitute for reachability. A subscription failure is
-never reported as "unsupported". The Android WebView shell cannot receive Web Push at all: it has no push service of
-its own, so notifications there come from the browser's installation of the PWA, not from the APK (see
-[ANDROID.md](ANDROID.md)).
+never reported as "unsupported". In the Android WebView shell the same settings screen switches to native FCM
+enrollment over the narrow shell channel (`native-push.ts`): the app owns the FCM token and a P-256 key pair, the
+engine stores it in `engine_push_subscriptions` with an `fcm:` endpoint and sends the same encrypted payload the APK
+decrypts and posts (`PigeongramMessagingService`), so notifications work in the APK itself rather than only in a
+browser-installed PWA. Without the Worker's FCM secrets or the app's client config, the section says "not configured"
+there too (see [ANDROID.md](ANDROID.md)).
 
 ## The build
 

@@ -31,6 +31,15 @@ screen is the same traversal the in-app back button performs.
 */
 export function installNativeBack(router: Pick<Router, 'back' | 'route'>): () => void {
   const handleBack = (): boolean => {
+    // Modal dialogs, menus and the settings screen all dismiss on Escape.
+    // Let one press close the top overlay before it walks history or exits.
+    const escape = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    // Dispatch from the focused element so document-level capture listeners
+    // (autocomplete, recording, sticker picker) and window-level dialogs both
+    // see the same press before it bubbles to window.
+    const target = document.activeElement instanceof HTMLElement ? document.activeElement : document.body;
+    (target ?? globalThis).dispatchEvent(escape);
+    if (escape.defaultPrevented) return true;
     if (router.route().view === 'list') return false;
     router.back();
     return true;

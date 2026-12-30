@@ -72,6 +72,15 @@ interface CloudflareEnv {
   engine falls back to a generic address when the deployment sets nothing.
   */
   VAPID_SUBJECT?: string;
+  /**
+  Firebase Cloud Messaging service-account credentials for the Android
+  shell. All three are secrets; without them FCM deliveries are off while
+  browser Web Push keeps working. `FCM_PRIVATE_KEY` is the service
+  account's PEM PKCS#8 key.
+  */
+  FCM_CLIENT_EMAIL?: string;
+  FCM_PRIVATE_KEY?: string;
+  FCM_PROJECT_ID?: string;
 }
 
 /**

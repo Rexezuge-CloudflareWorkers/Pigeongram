@@ -1,5 +1,6 @@
 import type { SearchScope } from '../search';
 import type { PendingInvite } from '../navigation-types';
+import type { NativeShareController } from '../native-host';
 import type { useShellStories } from '../useShellStories';
 import type { ChatDto, DialogDto, MessageDto } from '../types';
 import { ForwardPicker } from './ForwardPicker';
@@ -53,6 +54,7 @@ interface ShellOverlaysProps {
   stays under the god-file cap (see `SignedInShell`).
   */
   stories: ReturnType<typeof useShellStories>;
+  share: NativeShareController;
 }
 
 /**
@@ -77,6 +79,7 @@ export function ShellOverlays({
   onJoinInvite,
   onCloseInvite,
   stories,
+  share,
 }: ShellOverlaysProps) {
   return (
     <>
@@ -98,6 +101,9 @@ export function ShellOverlays({
         )}
       </Presence>
       <Presence visible={newChat}>{newChat ? <NewChatDialog onSelect={onSelectNewChat} onClose={onCloseNewChat} /> : null}</Presence>
+      <Presence visible={share.text !== null}>
+        {share.text === null ? null : <NewChatDialog onSelect={share.select} onClose={share.close} />}
+      </Presence>
       <Presence visible={invite !== null}>
         {invite === null ? null : (
           <InviteDialog
